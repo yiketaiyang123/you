@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.1
+
+安装健壮性修复（不改功能逻辑）。
+
+- 新增 `woa-singlefile/` 单文件运行时版：esbuild 内联全部模块与提示词，仓库根目录只需 3 个文件，规避 GitHub 网页端上传漏子目录导致的 `Failed to fetch dynamically imported module`。
+- 设置面板表单读写改为逐字段空值保护：任一 DOM 节点缺失不再中断整个 `boot()`。
+- 版本号升至 `1.0.1`，便于在 TT 扩展管理中确认新版已生效。
+
 ## v1.0.0
 
 首个可安装版本。纯前端第三方扩展，兼容官方 SillyTavern 1.18+/1.19+ 与 TauriTavern 2.5.x（含 Android）。
