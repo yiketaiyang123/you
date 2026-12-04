@@ -1,0 +1,379 @@
+/*
+ * 世界优化助手 · 样式表
+ * 兼容性约束（TauriTavern Android / 旧 WebView / 官方 SillyTavern）：
+ *  - 不使用 CSS @layer：Android 旧 WebView 不支持，官方 ST 也没有 TT 的展平降级。
+ *  - 不使用 body/:has() 等大容器选择器，避免局部变化触发整页样式重算。
+ *  - 不用 + / ~ 后代组合选择器匹配编辑器内部元素：
+ *    TT 在 Windows/Android/鸿蒙把 CodeMirror 移入 Shadow DOM，页面 CSS 匹配不到。
+ *  - 所有选择器均以 .woa- 前缀类名开头，不污染宿主主题。
+ *  - 颜色优先取 --SmartTheme* 变量，缺失时用本地 fallback。
+ */
+
+.woa-root {
+    --woa-bg: var(--SmartThemeBlurTintColor, rgba(24, 26, 32, 0.92));
+    --woa-panel: var(--SmartThemeQuoteColor, rgba(32, 35, 43, 0.96));
+    --woa-border: var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.14));
+    --woa-text: var(--SmartThemeBodyColor, #e7e9ee);
+    --woa-muted: var(--SmartThemeQuoteColor, #9aa3b2);
+    --woa-accent: var(--SmartThemeEmColor, #6fb3ff);
+    --woa-accent-soft: rgba(111, 179, 255, 0.16);
+    --woa-warn: #e0a13c;
+    --woa-danger: #e06b6b;
+    --woa-ok: #6cc08a;
+    --woa-radius: 10px;
+    font-family: inherit;
+    color: var(--woa-text);
+    box-sizing: border-box;
+}
+
+.woa-root *,
+.woa-root *::before,
+.woa-root *::after { box-sizing: border-box; }
+
+/* ---------------------------------------------------------------- 设置面板 */
+.woa-settings {
+    margin: 12px 0;
+    padding: 14px;
+    border: 1px solid var(--woa-border);
+    border-radius: var(--woa-radius);
+    background: var(--woa-panel);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.woa-settings.woa-settings-floating {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9999;
+    width: min(420px, calc(100vw - 32px));
+    max-height: min(76vh, 720px);
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.woa-settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.woa-settings-title { font-weight: 700; font-size: 15px; margin: 0; }
+
+.woa-section {
+    border-top: 1px solid var(--woa-border);
+    padding-top: 10px;
+    margin-top: 10px;
+}
+
+.woa-section-title {
+    font-weight: 600;
+    color: var(--woa-accent);
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+.woa-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    flex-wrap: wrap;
+}
+
+.woa-row > label.woa-label {
+    flex: 0 0 108px;
+    color: var(--woa-muted);
+    font-size: 12px;
+}
+
+.woa-input,
+.woa-select,
+.woa-textarea {
+    flex: 1 1 160px;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 1px solid var(--woa-border);
+    border-radius: 7px;
+    background: rgba(0, 0, 0, 0.22);
+    color: var(--woa-text);
+    font-size: 12px;
+    font-family: inherit;
+}
+
+.woa-input:focus,
+.woa-select:focus,
+.woa-textarea:focus { outline: 1px solid var(--woa-accent); }
+
+.woa-textarea { min-height: 62px; resize: vertical; }
+
+.woa-btn {
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid var(--woa-border);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--woa-text);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    touch-action: manipulation;
+}
+
+.woa-btn:hover { border-color: var(--woa-accent); }
+.woa-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.woa-btn.woa-btn-primary { background: var(--woa-accent-soft); border-color: var(--woa-accent); }
+.woa-btn.woa-btn-danger { border-color: var(--woa-danger); }
+.woa-btn.woa-btn-block { width: 100%; }
+
+.woa-btn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 7px;
+    margin-top: 8px;
+}
+
+.woa-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.woa-switch input { width: 17px; height: 17px; accent-color: var(--woa-accent); }
+
+.woa-range { flex: 1 1 140px; accent-color: var(--woa-accent); }
+
+.woa-hint { color: var(--woa-muted); font-size: 11px; margin: 4px 0 0; }
+
+.woa-status {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--woa-border);
+    background: rgba(0, 0, 0, 0.2);
+    font-size: 11px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.woa-status.woa-status-ok { border-color: var(--woa-ok); }
+.woa-status.woa-status-err { border-color: var(--woa-danger); }
+
+.woa-diag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    color: var(--woa-muted);
+    line-height: 1.5;
+}
+
+.woa-checkbox-list {
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--woa-border);
+    border-radius: 7px;
+    padding: 8px;
+    margin: 8px 0;
+}
+
+.woa-checkbox-item {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 12px;
+}
+
+.woa-checkbox-item:last-child { border-bottom: none; }
+.woa-checkbox-item input { margin-top: 3px; accent-color: var(--woa-accent); }
+.woa-checkbox-item .woa-checkbox-meta { color: var(--woa-muted); font-size: 11px; }
+
+/* ---------------------------------------------------------------- 楼层尾框 */
+.woa-tail {
+    margin: 10px 0 2px;
+    padding: 9px 11px;
+    border: 1px solid var(--woa-border);
+    border-left: 3px solid var(--woa-accent);
+    border-radius: 8px;
+    background: var(--woa-bg);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.woa-tail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.woa-tail-icon { font-size: 15px; }
+.woa-tail-place { font-weight: 700; }
+.woa-tail-meta { color: var(--woa-muted); font-size: 11px; }
+.woa-tail-summary { color: var(--woa-muted); margin-bottom: 7px; }
+
+.woa-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    border: 1px solid var(--woa-border);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.woa-badge.woa-badge-alert { border-color: var(--woa-warn); color: var(--woa-warn); }
+.woa-badge.woa-badge-danger { border-color: var(--woa-danger); color: var(--woa-danger); }
+.woa-badge.woa-badge-mode { border-color: var(--woa-accent); }
+
+.woa-signs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.woa-sign {
+    min-height: 32px;
+    padding: 5px 10px;
+    border: 1px solid var(--woa-border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--woa-text);
+    cursor: pointer;
+    font-size: 11px;
+    font-family: inherit;
+    touch-action: manipulation;
+}
+
+.woa-sign:hover { border-color: var(--woa-accent); background: var(--woa-accent-soft); }
+.woa-sign.woa-sign-exit { border-color: var(--woa-ok); }
+.woa-sign.woa-sign-map { border-style: dashed; }
+
+.woa-tail-foot { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- 小地图弹窗 */
+.woa-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+}
+
+.woa-modal {
+    width: min(760px, 100%);
+    max-height: min(86vh, 900px);
+    overflow-y: auto;
+    background: var(--woa-panel);
+    border: 1px solid var(--woa-border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+}
+
+.woa-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.woa-modal-title { margin: 0; font-size: 15px; font-weight: 700; }
+
+.woa-map-canvas {
+    position: relative;
+    display: grid;
+    gap: 22px;
+    padding: 16px;
+    border: 1px solid var(--woa-border);
+    border-radius: 9px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 100% 26px,
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 26px 100%,
+        rgba(0, 0, 0, 0.18);
+    min-height: 140px;
+    overflow: auto;
+}
+
+.woa-map-node {
+    position: relative;
+    min-width: 118px;
+    padding: 8px;
+    border: 1px solid var(--woa-border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+    font-size: 11px;
+    text-align: left;
+    color: var(--woa-text);
+}
+
+.woa-map-node:hover { border-color: var(--woa-accent); }
+.woa-map-node.woa-map-node-current {
+    border-color: var(--woa-accent);
+    background: var(--woa-accent-soft);
+    box-shadow: 0 0 0 1px var(--woa-accent);
+}
+.woa-map-node.woa-map-node-unvisited { opacity: 0.62; border-style: dashed; }
+.woa-map-node.woa-map-node-exit { border-bottom: 2px solid var(--woa-ok); }
+.woa-map-node-name { font-weight: 600; display: block; margin-bottom: 3px; }
+.woa-map-node-tier { color: var(--woa-muted); font-size: 10px; }
+
+.woa-map-links {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.woa-map-detail {
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--woa-border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.woa-map-detail h4 { margin: 8px 0 3px; font-size: 12px; color: var(--woa-accent); }
+.woa-map-detail p { margin: 2px 0; }
+.woa-mask { color: var(--woa-warn); letter-spacing: 1px; }
+.woa-empty { color: var(--woa-muted); font-size: 12px; padding: 16px 0; text-align: center; }
+
+/* ---------------------------------------------------------------- 提示条 */
+.woa-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 11000;
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 10px 15px;
+    border: 1px solid var(--woa-border);
+    border-radius: 9px;
+    background: var(--woa-panel);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.woa-toast.woa-toast-err { border-color: var(--woa-danger); }
+.woa-toast.woa-toast-ok { border-color: var(--woa-ok); }
+
+/* ---------------------------------------------------------------- 移动端 */
+@media (max-width: 640px) {
+    .woa-settings { padding: 11px; }
+    .woa-row > label.woa-label { flex-basis: 100%; }
+    .woa-btn { min-height: 40px; }
+    .woa-sign { min-height: 38px; padding: 8px 12px; }
+    .woa-map-canvas { gap: 12px; padding: 10px; }
+    .woa-map-node { min-width: 96px; }
+    .woa-modal { padding: 11px; }
+}
