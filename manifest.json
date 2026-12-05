@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "1.0.1",
-  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立轻量插件 AI；纯前端第三方扩展，兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
+  "version": "1.1.0",
+  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立轻量插件 AI；v1.1.0 对齐 v4.0 提示词（纯容器+插槽、工作台完整结构、精确检索0API、离开先存档），新增删除楼层数据回滚与顶部思考提示。兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",
