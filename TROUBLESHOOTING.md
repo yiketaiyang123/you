@@ -1,5 +1,7 @@
 # 加载失败排障：`Failed to fetch dynamically imported module`
 
+> ⚠ **本文记录的是 v1.0.1 那次加载失败（历史事件）**：文中的版本号 `1.0.1`、单文件版「约 164 KiB」、自检「8 项 / 15 项」均为当时的史实，保留不改。当前交付为 **v1.1.0**：单文件 `index.js` 约 **200 KiB**，自检 `verify.py` 9 项 + `selftest.mjs` 45 项全绿。**排障结论与 A/B 操作方案仍然有效**；最新版本信息见 `world-optimizer-assistant_交付说明.md` 与 `woa-singlefile/README.md`。
+
 > 报错：`TypeError: Failed to fetch dynamically imported module: http://tauri.localhost/scripts/extensions/third-party/you/index.js`
 > 仓库：https://github.com/yiketaiyang123/you
 
