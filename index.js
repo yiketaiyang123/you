@@ -92,10 +92,10 @@ function safeCall(fn, fallback) {
 }
 async function requestHeaders() {
   var _a, _b, _c;
-  const ctx = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache);
-  if (typeof (ctx == null ? void 0 : ctx.getRequestHeaders) === "function") {
+  const ctx5 = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache);
+  if (typeof (ctx5 == null ? void 0 : ctx5.getRequestHeaders) === "function") {
     try {
-      const h = ctx.getRequestHeaders();
+      const h = ctx5.getRequestHeaders();
       if (h && typeof h === "object") return { ...h, "Content-Type": "application/json" };
     } catch (_) {
     }
@@ -126,7 +126,7 @@ async function detectHost() {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
   if (hostCache) return hostCache;
   const isTT = !!(globalThis.__TAURITAVERN__ || globalThis.__TAURITAVERN_MAIN_READY__);
-  const host = {
+  const host3 = {
     isTT,
     version: "unknown",
     isAndroid: /Android/i.test(String((_b = (_a = globalThis.navigator) == null ? void 0 : _a.userAgent) != null ? _b : "")),
@@ -137,23 +137,23 @@ async function detectHost() {
     extensionStore: null
   };
   if (typeof ((_c = globalThis.SillyTavern) == null ? void 0 : _c.getContext) === "function") {
-    host.getContext = () => safeCall(() => globalThis.SillyTavern.getContext(), {});
-    host.capabilities.context = "globalThis.SillyTavern.getContext";
+    host3.getContext = () => safeCall(() => globalThis.SillyTavern.getContext(), {});
+    host3.capabilities.context = "globalThis.SillyTavern.getContext";
   } else {
     const r = await probeModule(PATHS.context, (m) => m.getContext);
     if (r) {
-      host.getContext = () => safeCall(() => r.value(), {});
-      host.capabilities.context = r.path + "#getContext";
+      host3.getContext = () => safeCall(() => r.value(), {});
+      host3.capabilities.context = r.path + "#getContext";
     } else {
-      host.getContext = () => ({});
-      host.capabilities.context = "unavailable (degraded)";
+      host3.getContext = () => ({});
+      host3.capabilities.context = "unavailable (degraded)";
     }
   }
   const fallbackBus = createFallbackBus();
-  const ctx = host.getContext();
+  const ctx5 = host3.getContext();
   let ev = null;
-  if ((ctx == null ? void 0 : ctx.eventSource) && (ctx == null ? void 0 : ctx.eventTypes)) {
-    ev = { value: { eventSource: ctx.eventSource, event_types: ctx.eventTypes }, path: "getContext()" };
+  if ((ctx5 == null ? void 0 : ctx5.eventSource) && (ctx5 == null ? void 0 : ctx5.eventTypes)) {
+    ev = { value: { eventSource: ctx5.eventSource, event_types: ctx5.eventTypes }, path: "getContext()" };
   }
   if (!ev) ev = await probeModule(PATHS.events, (m) => m.eventSource && m.event_types ? m : null);
   if (!ev) {
@@ -162,8 +162,8 @@ async function detectHost() {
   }
   if (ev) {
     const es = ev.value.eventSource;
-    host.eventTypes = { ...EVENT_TYPES, ...ev.value.event_types || {} };
-    host.bus = {
+    host3.eventTypes = { ...EVENT_TYPES, ...ev.value.event_types || {} };
+    host3.bus = {
       on(name, fn) {
         if (typeof (es == null ? void 0 : es.on) === "function") {
           es.on(name, fn);
@@ -186,71 +186,71 @@ async function detectHost() {
         fallbackBus.emit(name, ...args);
       }
     };
-    host.capabilities.events = (_e = ev.path) != null ? _e : "globalThis.SillyTavern.libs";
+    host3.capabilities.events = (_e = ev.path) != null ? _e : "globalThis.SillyTavern.libs";
   } else {
-    host.bus = fallbackBus;
-    host.capabilities.events = "fallback-bus (DOM driven)";
+    host3.bus = fallbackBus;
+    host3.capabilities.events = "fallback-bus (DOM driven)";
   }
-  if (typeof (ctx == null ? void 0 : ctx.setExtensionPrompt) === "function") {
-    host.setExtensionPrompt = ctx.setExtensionPrompt;
-    host.capabilities.prompt = "getContext().setExtensionPrompt";
-    host.promptChannel = "extension-prompt";
+  if (typeof (ctx5 == null ? void 0 : ctx5.setExtensionPrompt) === "function") {
+    host3.setExtensionPrompt = ctx5.setExtensionPrompt;
+    host3.capabilities.prompt = "getContext().setExtensionPrompt";
+    host3.promptChannel = "extension-prompt";
   } else {
     const pr = await probeModule(PATHS.prompt, (m) => typeof m.setExtensionPrompt === "function" ? m.setExtensionPrompt : null);
     if (pr) {
-      host.setExtensionPrompt = pr.value;
-      host.capabilities.prompt = pr.path + "#setExtensionPrompt";
-      host.promptChannel = "extension-prompt";
+      host3.setExtensionPrompt = pr.value;
+      host3.capabilities.prompt = pr.path + "#setExtensionPrompt";
+      host3.promptChannel = "extension-prompt";
     } else if (typeof ((_g = (_f = globalThis.SillyTavern) == null ? void 0 : _f.libs) == null ? void 0 : _g.setExtensionPrompt) === "function") {
-      host.setExtensionPrompt = globalThis.SillyTavern.libs.setExtensionPrompt;
-      host.capabilities.prompt = "libs.setExtensionPrompt";
-      host.promptChannel = "extension-prompt";
+      host3.setExtensionPrompt = globalThis.SillyTavern.libs.setExtensionPrompt;
+      host3.capabilities.prompt = "libs.setExtensionPrompt";
+      host3.promptChannel = "extension-prompt";
     } else {
-      host.setExtensionPrompt = null;
-      host.capabilities.prompt = "unavailable -> worldbook-fallback";
-      host.promptChannel = "worldbook-fallback";
+      host3.setExtensionPrompt = null;
+      host3.capabilities.prompt = "unavailable -> worldbook-fallback";
+      host3.promptChannel = "worldbook-fallback";
     }
   }
   try {
     const ready = (_i = (_h = globalThis.__TAURITAVERN__) == null ? void 0 : _h.ready) != null ? _i : globalThis.__TAURITAVERN_MAIN_READY__;
     if (ready && typeof ready.then === "function") await ready;
-    host.extensionStore = (_m = (_l = (_k = (_j = globalThis.__TAURITAVERN__) == null ? void 0 : _j.api) == null ? void 0 : _k.extension) == null ? void 0 : _l.store) != null ? _m : null;
-    host.capabilities.store = host.extensionStore ? "window.__TAURITAVERN__.api.extension.store" : isTT ? "unavailable -> localStorage" : "official ST -> extensionSettings/localStorage";
+    host3.extensionStore = (_m = (_l = (_k = (_j = globalThis.__TAURITAVERN__) == null ? void 0 : _j.api) == null ? void 0 : _k.extension) == null ? void 0 : _l.store) != null ? _m : null;
+    host3.capabilities.store = host3.extensionStore ? "window.__TAURITAVERN__.api.extension.store" : isTT ? "unavailable -> localStorage" : "official ST -> extensionSettings/localStorage";
   } catch (e) {
-    host.capabilities.store = "probe failed -> localStorage";
+    host3.capabilities.store = "probe failed -> localStorage";
   }
   const fm = await probeModule(PATHS.formatter, (m) => {
     var _a2;
     return (_a2 = m.MessageFormatter) != null ? _a2 : null;
   });
-  host.MessageFormatter = (_n = fm == null ? void 0 : fm.value) != null ? _n : null;
-  host.capabilities.formatter = fm ? fm.path + "#MessageFormatter" : "unavailable (HTML comment is invisible anyway)";
+  host3.MessageFormatter = (_n = fm == null ? void 0 : fm.value) != null ? _n : null;
+  host3.capabilities.formatter = fm ? fm.path + "#MessageFormatter" : "unavailable (HTML comment is invisible anyway)";
   try {
     const r = await fetch("/version", { cache: "no-store" });
     const d = await r.json();
-    host.version = String((_q = (_p = (_o = d == null ? void 0 : d.agent) != null ? _o : d == null ? void 0 : d.version) != null ? _p : d == null ? void 0 : d.client) != null ? _q : "unknown");
-    host.versionRaw = d;
+    host3.version = String((_q = (_p = (_o = d == null ? void 0 : d.agent) != null ? _o : d == null ? void 0 : d.version) != null ? _p : d == null ? void 0 : d.client) != null ? _q : "unknown");
+    host3.versionRaw = d;
   } catch (_) {
   }
-  hostCache = host;
+  hostCache = host3;
   console.info("[WOA] 宿主探测完成", {
-    isTT: host.isTT,
-    version: host.version,
-    isAndroid: host.isAndroid,
-    capabilities: host.capabilities
+    isTT: host3.isTT,
+    version: host3.version,
+    isAndroid: host3.isAndroid,
+    capabilities: host3.capabilities
   });
-  return host;
+  return host3;
 }
 function getHost() {
   return hostCache;
 }
 async function waitForHostReady(timeoutMs = 15e3) {
-  const host = await detectHost();
+  const host3 = await detectHost();
   const already = () => {
     var _a;
     return typeof ((_a = globalThis.SillyTavern) == null ? void 0 : _a.getContext) === "function" || !!globalThis.__TAURITAVERN__;
   };
-  if (already()) return host;
+  if (already()) return host3;
   return new Promise((resolve) => {
     var _a;
     let done = false;
@@ -259,10 +259,10 @@ async function waitForHostReady(timeoutMs = 15e3) {
         done = true;
         clearInterval(timer2);
         clearTimeout(deadline);
-        resolve(host);
+        resolve(host3);
       }
     };
-    const off = (_a = host.bus) == null ? void 0 : _a.on(EVENT_TYPES.APP_READY, finish);
+    const off = (_a = host3.bus) == null ? void 0 : _a.on(EVENT_TYPES.APP_READY, finish);
     const timer2 = setInterval(() => {
       if (already()) finish();
     }, 250);
@@ -327,9 +327,9 @@ async function worldbookFallbackClearAll() {
 }
 async function setPrompt(key, value, opts = {}) {
   var _a, _b, _c, _d, _e;
-  const host = await detectHost();
-  if (host.setExtensionPrompt) {
-    host.setExtensionPrompt(
+  const host3 = await detectHost();
+  if (host3.setExtensionPrompt) {
+    host3.setExtensionPrompt(
       key,
       String(value != null ? value : ""),
       (_a = opts.position) != null ? _a : value ? PROMPT_TYPES.IN_PROMPT : PROMPT_TYPES.NONE,
@@ -347,15 +347,15 @@ async function clearPrompt(key) {
   return setPrompt(key, "", { position: PROMPT_TYPES.NONE });
 }
 async function clearAllPrompts() {
-  const host = await detectHost();
+  const host3 = await detectHost();
   await clearPrompt("WOA_BRIDGE");
   await clearPrompt("WOA_DIRECTOR");
-  if (host.promptChannel === "worldbook-fallback") await worldbookFallbackClearAll();
+  if (host3.promptChannel === "worldbook-fallback") await worldbookFallbackClearAll();
 }
 async function installSignalCommentHook() {
   var _a, _b;
-  const host = await detectHost();
-  const MF = host.MessageFormatter;
+  const host3 = await detectHost();
+  const MF = host3.MessageFormatter;
   if (!MF || typeof MF.addHook !== "function") return false;
   try {
     MF.addHook(
@@ -392,17 +392,75 @@ async function worldInfoGet(name) {
 async function worldInfoEdit(name, entries) {
   await postJson("/api/worldinfo/edit", { name, data: { entries } });
 }
+async function listWorldbookEntries() {
+  var _a, _b, _c, _d, _e, _f;
+  let name = getActiveWorldbookName();
+  if (!name) {
+    const list2 = await worldInfoList();
+    if (list2.length === 1) name = list2[0];
+  }
+  if (!name) return { name: null, entries: [] };
+  let raw;
+  try {
+    raw = await worldInfoGet(name);
+  } catch (e) {
+    return { name, entries: [], error: String((_a = e == null ? void 0 : e.message) != null ? _a : e) };
+  }
+  const out = [];
+  for (const k of Object.keys(raw != null ? raw : {})) {
+    const e = raw[k];
+    if (!e || typeof e !== "object") continue;
+    const uid = String((_b = e.uid) != null ? _b : k);
+    const label = String((_d = (_c = e.comment) != null ? _c : Array.isArray(e.key) ? e.key.join("/") : "") != null ? _d : uid);
+    out.push({
+      uid,
+      name: label.trim() || uid,
+      content: String((_e = e.content) != null ? _e : ""),
+      constant: !!((_f = e.constant) != null ? _f : e.always_active),
+      disable: !!e.disable,
+      selective: !!e.selective,
+      raw: e
+    });
+  }
+  return { name, entries: out };
+}
+function tryOpenWorldbookPanel() {
+  const sels = [
+    "#world_info_button",
+    "#wi-button",
+    '[data-action="world-info"]',
+    "#world_info",
+    ".world_info_button",
+    "#extensionsMenuButton"
+  ];
+  for (const s2 of sels) {
+    let el3 = null;
+    try {
+      el3 = document.querySelector(s2);
+    } catch (_) {
+      continue;
+    }
+    if (el3) {
+      try {
+        el3.click();
+        return true;
+      } catch (_) {
+      }
+    }
+  }
+  return false;
+}
 function getActiveWorldbookName() {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
-  const ctx = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
-  const ch = (_f = (_e = (_c = ctx.characters) == null ? void 0 : _c[ctx.characterId]) != null ? _e : (_d = ctx.characters) == null ? void 0 : _d[String(ctx.characterId)]) != null ? _f : null;
+  const ctx5 = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
+  const ch = (_f = (_e = (_c = ctx5.characters) == null ? void 0 : _c[ctx5.characterId]) != null ? _e : (_d = ctx5.characters) == null ? void 0 : _d[String(ctx5.characterId)]) != null ? _f : null;
   const candidates = [
     (_h = (_g = ch == null ? void 0 : ch.data) == null ? void 0 : _g.extensions) == null ? void 0 : _h.world,
     (_j = (_i = ch == null ? void 0 : ch.data) == null ? void 0 : _i.extensions) == null ? void 0 : _j.world_info,
     (_k = ch == null ? void 0 : ch.data) == null ? void 0 : _k.world,
-    ctx.selected_world_info,
+    ctx5.selected_world_info,
     globalThis.selected_world_info,
-    ctx.worldInfoName
+    ctx5.worldInfoName
   ];
   for (const c of candidates) {
     if (typeof c === "string" && c.trim()) return c.trim();
@@ -482,14 +540,14 @@ ${body}
 }
 function getChatLength() {
   var _a, _b;
-  const ctx = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
-  const chat2 = Array.isArray(ctx.chat) ? ctx.chat : [];
+  const ctx5 = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
+  const chat2 = Array.isArray(ctx5.chat) ? ctx5.chat : [];
   return chat2.length;
 }
 function getChatContext(limit = 4) {
   var _a, _b;
-  const ctx = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
-  const chat2 = Array.isArray(ctx.chat) ? ctx.chat : [];
+  const ctx5 = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
+  const chat2 = Array.isArray(ctx5.chat) ? ctx5.chat : [];
   const tail = chat2.slice(-Math.max(2, Math.min(6, Number(limit) || 4)));
   return tail.filter((m) => m && typeof m.mes === "string" && !m.is_system).map((m) => {
     var _a2;
@@ -502,8 +560,8 @@ function getChatContext(limit = 4) {
 }
 function getLastUserInput() {
   var _a, _b, _c;
-  const ctx = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
-  const chat2 = Array.isArray(ctx.chat) ? ctx.chat : [];
+  const ctx5 = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
+  const chat2 = Array.isArray(ctx5.chat) ? ctx5.chat : [];
   for (let i = chat2.length - 1; i >= 0; i--) {
     if (((_c = chat2[i]) == null ? void 0 : _c.is_user) && typeof chat2[i].mes === "string") return chat2[i].mes;
   }
@@ -511,15 +569,15 @@ function getLastUserInput() {
 }
 function getGenerationKey() {
   var _a, _b;
-  const ctx = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
-  const chat2 = Array.isArray(ctx.chat) ? ctx.chat : [];
+  const ctx5 = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
+  const chat2 = Array.isArray(ctx5.chat) ? ctx5.chat : [];
   const input = getLastUserInput();
   return `k${chat2.length}:${input.length}:${input.slice(0, 120)}`;
 }
 function getLastCharacterMessage() {
   var _a, _b, _c;
-  const ctx = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
-  const chat2 = Array.isArray(ctx.chat) ? ctx.chat : [];
+  const ctx5 = (_b = (_a = hostCache == null ? void 0 : hostCache.getContext) == null ? void 0 : _a.call(hostCache)) != null ? _b : {};
+  const chat2 = Array.isArray(ctx5.chat) ? ctx5.chat : [];
   for (let i = chat2.length - 1; i >= 0; i--) {
     const m = chat2[i];
     if (m && !m.is_user && !m.is_system && typeof m.mes === "string") {
@@ -567,29 +625,29 @@ var store = null;
 var memory = /* @__PURE__ */ new Map();
 var writeChain = Promise.resolve();
 function sanitize(raw, maxLen = 80) {
-  const s = String(raw != null ? raw : "").replace(/[^A-Za-z0-9_.-]/g, "_");
-  const trimmed = s.replace(/^\.+/, "") || "default";
+  const s2 = String(raw != null ? raw : "").replace(/[^A-Za-z0-9_.-]/g, "_");
+  const trimmed = s2.replace(/^\.+/, "") || "default";
   return trimmed.slice(0, maxLen);
 }
 function hashKey(raw) {
-  const s = String(raw != null ? raw : "");
+  const s2 = String(raw != null ? raw : "");
   let h1 = 2166136261;
   let h2 = 16777619;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
+  for (let i = 0; i < s2.length; i++) {
+    const c = s2.charCodeAt(i);
     h1 = (h1 ^ c) >>> 0;
     h1 = Math.imul(h1, 16777619) >>> 0;
     h2 = h2 + c * (i + 7) >>> 0;
   }
   return "m" + h1.toString(36) + h2.toString(36);
 }
-function lsKey(scope2, key) {
-  return LS_PREFIX + sanitize(scope2) + ":" + sanitize(key);
+function lsKey(scope3, key) {
+  return LS_PREFIX + sanitize(scope3) + ":" + sanitize(key);
 }
 async function initStorage() {
   if (backend) return getBackendInfo();
-  const host = await detectHost();
-  store = host.extensionStore;
+  const host3 = await detectHost();
+  store = host3.extensionStore;
   if (store && typeof store.setJson === "function" && typeof store.tryGetJson === "function") {
     backend = "tt-store";
   } else if (typeof globalThis.localStorage !== "undefined") {
@@ -603,18 +661,18 @@ async function initStorage() {
 function getBackendInfo() {
   return { backend: backend != null ? backend : "uninitialized", namespace: NAMESPACE };
 }
-function chatScope(ctx) {
+function chatScope(ctx5) {
   var _a, _b, _c;
-  const cid = sanitize((_a = ctx == null ? void 0 : ctx.characterId) != null ? _a : "nochar", 24);
-  const chatId = sanitize((_c = (_b = ctx == null ? void 0 : ctx.chatId) != null ? _b : ctx == null ? void 0 : ctx.currentChatId) != null ? _c : "nochat", 40);
+  const cid = sanitize((_a = ctx5 == null ? void 0 : ctx5.characterId) != null ? _a : "nochar", 24);
+  const chatId = sanitize((_c = (_b = ctx5 == null ? void 0 : ctx5.chatId) != null ? _b : ctx5 == null ? void 0 : ctx5.currentChatId) != null ? _c : "nochat", 40);
   return "chat-" + cid + "-" + chatId;
 }
-function charScope(ctx) {
+function charScope(ctx5) {
   var _a;
-  return "char-" + sanitize((_a = ctx == null ? void 0 : ctx.characterId) != null ? _a : "nochar", 40);
+  return "char-" + sanitize((_a = ctx5 == null ? void 0 : ctx5.characterId) != null ? _a : "nochar", 40);
 }
-async function rawRead(scope2, key) {
-  const table = sanitize(scope2);
+async function rawRead(scope3, key) {
+  const table = sanitize(scope3);
   const k = sanitize(key);
   if (backend === "tt-store") {
     const r = await store.tryGetJson({ namespace: NAMESPACE, table, key: k });
@@ -631,8 +689,8 @@ async function rawRead(scope2, key) {
   }
   return memory.get(table + ":" + k);
 }
-async function rawWrite(scope2, key, value) {
-  const table = sanitize(scope2);
+async function rawWrite(scope3, key, value) {
+  const table = sanitize(scope3);
   const k = sanitize(key);
   if (backend === "tt-store") {
     await store.setJson({ namespace: NAMESPACE, table, key: k, value });
@@ -643,8 +701,8 @@ async function rawWrite(scope2, key, value) {
   }
   memory.set(table + ":" + k, value);
 }
-async function rawKeys(scope2) {
-  const table = sanitize(scope2);
+async function rawKeys(scope3) {
+  const table = sanitize(scope3);
   if (backend === "tt-store") {
     try {
       return await store.listKeys({ namespace: NAMESPACE, table });
@@ -666,31 +724,31 @@ async function rawKeys(scope2) {
   for (const k of memory.keys()) if (k.indexOf(prefix) === 0) out.push(k.slice(prefix.length));
   return out;
 }
-async function read(scope2, key, fallback = null) {
+async function read(scope3, key, fallback = null) {
   await initStorage();
-  const ck = sanitize(scope2) + ":" + sanitize(key);
+  const ck = sanitize(scope3) + ":" + sanitize(key);
   if (memory.has(ck)) return memory.get(ck);
   try {
-    const v = await rawRead(scope2, key);
+    const v = await rawRead(scope3, key);
     if (v === void 0) return fallback;
     memory.set(ck, v);
     return v;
   } catch (e) {
-    console.warn("[WOA][storage] 读取失败", scope2, key, e);
+    console.warn("[WOA][storage] 读取失败", scope3, key, e);
     return fallback;
   }
 }
-function write(scope2, key, value) {
+function write(scope3, key, value) {
   const task = writeChain.then(async () => {
     await initStorage();
-    await rawWrite(scope2, key, value);
+    await rawWrite(scope3, key, value);
   });
-  writeChain = task.catch((e) => console.error("[WOA][storage] 写入失败", scope2, key, e));
+  writeChain = task.catch((e) => console.error("[WOA][storage] 写入失败", scope3, key, e));
   return task;
 }
-async function list(scope2) {
+async function list(scope3) {
   await initStorage();
-  return rawKeys(scope2);
+  return rawKeys(scope3);
 }
 async function loadSettings() {
   return read("global", "settings", null);
@@ -753,10 +811,10 @@ async function exportAll() {
     }
   } catch (_) {
   }
-  for (const s of allScopes) {
-    const keys = await list(s);
-    out.data[s] = {};
-    for (const k of keys) out.data[s][k] = await read(s, k, null);
+  for (const s2 of allScopes) {
+    const keys = await list(s2);
+    out.data[s2] = {};
+    for (const k of keys) out.data[s2][k] = await read(s2, k, null);
   }
   return out;
 }
@@ -765,9 +823,9 @@ async function importAll(backup) {
   if (!backup || backup._format !== "woa-backup-v1" || !backup.data) {
     throw new Error("备份格式不正确（需要 woa-backup-v1）");
   }
-  for (const s of Object.keys(backup.data)) {
-    for (const k of Object.keys((_a = backup.data[s]) != null ? _a : {})) {
-      await write(s, k, backup.data[s][k]);
+  for (const s2 of Object.keys(backup.data)) {
+    for (const k of Object.keys((_a = backup.data[s2]) != null ? _a : {})) {
+      await write(s2, k, backup.data[s2][k]);
     }
   }
   return true;
@@ -804,6 +862,20 @@ var DEFAULT_SETTINGS = Object.freeze({
     bridge: { jailbreak: "", additional: "" }
     // 地图与空间探索 · 桥接协议
   },
+  // v1.2.0 设置页 v0.4：以下字段由 core/task_settings.js 归一化并真实生效。
+  initialized: false,
+  // 首次引导只弹一次
+  apiPresets: [],
+  // API 预设池
+  taskRoutes: { daily: "", map: "", filter: "", storage: "" },
+  bridgeText: "",
+  // 玩家编辑后的桥接协议正文（空 = 用默认模板）
+  bridgeMode: "prompt",
+  // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
+  taskConfig: {
+    daily: { historyLayers: 4, extractTags: "", excludeTags: "thought,img,image,Plugin_Director_Guide" },
+    map: { historyLayers: 1, extractTags: "", excludeTags: "thought,img,image,Plugin_Director_Guide" }
+  },
   _lastChannel: ""
 });
 var ST_PROXY_CANDIDATES = Object.freeze([
@@ -821,12 +893,12 @@ var ApiError = class extends Error {
   }
 };
 function normalizeBaseUrl(raw) {
-  let s = String(raw != null ? raw : "").trim();
-  if (!s) return "";
-  if (!/^https?:\/\//i.test(s)) s = "https://" + s;
-  s = s.replace(/\/+$/, "");
-  s = s.replace(/\/chat\/completions\/?$/i, "");
-  return s;
+  let s2 = String(raw != null ? raw : "").trim();
+  if (!s2) return "";
+  if (!/^https?:\/\//i.test(s2)) s2 = "https://" + s2;
+  s2 = s2.replace(/\/+$/, "");
+  s2 = s2.replace(/\/chat\/completions\/?$/i, "");
+  return s2;
 }
 function buildEndpoint(baseUrl) {
   const base = normalizeBaseUrl(baseUrl);
@@ -835,13 +907,13 @@ function buildEndpoint(baseUrl) {
 function applyTemplate(tpl, endpoint, encode) {
   return String(tpl).replace("{url}", encode ? encodeURIComponent(endpoint) : endpoint);
 }
-function resolveProxyTemplate(host, settings2) {
+function resolveProxyTemplate(host3, settings2) {
   if (settings2.proxyTemplate) return settings2.proxyTemplate;
-  return host.isTT ? "/proxy/{url}" : ST_PROXY_CANDIDATES[0];
+  return host3.isTT ? "/proxy/{url}" : ST_PROXY_CANDIDATES[0];
 }
-function channelPlan(host, settings2, channel, endpoint, tplOverride) {
+function channelPlan(host3, settings2, channel, endpoint, tplOverride) {
   if (channel === "direct") return { url: endpoint, isProxy: false };
-  const tpl = tplOverride != null ? tplOverride : resolveProxyTemplate(host, settings2);
+  const tpl = tplOverride != null ? tplOverride : resolveProxyTemplate(host3, settings2);
   const encode = tpl.indexOf("?url={url}") !== -1 || tpl.indexOf("&url={url}") !== -1;
   return { url: applyTemplate(tpl, endpoint, encode), isProxy: true, tpl };
 }
@@ -944,32 +1016,32 @@ function extractJson(raw) {
 }
 async function chat(messages, settings2, opts = {}) {
   var _a, _b;
-  const s = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {} };
-  if (!s.enabled) throw new ApiError("config", "插件未启用");
-  const endpoint = buildEndpoint(s.baseUrl);
+  const s2 = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {} };
+  if (!s2.enabled) throw new ApiError("config", "插件未启用");
+  const endpoint = buildEndpoint(s2.baseUrl);
   if (!endpoint) throw new ApiError("config", "未配置 API 地址（baseUrl）");
-  if (!String(s.model).trim()) throw new ApiError("config", "未配置模型名称（model）");
-  const host = await detectHost();
-  const mode = String(s.channel || "auto");
+  if (!String(s2.model).trim()) throw new ApiError("config", "未配置模型名称（model）");
+  const host3 = await detectHost();
+  const mode = String(s2.channel || "auto");
   let order;
   if (mode === "direct") order = ["direct"];
   else if (mode === "proxy") order = ["proxy"];
-  else order = host.isTT ? ["proxy", "direct"] : ["direct", "proxy"];
-  if (mode === "auto" && s._lastChannel && order.indexOf(s._lastChannel) > 0) {
-    order = [s._lastChannel].concat(order.filter((c) => c !== s._lastChannel));
+  else order = host3.isTT ? ["proxy", "direct"] : ["direct", "proxy"];
+  if (mode === "auto" && s2._lastChannel && order.indexOf(s2._lastChannel) > 0) {
+    order = [s2._lastChannel].concat(order.filter((c) => c !== s2._lastChannel));
   }
-  const body = buildBody(s, messages);
+  const body = buildBody(s2, messages);
   const errors = [];
   for (const channel of order) {
-    const tpls = channel === "proxy" && !host.isTT && !s.proxyTemplate ? ST_PROXY_CANDIDATES : [null];
+    const tpls = channel === "proxy" && !host3.isTT && !s2.proxyTemplate ? ST_PROXY_CANDIDATES : [null];
     for (const tpl of tpls) {
-      const plan = channelPlan(host, s, channel, endpoint, tpl);
+      const plan = channelPlan(host3, s2, channel, endpoint, tpl);
       const t0 = Date.now();
       try {
         const { res, text } = await fetchWithTimeout(
           plan.url,
-          { method: "POST", headers: baseHeaders(s), body: JSON.stringify(body), cache: "no-store" },
-          s.timeoutMs
+          { method: "POST", headers: baseHeaders(s2), body: JSON.stringify(body), cache: "no-store" },
+          s2.timeoutMs
         );
         if (!res.ok) throw classifyHttp(res.status, text);
         let data;
@@ -999,9 +1071,9 @@ async function chat(messages, settings2, opts = {}) {
   throw last;
 }
 async function requestJson(messages, settings2, opts = {}) {
-  const s = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {} };
+  const s2 = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {} };
   let msgs = Array.isArray(messages) ? messages.slice() : [];
-  const usePrefill = !!s.prefillJson && !opts.prefillDisabled;
+  const usePrefill = !!s2.prefillJson && !opts.prefillDisabled;
   if (usePrefill) msgs = msgs.concat([{ role: "assistant", content: "{", prefix: true }]);
   let lastErr = null;
   const maxAttempts = opts.retry === false ? 1 : 2;
@@ -1032,6 +1104,47 @@ async function requestJson(messages, settings2, opts = {}) {
   }
   throw lastErr != null ? lastErr : new ApiError("not_json", "未知解析失败");
 }
+async function fetchModels(settings2) {
+  var _a, _b, _c;
+  const s2 = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {} };
+  const base = normalizeBaseUrl(s2.baseUrl);
+  if (!base) throw new ApiError("config", "请先填写接口地址");
+  const host3 = await detectHost();
+  const order = s2.channel === "direct" ? ["direct"] : s2.channel === "proxy" ? ["proxy"] : host3.isTT ? ["proxy", "direct"] : ["direct", "proxy"];
+  const errors = [];
+  for (const channel of order) {
+    const plan = channelPlan(host3, s2, channel, base + "/models", null);
+    try {
+      const { res, text } = await fetchWithTimeout(
+        plan.url,
+        { method: "GET", headers: baseHeaders(s2), cache: "no-store" },
+        s2.timeoutMs
+      );
+      if (!res.ok) throw classifyHttp(res.status, text);
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        throw new ApiError("not_json", "模型列表返回的不是 JSON", text.slice(0, 300));
+      }
+      const rows = Array.isArray(data == null ? void 0 : data.data) ? data.data : Array.isArray(data == null ? void 0 : data.models) ? data.models : [];
+      const seen = {};
+      const out = [];
+      for (const r of rows) {
+        const id = String(typeof r === "string" ? r : (_b = (_a = r == null ? void 0 : r.id) != null ? _a : r == null ? void 0 : r.name) != null ? _b : "");
+        if (!id || seen[id]) continue;
+        seen[id] = 1;
+        out.push(id);
+      }
+      return { models: out.slice(0, 200), channel };
+    } catch (e) {
+      const err = classifyFetchError(e, channel, plan.url);
+      if (err.kind === "auth" || err.kind === "rate_limit" || err.kind === "config") throw err;
+      errors.push(err);
+    }
+  }
+  throw (_c = errors[errors.length - 1]) != null ? _c : new ApiError("network", "所有通道均无法拉取模型列表");
+}
 async function testConnection(settings2) {
   var _a, _b, _c, _d, _e;
   const t0 = Date.now();
@@ -1040,8 +1153,8 @@ async function testConnection(settings2) {
     { role: "user", content: 'Return {"ok":true} now.' }
   ];
   try {
-    const s = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {}, maxTokens: Math.min(128, Number(settings2 == null ? void 0 : settings2.maxTokens) || 128) };
-    const r = await chat(messages, s);
+    const s2 = { ...DEFAULT_SETTINGS, ...settings2 != null ? settings2 : {}, maxTokens: Math.min(128, Number(settings2 == null ? void 0 : settings2.maxTokens) || 128) };
+    const r = await chat(messages, s2);
     const content = extractContent(r.data);
     let parsed = null;
     try {
@@ -1249,12 +1362,12 @@ function validateDailyResult(data, opts = {}) {
   me.director_guide_for_main_ai = sanitizeGuide(guideRaw, localCoordinate);
   if (sceneMode === "OPEN") {
     const os = isObj(raw.open_state) ? raw.open_state : {};
-    const signs = arr(os.open_road_signs).map((s) => clamp(s, 40)).filter(Boolean);
-    const normalizedSigns = signs.map((s) => {
-      const exact = facilityIndex.filter((f) => f === s);
+    const signs = arr(os.open_road_signs).map((s2) => clamp(s2, 40)).filter(Boolean);
+    const normalizedSigns = signs.map((s2) => {
+      const exact = facilityIndex.filter((f) => f === s2);
       if (exact.length) return exact[0];
-      const hit = facilityIndex.filter((f) => s.indexOf(f) !== -1 || f.indexOf(s) !== -1);
-      return hit.length ? hit[0] : s;
+      const hit = facilityIndex.filter((f) => s2.indexOf(f) !== -1 || f.indexOf(s2) !== -1);
+      return hit.length ? hit[0] : s2;
     });
     me.open_state = {
       icon_type: enumOr(str(os.icon_type), ENUMS.icon_type, DEFAULT_ENV.icon_type),
@@ -1500,24 +1613,24 @@ function deepCopy(v) {
   }
 }
 function normalizeState(raw) {
-  const s = raw && typeof raw === "object" ? { ...raw } : {};
-  if (!s.open_state || typeof s.open_state !== "object") {
-    s.open_state = {
+  const s2 = raw && typeof raw === "object" ? { ...raw } : {};
+  if (!s2.open_state || typeof s2.open_state !== "object") {
+    s2.open_state = {
       icon_type: DEFAULT_ENV.icon_type,
       weather_and_temp: DEFAULT_ENV.weather_and_temp,
       tail_summary: DEFAULT_ENV.tail_summary,
       open_road_signs: []
     };
   }
-  if (!Array.isArray(s.open_state.open_road_signs)) s.open_state.open_road_signs = [];
-  if (!s.knownFacilities || typeof s.knownFacilities !== "object") s.knownFacilities = {};
-  if (!Array.isArray(s.knownFacilities[s.full_coordinate])) s.knownFacilities[s.full_coordinate] = [];
-  if (!s.scene_mode) s.scene_mode = "OPEN";
-  if (!s.full_coordinate) s.full_coordinate = "未知区域";
-  if (!s.timestamp_sync) s.timestamp_sync = "秋日午后";
-  if (!s.alert_level) s.alert_level = "平静";
-  s.schema = 2;
-  return s;
+  if (!Array.isArray(s2.open_state.open_road_signs)) s2.open_state.open_road_signs = [];
+  if (!s2.knownFacilities || typeof s2.knownFacilities !== "object") s2.knownFacilities = {};
+  if (!Array.isArray(s2.knownFacilities[s2.full_coordinate])) s2.knownFacilities[s2.full_coordinate] = [];
+  if (!s2.scene_mode) s2.scene_mode = "OPEN";
+  if (!s2.full_coordinate) s2.full_coordinate = "未知区域";
+  if (!s2.timestamp_sync) s2.timestamp_sync = "秋日午后";
+  if (!s2.alert_level) s2.alert_level = "平静";
+  s2.schema = 2;
+  return s2;
 }
 function isObj2(v) {
   return !!v && typeof v === "object" && !Array.isArray(v);
@@ -1529,23 +1642,23 @@ function bool2(v, d = false) {
   return typeof v === "boolean" ? v : d;
 }
 function isWorkbenchMounted(state, map) {
-  const s = normalizeState(state);
-  return s.scene_mode === "CLOSED" && !!s.current_map_key && isObj2(map);
+  const s2 = normalizeState(state);
+  return s2.scene_mode === "CLOSED" && !!s2.current_map_key && isObj2(map);
 }
 function buildMapState(state, map) {
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   let full = null;
-  if (isWorkbenchMounted(s, map)) {
+  if (isWorkbenchMounted(s2, map)) {
     full = deepCopy(map);
-    full.current_node_id = s.current_node_id;
-    full.alert_level = s.alert_level;
+    full.current_node_id = s2.current_node_id;
+    full.alert_level = s2.alert_level;
   }
   return {
     full_map_structure: full,
-    full_coordinate: s.full_coordinate,
-    scene_mode: s.scene_mode,
-    facility_index: getKnownFacilities(s),
-    story_timestamp: s.timestamp_sync
+    full_coordinate: s2.full_coordinate,
+    scene_mode: s2.scene_mode,
+    facility_index: getKnownFacilities(s2),
+    story_timestamp: s2.timestamp_sync
   };
 }
 function mergeByKey(base, patch, key, allowFields = null) {
@@ -1624,12 +1737,12 @@ function enforceRoomFlags(node, isCurrent) {
 }
 function applyDailyResult(state, validated, currentMap) {
   var _a, _b, _c, _d;
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   const lifecycle = { leaving: false, persist: false, reason: "" };
-  if (!isObj2(validated)) return { state: s, map: currentMap, changed: false, lifecycle };
+  if (!isObj2(validated)) return { state: s2, map: currentMap, changed: false, lifecycle };
   const me = (_a = validated.modules_output) == null ? void 0 : _a.map_explore;
   const sl = (_b = validated.scene_lifecycle) != null ? _b : isObj2(me == null ? void 0 : me.scene_lifecycle) ? me.scene_lifecycle : {};
-  const next = { ...s };
+  const next = { ...s2 };
   next.last_director_guide = String((_c = validated.director_guide_for_main_ai) != null ? _c : "");
   if (!isObj2(me)) return { state: next, map: currentMap, changed: false, lifecycle };
   const leaving = sl.transition === "LEAVE_CLOSED" && !!sl.persist_closed_map;
@@ -1648,12 +1761,12 @@ function applyDailyResult(state, validated, currentMap) {
       };
     }
     if (leaving) {
-      next.full_coordinate = s.parent_open_coordinate || (currentMap == null ? void 0 : currentMap.parent_open_coordinate) || s.full_coordinate;
+      next.full_coordinate = s2.parent_open_coordinate || (currentMap == null ? void 0 : currentMap.parent_open_coordinate) || s2.full_coordinate;
       next.scene_mode = "OPEN";
       next.current_map_key = null;
       next.current_node_id = null;
       next.alert_level = "平静";
-      next.last_visited_timestamp = s.timestamp_sync;
+      next.last_visited_timestamp = s2.timestamp_sync;
     }
     return { state: next, map: currentMap, changed: true, lifecycle };
   }
@@ -1666,7 +1779,7 @@ function applyDailyResult(state, validated, currentMap) {
       if (idx === -1) continue;
       nodes[idx] = mergePatchIntoNode(nodes[idx], d.patch);
     }
-    const curId = String(cp.current_node_id || s.current_node_id || "");
+    const curId = String(cp.current_node_id || s2.current_node_id || "");
     for (let i = 0; i < nodes.length; i++) {
       nodes[i] = enforceRoomFlags(nodes[i], nodes[i].node_id === curId);
     }
@@ -1679,25 +1792,25 @@ function applyDailyResult(state, validated, currentMap) {
 }
 function registerFacility(state, map) {
   var _a, _b;
-  const s = normalizeState(state);
-  const key = String((_a = map == null ? void 0 : map.parent_open_coordinate) != null ? _a : s.full_coordinate);
+  const s2 = normalizeState(state);
+  const key = String((_a = map == null ? void 0 : map.parent_open_coordinate) != null ? _a : s2.full_coordinate);
   const name = String((_b = map == null ? void 0 : map.facility_name) != null ? _b : "").trim();
-  if (!name) return s;
-  const list2 = arr2(s.knownFacilities[key]).slice();
+  if (!name) return s2;
+  const list2 = arr2(s2.knownFacilities[key]).slice();
   if (list2.indexOf(name) === -1) list2.push(name);
-  return { ...s, knownFacilities: { ...s.knownFacilities, [key]: list2 } };
+  return { ...s2, knownFacilities: { ...s2.knownFacilities, [key]: list2 } };
 }
 function getKnownFacilities(state) {
-  const s = normalizeState(state);
-  return arr2(s.knownFacilities[s.full_coordinate]).slice();
+  const s2 = normalizeState(state);
+  return arr2(s2.knownFacilities[s2.full_coordinate]).slice();
 }
 function getFacilityIndex(state) {
   var _a;
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   const out = [];
   const seen = {};
-  for (const k of Object.keys((_a = s.knownFacilities) != null ? _a : {})) {
-    for (const name of arr2(s.knownFacilities[k])) {
+  for (const k of Object.keys((_a = s2.knownFacilities) != null ? _a : {})) {
+    for (const name of arr2(s2.knownFacilities[k])) {
       if (!seen[name]) {
         seen[name] = true;
         out.push(String(name));
@@ -1708,37 +1821,37 @@ function getFacilityIndex(state) {
 }
 function enterFacility(state, map) {
   var _a, _b, _c, _d, _e;
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   return {
-    ...s,
+    ...s2,
     scene_mode: "CLOSED",
     current_map_key: String((_a = map == null ? void 0 : map.location_key) != null ? _a : ""),
     current_node_id: String((_b = map == null ? void 0 : map.current_node_id) != null ? _b : "node_1"),
     alert_level: String((_c = map == null ? void 0 : map.alert_level) != null ? _c : "平静"),
     // 进入前记住当前开放坐标，离开时原样接回。
-    parent_open_coordinate: String((_d = map == null ? void 0 : map.parent_open_coordinate) != null ? _d : s.full_coordinate),
-    full_coordinate: String((_e = map == null ? void 0 : map.location_key) != null ? _e : s.full_coordinate)
+    parent_open_coordinate: String((_d = map == null ? void 0 : map.parent_open_coordinate) != null ? _d : s2.full_coordinate),
+    full_coordinate: String((_e = map == null ? void 0 : map.location_key) != null ? _e : s2.full_coordinate)
   };
 }
 function leaveFacility(state) {
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   return {
-    ...s,
+    ...s2,
     scene_mode: "OPEN",
     current_map_key: null,
     current_node_id: null,
     alert_level: "平静",
-    full_coordinate: s.parent_open_coordinate || s.full_coordinate,
-    last_visited_timestamp: s.timestamp_sync
+    full_coordinate: s2.parent_open_coordinate || s2.full_coordinate,
+    last_visited_timestamp: s2.timestamp_sync
   };
 }
 function buildRoadSigns(state, map) {
   var _a;
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   const signs = [];
-  if (s.scene_mode === "OPEN") {
-    const known = getKnownFacilities(s);
-    for (const name of arr2((_a = s.open_state) == null ? void 0 : _a.open_road_signs)) {
+  if (s2.scene_mode === "OPEN") {
+    const known = getKnownFacilities(s2);
+    for (const name of arr2((_a = s2.open_state) == null ? void 0 : _a.open_road_signs)) {
       const isFacility = known.indexOf(name) !== -1;
       signs.push({
         label: (isFacility ? "进入：" : "前往：") + name,
@@ -1750,7 +1863,7 @@ function buildRoadSigns(state, map) {
     return signs;
   }
   if (!isObj2(map)) return signs;
-  const cur = arr2(map.nodes).filter((n) => n.node_id === s.current_node_id)[0];
+  const cur = arr2(map.nodes).filter((n) => n.node_id === s2.current_node_id)[0];
   if (!cur) return signs;
   const byId = {};
   for (const n of arr2(map.nodes)) byId[n.node_id] = n;
@@ -1786,20 +1899,20 @@ function collectUnlockedHidden(map) {
 }
 function getViewModel(state, map) {
   var _a;
-  const s = normalizeState(state);
+  const s2 = normalizeState(state);
   const base = {
-    scene_mode: s.scene_mode,
-    full_coordinate: s.full_coordinate,
-    timestamp_sync: s.timestamp_sync,
-    open_state: s.open_state,
-    alert_level: s.alert_level,
-    current_node_id: s.current_node_id,
+    scene_mode: s2.scene_mode,
+    full_coordinate: s2.full_coordinate,
+    timestamp_sync: s2.timestamp_sync,
+    open_state: s2.open_state,
+    alert_level: s2.alert_level,
+    current_node_id: s2.current_node_id,
     facility_name: (_a = map == null ? void 0 : map.facility_name) != null ? _a : "",
     nodes: [],
     edges: [],
-    signs: buildRoadSigns(s, map)
+    signs: buildRoadSigns(s2, map)
   };
-  if (s.scene_mode !== "CLOSED" || !isObj2(map)) return base;
+  if (s2.scene_mode !== "CLOSED" || !isObj2(map)) return base;
   const unlocked = collectUnlockedHidden(map);
   const visibleNodes = arr2(map.nodes).filter((n) => !(n.is_hidden && !unlocked[n.node_id]));
   const nodes = visibleNodes.map((n) => {
@@ -1888,10 +2001,20 @@ var FULL5 = "<<<PROMPT>>>\n{{JAILBREAK_HEADER}}\n<Map_And_Space_Exploration_Brid
 var worldbook_bridge_default = { ASSET_ID: ASSET_ID5, VERSION: VERSION5, SYSTEM: SYSTEM5, USER: USER5, PROMPT: PROMPT5, FULL: FULL5 };
 
 // prompts/index.js
+var ASSETS = {
+  filter_init: filter_init_default,
+  daily_maintenance: daily_maintenance_default,
+  slot_map_explore: slot_map_explore_default,
+  closed_map_gen: closed_map_gen_default,
+  worldbook_bridge: worldbook_bridge_default
+};
 var PLACEHOLDER_RE = /\{\{([A-Z0-9_]+)\}\}/g;
 var activeSettings = null;
-function setActiveSettings(s) {
-  activeSettings = s && typeof s === "object" ? s : null;
+function setActiveSettings(s2) {
+  activeSettings = s2 && typeof s2 === "object" ? s2 : null;
+}
+function getActiveSettings() {
+  return activeSettings;
 }
 function fill(template, vars) {
   return String(template != null ? template : "").replace(PLACEHOLDER_RE, (whole, key) => {
@@ -1907,17 +2030,17 @@ function safeJson(value) {
   return JSON.stringify(value != null ? value : null).replace(/<\//g, "<\\/");
 }
 function sanitizeCustom(text, maxLen = 1200) {
-  let s = String(text != null ? text : "").slice(0, maxLen);
-  s = s.replace(/<\s*\/\s*[^>]*>/g, "");
-  s = s.replace(/<!--[\s\S]*?-->/g, "");
-  s = s.replace(/<\s*script[\s\S]*?>/gi, "");
-  s = s.replace(/MAP_SIGNAL|Plugin_Director_Guide|ENTRY_SIGNAL_COORDINATE/gi, "");
-  return s.trim();
+  let s2 = String(text != null ? text : "").slice(0, maxLen);
+  s2 = s2.replace(/<\s*\/\s*[^>]*>/g, "");
+  s2 = s2.replace(/<!--[\s\S]*?-->/g, "");
+  s2 = s2.replace(/<\s*script[\s\S]*?>/gi, "");
+  s2 = s2.replace(/MAP_SIGNAL|Plugin_Director_Guide|ENTRY_SIGNAL_COORDINATE/gi, "");
+  return s2.trim();
 }
 function customVars(settings2, taskKey) {
   var _a, _b;
-  const s = settings2 != null ? settings2 : activeSettings;
-  const c = (_b = (_a = s == null ? void 0 : s.customPrompts) == null ? void 0 : _a[taskKey]) != null ? _b : {};
+  const s2 = settings2 != null ? settings2 : activeSettings;
+  const c = (_b = (_a = s2 == null ? void 0 : s2.customPrompts) == null ? void 0 : _a[taskKey]) != null ? _b : {};
   return {
     JAILBREAK_HEADER: sanitizeCustom(c.jailbreak),
     ADDITIONAL_SETTINGS: sanitizeCustom(c.additional)
@@ -1990,12 +2113,25 @@ function buildMapMessages({ activeWorldbook, entryContext, settings: settings2 }
     { role: "user", content: user }
   ];
 }
+function sanitizeBridgeText(text, maxLen = 16e3) {
+  let s2 = String(text != null ? text : "").slice(0, maxLen);
+  s2 = s2.replace(/<\s*script[\s\S]*?>/gi, "");
+  s2 = s2.replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, "");
+  return s2.trim();
+}
 function buildBridgePrompt({ settings: settings2 } = {}) {
-  const cv = customVars(settings2, "bridge");
-  return fill(worldbook_bridge_default.PROMPT, {
+  var _a;
+  const s2 = settings2 != null ? settings2 : getActiveSettings();
+  const cv = customVars(s2, "bridge");
+  const custom = String((_a = s2 == null ? void 0 : s2.bridgeText) != null ? _a : "").trim();
+  const body = custom ? sanitizeBridgeText(custom) : fill(worldbook_bridge_default.PROMPT, {
     JAILBREAK_HEADER: cv.JAILBREAK_HEADER,
     ADDITIONAL_SETTINGS: cv.ADDITIONAL_SETTINGS
   });
+  if (!custom) return body;
+  const head = cv.JAILBREAK_HEADER ? cv.JAILBREAK_HEADER + "\n\n" : "";
+  const tail = cv.ADDITIONAL_SETTINGS ? "\n\n<additional_settings>\n" + cv.ADDITIONAL_SETTINGS + "\n</additional_settings>" : "";
+  return head + body + tail;
 }
 function wrapDirectorGuide(text, opts = {}) {
   var _a;
@@ -2101,6 +2237,498 @@ function clearThinking() {
   }
 }
 
+// core/task_settings.js
+var TASK_LABEL2 = Object.freeze({
+  filter: "世界助手分析筛选任务",
+  daily: "世界助手基础任务",
+  map: "地图与空间探索任务"
+});
+var UI_DEFAULTS = Object.freeze({
+  initialized: false,
+  // 首次引导是否完成（只弹一次）
+  apiPresets: [],
+  // [{id,name,baseUrl,apiKey,model,timeoutMs,channel,proxyTemplate}]
+  taskRoutes: { daily: "", map: "", filter: "", storage: "" },
+  bridgeText: "",
+  // 玩家自定义桥接协议正文；空 = 用 buildBridgePrompt() 默认
+  bridgeMode: "prompt",
+  // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
+  taskConfig: {
+    daily: {
+      historyLayers: 4,
+      extractTags: "",
+      excludeTags: "thought,img,image,Plugin_Director_Guide"
+    },
+    map: {
+      historyLayers: 1,
+      extractTags: "",
+      excludeTags: "thought,img,image,Plugin_Director_Guide"
+    }
+  }
+});
+function isObj3(x) {
+  return !!x && typeof x === "object" && !Array.isArray(x);
+}
+function normalizeUiSettings(raw) {
+  var _a, _b, _c, _d, _e;
+  const s2 = isObj3(raw) ? { ...DEFAULT_SETTINGS, ...raw } : { ...DEFAULT_SETTINGS };
+  s2.apiPresets = Array.isArray(raw == null ? void 0 : raw.apiPresets) ? raw.apiPresets.filter(isObj3).map((p) => {
+    var _a2, _b2, _c2, _d2, _e2, _f, _g;
+    return {
+      id: String((_a2 = p.id) != null ? _a2 : ""),
+      name: String((_b2 = p.name) != null ? _b2 : "未命名预设"),
+      baseUrl: String((_c2 = p.baseUrl) != null ? _c2 : ""),
+      apiKey: String((_d2 = p.apiKey) != null ? _d2 : ""),
+      model: String((_e2 = p.model) != null ? _e2 : ""),
+      timeoutMs: Number(p.timeoutMs) || 3e4,
+      channel: String((_f = p.channel) != null ? _f : "auto"),
+      proxyTemplate: String((_g = p.proxyTemplate) != null ? _g : "")
+    };
+  }) : [];
+  const r = isObj3(raw == null ? void 0 : raw.taskRoutes) ? raw.taskRoutes : {};
+  s2.taskRoutes = {
+    daily: String((_a = r.daily) != null ? _a : ""),
+    map: String((_b = r.map) != null ? _b : ""),
+    filter: String((_c = r.filter) != null ? _c : ""),
+    storage: String((_d = r.storage) != null ? _d : "")
+  };
+  s2.bridgeText = String((_e = raw == null ? void 0 : raw.bridgeText) != null ? _e : "");
+  s2.bridgeMode = (raw == null ? void 0 : raw.bridgeMode) === "worldbook" ? "worldbook" : "prompt";
+  const c = isObj3(raw == null ? void 0 : raw.taskConfig) ? raw.taskConfig : {};
+  const mk = (v, d) => {
+    var _a2, _b2;
+    return {
+      historyLayers: clampLayers(v == null ? void 0 : v.historyLayers, d.historyLayers),
+      extractTags: String((_a2 = v == null ? void 0 : v.extractTags) != null ? _a2 : d.extractTags),
+      excludeTags: String((_b2 = v == null ? void 0 : v.excludeTags) != null ? _b2 : d.excludeTags)
+    };
+  };
+  s2.taskConfig = {
+    daily: mk(c.daily, UI_DEFAULTS.taskConfig.daily),
+    map: mk(c.map, UI_DEFAULTS.taskConfig.map)
+  };
+  s2.initialized = !!(raw == null ? void 0 : raw.initialized);
+  if (!isObj3(s2.customPrompts)) s2.customPrompts = { ...DEFAULT_SETTINGS.customPrompts };
+  return s2;
+}
+function clampLayers(v, dft) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return dft;
+  return Math.max(0, Math.min(12, Math.round(n)));
+}
+function newPresetId() {
+  return "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+}
+function presetById(list2, id) {
+  for (const x of list2) {
+    if (x.id === id) return x;
+  }
+  return null;
+}
+function effectivePreset(settings2, taskKey) {
+  var _a, _b;
+  const list2 = Array.isArray(settings2 == null ? void 0 : settings2.apiPresets) ? settings2.apiPresets.filter(isObj3) : [];
+  if (!list2.length) return null;
+  const id = (_a = settings2.taskRoutes) == null ? void 0 : _a[taskKey];
+  const routed = id ? presetById(list2, id) : null;
+  if (routed) return routed;
+  if (!String((_b = settings2.baseUrl) != null ? _b : "").trim()) return list2[0];
+  return null;
+}
+function resolveSettingsForTask(settings2, taskKey) {
+  if (!isObj3(settings2) || !Array.isArray(settings2.apiPresets) || !settings2.apiPresets.length) return settings2;
+  const p = effectivePreset(settings2, taskKey);
+  if (!p || !p.baseUrl) return settings2;
+  const eff = applyPreset(settings2, p);
+  return eff;
+}
+function applyPreset(settings2, p) {
+  return {
+    ...settings2,
+    baseUrl: p.baseUrl,
+    apiKey: p.apiKey || settings2.apiKey,
+    model: p.model || settings2.model,
+    channel: p.channel || settings2.channel,
+    proxyTemplate: p.proxyTemplate || settings2.proxyTemplate,
+    timeoutMs: Number(p.timeoutMs) || settings2.timeoutMs
+  };
+}
+function splitTags(text) {
+  return String(text != null ? text : "").split(/[,，\s]+/).map((t) => t.trim().replace(/^<|>$/g, "")).filter((t) => /^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(t)).slice(0, 24);
+}
+function escapeRe(s2) {
+  return String(s2).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function applyTagFilters(text, cfg = {}) {
+  const original = String(text != null ? text : "");
+  const signals = original.match(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g) || [];
+  let body = original.replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, "");
+  const extract = splitTags(cfg == null ? void 0 : cfg.extractTags);
+  if (extract.length) {
+    const parts = [];
+    for (const tag of extract) {
+      const re = new RegExp("<" + escapeRe(tag) + "\\b[^>]*>([\\s\\S]*?)<\\/" + escapeRe(tag) + "\\s*>", "gi");
+      let m = null;
+      while ((m = re.exec(body)) !== null) parts.push(m[1]);
+    }
+    if (parts.length) body = parts.join("\n");
+  }
+  const exclude = splitTags(cfg == null ? void 0 : cfg.excludeTags);
+  for (const tag of exclude) {
+    const paired = new RegExp("<" + escapeRe(tag) + "\\b[^>]*>[\\s\\S]*?<\\/" + escapeRe(tag) + "\\s*>", "gi");
+    body = body.replace(paired, "");
+    const selfClose = new RegExp("<" + escapeRe(tag) + "\\b[^>]*\\/?>", "gi");
+    body = body.replace(selfClose, "");
+  }
+  body = body.trim();
+  if (signals.length) body = (body ? body + "\n" : "") + signals[signals.length - 1];
+  return body;
+}
+function routeDisplay(settings2, taskKey) {
+  var _a, _b;
+  const id = (_a = settings2 == null ? void 0 : settings2.taskRoutes) == null ? void 0 : _a[taskKey];
+  const list2 = Array.isArray(settings2 == null ? void 0 : settings2.apiPresets) ? settings2.apiPresets : [];
+  if (id) {
+    const p = presetById(list2, id);
+    return p ? p.name || "未命名预设" : "默认配置（原预设已删除）";
+  }
+  if (!list2.length) return "默认配置";
+  if (!String((_b = settings2 == null ? void 0 : settings2.baseUrl) != null ? _b : "").trim()) {
+    return "默认配置 · 沿用「" + (list2[0].name || "未命名预设") + "」";
+  }
+  return "默认配置";
+}
+function effectivePresetFor(settings2, taskKey) {
+  return effectivePreset(settings2, taskKey);
+}
+
+// core/bridge_entry.js
+var BRIDGE_NAME = "【WOA】地图与空间探索 · 桥接协议";
+var BRIDGE_UID = "woa_bridge_map_explore";
+var bridgeMode = "prompt";
+var lastEffective = null;
+var hasBridgeCache = {};
+function getBridgeMode() {
+  return lastEffective != null ? lastEffective : bridgeMode;
+}
+function getBridgePref() {
+  return bridgeMode;
+}
+function setBridgeMode(m) {
+  bridgeMode = m === "worldbook" ? "worldbook" : "prompt";
+  lastEffective = null;
+}
+function invalidateBridgeCache() {
+  for (const k of Object.keys(hasBridgeCache)) delete hasBridgeCache[k];
+}
+async function activeWorldbookHasBridge() {
+  var _a;
+  const name = await resolveName();
+  if (!name) return false;
+  if (hasBridgeCache[name] !== void 0) return hasBridgeCache[name];
+  let found = false;
+  try {
+    const raw = await worldInfoGet(name);
+    for (const k of Object.keys(raw != null ? raw : {})) {
+      const e = raw[k];
+      if (e && (e.comment === BRIDGE_NAME || String((_a = e.uid) != null ? _a : k) === BRIDGE_UID)) {
+        found = true;
+        break;
+      }
+    }
+    hasBridgeCache[name] = found;
+    return found;
+  } catch (_) {
+    return bridgeMode === "worldbook";
+  }
+}
+async function keepBridge(settings2) {
+  let effective = "prompt";
+  if (bridgeMode === "worldbook" && await activeWorldbookHasBridge()) {
+    effective = "worldbook";
+    try {
+      await clearPrompt("WOA_BRIDGE");
+    } catch (_) {
+    }
+  } else {
+    try {
+      await setPrompt("WOA_BRIDGE", buildBridgePrompt({ settings: settings2 }));
+    } catch (_) {
+    }
+  }
+  lastEffective = effective;
+  return effective;
+}
+async function resolveName() {
+  let name = getActiveWorldbookName();
+  if (name) return name;
+  try {
+    const list2 = await worldInfoList();
+    if (list2.length) return list2[0];
+  } catch (_) {
+  }
+  return null;
+}
+function nextKey(obj) {
+  let max = -1;
+  for (const k of Object.keys(obj)) {
+    if (/^\d+$/.test(k)) max = Math.max(max, Number(k));
+  }
+  return String(max + 1);
+}
+function getBridgeText(settings2) {
+  var _a;
+  const custom = String((_a = settings2 == null ? void 0 : settings2.bridgeText) != null ? _a : "").trim();
+  return custom ? sanitizeBridgeText(custom) : buildBridgePrompt({ settings: settings2 });
+}
+async function injectBridge(settings2) {
+  var _a, _b;
+  const text = getBridgeText(settings2);
+  try {
+    const name = await resolveName();
+    if (!name) throw new Error("未找到当前角色绑定的世界书");
+    const raw = await worldInfoGet(name);
+    const obj = {};
+    for (const k of Object.keys(raw != null ? raw : {})) obj[k] = raw[k];
+    let key = null;
+    for (const k of Object.keys(obj)) {
+      const e = obj[k];
+      if (e && (e.comment === BRIDGE_NAME || String((_a = e.uid) != null ? _a : k) === BRIDGE_UID)) {
+        key = k;
+        break;
+      }
+    }
+    if (!key) key = nextKey(obj);
+    obj[key] = {
+      ...obj[key] && typeof obj[key] === "object" ? obj[key] : {},
+      uid: BRIDGE_UID,
+      key: [],
+      keysecondary: [],
+      comment: BRIDGE_NAME,
+      content: text,
+      constant: true,
+      // 绿灯常驻，每轮都在
+      selective: false,
+      disable: false,
+      position: 0,
+      // 系统位置
+      depth: 3,
+      // @D 3
+      order: 100,
+      probability: 100,
+      useProbability: false
+    };
+    await worldInfoEdit(name, obj);
+    await clearPrompt("WOA_BRIDGE");
+    hasBridgeCache[name] = true;
+    bridgeMode = "worldbook";
+    lastEffective = "worldbook";
+    return { ok: true, mode: "worldbook", name, key, text, degraded: false };
+  } catch (e) {
+    try {
+      await setPrompt("WOA_BRIDGE", text);
+    } catch (_) {
+    }
+    bridgeMode = "prompt";
+    return {
+      ok: true,
+      mode: "prompt",
+      name: null,
+      key: null,
+      text,
+      degraded: true,
+      reason: String((_b = e == null ? void 0 : e.message) != null ? _b : e)
+    };
+  }
+}
+async function removeBridge() {
+  var _a;
+  let removed = false;
+  try {
+    const name = await resolveName();
+    if (name) {
+      const raw = await worldInfoGet(name);
+      const obj = {};
+      let hit = false;
+      for (const k of Object.keys(raw != null ? raw : {})) {
+        const e = raw[k];
+        if (e && (e.comment === BRIDGE_NAME || String((_a = e.uid) != null ? _a : k) === BRIDGE_UID)) {
+          hit = true;
+          continue;
+        }
+        obj[k] = e;
+      }
+      if (hit) {
+        await worldInfoEdit(name, obj);
+        removed = true;
+      }
+      hasBridgeCache[name] = false;
+    }
+  } catch (_) {
+  }
+  try {
+    await clearPrompt("WOA_BRIDGE");
+  } catch (_) {
+  }
+  bridgeMode = "prompt";
+  lastEffective = "prompt";
+  return { ok: true, removed };
+}
+function locateBridge() {
+  return tryOpenWorldbookPanel();
+}
+async function resetBridge(settings2) {
+  const next = { ...settings2 != null ? settings2 : {}, bridgeText: "" };
+  const r = await injectBridge(next);
+  return { ...r, settings: next };
+}
+
+// core/transcript.js
+var TASKS = Object.freeze({
+  filter: "世界助手分析筛选任务",
+  daily: "世界助手基础任务",
+  map: "地图与空间探索任务"
+});
+var TASK_KEYS = Object.freeze(["filter", "daily", "map"]);
+var KEY = "transcript_v1";
+var MAX_TEXT = 24e3;
+var MAX_LOGS = 200;
+var scopeFn = null;
+function setTranscriptScope(fn) {
+  scopeFn = typeof fn === "function" ? fn : null;
+}
+function scope() {
+  var _a;
+  try {
+    return String((_a = scopeFn == null ? void 0 : scopeFn()) != null ? _a : "global");
+  } catch (_) {
+    return "global";
+  }
+}
+function emptyData() {
+  const tasks = {};
+  for (const k of TASK_KEYS) {
+    tasks[k] = { label: TASKS[k], send: "", recv: "", sendAt: 0, recvAt: 0, ok: false, meta: "" };
+  }
+  return { tasks, logs: [] };
+}
+async function load() {
+  try {
+    const d = await read(scope(), KEY, null);
+    if (!d || typeof d !== "object") return emptyData();
+    const base = emptyData();
+    for (const k of TASK_KEYS) {
+      if (d.tasks && d.tasks[k] && typeof d.tasks[k] === "object") {
+        base.tasks[k] = { ...base.tasks[k], ...d.tasks[k], label: TASKS[k] };
+      }
+    }
+    base.logs = Array.isArray(d.logs) ? d.logs.slice(0, MAX_LOGS) : [];
+    return base;
+  } catch (_) {
+    return emptyData();
+  }
+}
+async function save(d) {
+  try {
+    await write(scope(), KEY, d);
+  } catch (_) {
+  }
+}
+function clip(text) {
+  const t = String(text != null ? text : "");
+  return t.length > MAX_TEXT ? t.slice(0, MAX_TEXT) + "\n…（内容过长已截断）" : t;
+}
+function estimateTokens(text) {
+  const t = String(text != null ? text : "");
+  if (!t) return "0";
+  const zh = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const rest = t.length - zh;
+  const n = Math.ceil(zh + rest / 4);
+  return n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n);
+}
+function serialize(value) {
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch (_) {
+    return String(value);
+  }
+}
+async function recordSend(taskKey, payload, meta = "") {
+  try {
+    const d = await load();
+    const t = d.tasks[taskKey];
+    if (!t) return;
+    t.send = clip(serialize(payload));
+    t.sendAt = Date.now();
+    t.recv = "";
+    t.recvAt = 0;
+    t.ok = false;
+    t.meta = String(meta != null ? meta : "");
+    await save(d);
+  } catch (_) {
+  }
+}
+async function recordRecv(taskKey, payload, meta = "") {
+  try {
+    const d = await load();
+    const t = d.tasks[taskKey];
+    if (!t) return;
+    t.recv = clip(serialize(payload));
+    t.recvAt = Date.now();
+    t.ok = true;
+    if (meta) t.meta = String(meta);
+    await save(d);
+    await log("i", taskKey, `完成 · ${meta || "解析通过"}`);
+  } catch (_) {
+  }
+}
+async function recordFail(taskKey, err, meta = "") {
+  var _a, _b;
+  try {
+    const d = await load();
+    const t = d.tasks[taskKey];
+    if (!t) return;
+    t.recv = "（本次调用失败，未收到有效返回）\n" + clip(String((_a = err == null ? void 0 : err.message) != null ? _a : err));
+    t.recvAt = Date.now();
+    t.ok = false;
+    if (meta) t.meta = String(meta);
+    await save(d);
+    await log("e", taskKey, `失败 · ${clip(String((_b = err == null ? void 0 : err.message) != null ? _b : err))}`);
+  } catch (_) {
+  }
+}
+async function log(level, taskKey, msg) {
+  var _a;
+  try {
+    const d = await load();
+    d.logs.unshift({
+      ts: Date.now(),
+      lv: ["i", "w", "e"].indexOf(level) >= 0 ? level : "i",
+      task: (_a = TASKS[taskKey]) != null ? _a : String(taskKey != null ? taskKey : ""),
+      msg: String(msg != null ? msg : "").slice(0, 400)
+    });
+    if (d.logs.length > MAX_LOGS) d.logs.length = MAX_LOGS;
+    await save(d);
+  } catch (_) {
+  }
+}
+async function getTranscript() {
+  return load();
+}
+async function getLogs(limit = MAX_LOGS) {
+  const d = await load();
+  return d.logs.slice(0, limit);
+}
+async function clearLogs() {
+  const d = await load();
+  d.logs = [];
+  await save(d);
+}
+async function clearTranscript() {
+  await save(emptyData());
+}
+
 // core/rollback.js
 var MAX_SNAPSHOTS = 12;
 var DEBOUNCE_MS = 260;
@@ -2124,12 +2752,12 @@ function clone(v) {
     return v;
   }
 }
-function scope() {
+function scope2() {
   var _a, _b;
   return chatScope((_b = (_a = deps == null ? void 0 : deps.getCtx) == null ? void 0 : _a.call(deps)) != null ? _b : {});
 }
 async function readHistory() {
-  const h = await read(scope(), SNAP_KEY, []);
+  const h = await read(scope2(), SNAP_KEY, []);
   return Array.isArray(h) ? h : [];
 }
 async function captureSnapshot(state, map) {
@@ -2155,7 +2783,7 @@ async function captureSnapshot(state, map) {
     else hist.push(entry);
     hist.sort((a, b) => a.chatLen - b.chatLen);
     while (hist.length > MAX_SNAPSHOTS) hist.shift();
-    await write(scope(), SNAP_KEY, hist);
+    await write(scope2(), SNAP_KEY, hist);
     lastLen = len;
   } catch (e) {
     console.warn("[WOA][rollback] 快照写入失败", e);
@@ -2283,6 +2911,29 @@ var renderTimer = null;
 var disabledCleaned = false;
 function configurePipeline(d) {
   deps2 = d;
+  setTranscriptScope(() => {
+    var _a, _b;
+    return chatScope((_b = (_a = d == null ? void 0 : d.getCtx) == null ? void 0 : _a.call(d)) != null ? _b : {});
+  });
+}
+function filterChatContext(list2, cfg) {
+  if (!Array.isArray(list2)) return list2;
+  return list2.map((m) => {
+    var _a;
+    return { ...m, mes: applyTagFilters((_a = m == null ? void 0 : m.mes) != null ? _a : "", cfg) };
+  });
+}
+async function callWithTranscript(taskKey, messages, settings2) {
+  var _a, _b;
+  await recordSend(taskKey, messages, `模型 ${settings2.model || "默认"} · ${settings2.channel || "auto"}`);
+  try {
+    const r = await requestJson(messages, settings2);
+    await recordRecv(taskKey, r == null ? void 0 : r.data, `${(_a = r == null ? void 0 : r.latencyMs) != null ? _a : "?"}ms · ${(_b = r == null ? void 0 : r.attempts) != null ? _b : 1} 次`);
+    return r;
+  } catch (e) {
+    await recordFail(taskKey, e);
+    throw e;
+  }
 }
 function toast2(msg, type = "info") {
   var _a;
@@ -2308,7 +2959,7 @@ function splitCoordinate(locationKey) {
   return { facilityName, parentOpenCoordinate };
 }
 async function woaGenerateInterceptor(_chat, _contextSize, _abort, type) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   if (!deps2) return;
   let settings2;
   try {
@@ -2346,12 +2997,14 @@ async function woaGenerateInterceptor(_chat, _contextSize, _abort, type) {
     ]);
     const mapState = buildMapState(state, currentMap);
     mapState.facility_index = getFacilityIndex(state);
+    const eff = resolveSettingsForTask(settings2, "daily");
+    const dCfg = (_c = (_b = settings2.taskConfig) == null ? void 0 : _b.daily) != null ? _c : {};
     const messages = buildDailyMessages({
       activeWorldbook: wb.text,
-      chatContext: getChatContext(settings2.historyLayers),
+      chatContext: filterChatContext(getChatContext((_d = dCfg.historyLayers) != null ? _d : settings2.historyLayers), dCfg),
       mapState,
       modulesEnabled,
-      settings: settings2
+      settings: eff
     });
     if (!messages) {
       await clearPrompt("WOA_DIRECTOR");
@@ -2359,13 +3012,13 @@ async function woaGenerateInterceptor(_chat, _contextSize, _abort, type) {
     }
     showThinking("daily");
     thinkingShown = true;
-    const r = await requestJson(messages, settings2);
+    const r = await callWithTranscript("daily", messages, eff);
     const v = validateDailyResult(r.data, { mapState, enabledModules: modulesEnabled });
     if (!v.ok) throw new Error("基础任务输出不合格：" + v.errors.join("；"));
     if (v.warnings.length) console.debug("[WOA][daily]", summarizeWarnings(v.warnings));
     const applied = applyDailyResult(state, v.value, currentMap);
-    if ((_b = applied.lifecycle) == null ? void 0 : _b.leaving) {
-      const finalMap = (_c = applied.map) != null ? _c : currentMap;
+    if ((_e = applied.lifecycle) == null ? void 0 : _e.leaving) {
+      const finalMap = (_f = applied.map) != null ? _f : currentMap;
       if (finalMap) {
         const archived = {
           ...finalMap,
@@ -2388,15 +3041,15 @@ async function woaGenerateInterceptor(_chat, _contextSize, _abort, type) {
       await deps2.saveState({ ...applied.state, last_generation_key: genKey });
       await captureSnapshot(applied.state, applied.map);
     }
-    await setPrompt("WOA_BRIDGE", buildBridgePrompt({ settings: settings2 }));
+    await keepBridge(settings2);
     const guide = wrapDirectorGuide(v.value.director_guide_for_main_ai, {
       coordinate: applied.state.full_coordinate
     });
     if (guide) await setPrompt("WOA_DIRECTOR", guide);
     else await clearPrompt("WOA_DIRECTOR");
-    (_d = deps2.renderTail) == null ? void 0 : _d.call(deps2);
-    if ((_e = applied.lifecycle) == null ? void 0 : _e.leaving) await ((_f = deps2.refreshMinimap) == null ? void 0 : _f.call(deps2, true));
-    else (_g = deps2.refreshMinimap) == null ? void 0 : _g.call(deps2);
+    (_g = deps2.renderTail) == null ? void 0 : _g.call(deps2);
+    if ((_h = applied.lifecycle) == null ? void 0 : _h.leaving) await ((_i = deps2.refreshMinimap) == null ? void 0 : _i.call(deps2, true));
+    else (_j = deps2.refreshMinimap) == null ? void 0 : _j.call(deps2);
     console.info(`[WOA] 基础任务完成（${r.channel} 通道，${r.latencyMs}ms，${r.attempts} 次）`);
   } catch (e) {
     await degrade(describeError(e));
@@ -2414,13 +3067,14 @@ async function enterMode(map, restored) {
   await deps2.saveState(state);
   await clearPrompt("WOA_DIRECTOR");
   const settings2 = await deps2.getSettings().catch(() => null);
-  await setPrompt("WOA_BRIDGE", buildBridgePrompt({ settings: settings2 }));
+  await keepBridge(settings2);
   toast2(restored ? "已命中本地存档，0 次 API 调用切换到封闭模式" : "新场所建图完成，已显示在地图工作台", "ok");
   (_a = deps2.renderTail) == null ? void 0 : _a.call(deps2);
   await ((_b = deps2.refreshMinimap) == null ? void 0 : _b.call(deps2, true));
   await captureSnapshot(state, enriched);
 }
 async function handleMapSignal(signalText, entryText) {
+  var _a, _b;
   if (!deps2) return;
   const locationKey = String(signalText != null ? signalText : "").trim();
   if (!locationKey) {
@@ -2437,16 +3091,17 @@ async function handleMapSignal(signalText, entryText) {
   let thinkingShown = false;
   try {
     const settings2 = await deps2.getSettings();
+    const eff = resolveSettingsForTask(settings2, "map");
+    const mCfg = (_b = (_a = settings2.taskConfig) == null ? void 0 : _a.map) != null ? _b : {};
     const wb = await getActiveWorldbookText();
     const messages = buildMapMessages({
       activeWorldbook: wb.text,
-      entryContext: String(entryText != null ? entryText : ""),
-      // 原始正文，勿剥离注释
-      settings: settings2
+      entryContext: applyTagFilters(String(entryText != null ? entryText : ""), mCfg),
+      settings: eff
     });
     showThinking("map");
     thinkingShown = true;
-    const r = await requestJson(messages, settings2);
+    const r = await callWithTranscript("map", messages, eff);
     const v = validateMapResult(r.data, { locationKey, parentOpenCoordinate });
     if (!v.ok) throw new Error("地图任务输出不合格：" + v.errors.join("；"));
     if (v.warnings.length) console.debug("[WOA][map]", summarizeWarnings(v.warnings));
@@ -2461,7 +3116,7 @@ async function handleMapSignal(signalText, entryText) {
   }
 }
 async function coldStartGenerate(facilityName) {
-  var _a;
+  var _a, _b, _c;
   if (!deps2) return { ok: false, message: "插件尚未初始化" };
   const state = normalizeState(await deps2.getState());
   const name = String(facilityName != null ? facilityName : "").trim() || "未知封闭场所";
@@ -2475,16 +3130,18 @@ async function coldStartGenerate(facilityName) {
       return { ok: true, restored: true };
     }
     const settings2 = await deps2.getSettings();
+    const eff = resolveSettingsForTask(settings2, "map");
+    const mCfg = (_b = (_a = settings2.taskConfig) == null ? void 0 : _a.map) != null ? _b : {};
     const wb = await getActiveWorldbookText();
     const last = getLastCharacterMessage();
     const messages = buildMapMessages({
       activeWorldbook: wb.text,
-      entryContext: (_a = last == null ? void 0 : last.mes) != null ? _a : "",
-      settings: settings2
+      entryContext: applyTagFilters((_c = last == null ? void 0 : last.mes) != null ? _c : "", mCfg),
+      settings: eff
     });
     showThinking("map");
     thinkingShown = true;
-    const r = await requestJson(messages, settings2);
+    const r = await callWithTranscript("map", messages, eff);
     const v = validateMapResult(r.data, { locationKey, parentOpenCoordinate });
     if (!v.ok) throw new Error("地图任务输出不合格：" + v.errors.join("；"));
     await saveMap(locationKey, { ...v.value, drafting: true });
@@ -2548,9 +3205,10 @@ async function onMessageReceived() {
 function scheduleRender() {
   if (renderTimer) clearTimeout(renderTimer);
   renderTimer = setTimeout(() => {
-    var _a;
+    var _a, _b;
     renderTimer = null;
     (_a = deps2 == null ? void 0 : deps2.renderTail) == null ? void 0 : _a.call(deps2);
+    (_b = deps2 == null ? void 0 : deps2.refreshMinimap) == null ? void 0 : _b.call(deps2);
   }, 260);
 }
 function installDomObserver() {
@@ -2576,9 +3234,17 @@ function installPipeline(bus, eventTypes) {
   bus.on(ET.MESSAGE_UPDATED, scheduleRender);
   bus.on(ET.GENERATION_ENDED, scheduleRender);
   bus.on(ET.CHAT_CHANGED, () => {
-    var _a;
+    var _a, _b;
     (_a = deps2 == null ? void 0 : deps2.invalidateStateCache) == null ? void 0 : _a.call(deps2);
     scheduleRender();
+    try {
+      invalidateBridgeCache();
+    } catch (_) {
+    }
+    try {
+      (_b = deps2 == null ? void 0 : deps2.onChatChanged) == null ? void 0 : _b.call(deps2);
+    } catch (_) {
+    }
   });
   installDomObserver();
   installWorldbookActivation(bus, ET);
@@ -2603,8 +3269,6 @@ function teardownPipeline() {
 
 // ui/tail_and_minimap.js
 var deps3 = null;
-var modalEl = null;
-var selectedNodeId = null;
 var ICONS = {
   town: "🏘",
   village: "🏡",
@@ -2613,8 +3277,8 @@ var ICONS = {
   mountain: "⛰",
   coast: "🌊"
 };
-function esc(s) {
-  return String(s != null ? s : "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+function esc(s2) {
+  return String(s2 != null ? s2 : "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 function toast3(msg, type = "info") {
   var _a;
@@ -2627,10 +3291,10 @@ function initTailAndMinimap(d) {
 function buildTailHtml(vm) {
   var _a, _b, _c, _d, _e, _f, _g;
   const signs = Array.isArray(vm.signs) ? vm.signs : [];
-  const signHtml = signs.length ? signs.map((s) => {
+  const signHtml = signs.length ? signs.map((s2) => {
     var _a2;
-    const cls = s.kind === "exit" ? "woa-sign-exit" : s.kind === "facility" ? "woa-sign-map" : "";
-    return `<button type="button" class="woa-sign ${cls}" data-woa-kind="${esc(s.kind)}" data-woa-target="${esc((_a2 = s.target) != null ? _a2 : "")}" data-woa-text="${esc(s.text)}" title="${esc(s.text)}">${esc(s.label)}</button>`;
+    const cls = s2.kind === "exit" ? "woa-sign-exit" : s2.kind === "facility" ? "woa-sign-map" : "";
+    return `<button type="button" class="woa-sign ${cls}" data-woa-kind="${esc(s2.kind)}" data-woa-target="${esc((_a2 = s2.target) != null ? _a2 : "")}" data-woa-text="${esc(s2.text)}" title="${esc(s2.text)}">${esc(s2.label)}</button>`;
   }).join("") : '<span class="woa-tail-meta">暂无可前往的路牌</span>';
   let head;
   if (vm.scene_mode === "OPEN") {
@@ -2659,144 +3323,30 @@ async function renderTail() {
     const state = normalizeState(await deps3.getState());
     const map = state.scene_mode === "CLOSED" && state.current_map_key ? await loadMap(state.current_map_key) : null;
     const vm = getViewModel(state, map);
-    const host = getLastCharacterMessageElement();
-    if (!host) return;
-    for (const child of Array.from(host.children)) {
+    const host3 = getLastCharacterMessageElement();
+    if (!host3) return;
+    for (const child of Array.from(host3.children)) {
       if (child.classList && child.classList.contains("woa-tail")) child.remove();
     }
     const parts = buildTailHtml(vm);
-    const el2 = document.createElement("div");
-    el2.className = "woa-root woa-tail";
-    el2.innerHTML = '<div class="woa-tail-head">' + parts.head + "</div>" + (parts.summary ? '<div class="woa-tail-summary">' + parts.summary + "</div>" : "") + '<div class="woa-signs">' + parts.signs + "</div>" + (parts.foot ? '<div class="woa-tail-foot">' + parts.foot + "</div>" : "");
-    host.appendChild(el2);
+    const el3 = document.createElement("div");
+    el3.className = "woa-root woa-tail";
+    el3.innerHTML = '<div class="woa-tail-head">' + parts.head + "</div>" + (parts.summary ? '<div class="woa-tail-summary">' + parts.summary + "</div>" : "") + '<div class="woa-signs">' + parts.signs + "</div>" + (parts.foot ? '<div class="woa-tail-foot">' + parts.foot + "</div>" : "");
+    host3.appendChild(el3);
   } catch (e) {
     console.warn("[WOA][ui] 尾框渲染失败", e);
   }
 }
-function detailHtml(node) {
-  var _a;
-  if (!node) return '<div class="woa-empty">点击任意已访问节点查看详情</div>';
-  if (!node.detailAllowed) return '<div class="woa-empty">该区域尚未探索，详情不可见。</div>';
-  const re = (_a = node.rpg_elements) != null ? _a : {};
-  const section = (title, list2, render) => {
-    const items = Array.isArray(list2) ? list2 : [];
-    if (!items.length) return "";
-    return "<h4>" + title + "</h4>" + items.map(render).join("");
-  };
-  return "<h4>环境</h4><p>" + esc(node.env_description) + "</p>" + section("已知敌情", re.hostiles, (x) => {
-    var _a2, _b, _c;
-    return `<p>· ${esc(x.name)} ×${esc((_a2 = x.count) != null ? _a2 : "?")} ${esc((_b = x.level_info) != null ? _b : "")}｜${esc((_c = x.state) != null ? _c : "")}</p>`;
-  }) + section("交互目标", re.neutrals, (x) => {
-    var _a2;
-    return `<p>· ${esc(x.name)}：${esc((_a2 = x.profile) != null ? _a2 : "")}</p>`;
-  }) + section("事件记录", re.events, (x) => {
-    var _a2;
-    return `<p>· ${esc(x.title)}${x.resolved ? "（已了结）" : ""}：${esc((_a2 = x.detail) != null ? _a2 : "")}</p>`;
-  }) + section("容器 / 战利品", re.valuables, (x) => {
-    var _a2;
-    const masked = String((_a2 = x.contents) != null ? _a2 : "").indexOf("？？？") !== -1;
-    return `<p>· ${esc(x.carrier)}（${x.looted ? "已开启" : "未开启"}）：<span class="${masked ? "woa-mask" : ""}">${esc(x.contents)}</span></p>`;
-  }) + '<p class="woa-hint">未搜寻 / 未开启的容器内容已打码隐藏。</p>';
-}
-async function showMinimap() {
-  var _a, _b, _c, _d, _e, _f, _g, _h;
-  if (!deps3) return;
-  const state = normalizeState(await deps3.getState());
-  if (state.scene_mode !== "CLOSED" || !state.current_map_key) {
-    toast3("当前处于开放区域，暂无封闭场景小地图", "warn");
-    return;
-  }
-  const map = await loadMap(state.current_map_key);
-  const vm = getViewModel(state, map);
-  closeMinimap();
-  const backdrop = document.createElement("div");
-  backdrop.className = "woa-root woa-modal-backdrop";
-  backdrop.innerHTML = '<div class="woa-modal" role="dialog"><div class="woa-modal-head"><h3 class="woa-modal-title">🗺 ' + esc(vm.facility_name || "封闭场所") + ' · 小地图</h3><button type="button" class="woa-btn woa-modal-close">关闭</button></div><div class="woa-map-canvas"></div><div class="woa-map-detail"></div></div>';
-  document.body.appendChild(backdrop);
-  modalEl = backdrop;
-  const canvas = backdrop.querySelector(".woa-map-canvas");
-  const detail = backdrop.querySelector(".woa-map-detail");
-  const nodes = (_a = vm.nodes) != null ? _a : [];
-  let maxRow = 1;
-  let maxCol = 1;
-  for (const n of nodes) {
-    maxRow = Math.max(maxRow, Number((_b = n.grid_pos) == null ? void 0 : _b.row) || 1);
-    maxCol = Math.max(maxCol, Number((_c = n.grid_pos) == null ? void 0 : _c.col) || 1);
-  }
-  canvas.style.gridTemplateColumns = "repeat(" + maxCol + ", minmax(118px, 1fr))";
-  for (const n of nodes) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "woa-map-node" + (n.node_id === vm.current_node_id ? " woa-map-node-current" : "") + (!n.visited ? " woa-map-node-unvisited" : "") + (n.is_exit_node ? " woa-map-node-exit" : "");
-    btn.setAttribute("data-node-id", n.node_id);
-    btn.style.gridRow = String(Number((_d = n.grid_pos) == null ? void 0 : _d.row) || 1);
-    btn.style.gridColumn = String(Number((_e = n.grid_pos) == null ? void 0 : _e.col) || 1);
-    btn.innerHTML = '<span class="woa-map-node-name">' + (n.node_id === vm.current_node_id ? "⭐ " : "") + esc(n.name) + '</span><span class="woa-map-node-tier">' + esc(n.depth_tier) + (n.is_hidden ? " · 隐秘" : "") + (n.is_exit_node ? " · 出口" : "") + "</span>";
-    btn.addEventListener("click", () => {
-      selectedNodeId = n.node_id;
-      detail.innerHTML = detailHtml(n);
-    });
-    canvas.appendChild(btn);
-  }
-  drawEdges(canvas, (_f = vm.edges) != null ? _f : []);
-  const first = (_g = nodes.filter((n) => n.node_id === vm.current_node_id)[0]) != null ? _g : nodes[0];
-  selectedNodeId = (_h = first == null ? void 0 : first.node_id) != null ? _h : null;
-  detail.innerHTML = detailHtml(first);
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop || e.target.closest(".woa-modal-close")) closeMinimap();
-  });
-}
-function drawEdges(canvas, edges) {
-  if (!edges.length) return;
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("class", "woa-map-links");
-  svg.setAttribute("width", "100%");
-  svg.setAttribute("height", "100%");
-  const rect = canvas.getBoundingClientRect();
-  const nodeEls = {};
-  for (const el2 of canvas.querySelectorAll(".woa-map-node")) {
-    nodeEls[el2.getAttribute("data-node-id")] = el2;
-  }
-  for (const e of edges) {
-    const a = nodeEls[e.from];
-    const b = nodeEls[e.to];
-    if (!a || !b) continue;
-    const ra = a.getBoundingClientRect();
-    const rb = b.getBoundingClientRect();
-    const line = document.createElementNS(ns, "line");
-    line.setAttribute("x1", String(ra.left + ra.width / 2 - rect.left + canvas.scrollLeft));
-    line.setAttribute("y1", String(ra.top + ra.height / 2 - rect.top + canvas.scrollTop));
-    line.setAttribute("x2", String(rb.left + rb.width / 2 - rect.left + canvas.scrollLeft));
-    line.setAttribute("y2", String(rb.top + rb.height / 2 - rect.top + canvas.scrollTop));
-    line.setAttribute("stroke", e.hidden ? "#e0a13c" : "#6fb3ff");
-    line.setAttribute("stroke-width", "2");
-    if (e.hidden) line.setAttribute("stroke-dasharray", "5 4");
-    svg.appendChild(line);
-  }
-  canvas.appendChild(svg);
-}
-function closeMinimap() {
-  if (modalEl == null ? void 0 : modalEl.parentNode) modalEl.parentNode.removeChild(modalEl);
-  modalEl = null;
-}
-function isMinimapOpen() {
-  return !!modalEl;
-}
 async function refreshMinimap(force = false) {
-  if (force) {
-    const state = normalizeState(await deps3.getState());
-    if (state.scene_mode === "CLOSED" && state.current_map_key) {
-      await showMinimap();
-      return;
-    }
-    closeMinimap();
-    return;
+  if (!(deps3 == null ? void 0 : deps3.refreshWorkbench)) return;
+  try {
+    await deps3.refreshWorkbench(!!force);
+  } catch (e) {
+    console.warn("[WOA][ui] 地图页刷新失败", e);
   }
-  if (isMinimapOpen()) showMinimap();
 }
 function onGlobalClick(e) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f;
   const sign = (_b = (_a = e.target) == null ? void 0 : _a.closest) == null ? void 0 : _b.call(_a, ".woa-sign");
   if (sign) {
     const kind = sign.getAttribute("data-woa-kind");
@@ -2812,7 +3362,7 @@ function onGlobalClick(e) {
     return;
   }
   if ((_e = (_d = e.target) == null ? void 0 : _d.closest) == null ? void 0 : _e.call(_d, '[data-woa-action="minimap"]')) {
-    showMinimap();
+    (_f = deps3 == null ? void 0 : deps3.openWorkbench) == null ? void 0 : _f.call(deps3);
   }
 }
 
@@ -2838,8 +3388,8 @@ function normalizeEntries(raw) {
   }
   return out;
 }
-async function scanRuleEntries(settings2, ctx = {}) {
-  var _a;
+async function scanRuleEntries(settings2, ctx5 = {}) {
+  var _a, _b;
   let worldName = getActiveWorldbookName();
   let entries = [];
   try {
@@ -2865,9 +3415,18 @@ async function scanRuleEntries(settings2, ctx = {}) {
   let thinkingShown = false;
   try {
     const messages = buildFilterMessages({ entries: payload, enabledModules: ENABLED_MODULES });
+    const eff = resolveSettingsForTask(settings2, "filter");
     showThinking("scan");
     thinkingShown = true;
-    const r = await requestJson(messages, settings2);
+    await recordSend("filter", messages, `模型 ${eff.model || "默认"} · ${eff.channel || "auto"}`);
+    let r;
+    try {
+      r = await requestJson(messages, eff);
+      await recordRecv("filter", r == null ? void 0 : r.data, `${(_b = r == null ? void 0 : r.latencyMs) != null ? _b : "?"}ms · 开局筛选`);
+    } catch (e) {
+      await recordFail("filter", e);
+      throw e;
+    }
     const v = validateFilterResult(r.data, { knownUids, enabledModules: ENABLED_MODULES });
     if (!v.ok) {
       return { worldName, entries, detected: [], warnings: v.warnings, error: "分类结果不合格：" + v.errors.join("；") };
@@ -2885,8 +3444,8 @@ async function scanRuleEntries(settings2, ctx = {}) {
     if (thinkingShown) hideThinking();
   }
 }
-async function applyTakeover(ctx, scan, selectedUids) {
-  const scope2 = charScope(ctx);
+async function applyTakeover(ctx5, scan, selectedUids) {
+  const scope3 = charScope(ctx5);
   const snapshot = {
     world_name: scan.worldName,
     taken_at: (/* @__PURE__ */ new Date()).toISOString(),
@@ -2897,18 +3456,18 @@ async function applyTakeover(ctx, scan, selectedUids) {
     // 明确标记：本插件未修改任何原条目 disable
     modified_original_entries: false
   };
-  await write(scope2, "worldbook_snapshot", snapshot);
-  await write(scope2, "takeover", snapshot);
-  await setPrompt("WOA_BRIDGE", buildBridgePrompt());
+  await write(scope3, "worldbook_snapshot", snapshot);
+  await write(scope3, "takeover", snapshot);
+  await keepBridge(null);
   return snapshot;
 }
-async function loadTakeover(ctx) {
-  return read(charScope(ctx), "takeover", null);
+async function loadTakeover(ctx5) {
+  return read(charScope(ctx5), "takeover", null);
 }
-async function restoreWorldbook(ctx) {
+async function restoreWorldbook(ctx5) {
   await clearAllPrompts();
-  const scope2 = charScope(ctx);
-  await write(scope2, "takeover", null);
+  const scope3 = charScope(ctx5);
+  await write(scope3, "takeover", null);
   return { ok: true, worldbookModified: false, tokenCost: 0 };
 }
 function takeoverSummary(snapshot) {
@@ -2917,414 +3476,1686 @@ function takeoverSummary(snapshot) {
   return `已接管 ${(_b = (_a = snapshot.selected_uids) == null ? void 0 : _a.length) != null ? _b : 0} 条规则条目；世界书原条目未改动；快照时间 ${(_c = snapshot.taken_at) != null ? _c : "未知"}`;
 }
 
-// ui/settings_panel.js
-var deps4 = null;
-var panelEl = null;
-var current = { ...DEFAULT_SETTINGS };
-var fabEl = null;
-function esc2(s) {
-  return String(s != null ? s : "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+// ui/settings_view.js
+var ctx = null;
+var host = null;
+var s = null;
+var wiRows = [];
+var logFilter = "all";
+var rendered = false;
+function esc2(x) {
+  var _a, _b;
+  return (_b = (_a = ctx == null ? void 0 : ctx.esc) == null ? void 0 : _a.call(ctx, x)) != null ? _b : String(x != null ? x : "");
 }
-function field(label, id, type, extra = "") {
-  if (type === "checkbox") {
-    return `<div class="woa-row"><label class="woa-switch"><input type="checkbox" id="${id}" ${extra}> ${esc2(label)}</label></div>`;
-  }
-  if (type === "select") {
-    return `<div class="woa-row"><label class="woa-label" for="${id}">${esc2(label)}</label>${extra}</div>`;
-  }
-  return `<div class="woa-row"><label class="woa-label" for="${id}">${esc2(label)}</label><input class="woa-input" id="${id}" type="${type}" ${extra}></div>`;
-}
-function buildHtml() {
-  return `
-<div class="woa-settings-head">
-  <h3 class="woa-settings-title">世界优化助手 · 设置</h3>
-  <button type="button" class="woa-btn woa-panel-toggle" title="折叠">—</button>
-</div>
-
-<div class="woa-section">
-  <p class="woa-section-title">独立插件 API（OpenAI 兼容）</p>
-  ${field("启用插件", "woa-enabled", "checkbox", "checked")}
-  ${field("API 地址", "woa-base", "text", 'placeholder="https://ark.cn-beijing.volces.com/api/v3"')}
-  ${field("API 密钥", "woa-key", "password", 'placeholder="sk-... / 方舟 API Key"')}
-  ${field("模型名称", "woa-model", "text", 'placeholder="doubao-seed-1-6-250615 或 ep-xxxx"')}
-  ${field("温度", "woa-temp", "number", 'step="0.1" min="0" max="2"')}
-  ${field("最大 Token", "woa-maxtok", "number", 'step="256" min="256" max="16384"')}
-  ${field("超时 (ms)", "woa-timeout", "number", 'step="1000" min="5000" max="120000"')}
-  ${field("强制 JSON 输出", "woa-jsonmode", "checkbox", "")}
-  ${field("预填充 JSON 起始符", "woa-prefill", "checkbox", "")}
-  <div class="woa-row">
-    <label class="woa-label" for="woa-channel">请求通道</label>
-    <select class="woa-select" id="woa-channel">
-      <option value="auto">auto（TT 优先代理 / ST 优先直连，失败自动切换）</option>
-      <option value="direct">direct（浏览器直连）</option>
-      <option value="proxy">proxy（宿主 CORS 代理）</option>
-    </select>
-  </div>
-  ${field("代理模板", "woa-proxy", "text", 'placeholder="留空自动：TT=/proxy/{url}，ST=/api/proxy?url={url}"')}
-  <div class="woa-row">
-    <label class="woa-label" for="woa-layers">上下文层数 <span id="woa-layers-val">4</span></label>
-    <input class="woa-range" id="woa-layers" type="range" min="2" max="6" step="1" value="4">
-  </div>
-  <div class="woa-btn-grid">
-    <button type="button" class="woa-btn woa-btn-primary" id="woa-save">保存设置</button>
-    <button type="button" class="woa-btn" id="woa-test">测试连接</button>
-  </div>
-  <p class="woa-hint">测试连接会区分：网络不可达 / 401 鉴权 / CORS 被拦 / 返回非 JSON。TT 首次使用代理目标时会弹出原生授权对话框，请确认。</p>
-</div>
-
-<div class="woa-section">
-  <p class="woa-section-title">功能模块</p>
-  <div class="woa-row"><label class="woa-switch"><input type="checkbox" id="woa-mod-map" checked> 🗺 地图与空间探索（MAP_EXPLORE）</label></div>
-  <div class="woa-row"><label class="woa-switch"><input type="checkbox" disabled> ⚔ 战斗结算（预留）</label></div>
-  <div class="woa-row"><label class="woa-switch"><input type="checkbox" disabled> 🛠 生产制造（预留）</label></div>
-  <div class="woa-row"><label class="woa-switch"><input type="checkbox" disabled> 📜 任务经济（预留）</label></div>
-</div>
-
-<div class="woa-section">
-  <p class="woa-section-title">提示词个性化</p>
-  <p class="woa-hint">破限头部放在提示词最前，用于强化执行力度与语气；附加设定会自动用 &lt;additional_settings&gt; 包裹后拼接。二者都不会覆盖防剧透、结构约束等硬红线，留空即可。</p>
-  <details class="woa-custom-block">
-    <summary>世界助手基础任务</summary>
-    <div class="woa-row"><label class="woa-label" for="woa-cp-daily-head">破限头部</label>
-      <textarea class="woa-textarea" id="woa-cp-daily-head" rows="2" placeholder="可选，留空即可"></textarea></div>
-    <div class="woa-row"><label class="woa-label" for="woa-cp-daily-add">附加设定</label>
-      <textarea class="woa-textarea" id="woa-cp-daily-add" rows="2" placeholder="可追加跨功能需求，对所有已开启功能生效"></textarea></div>
-  </details>
-  <details class="woa-custom-block">
-    <summary>地图与空间探索任务</summary>
-    <div class="woa-row"><label class="woa-label" for="woa-cp-map-head">破限头部</label>
-      <textarea class="woa-textarea" id="woa-cp-map-head" rows="2" placeholder="可选，留空即可"></textarea></div>
-    <div class="woa-row"><label class="woa-label" for="woa-cp-map-add">附加设定</label>
-      <textarea class="woa-textarea" id="woa-cp-map-add" rows="2" placeholder="可追加房间风格、生态偏好等"></textarea></div>
-  </details>
-  <details class="woa-custom-block">
-    <summary>地图与空间探索 · 桥接协议</summary>
-    <p class="woa-hint">此项注入正文主 AI，只影响叙事口吻；不会改变入口停笔与信号格式。</p>
-    <div class="woa-row"><label class="woa-label" for="woa-cp-bridge-head">破限头部</label>
-      <textarea class="woa-textarea" id="woa-cp-bridge-head" rows="2" placeholder="可选，留空即可"></textarea></div>
-    <div class="woa-row"><label class="woa-label" for="woa-cp-bridge-add">附加设定</label>
-      <textarea class="woa-textarea" id="woa-cp-bridge-add" rows="2" placeholder="可追加叙事风格偏好"></textarea></div>
-  </details>
-</div>
-
-<div class="woa-section">
-  <p class="woa-section-title">快捷工具</p>
-  <div class="woa-btn-grid">
-    <button type="button" class="woa-btn" id="woa-scan">智能识别规则条目</button>
-    <button type="button" class="woa-btn woa-btn-danger" id="woa-restore">一键还原</button>
-    <button type="button" class="woa-btn" id="woa-minimap">查看小地图</button>
-    <button type="button" class="woa-btn" id="woa-cold">冷启动建图</button>
-    <button type="button" class="woa-btn" id="woa-export">导出备份</button>
-    <button type="button" class="woa-btn" id="woa-import">导入备份</button>
-    <button type="button" class="woa-btn" id="woa-leave">离开场所</button>
-  </div>
-  <p class="woa-hint">「一键还原」清空接管清单并移除注入内容，0 Token、不修改任何原世界书条目。</p>
-</div>
-
-<div class="woa-section">
-  <p class="woa-section-title">运行状态</p>
-  <div class="woa-status woa-diag" id="woa-diag">正在探测…</div>
-  <div class="woa-status" id="woa-status">就绪。</div>
-</div>
-`;
-}
-function q(id) {
-  return panelEl == null ? void 0 : panelEl.querySelector("#" + id);
-}
-function setField(id, prop, value) {
-  const el2 = q(id);
-  if (el2) el2[prop] = value;
-}
-function getField(id, prop, fallback) {
-  const el2 = q(id);
-  return el2 ? el2[prop] : fallback;
-}
-function getText(id, fallback) {
+function toast4(m, t) {
   var _a;
-  return String((_a = getField(id, "value", fallback)) != null ? _a : "").trim();
+  (_a = ctx == null ? void 0 : ctx.toast) == null ? void 0 : _a.call(ctx, m, t);
 }
-function writeForm(s) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
-  if (!panelEl) return;
-  setField("woa-enabled", "checked", !!s.enabled);
-  setField("woa-base", "value", (_a = s.baseUrl) != null ? _a : "");
-  setField("woa-key", "value", (_b = s.apiKey) != null ? _b : "");
-  setField("woa-model", "value", (_c = s.model) != null ? _c : "");
-  setField("woa-temp", "value", (_d = s.temperature) != null ? _d : 0.3);
-  setField("woa-maxtok", "value", (_e = s.maxTokens) != null ? _e : 2048);
-  setField("woa-timeout", "value", (_f = s.timeoutMs) != null ? _f : 3e4);
-  setField("woa-jsonmode", "checked", !!s.jsonMode);
-  setField("woa-prefill", "checked", !!s.prefillJson);
-  setField("woa-channel", "value", (_g = s.channel) != null ? _g : "auto");
-  setField("woa-proxy", "value", (_h = s.proxyTemplate) != null ? _h : "");
-  setField("woa-layers", "value", (_i = s.historyLayers) != null ? _i : 4);
-  setField("woa-layers-val", "textContent", String((_j = s.historyLayers) != null ? _j : 4));
-  setField("woa-mod-map", "checked", !!((_k = s.modules) == null ? void 0 : _k.MAP_EXPLORE));
-  const cp = (_l = s.customPrompts) != null ? _l : {};
-  setField("woa-cp-daily-head", "value", (_n = (_m = cp.daily) == null ? void 0 : _m.jailbreak) != null ? _n : "");
-  setField("woa-cp-daily-add", "value", (_p = (_o = cp.daily) == null ? void 0 : _o.additional) != null ? _p : "");
-  setField("woa-cp-map-head", "value", (_r = (_q = cp.map) == null ? void 0 : _q.jailbreak) != null ? _r : "");
-  setField("woa-cp-map-add", "value", (_t = (_s = cp.map) == null ? void 0 : _s.additional) != null ? _t : "");
-  setField("woa-cp-bridge-head", "value", (_v = (_u = cp.bridge) == null ? void 0 : _u.jailbreak) != null ? _v : "");
-  setField("woa-cp-bridge-add", "value", (_x = (_w = cp.bridge) == null ? void 0 : _w.additional) != null ? _x : "");
+function $(sel, r) {
+  var _a, _b;
+  return (_b = (_a = r || host) == null ? void 0 : _a.querySelector(sel)) != null ? _b : null;
 }
-function readForm() {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
-  return {
-    ...current,
-    enabled: !!getField("woa-enabled", "checked", current.enabled),
-    baseUrl: getText("woa-base", current.baseUrl),
-    apiKey: getText("woa-key", current.apiKey),
-    model: getText("woa-model", current.model),
-    temperature: Number(getField("woa-temp", "value", 0.3)) || 0.3,
-    maxTokens: Number(getField("woa-maxtok", "value", 2048)) || 2048,
-    timeoutMs: Number(getField("woa-timeout", "value", 3e4)) || 3e4,
-    jsonMode: !!getField("woa-jsonmode", "checked", current.jsonMode),
-    prefillJson: !!getField("woa-prefill", "checked", current.prefillJson),
-    channel: String(getField("woa-channel", "value", (_a = current.channel) != null ? _a : "auto")),
-    proxyTemplate: getText("woa-proxy", current.proxyTemplate),
-    historyLayers: Number(getField("woa-layers", "value", 4)) || 4,
-    modules: {
-      ...(_b = current.modules) != null ? _b : {},
-      MAP_EXPLORE: !!getField("woa-mod-map", "checked", (_c = current.modules) == null ? void 0 : _c.MAP_EXPLORE)
-    },
-    customPrompts: {
-      daily: {
-        jailbreak: getText("woa-cp-daily-head", (_e = (_d = current.customPrompts) == null ? void 0 : _d.daily) == null ? void 0 : _e.jailbreak),
-        additional: getText("woa-cp-daily-add", (_g = (_f = current.customPrompts) == null ? void 0 : _f.daily) == null ? void 0 : _g.additional)
-      },
-      map: {
-        jailbreak: getText("woa-cp-map-head", (_i = (_h = current.customPrompts) == null ? void 0 : _h.map) == null ? void 0 : _i.jailbreak),
-        additional: getText("woa-cp-map-add", (_k = (_j = current.customPrompts) == null ? void 0 : _j.map) == null ? void 0 : _k.additional)
-      },
-      bridge: {
-        jailbreak: getText("woa-cp-bridge-head", (_m = (_l = current.customPrompts) == null ? void 0 : _l.bridge) == null ? void 0 : _m.jailbreak),
-        additional: getText("woa-cp-bridge-add", (_o = (_n = current.customPrompts) == null ? void 0 : _n.bridge) == null ? void 0 : _o.additional)
-      }
-    }
-  };
+function $$(sel, r) {
+  var _a, _b;
+  return Array.prototype.slice.call((_b = (_a = r || host) == null ? void 0 : _a.querySelectorAll(sel)) != null ? _b : []);
 }
-function setStatus(msg, type = "info") {
-  const el2 = q("woa-status");
-  if (!el2) return;
-  el2.textContent = String(msg);
-  el2.className = "woa-status" + (type === "err" ? " woa-status-err" : type === "ok" ? " woa-status-ok" : "");
+function skeleton() {
+  return '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b><span>· 独立 API 在后台工作，不影响聊天正文</span><em id="wx-status-em">1 个功能已启用</em></div><div class="wx-master"><div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div><span class="wx-updbadge" id="wx-master-badge">运行中</span><button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button></div><details class="wx-group" id="grpConn" open><summary><span class="wx-garrow">›</span><span class="wx-gtitle">连接与模型</span><span class="wx-gbadge" id="wx-preset-badge">0 个预设</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">API 预设</span><span class="wx-sbadge ok" id="wx-conn-state">未配置</span></summary><div class="wx-subbody"><div id="wx-preset-list"></div><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div><p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span><span class="wx-sbadge">2 项</span></summary><div class="wx-subbody"><div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button></div></div><div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-map" data-wx-route="map"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button></div></div><p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p></div></details></div></details><details class="wx-group" id="grpInput"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">功能与数据输入</span><span class="wx-gbadge" id="wx-input-badge">1 个功能</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">世界书条目选择</span><span class="wx-sbadge ok" id="wx-wi-count">读取中</span></summary><div class="wx-subbody"><div class="wx-legend"><span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span><span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span><span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span></div><div class="wx-toolbar"><button type="button" class="wx-btn sm" data-wx-act="wiAll">全选</button><button type="button" class="wx-btn sm" data-wx-act="wiNone">取消全选</button><input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px"></div><div class="wx-wi-list" id="wx-wi-list"></div><p class="wx-hintline">勾选的条目仍按酒馆世界书的蓝绿灯规则决定本轮是否发送；取消勾选的条目，无论蓝灯绿灯都不会发送给插件 AI。</p></div></details><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span><span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary><div class="wx-subbody"><div class="wx-feature"><div class="wx-feature-head"><strong>地图与空间探索</strong><span class="wx-fstate" id="wx-feat-state">已激活</span></div><p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p><button type="button" class="wx-activate on" id="wx-activate"><span class="wx-atic" id="wx-activate-ic">✓</span><span id="wx-activate-txt">已激活 · 点击停用</span></button><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button><button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button></div></div><div class="wx-divider"></div><h4 class="wx-h4">桥接协议条目</h4><div class="wx-bridge" data-wx-act="openBridge"><strong>' + esc2(BRIDGE_NAME) + '</strong><p id="wx-bridge-state">已注入正文 AI · 系统位置 / 深度 3</p><div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span><span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div><p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button><button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button><button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button><button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button></div></div></details></div></details><details class="wx-group" id="grpPrompt"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">提示词与上下文</span><span class="wx-gbadge">2 个任务</span></summary><div class="wx-gbody"><p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' + taskBlock("daily", "世界助手基础任务配置", true) + taskBlock("map", "地图与空间探索任务配置", false) + '</div></details><details class="wx-group" id="grpData"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span><span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span><span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p><div id="wx-taskcards"></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行日志</span><span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span></summary><div class="wx-subbody"><div class="wx-kv" id="wx-logfilters"><span class="wx-chip ok" data-wx-logfilter="all">全部</span><span class="wx-chip" data-wx-logfilter="i">信息</span><span class="wx-chip" data-wx-logfilter="w">警告</span><span class="wx-chip" data-wx-logfilter="e">错误</span></div><div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div><p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p><div class="wx-logbox" id="wx-logs"></div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button><button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行状态</span><span class="wx-sbadge">只读</span></summary><div class="wx-subbody"><div class="wx-code" id="wx-diag">读取中…</div></div></details></div></details><details class="wx-group" id="grpMaint"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">维护</span><span class="wx-gbadge">5 项</span></summary><div class="wx-gbody"><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">重新初始化</span><span class="wx-sbadge">保留配置</span></summary><div class="wx-subbody"><p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">无损还原</span></summary><div class="wx-subbody"><p>移除插件注入的桥接协议、清空接管清单，回到安装之前的状态。不消耗 Token，配置与地图记录保留。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary><div class="wx-subbody"><p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">备份导入 / 导出</span><span class="wx-sbadge">复制文本</span></summary><div class="wx-subbody"><p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button><button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">快捷工具</span><span class="wx-sbadge">3 项</span></summary><div class="wx-subbody"><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="scan">智能识别规则条目</button><button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button><button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button></div></div></details></div></details><div class="wx-foot">世界优化助手 v1.2.0 · 提示词 v4.0 · 设置改动即时保存</div>';
 }
-async function refreshDiag() {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
-  const el2 = q("woa-diag");
-  if (!el2) return;
+function taskBlock(key, title, open) {
+  const dft = UI_DEFAULTS.taskConfig[key];
+  return '<details class="wx-sub"' + (open ? " open" : "") + '><summary><span class="wx-sarrow">›</span><span class="wx-stitle">' + esc2(title) + '</span><span class="wx-sbadge" id="wx-badge-' + key + '">历史 ' + dft.historyLayers + ' 层</span></summary><div class="wx-subbody"><h4 class="wx-h4">可见历史楼层</h4><div class="wx-field"><label>楼层数</label><input class="wx-input" type="number" min="0" max="12" step="1" id="wx-' + key + '-layers" data-wx-field="taskConfig.' + key + '.historyLayers"></div><p class="wx-hintline">附带最近几轮对话给插件 AI，填 0 表示不附带历史。</p><h4 class="wx-h4 sub">正文标签排除与摘取</h4><div class="wx-field"><label>摘取标签</label><input class="wx-input" id="wx-' + key + '-extract" placeholder="留空 = 读取整段正文；如 content,gametxt" data-wx-field="taskConfig.' + key + '.extractTags"></div><div class="wx-field"><label>排除标签</label><input class="wx-input" id="wx-' + key + '-exclude" data-wx-field="taskConfig.' + key + '.excludeTags"></div><p class="wx-hintline">先只读取摘取标签内的正文，再剔除排除标签里的内容；摘取标签一个都没命中时会回落整段正文，避免把正文清空。</p><h4 class="wx-h4 sub">提示词查看与自定义</h4><div class="wx-field"><label>破限头部</label><textarea class="wx-input" rows="2" id="wx-' + key + '-head" placeholder="填写开放度与风格偏好，留空即可" data-wx-field="customPrompts.' + key + '.jailbreak"></textarea></div><div class="wx-field"><label>附加设定</label><textarea class="wx-input" rows="2" id="wx-' + key + '-add" placeholder="填写额外规则，发送时自动包裹拼接" data-wx-field="customPrompts.' + key + '.additional"></textarea></div><details class="wx-adv"><summary>查看完整提示词</summary><div class="wx-advbody"><div class="wx-code">〔破限头部 · 可编辑〕\n&lt;角色设定&gt; …（只读）\n&lt;Input_Contract&gt; …（只读）\n&lt;additional_settings&gt; 附加设定（自动包裹拼接） &lt;/additional_settings&gt;\n&lt;Strict_Output_Schema&gt; …（只读）</div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="viewPrompt:' + key + '">查看模板全文</button></div><p class="wx-hintline">破限头部放在提示词最前；附加设定会自动用 &lt;additional_settings&gt; 标签包裹并拼接，无需手写标签。只读部分不可修改。</p></div></details><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="resetTask:' + key + '">恢复默认</button></div></div></details>';
+}
+function setPath(obj, path, value) {
+  const parts = String(path).split(".");
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i];
+    if (!cur[k] || typeof cur[k] !== "object") cur[k] = {};
+    cur = cur[k];
+  }
+  cur[parts[parts.length - 1]] = value;
+  return obj;
+}
+function getPath(obj, path) {
+  const parts = String(path).split(".");
+  let cur = obj;
+  for (const k of parts) {
+    if (cur == null) return void 0;
+    cur = cur[k];
+  }
+  return cur;
+}
+async function save2(patch, msg) {
+  var _a;
+  const next = { ...s, ...patch != null ? patch : {} };
+  s = normalizeUiSettings(next);
   try {
-    const host = (_a = getHost()) != null ? _a : {};
+    await ctx.saveSettings(s);
+  } catch (e) {
+    toast4("设置保存失败：" + String((_a = e == null ? void 0 : e.message) != null ? _a : e), "err");
+    return false;
+  }
+  const em = $("#wx-status-em");
+  if (em) em.textContent = "已保存 · " + (/* @__PURE__ */ new Date()).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  if (msg) toast4(msg, "ok");
+  return true;
+}
+function writeForm() {
+  var _a, _b, _c, _d, _e, _f;
+  const fields = $$("[data-wx-field]");
+  for (const el3 of fields) {
+    const path = el3.getAttribute("data-wx-field");
+    const v = getPath(s, path);
+    el3.value = v === void 0 || v === null ? "" : String(v);
+  }
+  (_a = $("#wx-master")) == null ? void 0 : _a.classList.toggle("on", !!s.enabled);
+  const mb = $("#wx-master-badge");
+  if (mb) {
+    mb.textContent = s.enabled ? "运行中" : "已停用";
+    mb.style.color = s.enabled ? "" : "var(--wx-sub)";
+  }
+  const on = !!((_b = s.modules) == null ? void 0 : _b.MAP_EXPLORE);
+  (_c = $("#wx-activate")) == null ? void 0 : _c.classList.toggle("on", on);
+  const fs = $("#wx-feat-state");
+  if (fs) {
+    fs.textContent = on ? "已激活" : "未激活";
+    fs.classList.toggle("off", !on);
+  }
+  const ic = $("#wx-activate-ic");
+  if (ic) ic.textContent = on ? "✓" : "＋";
+  const tx = $("#wx-activate-txt");
+  if (tx) tx.textContent = on ? "已激活 · 点击停用" : "激活此功能";
+  const fb = $("#wx-feat-badge");
+  if (fb) fb.textContent = on ? "已激活 1 个" : "未激活";
+  const em = $("#wx-status-em");
+  if (em) em.textContent = on ? "1 个功能已启用" : "功能已全部关闭";
+  for (const key of ["daily", "map"]) {
+    const b = $("#wx-badge-" + key);
+    if (b) b.textContent = "历史 " + ((_f = (_e = (_d = s.taskConfig) == null ? void 0 : _d[key]) == null ? void 0 : _e.historyLayers) != null ? _f : UI_DEFAULTS.taskConfig[key].historyLayers) + " 层";
+  }
+  const bm = $("#wx-bridge-mode");
+  if (bm) bm.textContent = getBridgeMode() === "worldbook" ? "世界书条目" : "扩展提示位";
+  const bs = $("#wx-bridge-state");
+  if (bs) bs.textContent = getBridgeMode() === "worldbook" ? "已写入角色卡世界书 · 系统位置 / 深度 3" : "已注入正文 AI · 扩展提示位（位置由代码保证）";
+}
+function renderPresets() {
+  const box = $("#wx-preset-list");
+  if (!box) return;
+  const list2 = Array.isArray(s.apiPresets) ? s.apiPresets : [];
+  if (!list2.length) {
+    box.innerHTML = '<div class="wx-card"><strong>还没有 API 预设</strong><p>点击下方「新增 API」填写接口地址、密钥与模型。小窗里可以测试连接、拉取模型，模型也能直接手填。</p></div>';
+  } else {
+    box.innerHTML = list2.map((p, i) => '<div class="wx-card' + (i === 0 ? " on" : "") + '"><strong>' + esc2(p.name || "未命名预设") + "</strong><p>" + esc2(p.baseUrl || "未填写接口地址") + " · 模型 " + esc2(p.model || "默认") + '</p><div class="wx-kv"><span class="wx-chip ' + (i === 0 ? "ok" : "") + '">' + (i === 0 ? "默认使用" : "备用") + '</span></div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="editPreset:' + esc2(p.id) + '">编辑</button><button type="button" class="wx-btn danger sm" data-wx-act="delPreset:' + esc2(p.id) + '">删除</button></div></div>').join("");
+  }
+  const badge = $("#wx-preset-badge");
+  if (badge) badge.textContent = list2.length + " 个预设";
+  const st = $("#wx-conn-state");
+  if (st) {
+    st.textContent = list2.length ? "已配置" : s.baseUrl ? "默认配置" : "未配置";
+    st.className = "wx-sbadge " + (list2.length || s.baseUrl ? "ok" : "");
+  }
+}
+function renderRoutes() {
+  var _a, _b;
+  for (const key of ["daily", "map"]) {
+    const sel = $("#wx-route-" + key);
+    if (!sel) continue;
+    const cur = (_b = (_a = s.taskRoutes) == null ? void 0 : _a[key]) != null ? _b : "";
+    const names = [{ id: "", name: routeDisplay(s, key) }].concat(
+      (Array.isArray(s.apiPresets) ? s.apiPresets : []).map((p) => ({ id: p.id, name: p.name || "未命名预设" }))
+    );
+    let html2 = "";
+    for (const n of names) {
+      html2 += '<option value="' + esc2(n.id) + '"' + (n.id === cur ? " selected" : "") + ">" + esc2(n.name) + "</option>";
+    }
+    sel.innerHTML = html2;
+  }
+}
+async function renderWI() {
+  var _a, _b, _c;
+  const box = $("#wx-wi-list");
+  if (!box) return;
+  let data;
+  try {
+    data = await listWorldbookEntries();
+  } catch (e) {
+    box.innerHTML = '<p class="wx-hintline">世界书读取失败：' + esc2(String((_a = e == null ? void 0 : e.message) != null ? _a : e)) + "</p>";
+    return;
+  }
+  wiRows = Array.isArray(data.entries) ? data.entries : [];
+  if (!wiRows.length) {
+    box.innerHTML = '<p class="wx-hintline">未找到当前角色卡绑定的世界书，或世界书为空。请先在角色设置里绑定。</p>';
+    const c = $("#wx-wi-count");
+    if (c) c.textContent = "0 条";
+    return;
+  }
+  const selected = s.worldbookSelectedUids;
+  const isSel = (e) => e.disable ? false : selected === null || selected === void 0 ? true : selected.indexOf(e.uid) !== -1;
+  const q = String((_c = (_b = $("#wx-wi-search")) == null ? void 0 : _b.value) != null ? _c : "").trim().toLowerCase();
+  let html2 = "";
+  for (const e of wiRows) {
+    const lamp = e.disable ? "x" : e.constant ? "g" : "b";
+    const st = e.disable ? "已禁用" : e.constant ? "每轮发送" : "命中才发";
+    const sel = isSel(e) && !e.disable;
+    const filtered = q && e.name.toLowerCase().indexOf(q) === -1;
+    html2 += '<div class="wx-wi' + (sel ? " sel" : "") + '" data-wx-wi="' + esc2(e.uid) + '"' + (filtered ? " hidden" : "") + (e.disable ? ' style="opacity:.55"' : "") + '><span class="wx-box">' + (sel ? "✓" : "") + '</span><i class="wx-lamp ' + lamp + '"></i><span class="nm">' + esc2(e.name) + '</span><span class="st">' + st + '</span><span class="wx-eye" data-wx-wipreview="' + esc2(e.uid) + '" title="预览条目">◉</span></div>';
+  }
+  box.innerHTML = html2 || '<p class="wx-hintline">没有匹配的条目。</p>';
+  refreshWICount();
+}
+function refreshWICount() {
+  const rows = $$("#wx-wi-list .wx-wi");
+  let sel = 0;
+  for (const r of rows) {
+    if (r.classList.contains("sel")) sel++;
+  }
+  const c = $("#wx-wi-count");
+  if (c) c.textContent = sel + " / " + rows.length + " 已选";
+  const b = $("#wx-input-badge");
+  if (b) b.textContent = "已选 " + sel + " 条 · 1 个功能";
+}
+function wiSelectedUids() {
+  const rows = $$("#wx-wi-list .wx-wi");
+  const all = rows.filter((r) => !r.getAttribute("style") || r.getAttribute("style").indexOf("opacity") === -1);
+  const picked = rows.filter((r) => r.classList.contains("sel")).map((r) => r.getAttribute("data-wx-wi"));
+  if (all.length && picked.length === all.length) return null;
+  return picked;
+}
+async function renderTranscript() {
+  var _a, _b;
+  const box = $("#wx-taskcards");
+  if (!box) return;
+  let d;
+  try {
+    d = await getTranscript();
+  } catch (_) {
+    d = { tasks: {} };
+  }
+  let html2 = "";
+  for (const k of ["filter", "daily", "map"]) {
+    const t = (_b = (_a = d.tasks) == null ? void 0 : _a[k]) != null ? _b : {};
+    const state = t.ok ? "已完成" : t.send ? "待返回" : "未触发";
+    const chip = t.ok ? "ok" : "";
+    const sendInfo = t.send ? "系统提示 + 世界书 + 当前输入　约 " + estimateTokens(t.send) + " tokens" : "本轮尚未发送";
+    const recvInfo = t.recv ? t.ok ? "结果已解析，格式校验通过" : "调用失败，详见接收全文" : "等待插件 AI 返回";
+    html2 += '<div class="wx-taskcard"><div class="wx-taskcard-h"><strong>' + esc2(TASKS[k]) + '</strong><span class="wx-chip ' + chip + '">' + state + '</span></div><p class="wx-tr"><em>发送 →</em>' + esc2(sendInfo) + "<span>" + (t.sendAt ? new Date(t.sendAt).toLocaleTimeString("zh-CN") : "") + '</span></p><p class="wx-tr"><em>接收 ←</em>' + esc2(recvInfo) + '</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="viewTx:' + k + ':send">查看发送全文</button><button type="button" class="wx-btn sm" data-wx-act="viewTx:' + k + ':recv">查看接收全文</button></div></div>';
+  }
+  box.innerHTML = html2;
+}
+async function renderLogs() {
+  const box = $("#wx-logs");
+  if (!box) return;
+  let logs;
+  try {
+    logs = await getLogs();
+  } catch (_) {
+    logs = [];
+  }
+  const shown = logFilter === "all" ? logs : logs.filter((l) => l.lv === logFilter);
+  box.innerHTML = shown.length ? shown.map((l) => '<div class="wx-logline"><span class="wx-lv ' + esc2(l.lv) + '">' + (l.lv === "e" ? "错误" : l.lv === "w" ? "警告" : "信息") + "</span><span><b>" + esc2(l.task) + "</b> " + esc2(l.msg) + '</span><span style="font-size:9px;color:var(--wx-muted);white-space:nowrap">' + esc2(new Date(l.ts).toLocaleTimeString("zh-CN")) + "</span></div>").join("") : '<p class="wx-hintline">暂无日志。插件开始工作后会在这里持续记录。</p>';
+  const meter = $("#wx-log-meter");
+  if (meter) meter.style.width = Math.min(100, logs.length / 200 * 100) + "%";
+  const usage = $("#wx-log-usage");
+  if (usage) usage.textContent = logs.length + " / 200 条";
+  const cnt = $("#wx-log-count");
+  if (cnt) cnt.textContent = logs.length + " 条记录";
+}
+async function renderDiag() {
+  var _a, _b, _c, _d, _e, _f;
+  const el3 = $("#wx-diag");
+  if (!el3) return;
+  try {
+    const h = (_a = getHost()) != null ? _a : {};
     const store2 = getBackendInfo();
-    const snap = await loadTakeover(deps4.getCtx());
-    el2.textContent = [
-      "宿主      : " + (host.isTT ? "TauriTavern" : "官方 SillyTavern") + (host.isAndroid ? " (Android)" : ""),
-      "版本      : " + String((_b = host.version) != null ? _b : "unknown"),
-      "getContext: " + String((_d = (_c = host.capabilities) == null ? void 0 : _c.context) != null ? _d : "-"),
-      "事件总线  : " + String((_f = (_e = host.capabilities) == null ? void 0 : _e.events) != null ? _f : "-"),
-      "Prompt 注入: " + String((_h = (_g = host.capabilities) == null ? void 0 : _g.prompt) != null ? _h : "-"),
-      "渲染钩子  : " + String((_j = (_i = host.capabilities) == null ? void 0 : _i.formatter) != null ? _j : "-"),
-      "存储后端  : " + String(store2.backend),
-      "接管状态  : " + takeoverSummary(snap)
+    const snap = await loadTakeover(ctx.getCtx());
+    const f = getWorldbookFilterMode();
+    el3.textContent = [
+      "宿主        : " + (h.isTT ? "TauriTavern" : "官方 SillyTavern") + (h.isAndroid ? "（Android）" : ""),
+      "版本        : " + String((_b = h.version) != null ? _b : "unknown"),
+      "世界书放行  : " + (f.degraded ? "降级（宿主未提供激活集）" : "与宿主激活集一致") + " · 勾选集" + (f.hasSelected ? "已限定" : "默认全选"),
+      "桥接注入    : " + (getBridgeMode() === "worldbook" ? "角色卡世界书条目" : "扩展提示位（位置由代码保证）"),
+      "功能插槽    : " + (((_c = s.modules) == null ? void 0 : _c.MAP_EXPLORE) ? "地图与空间探索（已启用）" : "全部关闭（基础任务 0 API）"),
+      "API 预设    : " + ((_e = (_d = s.apiPresets) == null ? void 0 : _d.length) != null ? _e : 0) + " 个 · 基础任务「" + routeDisplay(s, "daily") + "」",
+      "存储后端    : " + String(store2.backend),
+      "接管状态    : " + takeoverSummary(snap)
     ].join("\n");
   } catch (e) {
-    el2.textContent = "诊断信息获取失败：" + String((_k = e == null ? void 0 : e.message) != null ? _k : e);
+    el3.textContent = "诊断信息获取失败：" + String((_f = e == null ? void 0 : e.message) != null ? _f : e);
   }
 }
-function openGenericModal(title, bodyHtml, onConfirm, confirmLabel = "确定") {
-  const backdrop = document.createElement("div");
-  backdrop.className = "woa-root woa-modal-backdrop";
-  backdrop.innerHTML = '<div class="woa-modal"><div class="woa-modal-head"><h3 class="woa-modal-title">' + esc2(title) + '</h3><button type="button" class="woa-btn woa-modal-close">关闭</button></div><div class="woa-modal-body">' + bodyHtml + "</div>" + (onConfirm ? '<div class="woa-btn-grid"><button type="button" class="woa-btn woa-btn-primary woa-modal-confirm">' + esc2(confirmLabel) + "</button></div>" : "") + "</div>";
-  document.body.appendChild(backdrop);
-  const close = () => {
-    if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-  };
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop || e.target.closest(".woa-modal-close")) close();
+async function refreshSettings(c) {
+  ctx = c != null ? c : ctx;
+  if (!ctx || !host || !rendered) return;
+  try {
+    s = normalizeUiSettings(await ctx.getSettings());
+  } catch (_) {
+    s = normalizeUiSettings(null);
+  }
+  renderPresets();
+  renderRoutes();
+  try {
+    await renderWI();
+  } catch (_) {
+  }
+  try {
+    await renderTranscript();
+  } catch (_) {
+  }
+  try {
+    await renderLogs();
+  } catch (_) {
+  }
+  try {
+    await renderDiag();
+  } catch (_) {
+  }
+}
+function focusGroup(id) {
+  const g = host == null ? void 0 : host.querySelector("#" + id);
+  if (!g) return;
+  g.open = true;
+  try {
+    g.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (_) {
+  }
+  const sub = g.querySelector(".wx-sub");
+  if (sub) sub.open = true;
+}
+function presetById2(id) {
+  const list2 = Array.isArray(s.apiPresets) ? s.apiPresets : [];
+  for (const p of list2) {
+    if (p.id === id) return p;
+  }
+  return null;
+}
+function apiModal(preset) {
+  const p = preset != null ? preset : { id: "", name: "", baseUrl: "", apiKey: "", model: "", timeoutMs: 3e4, channel: "auto", proxyTemplate: "" };
+  const body = '<div class="wx-field"><label>预设名称</label><input class="wx-input" id="wx-api-name" placeholder="给这份配置起个名字" value="' + esc2(p.name) + '"></div><div class="wx-field"><label>接口地址</label><input class="wx-input" id="wx-api-url" placeholder="https://example.com/v1" value="' + esc2(p.baseUrl) + '"></div><div class="wx-field"><label>API 密钥</label><input class="wx-input" id="wx-api-key" placeholder="输入 API Key" value="' + esc2(p.apiKey) + '"></div><div class="wx-field"><label>模型</label><input class="wx-input" id="wx-api-model" placeholder="留空则用默认模型" value="' + esc2(p.model) + '"><button type="button" class="wx-btn sm" id="wx-api-fetch">拉取模型</button></div><div class="wx-modellist" id="wx-api-models" hidden></div><details class="wx-adv" id="wx-api-adv"><summary>接口高级选项</summary><div class="wx-advbody"><div class="wx-field"><label>超时(ms)</label><input class="wx-input" id="wx-api-timeout" value="' + esc2(p.timeoutMs || 3e4) + '"></div><div class="wx-field"><label>请求通道</label><select class="wx-select" id="wx-api-channel"><option value="auto"' + (p.channel === "auto" ? " selected" : "") + '>auto（自动切换）</option><option value="direct"' + (p.channel === "direct" ? " selected" : "") + '>浏览器直连</option><option value="proxy"' + (p.channel === "proxy" ? " selected" : "") + '>宿主代理</option></select></div><div class="wx-field"><label>代理模板</label><input class="wx-input" id="wx-api-proxy" placeholder="留空自动" value="' + esc2(p.proxyTemplate) + '"></div><p class="wx-hintline">请求多久没响应就放弃；通道留 auto 即可，失败会自动切换。</p></div></details><button type="button" class="wx-btn wide" id="wx-api-test" style="margin-top:11px">测试连接</button>';
+  const modal = ctx.openModal({
+    title: preset ? "编辑 API" : "新增 API",
+    bodyHtml: body,
+    buttons: [
+      { label: "取消", cls: "" },
+      { label: "保存", cls: "primary", keepOpen: true, onClick: async (ov, close) => {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+        const d = {
+          id: p.id || newPresetId(),
+          name: String((_b = (_a = ov.querySelector("#wx-api-name")) == null ? void 0 : _a.value) != null ? _b : "").trim() || "未命名预设",
+          baseUrl: String((_d = (_c = ov.querySelector("#wx-api-url")) == null ? void 0 : _c.value) != null ? _d : "").trim(),
+          apiKey: String((_f = (_e = ov.querySelector("#wx-api-key")) == null ? void 0 : _e.value) != null ? _f : "").trim(),
+          model: String((_h = (_g = ov.querySelector("#wx-api-model")) == null ? void 0 : _g.value) != null ? _h : "").trim(),
+          timeoutMs: Number((_i = ov.querySelector("#wx-api-timeout")) == null ? void 0 : _i.value) || 3e4,
+          channel: String((_k = (_j = ov.querySelector("#wx-api-channel")) == null ? void 0 : _j.value) != null ? _k : "auto"),
+          proxyTemplate: String((_m = (_l = ov.querySelector("#wx-api-proxy")) == null ? void 0 : _l.value) != null ? _m : "").trim()
+        };
+        const list2 = Array.isArray(s.apiPresets) ? s.apiPresets.slice() : [];
+        let idx = -1;
+        for (let i = 0; i < list2.length; i++) {
+          if (list2[i].id === d.id) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx >= 0) list2[idx] = d;
+        else list2.push(d);
+        await save2({ apiPresets: list2 }, "已保存「" + d.name + "」");
+        renderPresets();
+        renderRoutes();
+        close();
+      } }
+    ],
+    onOpen: (ov) => {
+      var _a, _b;
+      (_a = ov.querySelector("#wx-api-fetch")) == null ? void 0 : _a.addEventListener("click", async () => {
+        var _a2, _b2, _c, _d, _e, _f, _g, _h, _i;
+        const d = {
+          ...DEFAULT_SETTINGS,
+          baseUrl: (_b2 = (_a2 = ov.querySelector("#wx-api-url")) == null ? void 0 : _a2.value) != null ? _b2 : "",
+          apiKey: (_d = (_c = ov.querySelector("#wx-api-key")) == null ? void 0 : _c.value) != null ? _d : "",
+          channel: (_f = (_e = ov.querySelector("#wx-api-channel")) == null ? void 0 : _e.value) != null ? _f : "auto",
+          proxyTemplate: (_h = (_g = ov.querySelector("#wx-api-proxy")) == null ? void 0 : _g.value) != null ? _h : "",
+          timeoutMs: Number((_i = ov.querySelector("#wx-api-timeout")) == null ? void 0 : _i.value) || 3e4
+        };
+        toast4("正在获取可用模型…");
+        try {
+          const r = await fetchModels(d);
+          const box = ov.querySelector("#wx-api-models");
+          if (!box) return;
+          box.hidden = false;
+          box.innerHTML = r.models.length ? r.models.map((m) => '<button type="button" class="wx-btn sm" data-wx-model="' + esc2(m) + '">' + esc2(m) + "</button>").join("") : '<p class="wx-hintline">接口未返回模型列表，请在上方手动填写。</p>';
+          box.addEventListener("click", (e2) => {
+            var _a3, _b3;
+            const b = (_b3 = (_a3 = e2.target) == null ? void 0 : _a3.closest) == null ? void 0 : _b3.call(_a3, "[data-wx-model]");
+            if (!b) return;
+            const inp = ov.querySelector("#wx-api-model");
+            if (inp) inp.value = b.getAttribute("data-wx-model");
+            toast4("已选用 " + b.getAttribute("data-wx-model"));
+          });
+          toast4("已获取 " + r.models.length + " 个模型", "ok");
+        } catch (e) {
+          toast4("获取模型失败，请手动填写模型名", "warn");
+        }
+      });
+      (_b = ov.querySelector("#wx-api-test")) == null ? void 0 : _b.addEventListener("click", async () => {
+        var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+        const d = {
+          ...DEFAULT_SETTINGS,
+          baseUrl: (_b2 = (_a2 = ov.querySelector("#wx-api-url")) == null ? void 0 : _a2.value) != null ? _b2 : "",
+          apiKey: (_d = (_c = ov.querySelector("#wx-api-key")) == null ? void 0 : _c.value) != null ? _d : "",
+          model: (_f = (_e = ov.querySelector("#wx-api-model")) == null ? void 0 : _e.value) != null ? _f : "",
+          channel: (_h = (_g = ov.querySelector("#wx-api-channel")) == null ? void 0 : _g.value) != null ? _h : "auto",
+          proxyTemplate: (_j = (_i = ov.querySelector("#wx-api-proxy")) == null ? void 0 : _i.value) != null ? _j : "",
+          timeoutMs: Number((_k = ov.querySelector("#wx-api-timeout")) == null ? void 0 : _k.value) || 3e4
+        };
+        toast4("正在测试连接…");
+        try {
+          const r = await testConnection(d);
+          toast4(r.ok ? "连接成功" : "连接失败", r.ok ? "ok" : "err");
+        } catch (_) {
+          toast4("连接失败", "err");
+        }
+      });
+    }
   });
-  if (onConfirm) {
-    backdrop.querySelector(".woa-modal-confirm").addEventListener("click", async () => {
-      const ok = await onConfirm(backdrop);
-      if (ok !== false) close();
-    });
-  }
-  return backdrop;
+  return modal;
 }
-async function onScan() {
-  setStatus("正在扫描世界书并调用资产一分类…");
-  const s = readForm();
-  const ctx = deps4.getCtx();
-  const scan = await scanRuleEntries(s, ctx);
+function bridgeModal() {
+  var _a;
+  const text = String((_a = s.bridgeText) != null ? _a : "").trim() || getBridgeText(s);
+  ctx.openModal({
+    title: "桥接协议条目",
+    bodyHtml: '<p style="margin-bottom:10px">' + esc2(BRIDGE_NAME) + '</p><textarea class="wx-input" id="wx-bridge-text" rows="9" style="width:100%">' + esc2(text) + '</textarea><p class="wx-hintline">保存后请点击「重新注入」，改动才会覆盖已注入的条目。内容会原样注入正文主 AI，请谨慎修改。</p>',
+    buttons: [
+      { label: "取消", cls: "" },
+      { label: "保存", cls: "primary", onClick: async (ov) => {
+        var _a2, _b;
+        const v = String((_b = (_a2 = ov.querySelector("#wx-bridge-text")) == null ? void 0 : _a2.value) != null ? _b : "");
+        await save2({ bridgeText: v }, "内容已保存 · 请点击「重新注入」使其生效");
+      } }
+    ]
+  });
+}
+async function onScanTakeover() {
+  var _a, _b, _c, _d, _e, _f;
+  toast4("正在扫描世界书并调用世界助手分析筛选任务…");
+  let scan;
+  try {
+    scan = await scanRuleEntries(s, ctx.getCtx());
+  } catch (e) {
+    toast4("扫描失败：" + String((_a = e == null ? void 0 : e.message) != null ? _a : e), "err");
+    return;
+  }
   if (scan.error) {
-    setStatus(scan.error, "err");
-    deps4.toast(scan.error, "err");
+    toast4(scan.error, "err");
     return;
   }
   const detected = {};
-  for (const d of scan.detected) detected[d.uid] = d;
-  const items = scan.entries.map((e) => {
+  for (const d of (_b = scan.detected) != null ? _b : []) detected[d.uid] = d;
+  const items = ((_c = scan.entries) != null ? _c : []).map((e) => {
     const d = detected[e.uid];
-    const checked = d ? " checked" : "";
-    const meta = d ? `AI 判定：${esc2(d.mapped_module)} · ${esc2(d.reason)}` : "未识别为规则条目";
-    return '<label class="woa-checkbox-item"><input type="checkbox" data-uid="' + esc2(e.uid) + '"' + checked + "><span><strong>" + esc2(e.name) + '</strong><br><span class="woa-checkbox-meta">' + meta + "</span></span></label>";
+    return '<label class="wx-wi sel" style="display:flex"><span class="wx-box">✓</span><span class="nm"><input type="checkbox" data-wx-uid="' + esc2(e.uid) + '" checked style="opacity:0;width:0;height:0">' + esc2(e.name) + '</span><span class="st">' + (d ? "AI 判定：规则条目" : "普通条目") + "</span></label>";
   }).join("");
-  const warn = scan.warnings.length ? '<p class="woa-hint">' + esc2(scan.warnings.slice(0, 4).join("；")) + "</p>" : "";
-  openGenericModal(
-    `接管清单 · ${esc2(scan.worldName)}（${scan.entries.length} 条）`,
-    '<p class="woa-hint">默认勾选 AI 识别出的规则条目，可自由增删。应用接管【不会修改任何原世界书条目】，只记录清单并注入桥接协议。</p><div class="woa-checkbox-list">' + items + "</div>" + warn,
-    async (modal) => {
-      const uids = Array.from(modal.querySelectorAll("input[data-uid]:checked")).map((i) => i.getAttribute("data-uid"));
-      await applyTakeover({ ...ctx, state: await deps4.getState() }, scan, uids);
-      setStatus(`已接管 ${uids.length} 条规则条目（世界书原条目未改动）`, "ok");
-      deps4.toast("接管完成，桥接协议已注入", "ok");
-      await refreshDiag();
-      return true;
-    },
-    "应用接管"
-  );
-  setStatus(`扫描完成：${scan.entries.length} 条条目，AI 识别 ${scan.detected.length} 条规则条目`);
+  ctx.openModal({
+    title: "接管清单 · " + esc2((_d = scan.worldName) != null ? _d : "") + "（" + ((_f = (_e = scan.entries) == null ? void 0 : _e.length) != null ? _f : 0) + " 条）",
+    bodyHtml: '<p class="wx-hintline">默认勾选 AI 识别出的规则条目，可自由增删。应用接管只记录清单并注入桥接协议，不会修改任何原世界书条目。</p><div class="wx-checkbox-list" style="max-height:240px;overflow-y:auto;border:1px solid var(--wx-line);border-radius:7px;padding:8px">' + items + "</div>",
+    buttons: [
+      { label: "取消", cls: "" },
+      { label: "应用接管", cls: "primary", onClick: async (ov) => {
+        var _a2;
+        const uids = Array.prototype.slice.call(ov.querySelectorAll("input[data-wx-uid]:checked")).map((i) => i.getAttribute("data-wx-uid"));
+        try {
+          await applyTakeover({ ...ctx.getCtx(), state: await ctx.getState() }, scan, uids);
+          toast4("已接管 " + uids.length + " 条规则条目，桥接协议已注入", "ok");
+          await renderDiag();
+        } catch (e) {
+          toast4("接管失败：" + String((_a2 = e == null ? void 0 : e.message) != null ? _a2 : e), "err");
+        }
+      } }
+    ]
+  });
 }
-async function onRestore() {
-  const r = await restoreWorldbook(deps4.getCtx());
-  setStatus(`已一键还原（0 Token，世界书${r.worldbookModified ? "已" : "未"}被修改）`, "ok");
-  deps4.toast("已还原：移除注入内容、清空接管清单", "ok");
-  await refreshDiag();
+function coldModal() {
+  ctx.openModal({
+    title: "封闭场景冷启动建图",
+    bodyHtml: '<p class="wx-hintline">开场白直接处于封闭场所内部时使用。场所名请填标准名称，避免同地异名重复建图。</p><div class="wx-field"><label>场所名称</label><input class="wx-input" id="wx-cold-name" value="未知封闭场所"></div>',
+    buttons: [
+      { label: "取消", cls: "" },
+      { label: "开始建图", cls: "primary", onClick: async (ov) => {
+        var _a, _b;
+        const name = (_b = (_a = ov.querySelector("#wx-cold-name")) == null ? void 0 : _a.value) != null ? _b : "";
+        const r = await coldStartGenerate(name);
+        toast4(r.ok ? r.restored ? "已命中本地存档" : "冷启动建图完成" : "失败：" + r.message, r.ok ? "ok" : "err");
+      } }
+    ]
+  });
 }
-function onColdStart() {
-  openGenericModal(
-    "封闭场景冷启动建图",
-    '<p class="woa-hint">开场白直接处于封闭场所内部时使用。场所名请填标准名称，避免同地异名重复建图。</p><div class="woa-row"><label class="woa-label" for="woa-cold-name">场所名称</label><input class="woa-input" id="woa-cold-name" value="未知封闭场所"></div>',
-    async (modal) => {
-      var _a, _b;
-      const name = (_b = (_a = modal.querySelector("#woa-cold-name")) == null ? void 0 : _a.value) != null ? _b : "";
-      const r = await coldStartGenerate(name);
-      setStatus(r.ok ? r.restored ? "已命中本地存档" : "冷启动建图完成" : "失败：" + r.message, r.ok ? "ok" : "err");
-      return r.ok;
-    },
-    "开始建图"
-  );
+function importModal() {
+  ctx.openModal({
+    title: "导入备份（粘贴文本）",
+    bodyHtml: '<textarea class="wx-input" id="wx-import-text" rows="8" style="width:100%" placeholder="粘贴备份 JSON"></textarea>',
+    buttons: [
+      { label: "取消", cls: "" },
+      { label: "导入", cls: "primary", onClick: async (ov) => {
+        var _a, _b, _c;
+        try {
+          const data = JSON.parse((_b = (_a = ov.querySelector("#wx-import-text")) == null ? void 0 : _a.value) != null ? _b : "");
+          await importAll(data);
+          toast4("备份导入成功，请刷新页面使设置生效", "ok");
+        } catch (e) {
+          toast4("导入失败：" + String((_c = e == null ? void 0 : e.message) != null ? _c : e), "err");
+        }
+      } }
+    ]
+  });
 }
-async function onExport() {
+async function exportModal() {
   const data = await exportAll();
   const text = JSON.stringify(data, null, 2);
-  openGenericModal(
-    "导出备份（复制文本保存）",
-    '<p class="woa-hint">TT 页面无文件选取面板，请以复制文本方式保存；粘贴回「导入备份」即可恢复。</p><textarea class="woa-textarea" id="woa-export-text" style="width:100%;min-height:220px">' + esc2(text) + "</textarea>",
-    async (modal) => {
-      var _a;
-      const ta = modal.querySelector("#woa-export-text");
-      ta.select();
-      try {
-        if ((_a = navigator.clipboard) == null ? void 0 : _a.writeText) await navigator.clipboard.writeText(text);
-        deps4.toast("备份已复制到剪贴板", "ok");
-      } catch (_) {
-        deps4.toast("请手动复制文本框内容", "warn");
-      }
-      return false;
-    },
-    "复制到剪贴板"
-  );
-  setStatus("备份已生成（" + text.length + " 字符）", "ok");
+  ctx.showText("导出配置（复制文本保存）", text, {
+    note: "TT 页面无文件选取面板，请以复制文本方式保存；粘贴回「导入配置」即可恢复。"
+  });
 }
-function onImport() {
-  openGenericModal(
-    "导入备份（粘贴文本）",
-    '<textarea class="woa-textarea" id="woa-import-text" style="width:100%;min-height:220px" placeholder="粘贴 woa-backup-v1 JSON"></textarea>',
-    async (modal) => {
-      var _a;
-      try {
-        const data = JSON.parse(modal.querySelector("#woa-import-text").value);
-        await importAll(data);
-        setStatus("备份导入成功，请刷新页面使设置生效", "ok");
-        return true;
-      } catch (e) {
-        setStatus("导入失败：" + String((_a = e == null ? void 0 : e.message) != null ? _a : e), "err");
-        return false;
-      }
-    },
-    "导入"
-  );
+function onFieldChange(el3) {
+  const path = el3.getAttribute("data-wx-field");
+  if (!path) return;
+  let v = el3.value;
+  if (path.indexOf("historyLayers") !== -1) v = Math.max(0, Math.min(12, Math.round(Number(v) || 0)));
+  const patch = {};
+  setPath(patch, path, v);
+  save2(patch);
+  const key = path.indexOf(".daily.") !== -1 ? "daily" : "map";
+  const b = $("#wx-badge-" + key);
+  if (b && path.indexOf("historyLayers") !== -1) b.textContent = "历史 " + v + " 层";
 }
-async function onTest() {
-  const s = readForm();
-  setStatus("正在测试连接…");
-  const r = await testConnection(s);
-  if (r.ok) {
-    const next = { ...s, _lastChannel: r.channel };
-    if (r.proxyTemplate) next.proxyTemplate = r.proxyTemplate;
-    await deps4.saveSettings(next);
-    current = next;
-    setStatus("✅ " + r.message + (r.preview ? "\n模型回显：" + r.preview : ""), "ok");
-  } else {
-    const detail = r.detail ? "\n" + String(r.detail).slice(0, 200) : "";
-    setStatus("❌ " + r.message + detail, "err");
-  }
-}
-function bindEvents() {
+function onRouteChange(el3) {
   var _a;
-  q("woa-layers").addEventListener("input", (e) => {
-    q("woa-layers-val").textContent = e.target.value;
+  const key = el3.getAttribute("data-wx-route");
+  if (!key) return;
+  const routes = { ...(_a = s.taskRoutes) != null ? _a : {}, [key]: el3.value };
+  save2({ taskRoutes: routes }, "已保存「" + TASK_LABEL2[key] + "」的调用分配");
+}
+async function onClick(e) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s;
+  const t = e.target;
+  const actEl = (_a = t == null ? void 0 : t.closest) == null ? void 0 : _a.call(t, "[data-wx-act]");
+  const wiEl = (_b = t == null ? void 0 : t.closest) == null ? void 0 : _b.call(t, "[data-wx-wi]");
+  const previewEl = (_c = t == null ? void 0 : t.closest) == null ? void 0 : _c.call(t, "[data-wx-wipreview]");
+  const logEl = (_d = t == null ? void 0 : t.closest) == null ? void 0 : _d.call(t, "[data-wx-logfilter]");
+  if (previewEl) {
+    e.stopPropagation();
+    const uid = previewEl.getAttribute("data-wx-wipreview");
+    let row = null;
+    for (const r of wiRows) {
+      if (r.uid === uid) {
+        row = r;
+        break;
+      }
+    }
+    ctx.showText("世界书条目 · " + ((_e = row == null ? void 0 : row.name) != null ? _e : uid), (_f = row == null ? void 0 : row.content) != null ? _f : "（空条目）", { note: "只读预览，修改请前往酒馆世界书页面。" });
+    return;
+  }
+  if (wiEl) {
+    const disabled = ((_g = wiEl.getAttribute("style")) != null ? _g : "").indexOf("opacity") !== -1;
+    if (disabled) {
+      toast4("该条目在酒馆世界书中已禁用，无法勾选", "warn");
+      return;
+    }
+    const on = !wiEl.classList.contains("sel");
+    wiEl.classList.toggle("sel", on);
+    const box = wiEl.querySelector(".wx-box");
+    if (box) box.textContent = on ? "✓" : "";
+    await save2({ worldbookSelectedUids: wiSelectedUids() });
+    refreshWICount();
+    return;
+  }
+  if (logEl) {
+    logFilter = logEl.getAttribute("data-wx-logfilter");
+    for (const c of $$("#wx-logfilters .wx-chip")) c.classList.toggle("ok", c === logEl);
+    await renderLogs();
+    return;
+  }
+  if (!actEl) {
+    if ((_h = t == null ? void 0 : t.closest) == null ? void 0 : _h.call(t, "#wx-master")) {
+      const on = !$("#wx-master").classList.contains("on");
+      $("#wx-master").classList.toggle("on", on);
+      const mb = $("#wx-master-badge");
+      if (mb) {
+        mb.textContent = on ? "运行中" : "已停用";
+        mb.style.color = on ? "" : "var(--wx-sub)";
+      }
+      await save2({ enabled: on }, on ? "已启用 · 改动即时保存" : "已停用 · 改动即时保存");
+    } else if ((_i = t == null ? void 0 : t.closest) == null ? void 0 : _i.call(t, "#wx-activate")) {
+      const on = !$("#wx-activate").classList.contains("on");
+      $("#wx-activate").classList.toggle("on", on);
+      const fs = $("#wx-feat-state");
+      if (fs) {
+        fs.textContent = on ? "已激活" : "未激活";
+        fs.classList.toggle("off", !on);
+      }
+      const ic = $("#wx-activate-ic");
+      if (ic) ic.textContent = on ? "✓" : "＋";
+      const tx = $("#wx-activate-txt");
+      if (tx) tx.textContent = on ? "已激活 · 点击停用" : "激活此功能";
+      const fb = $("#wx-feat-badge");
+      if (fb) fb.textContent = on ? "已激活 1 个" : "未激活";
+      const em = $("#wx-status-em");
+      if (em) em.textContent = on ? "1 个功能已启用" : "功能已全部关闭";
+      await save2(
+        { modules: { ...(_j = s.modules) != null ? _j : {}, MAP_EXPLORE: on } },
+        on ? "已激活「地图与空间探索」" : "已停用「地图与空间探索」"
+      );
+    }
+    return;
+  }
+  const raw = actEl.getAttribute("data-wx-act");
+  const [act, arg, arg2] = raw.split(":");
+  switch (act) {
+    case "newPreset":
+      apiModal(null);
+      break;
+    case "editPreset":
+      apiModal(presetById2(arg));
+      break;
+    case "delPreset": {
+      const p = presetById2(arg);
+      if (!p) break;
+      ctx.confirmBox("删除预设「" + (p.name || "未命名预设") + "」？引用它的任务会回落到默认配置。", async () => {
+        var _a2, _b2;
+        const list2 = ((_a2 = s.apiPresets) != null ? _a2 : []).filter((x) => x.id !== arg);
+        const routes = { ...(_b2 = s.taskRoutes) != null ? _b2 : {} };
+        for (const k of Object.keys(routes)) {
+          if (routes[k] === arg) routes[k] = "";
+        }
+        await save2({ apiPresets: list2, taskRoutes: routes }, "已删除「" + (p.name || "未命名预设") + "」");
+        renderPresets();
+        renderRoutes();
+      });
+      break;
+    }
+    case "editRoute": {
+      const p = effectivePresetFor(s, arg);
+      if (p) apiModal(p);
+      else toast4("还没有 API 预设，请先点「新增 API」");
+      break;
+    }
+    case "wiAll": {
+      for (const r of $$("#wx-wi-list .wx-wi")) {
+        if (((_k = r.getAttribute("style")) != null ? _k : "").indexOf("opacity") !== -1) continue;
+        r.classList.add("sel");
+        const b = r.querySelector(".wx-box");
+        if (b) b.textContent = "✓";
+      }
+      await save2({ worldbookSelectedUids: null }, "已全选 · 改动即时保存");
+      refreshWICount();
+      break;
+    }
+    case "wiNone": {
+      for (const r of $$("#wx-wi-list .wx-wi")) {
+        r.classList.remove("sel");
+        const b = r.querySelector(".wx-box");
+        if (b) b.textContent = "";
+      }
+      await save2({ worldbookSelectedUids: [] }, "已取消全选 · 改动即时保存");
+      refreshWICount();
+      break;
+    }
+    case "gotoWI": {
+      const ok = locateBridge();
+      toast4(ok ? "已打开世界书面板" : "请从酒馆菜单打开角色卡世界书", ok ? "ok" : "warn");
+      break;
+    }
+    case "scanTakeover":
+      await onScanTakeover();
+      break;
+    case "openBridge":
+      bridgeModal();
+      break;
+    case "reinject": {
+      const r = await injectBridge(s);
+      setBridgeMode(r.mode);
+      await save2({ bridgeMode: r.mode }, r.degraded ? "宿主不支持写入世界书，已改用扩展提示位注入" : "已重新注入到角色卡世界书");
+      writeForm();
+      await renderDiag();
+      break;
+    }
+    case "locateBridge": {
+      const ok = locateBridge();
+      toast4(ok ? "已打开世界书面板，请查找「" + BRIDGE_NAME + "」" : "未找到世界书入口，请从酒馆菜单打开", ok ? "ok" : "warn");
+      break;
+    }
+    case "resetBridge": {
+      ctx.confirmBox("恢复桥接协议为默认内容？你在插件或世界书里的修改会被覆盖。", async () => {
+        const r = await resetBridge(s);
+        setBridgeMode(r.mode);
+        await save2({ bridgeText: "", bridgeMode: r.mode }, "已恢复默认 · 请点击「重新注入」使其生效");
+        writeForm();
+        await renderDiag();
+      });
+      break;
+    }
+    case "delBridge": {
+      ctx.confirmBox("删除已注入的桥接协议条目？功能停用后可在维护中重新初始化。", async () => {
+        const r = await removeBridge();
+        setBridgeMode("prompt");
+        await save2({ bridgeMode: "prompt" }, r.removed ? "已删除桥接协议条目" : "已移除桥接协议注入");
+        writeForm();
+        await renderDiag();
+      });
+      break;
+    }
+    case "viewPrompt": {
+      const a = ASSETS[arg === "daily" ? "daily_maintenance" : "closed_map_gen"];
+      const slot = (_m = (_l = ASSETS.slot_map_explore) == null ? void 0 : _l.FULL) != null ? _m : "";
+      const text = ((_n = a == null ? void 0 : a.SYSTEM) != null ? _n : "") + (arg === "daily" ? "\n\n===== 已装载功能插槽 =====\n" + slot : "") + "\n\n===== USER 模板 =====\n" + ((_o = a == null ? void 0 : a.USER) != null ? _o : "");
+      ctx.showText(TASK_LABEL2[arg] + " · 提示词模板（只读）", text, {
+        note: "只读部分不可修改；可编辑部分在上方「破限头部 / 附加设定」里填写。"
+      });
+      break;
+    }
+    case "resetTask": {
+      ctx.confirmBox("恢复「" + TASK_LABEL2[arg] + "」的全部自定义内容为默认？", async () => {
+        var _a2, _b2;
+        const d = UI_DEFAULTS.taskConfig[arg];
+        const patch = { taskConfig: { ...(_a2 = s.taskConfig) != null ? _a2 : {} } };
+        patch.taskConfig[arg] = { ...d };
+        patch.customPrompts = { ...(_b2 = s.customPrompts) != null ? _b2 : {} };
+        patch.customPrompts[arg] = { jailbreak: "", additional: "" };
+        await save2(patch, "已恢复本任务的默认设置");
+        writeForm();
+      });
+      break;
+    }
+    case "viewTx": {
+      const d = await getTranscript();
+      const t2 = (_q = (_p = d.tasks) == null ? void 0 : _p[arg]) != null ? _q : {};
+      ctx.showText(
+        TASKS[arg] + " · " + (arg2 === "send" ? "发送全文" : "接收全文"),
+        (_r = arg2 === "send" ? t2.send : t2.recv) != null ? _r : "（暂无内容）",
+        { note: "插件持续记录，无需手动切换任务。" }
+      );
+      break;
+    }
+    case "exportLogs": {
+      const logs = await getLogs();
+      const text = logs.map((l) => "[" + new Date(l.ts).toISOString() + "][" + l.lv + "] " + l.task + " · " + l.msg).join("\n");
+      ctx.showText("运行日志", text || "（暂无日志）", {});
+      break;
+    }
+    case "clearLogs": {
+      ctx.confirmBox("清空全部运行日志？此操作不可撤销。", async () => {
+        await clearLogs();
+        await renderLogs();
+        toast4("已清空运行日志", "ok");
+      });
+      break;
+    }
+    case "reGuide":
+      (_s = ctx.reopenGuide) == null ? void 0 : _s.call(ctx);
+      break;
+    case "restore": {
+      ctx.confirmBox("一键还原：移除插件注入的桥接协议并清空接管清单，回到安装之前的状态。", async () => {
+        await removeBridge();
+        const r = await restoreWorldbook(ctx.getCtx());
+        setBridgeMode("prompt");
+        await save2({ bridgeMode: "prompt" }, "已还原 · 0 Token，世界书原条目未改动");
+        await renderDiag();
+      });
+      break;
+    }
+    case "fullReset": {
+      ctx.confirmBox("完全重置：将删除全部配置、自定义提示词、地图记录、日志与注入的桥接协议，且不可撤销。确定继续？", async () => {
+        await removeBridge();
+        await clearTranscript();
+        try {
+          await clearAllPrompts();
+        } catch (_) {
+        }
+        setBridgeMode("prompt");
+        s = normalizeUiSettings({ ...DEFAULT_SETTINGS, initialized: false });
+        await ctx.saveSettings(s);
+        writeForm();
+        renderPresets();
+        renderRoutes();
+        await renderTranscript();
+        await renderLogs();
+        await renderDiag();
+        toast4("已完全重置，即将重新打开引导", "ok");
+        setTimeout(() => {
+          var _a2;
+          return (_a2 = ctx.reopenGuide) == null ? void 0 : _a2.call(ctx);
+        }, 300);
+      });
+      break;
+    }
+    case "exportAll":
+      await exportModal();
+      break;
+    case "importAll":
+      importModal();
+      break;
+    case "scan":
+      await onScanTakeover();
+      break;
+    case "cold":
+      coldModal();
+      break;
+    case "leave":
+      await leaveFacilityNow();
+      break;
+    default:
+      break;
+  }
+}
+function onInput(e) {
+  var _a, _b, _c, _d, _e;
+  if (((_a = e.target) == null ? void 0 : _a.id) === "wx-wi-search") {
+    const q = String((_b = e.target.value) != null ? _b : "").trim().toLowerCase();
+    for (const r of $$("#wx-wi-list .wx-wi")) {
+      const nm = (_e = (_d = (_c = r.querySelector(".nm")) == null ? void 0 : _c.textContent) == null ? void 0 : _d.toLowerCase()) != null ? _e : "";
+      r.hidden = !!q && nm.indexOf(q) === -1;
+    }
+  }
+}
+function renderSettings(c, hostEl) {
+  ctx = c;
+  host = hostEl;
+  if (!host) return;
+  host.innerHTML = skeleton();
+  rendered = true;
+  host.addEventListener("click", onClick);
+  host.addEventListener("change", (e) => {
+    var _a, _b, _c, _d;
+    if ((_b = (_a = e.target) == null ? void 0 : _a.hasAttribute) == null ? void 0 : _b.call(_a, "data-wx-field")) {
+      onFieldChange(e.target);
+      return;
+    }
+    if ((_d = (_c = e.target) == null ? void 0 : _c.hasAttribute) == null ? void 0 : _d.call(_c, "data-wx-route")) {
+      onRouteChange(e.target);
+      return;
+    }
   });
-  q("woa-save").addEventListener("click", async () => {
-    current = readForm();
-    await deps4.saveSettings(current);
-    setStatus("设置已保存", "ok");
-    deps4.toast("设置已保存", "ok");
-  });
-  q("woa-test").addEventListener("click", onTest);
-  q("woa-scan").addEventListener("click", onScan);
-  q("woa-restore").addEventListener("click", onRestore);
-  q("woa-minimap").addEventListener("click", () => showMinimap());
-  q("woa-cold").addEventListener("click", onColdStart);
-  q("woa-export").addEventListener("click", onExport);
-  q("woa-import").addEventListener("click", onImport);
-  q("woa-leave").addEventListener("click", () => leaveFacilityNow());
-  (_a = panelEl.querySelector(".woa-panel-toggle")) == null ? void 0 : _a.addEventListener("click", () => {
-    const secs = panelEl.querySelectorAll(".woa-section");
-    const hidden = secs.length > 0 && secs[0].style.display === "none";
-    for (const sec of secs) sec.style.display = hidden ? "" : "none";
+  host.addEventListener("input", onInput);
+  refreshSettings(ctx).then(() => writeForm()).catch(() => writeForm());
+}
+
+// ui/map_page.js
+var ctx2 = null;
+var host2 = null;
+var view = "player";
+var selectedId = null;
+var cache = null;
+var rendered2 = false;
+function esc3(x) {
+  var _a, _b;
+  return (_b = (_a = ctx2 == null ? void 0 : ctx2.esc) == null ? void 0 : _a.call(ctx2, x)) != null ? _b : String(x != null ? x : "");
+}
+function toast5(m, t) {
+  var _a;
+  (_a = ctx2 == null ? void 0 : ctx2.toast) == null ? void 0 : _a.call(ctx2, m, t);
+}
+function $2(sel) {
+  var _a;
+  return (_a = host2 == null ? void 0 : host2.querySelector(sel)) != null ? _a : null;
+}
+function $$2(sel) {
+  var _a;
+  return Array.prototype.slice.call((_a = host2 == null ? void 0 : host2.querySelectorAll(sel)) != null ? _a : []);
+}
+function arr3(x) {
+  return Array.isArray(x) ? x : [];
+}
+function isObj4(x) {
+  return !!x && typeof x === "object" && !Array.isArray(x);
+}
+var TIER_LABEL = { outer: "外层", middle: "中层", core: "核心" };
+function tierName(v) {
+  const k = String(v != null ? v : "").trim();
+  return TIER_LABEL[k] || k || "未分层";
+}
+var PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.3"/></svg>';
+function skeleton2() {
+  return '<div class="wx-mode"><div class="wx-mico"><svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div><div class="wx-mtxt"><b id="wx-mode-title">开放场景</b><span id="wx-mode-sub">读取中…</span></div><span class="wx-mtag" id="wx-mode-tag">开放</span></div><div id="wx-open-view"><div class="wx-caps" id="wx-caps"></div><div class="wx-canvas"><svg class="bg" viewBox="0 0 360 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="168" fill="#EADDD9"/><path d="M0 44 Q90 30 160 58 T360 40" stroke="#F7F1EE" stroke-width="8" fill="none"/><path d="M0 128 Q120 114 210 144 T360 126" stroke="#F7F1EE" stroke-width="7" fill="none"/><path d="M62 0 Q78 90 54 168" stroke="#F7F1EE" stroke-width="6" fill="none"/><path d="M244 0 Q226 100 262 168" stroke="#F7F1EE" stroke-width="6" fill="none"/><g fill="#DCC9C4" opacity=".8"><rect x="86" y="56" width="52" height="24" rx="3"/><rect x="150" y="66" width="40" height="18" rx="3"/><rect x="270" y="54" width="56" height="28" rx="3"/><rect x="150" y="132" width="60" height="22" rx="3"/></g><g fill="#CBD8C8" opacity=".75"><rect x="0" y="0" width="48" height="28" rx="4"/><rect x="300" y="130" width="60" height="38" rx="4"/></g><path d="M0 150 Q80 136 150 156 T360 142" stroke="#BCD0D2" stroke-width="5" fill="none" opacity=".8"/></svg><div class="wx-placename" id="wx-place-name">当前位置</div><div class="wx-pin"><div class="bubble" id="wx-pin-bubble">当前所在</div><div class="dot"></div></div></div><div class="wx-sechead"><h3 id="wx-sec-title">已收录地点</h3><span class="wx-secn" id="wx-place-count">0 处</span></div><div class="wx-plist" id="wx-places"></div><details class="wx-group" id="wx-signs-group"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">可前往的方向</span><span class="wx-gbadge" id="wx-signs-count">0 处</span></summary><div class="wx-gbody"><div class="wx-glist" id="wx-signs"></div></div></details></div><div id="wx-closed-view" hidden><div class="wx-closed-head"><h3 id="wx-closed-name">封闭场所</h3><span class="wx-meta-txt" id="wx-closed-meta">读取中…</span><span class="wx-alert" id="wx-closed-alert">平静</span></div><div class="wx-coord"><div class="cl">当前坐标链</div><div class="cv" id="wx-coord">—</div><div class="cn">只到场所名，不含房间或节点名；由插件逐层维护</div></div><div class="wx-views" id="wx-view-tabs"><button type="button" class="wx-view-btn on" data-wx-view="player">玩家所见<small>未踏足之处只显轮廓</small></button><button type="button" class="wx-view-btn" data-wx-view="full">完整结构<small>全部房间与投放内容</small></button></div><p class="wx-viewdesc" id="wx-view-desc">未踏足的房间只留下轮廓，未开启的物件不显内容；点房间看已探明部分的详情。</p><div class="wx-starmap" id="wx-starmap"><svg class="lines" id="wx-lines" viewBox="0 0 340 218" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wx-compass"><span>N</span></div><div class="wx-legend-map" id="wx-legend"></div></div><div class="wx-region" id="wx-region"></div><details class="wx-fold" id="wx-fold"><summary><span class="arw">›</span><span>结构一览</span></summary><div class="wx-fbody" id="wx-fold-body"></div></details><div class="wx-scope"><h4>谁能看到什么</h4><p><b>眼前这张地图</b>　一旦呈现在工作台，助手即可读取它的完整结构，含尚未踏足的房间与未开启容器；玩家只看到自己走过的地方。</p><p><b>尚未呈现的存档</b>　仅以已收录地点留名，助手与玩家都读不到其中的房间结构。</p><p><b>呈现之前</b>　连眼前这张也尚未进入助手的视野。</p></div><button type="button" class="wx-leave" id="wx-leave">离开此处<small>收录这处场所，回到开放场景</small></button></div><div class="wx-foot" id="wx-map-foot">地图页 · 开放与封闭场景轮番切换</div>';
+}
+async function loadData() {
+  const state = normalizeState(await ctx2.getState());
+  const map = state.scene_mode === "CLOSED" && state.current_map_key ? await loadMap(state.current_map_key) : null;
+  const vm = getViewModel(state, map);
+  cache = { state, map, vm };
+  return cache;
+}
+function fullNodes() {
+  const map = cache == null ? void 0 : cache.map;
+  if (!isObj4(map)) return [];
+  return arr3(map.nodes).map((n) => {
+    var _a;
+    return {
+      node_id: n.node_id,
+      name: n.name,
+      depth_tier: n.depth_tier,
+      grid_pos: n.grid_pos,
+      is_exit_node: !!n.is_exit_node,
+      is_hidden: !!n.is_hidden,
+      visited: !!n.visited,
+      cleared: !!n.cleared,
+      env_description: String((_a = n.env_description) != null ? _a : ""),
+      rpg_elements: isObj4(n.rpg_elements) ? n.rpg_elements : {},
+      connected_to: arr3(n.connected_to),
+      hidden_connections: arr3(n.hidden_connections),
+      _full: true
+    };
   });
 }
-async function mountSettingsPanel(d) {
-  deps4 = d;
-  if (panelEl) return { refresh: refreshDiag, setStatus };
-  current = { ...DEFAULT_SETTINGS, ...await deps4.getSettings() };
-  const container = document.querySelector("#extensions_settings") || document.querySelector("#extensions_settings2");
-  panelEl = document.createElement("div");
-  panelEl.className = "woa-root woa-settings" + (container ? "" : " woa-settings-floating");
-  panelEl.innerHTML = buildHtml();
-  if (container) {
-    container.appendChild(panelEl);
-  } else {
-    document.body.appendChild(panelEl);
-    fabEl = document.createElement("button");
-    fabEl.type = "button";
-    fabEl.className = "woa-root woa-btn";
-    fabEl.textContent = "🗺 世界优化助手";
-    fabEl.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:9998;opacity:.85";
-    fabEl.addEventListener("click", () => {
-      var _a;
-      const secs = panelEl.querySelectorAll(".woa-section");
-      const hidden = ((_a = secs[0]) == null ? void 0 : _a.style.display) === "none";
-      for (const s of secs) s.style.display = hidden ? "" : "none";
-    });
-    document.body.appendChild(fabEl);
-    for (const s of panelEl.querySelectorAll(".woa-section")) s.style.display = "none";
+function fullEdges(nodes) {
+  const seen = {};
+  const out = [];
+  for (const n of nodes) {
+    for (const id of arr3(n.connected_to)) {
+      const key = n.node_id + ">" + id;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.push({ from: n.node_id, to: id, hidden: false });
+    }
+    for (const hc of arr3(n.hidden_connections)) {
+      const key = n.node_id + "~" + hc.target_id;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.push({ from: n.node_id, to: hc.target_id, hidden: true });
+    }
   }
-  writeForm(current);
-  bindEvents();
-  await refreshDiag();
-  setStatus("就绪。请先配置独立 API 并点击「测试连接」。");
-  return { refresh: refreshDiag, setStatus };
+  return out;
+}
+function activeNodes() {
+  var _a;
+  if (view === "full") return fullNodes();
+  return arr3((_a = cache == null ? void 0 : cache.vm) == null ? void 0 : _a.nodes).map((n) => ({ ...n, connected_to: [], hidden_connections: [], _full: false }));
+}
+function activeEdges(nodes) {
+  var _a;
+  if (view === "full") return fullEdges(nodes);
+  return arr3((_a = cache == null ? void 0 : cache.vm) == null ? void 0 : _a.edges);
+}
+function renderOpen() {
+  const { state, vm } = cache;
+  const os = isObj4(state.open_state) ? state.open_state : {};
+  const tag = $2("#wx-mode-tag");
+  tag.textContent = "开放";
+  tag.classList.remove("closed");
+  const facilities = getFacilityIndex(state);
+  const box = $2("#wx-places");
+  if (!String(state.full_coordinate || "").trim() || String(vm.full_coordinate || "") === "未知区域") {
+    $2("#wx-mode-title").textContent = "开放场景 · 尚未定位";
+    $2("#wx-mode-sub").textContent = "聊上几句，这里就会显示你所在的区域";
+    $2("#wx-caps").innerHTML = '<span class="wx-cap on">等待启程</span>';
+    $2("#wx-place-name").textContent = "等待启程";
+    $2("#wx-pin-bubble").textContent = "你的故事将从这里展开";
+    $2("#wx-sec-title").textContent = "已收录地点";
+    $2("#wx-place-count").textContent = "0 处";
+    box.innerHTML = '<div class="wx-pcard"><div class="wx-prow"><span class="wx-pico">' + PIN_SVG + '</span><span class="wx-pname">还没有收录任何封闭场所</span><span class="wx-pbadge new">空白</span></div><div class="wx-pbody"><p class="wx-pdesc">踏入矿洞、宅邸、遗迹这类封闭场所后，地图会自动绘制并呈现在这里；离开时自动存档，重游时直接调出，不必重新生成。</p></div></div>';
+    $2("#wx-signs-count").textContent = "0 处";
+    $2("#wx-signs").innerHTML = '<span class="wx-hintline">剧情推进后，可前往的路牌会出现在这里，点一下即可出发。</span>';
+    $2("#wx-map-foot").textContent = "地图页 · 尚未定位 · 推进剧情后自动更新";
+    return;
+  }
+  const coord = String(vm.full_coordinate);
+  const seg = coord.split("-");
+  const place = seg[seg.length - 1] || coord;
+  $2("#wx-mode-title").textContent = "开放场景 · " + place;
+  $2("#wx-mode-sub").textContent = String(os.weather_and_temp || os.tail_summary || "风平浪静，可自由行动").slice(0, 40);
+  const caps = $2("#wx-caps");
+  const chain = seg.filter(Boolean);
+  caps.innerHTML = (chain.length ? chain : [place]).slice(-4).map((c, i, a) => '<button type="button" class="wx-cap' + (i === a.length - 1 ? " on" : "") + '" data-wx-cap="' + esc3(c) + '">' + esc3(c) + "</button>").join("") + '<button type="button" class="wx-cap add" data-wx-cap="__add">＋ 添加区域</button>';
+  $2("#wx-place-name").textContent = place;
+  $2("#wx-pin-bubble").textContent = "当前所在 · " + place;
+  const known = getKnownFacilities(state);
+  $2("#wx-sec-title").textContent = place;
+  $2("#wx-place-count").textContent = facilities.length + " 处已收录";
+  if (!facilities.length) {
+    box.innerHTML = '<div class="wx-pcard"><div class="wx-prow"><span class="wx-pico">' + PIN_SVG + '</span><span class="wx-pname">这片区域还没有收录场所</span><span class="wx-pbadge new">空白</span></div><div class="wx-pbody"><p class="wx-pdesc">走进这里的封闭场所后，地图会呈现在地图页；离开时自动收录到这片区域名下。</p></div></div>';
+  } else {
+    box.innerHTML = facilities.map((name, i) => '<div class="wx-pcard" data-wx-pi="' + i + '"><div class="wx-prow" data-wx-act="toggleCard"><span class="wx-parr">›</span><span class="wx-pico">' + PIN_SVG + '</span><span class="wx-pname">' + esc3(name) + '</span><span class="wx-pbadge">已收录</span></div><div class="wx-pbody"><div class="wx-ptagline">位置标记 · 供重游时定位</div><div class="wx-kws"><span class="wx-kw">' + esc3(place) + '</span><span class="wx-kw">' + esc3(name) + '</span></div><p class="wx-pdesc">已收录的封闭场所，重游时直接调出原有结构与探索进度，无需重新生成。</p><div class="wx-pactions"><button type="button" class="wx-btn sm" data-wx-act="revisit:' + esc3(name) + '">提示重游此地</button></div></div></div>').join("");
+  }
+  const signs = arr3(vm.signs);
+  $2("#wx-signs-count").textContent = signs.length + " 处";
+  $2("#wx-signs").innerHTML = signs.length ? signs.map((sg) => '<button type="button" class="wx-gitem" data-wx-sign="' + esc3(sg.text) + '">' + esc3(sg.label) + "</button>").join("") : '<span class="wx-hintline">暂无可前往的方向，继续推进剧情即可。</span>';
+  $2("#wx-map-foot").textContent = "地图页 · 开放场景 · " + known.length + " 处本区域已建档";
+}
+function layout(nodes) {
+  var _a, _b, _c, _d;
+  let maxRow = 1, maxCol = 1;
+  for (const n of nodes) {
+    maxRow = Math.max(maxRow, Number((_a = n.grid_pos) == null ? void 0 : _a.row) || 1);
+    maxCol = Math.max(maxCol, Number((_b = n.grid_pos) == null ? void 0 : _b.col) || 1);
+  }
+  const pos = {};
+  for (const n of nodes) {
+    const r = Number((_c = n.grid_pos) == null ? void 0 : _c.row) || 1;
+    const c = Number((_d = n.grid_pos) == null ? void 0 : _d.col) || 1;
+    pos[n.node_id] = {
+      x: 12 + (c - 1) / Math.max(1, maxCol - 1 || 1) * 76,
+      y: 20 + (r - 1) / Math.max(1, maxRow - 1 || 1) * 62
+    };
+  }
+  return pos;
+}
+function renderStarmap(nodes, edges) {
+  const map = $2("#wx-starmap");
+  if (!map) return;
+  for (const n of $$2("#wx-starmap .wx-node")) {
+    if (n.parentNode) n.parentNode.removeChild(n);
+  }
+  const pos = layout(nodes);
+  const svg = $2("#wx-lines");
+  svg.innerHTML = "";
+  const byId = {};
+  for (const n of nodes) byId[n.node_id] = n;
+  for (const e of edges) {
+    const a = pos[e.from], b = pos[e.to];
+    if (!a || !b) continue;
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", String(a.x * 3.4));
+    line.setAttribute("y1", String(a.y * 2.18));
+    line.setAttribute("x2", String(b.x * 3.4));
+    line.setAttribute("y2", String(b.y * 2.18));
+    line.setAttribute("stroke", e.hidden ? "#E2BE7E" : "#5B4A38");
+    line.setAttribute("stroke-width", "2");
+    if (e.hidden) line.setAttribute("stroke-dasharray", "4 4");
+    svg.appendChild(line);
+  }
+  const cur = cache.state.current_node_id;
+  for (const n of nodes) {
+    const p = pos[n.node_id];
+    if (!p) continue;
+    let cls = "wx-node ";
+    if (n.node_id === cur) cls += "cur";
+    else if (n.is_hidden) cls += "secret";
+    else if (n.visited) cls += "done";
+    else cls += "lock";
+    if (n.node_id === selectedId) cls += " sel";
+    const div = document.createElement("div");
+    div.className = cls;
+    div.setAttribute("data-wx-node", n.node_id);
+    div.style.left = p.x + "%";
+    div.style.top = p.y + "%";
+    const mark = n.node_id === cur ? "所在" : n.is_hidden && view === "full" ? "隐秘" : "";
+    div.innerHTML = '<span class="nd"></span><span class="nl">' + esc3(n.name) + "</span>" + (mark ? '<span class="nmark">' + mark + "</span>" : "");
+    map.appendChild(div);
+  }
+  $2("#wx-legend").innerHTML = '<span><i class="cur"></i>当前所在</span><span><i class="done"></i>已经过</span><span><i class="lock"></i>尚未踏足</span>' + (view === "full" ? '<span><i class="secret"></i>隐秘房间</span>' : "");
+}
+function section(title, items, render) {
+  const list2 = arr3(items);
+  if (!list2.length) return "";
+  return '<div class="wx-rsec"><h5>' + title + "</h5>" + list2.map(render).join("") + "</div>";
+}
+function renderRegion(nodes) {
+  const box = $2("#wx-region");
+  if (!box) return;
+  let n = null;
+  for (const x of nodes) {
+    if (x.node_id === selectedId) {
+      n = x;
+      break;
+    }
+  }
+  if (!n) n = nodes[0];
+  if (!n) {
+    box.innerHTML = '<div class="wx-locked"><b>暂无房间</b>这张地图还没有节点。</div>';
+    return;
+  }
+  const cur = cache.state.current_node_id;
+  const state = n.node_id === cur ? "当前所在" : n.is_hidden ? "隐秘 · 未通" : n.visited ? "已经过" : "尚未踏足";
+  if (view === "player" && !n.visited && !n.is_hidden) {
+    box.innerHTML = '<div class="wx-rtop"><b>' + esc3(n.name) + "</b><span>" + state + '</span></div><div class="wx-locked"><b>尚未踏足，详情暂不可见</b>只知此处与已探明区域相连，其余留待亲至。</div>';
+    return;
+  }
+  const re = isObj4(n.rpg_elements) ? n.rpg_elements : {};
+  let body = '<div class="wx-rbody"><p class="env">' + esc3(n.env_description || "（暂无环境描述）") + '</p><div class="wx-kv"><span class="wx-chip">' + esc3(tierName(n.depth_tier)) + "</span>" + (n.grid_pos ? '<span class="wx-chip">格位 ' + esc3(n.grid_pos.row) + "," + esc3(n.grid_pos.col) + "</span>" : "") + (n.is_exit_node ? '<span class="wx-chip acc">出口</span>' : "") + (n.is_hidden ? '<span class="wx-chip acc">隐秘</span>' : "") + (n.visited ? '<span class="wx-chip ok">已经过</span>' : '<span class="wx-chip">尚未踏足</span>') + "</div>";
+  body += section("敌对", re.hostiles, (h) => {
+    var _a, _b, _c, _d;
+    return '<p>· <span class="lb">' + esc3(h.name) + "</span> ×" + esc3((_a = h.count) != null ? _a : "?") + "　" + esc3((_c = (_b = h.level_info) != null ? _b : h.level) != null ? _c : "") + " · " + esc3((_d = h.state) != null ? _d : "") + (h.tactics ? '<br><span style="color:var(--wx-sub)">' + esc3(h.tactics) + "</span>" : "") + "</p>";
+  });
+  body += section("在场者", re.neutrals, (p) => {
+    var _a;
+    return '<p>· <span class="lb">' + esc3(p.name) + "</span>　" + esc3((_a = p.profile) != null ? _a : "") + "</p>";
+  });
+  body += section("异动", re.events, (e) => {
+    var _a;
+    return '<p>· <span class="lb">' + esc3(e.title) + "</span>" + (e.resolved ? "（已了结）" : "") + "　" + esc3((_a = e.detail) != null ? _a : "") + "</p>";
+  });
+  body += section("物件", re.valuables, (v) => {
+    var _a;
+    const masked = String((_a = v.contents) != null ? _a : "").indexOf("？？？") !== -1;
+    const show2 = view === "full" || !!v.looted || masked;
+    const content = show2 ? masked ? '<span class="wx-masked">' + esc3(v.contents) + "</span>" : esc3(v.contents) : '<span class="wx-masked">未开启，内容未知</span>';
+    return '<p>· <span class="lb">' + esc3(v.carrier) + "</span>（" + (v.looted ? "已开启" : "未开启") + "）<br>" + content + (v.condition ? '<br><span style="color:var(--wx-sub)">开启条件：' + esc3(v.condition) + "</span>" : "") + "</p>";
+  });
+  const conn = view === "full" ? arr3(n.connected_to) : [];
+  const hidden = view === "full" ? arr3(n.hidden_connections).map((h) => h.target_id) : [];
+  if (conn.length || hidden.length) {
+    body += '<p style="margin-top:8px;font-size:9.5px;color:var(--wx-sub)">通向　' + esc3(conn.join(" · ") || "无明面通路") + (hidden.length ? "　｜　隐秘通路至 " + esc3(hidden.join(" · ")) : "") + "</p>";
+  }
+  box.innerHTML = '<div class="wx-rtop"><b>' + esc3(n.name) + "</b><span>" + state + "</span></div>" + body + "</div>";
+}
+function renderFold(nodes) {
+  const box = $2("#wx-fold-body");
+  if (!box) return;
+  const cur = cache.state.current_node_id;
+  box.innerHTML = nodes.map((n) => {
+    var _a, _b, _c, _d;
+    const st = n.node_id === cur ? "当前所在" : n.is_hidden ? "隐秘" : n.visited ? "已经过" : "尚未踏足";
+    return '<div class="wx-frow"><span class="fid">' + esc3(n.node_id) + '</span><span class="ftx">' + esc3(n.name) + " · " + esc3(tierName(n.depth_tier)) + " · 格位 " + esc3((_b = (_a = n.grid_pos) == null ? void 0 : _a.row) != null ? _b : "?") + "," + esc3((_d = (_c = n.grid_pos) == null ? void 0 : _c.col) != null ? _d : "?") + (n.is_exit_node ? " · 出口" : "") + '</span><span class="fstate">' + st + "</span></div>";
+  }).join("") || '<p class="wx-hintline">暂无节点。</p>';
+}
+function renderClosed() {
+  var _a;
+  const { state, vm, map } = cache;
+  const nodes = activeNodes();
+  const edges = activeEdges(nodes);
+  $2("#wx-mode-title").textContent = "封闭场景 · " + (vm.facility_name || "未知场所");
+  $2("#wx-mode-sub").textContent = state.last_visited_timestamp ? "重游 · 已调出上次保存的地图" : "地图已呈现在工作台";
+  const tag = $2("#wx-mode-tag");
+  tag.textContent = "封闭";
+  tag.classList.add("closed");
+  $2("#wx-closed-name").textContent = vm.facility_name || "封闭场所";
+  $2("#wx-closed-meta").textContent = nodes.length + " 处房间 · " + ((map == null ? void 0 : map.danger_rating) || "未评级");
+  $2("#wx-closed-alert").textContent = vm.alert_level || "平静";
+  const coord = String(vm.full_coordinate || "");
+  const seg = coord.split("-");
+  $2("#wx-coord").innerHTML = esc3(seg.slice(0, -1).join(" - ")) + (seg.length > 1 ? " - " : "") + "<em>" + esc3(seg[seg.length - 1] || coord) + "</em>";
+  if (!selectedId || !nodes.some((n) => n.node_id === selectedId) || view === "player" && nodes.some((n) => n.node_id === selectedId && n.is_hidden)) {
+    selectedId = state.current_node_id || ((_a = nodes[0]) == null ? void 0 : _a.node_id) || null;
+  }
+  renderStarmap(nodes, edges);
+  renderRegion(nodes);
+  renderFold(nodes);
+  $2("#wx-view-desc").textContent = view === "full" ? "完整结构是助手视角：全部房间、每个房间的物品与人物投放，以及未开启容器的内容都在此一览（含剧透）。" : "未踏足的房间只留下轮廓，未开启的物件不显内容；点房间看已探明部分的详情。";
+  for (const b of $$2("#wx-view-tabs [data-wx-view]")) b.classList.toggle("on", b.getAttribute("data-wx-view") === view);
+  $2("#wx-map-foot").textContent = "地图页 · 封闭场景 · 工作台已挂载当前地图";
+}
+async function refreshMap(c) {
+  ctx2 = c != null ? c : ctx2;
+  if (!ctx2 || !host2 || !rendered2) return;
+  try {
+    await loadData();
+  } catch (e) {
+    console.warn("[WOA][map] 状态读取失败", e);
+    return;
+  }
+  const closed = cache.state.scene_mode === "CLOSED";
+  const openEl = $2("#wx-open-view");
+  const closedEl = $2("#wx-closed-view");
+  if (openEl) openEl.hidden = closed;
+  if (closedEl) closedEl.hidden = !closed;
+  if (closed) renderClosed();
+  else renderOpen();
+}
+function onClick2(e) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  const t = e.target;
+  const vb = (_a = t == null ? void 0 : t.closest) == null ? void 0 : _a.call(t, "[data-wx-view]");
+  if (vb) {
+    view = vb.getAttribute("data-wx-view") === "full" ? "full" : "player";
+    if (view === "player") {
+      const vmNodes = arr3((_b = cache == null ? void 0 : cache.vm) == null ? void 0 : _b.nodes);
+      if (selectedId && !vmNodes.some((n) => n.node_id === selectedId)) selectedId = (_d = (_c = cache == null ? void 0 : cache.state) == null ? void 0 : _c.current_node_id) != null ? _d : null;
+    }
+    refreshMap(ctx2);
+    return;
+  }
+  const node = (_e = t == null ? void 0 : t.closest) == null ? void 0 : _e.call(t, "[data-wx-node]");
+  if (node) {
+    selectedId = node.getAttribute("data-wx-node");
+    refreshMap(ctx2);
+    return;
+  }
+  const sign = (_f = t == null ? void 0 : t.closest) == null ? void 0 : _f.call(t, "[data-wx-sign]");
+  if (sign) {
+    const text = sign.getAttribute("data-wx-sign");
+    if (text) {
+      const ok = sendUserMessage(text);
+      if (!ok) toast5("未找到输入框，请手动发送：" + text, "warn");
+    }
+    return;
+  }
+  const cap = (_g = t == null ? void 0 : t.closest) == null ? void 0 : _g.call(t, "[data-wx-cap]");
+  if (cap) {
+    if (cap.getAttribute("data-wx-cap") === "__add") {
+      toast5("可在酒馆世界书中新增区域设定");
+      return;
+    }
+    for (const c of $$2("#wx-caps .wx-cap")) c.classList.remove("on");
+    cap.classList.add("on");
+    return;
+  }
+  const act = (_h = t == null ? void 0 : t.closest) == null ? void 0 : _h.call(t, "[data-wx-act]");
+  if (act) {
+    const raw = act.getAttribute("data-wx-act");
+    if (raw === "toggleCard") {
+      (_i = act.parentNode) == null ? void 0 : _i.classList.toggle("open");
+      return;
+    }
+    if (raw.indexOf("revisit:") === 0) {
+      const name = raw.slice(8);
+      const text = "决定进入" + name + "，走到入口处停下，准备探索内部。";
+      const ok = sendUserMessage(text);
+      toast5(ok ? "已发送重游行动" : "未找到输入框，请手动发送：" + text, ok ? "ok" : "warn");
+      return;
+    }
+  }
+  if ((_j = t == null ? void 0 : t.closest) == null ? void 0 : _j.call(t, "#wx-leave")) {
+    (_k = ctx2.leave) == null ? void 0 : _k.call(ctx2);
+    return;
+  }
+}
+function renderMap(c, hostEl) {
+  ctx2 = c;
+  host2 = hostEl;
+  if (!host2) return;
+  host2.innerHTML = skeleton2();
+  rendered2 = true;
+  host2.addEventListener("click", onClick2);
+  refreshMap(ctx2);
+}
+function teardownMap() {
+  try {
+    host2 == null ? void 0 : host2.removeEventListener("click", onClick2);
+  } catch (_) {
+  }
+  host2 = null;
+  ctx2 = null;
+  cache = null;
+  rendered2 = false;
+}
+
+// ui/onboarding.js
+var ctx3 = null;
+var el2 = null;
+var mapChecked = false;
+var SVG_MAP = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+var SVG_BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
+var SVG_BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h7M8 11h7"/></svg>';
+var SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+var PLAN_ICONS = {
+  battle: '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M3 21h18"/></svg>',
+  craft: '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round"><path d="M3 9l9-6 9 6v11H3z"/><path d="M9 20v-6h6v6"/></svg>',
+  quest: '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>'
+};
+function esc4(s2) {
+  var _a, _b;
+  return (_b = (_a = ctx3 == null ? void 0 : ctx3.esc) == null ? void 0 : _a.call(ctx3, s2)) != null ? _b : String(s2 != null ? s2 : "");
+}
+function toast6(m, t) {
+  var _a;
+  (_a = ctx3 == null ? void 0 : ctx3.toast) == null ? void 0 : _a.call(ctx3, m, t);
+}
+function planned(name, desc, icon) {
+  return '<div class="wx-mod off"><span class="wx-lock">&#x2298;</span><span class="wx-mod-ic">' + icon + '</span><span class="wx-mod-body"><strong>' + esc4(name) + "</strong><small>" + esc4(desc) + '</small></span><span class="wx-badge plan">规划中</span></div>';
+}
+function html() {
+  return '<div class="wx-guide-inner"><div class="wx-hero"><div class="wx-logo">' + SVG_MAP + '</div><div><h2>世界优化助手</h2><p>World Optimizer Assistant</p></div><span class="wx-ver">v1.2.0</span></div><section class="wx-welcome"><span class="wx-eyebrow">初次见面 · 约 1 分钟</span><h3>欢迎来到，<br>由你定义的世界</h3><p>主 AI 只管把故事写好；<b>地图、场所与规则</b>交给插件 AI 在后台维护——不打断聊天、不占用你的正文。接下来只需两步：勾选要启用的功能，再选择初始化方式。</p><div class="wx-tips"><span class="wx-tip"><i>✓</i>不污染聊天正文</span><span class="wx-tip"><i>✓</i>桥接协议可见可编辑</span><span class="wx-tip"><i>✓</i>功能模块可插拔</span></div></section><div class="wx-guide-hint" id="wx-guide-hint" hidden>先勾选下方至少一个功能模块，我们会为它写入桥接协议，再带你去完成配置。</div><section class="wx-sec" id="wx-guide-init"><div class="wx-sec-head"><h4>01 · 选择初始化方式</h4><span>点击后自动跳转</span></div><p class="wx-sec-sub">两种方式都会把已勾选模块的桥接协议写入正文 AI。</p><button type="button" class="wx-init primary" data-wx-init="api"><span class="wx-init-ic">' + SVG_BOLT + '</span><span class="wx-init-body"><strong>自动初始化<em>推荐</em></strong><small>引导你配置独立 API，连接成功即可开始使用</small><span class="wx-route-tag">→ 设置 · 连接与模型</span></span><span class="wx-arrow">›</span></button><button type="button" class="wx-init" data-wx-init="wi"><span class="wx-init-ic">' + SVG_BOOK + '</span><span class="wx-init-body"><strong>手动初始化</strong><small>从世界书开始，自己挑选要交给插件 AI 的条目</small><span class="wx-route-tag">→ 设置 · 功能与数据输入</span></span><span class="wx-arrow">›</span></button><p class="wx-guide-note">无论选哪种，都会生成一条可编辑条目 <b>【WOA】地图与空间探索 · 桥接协议</b>，默认 <b>系统位置 / 深度 3</b>，你随时能在设置页里找到并修改。</p></section><section class="wx-sec" id="wx-guide-mods"><div class="wx-sec-head"><h4>02 · 启用功能模块</h4><span>需手动勾选</span></div><p class="wx-sec-sub">架构预留独立功能插槽，首期开放 1 个，后续可无缝扩展。</p><label class="wx-mod on" id="wx-guide-modmap"><input type="checkbox" id="wx-guide-chkmap"><span class="wx-check">' + SVG_CHECK + '</span><span class="wx-mod-ic">' + SVG_MAP + '</span><span class="wx-mod-body"><strong>地图与空间探索</strong><small>封闭地图生成 / 探索 / 日常维护 / 路牌 / 小地图</small></span><span class="wx-badge">首期已开放</span></label>' + planned("战斗结算", "预留插槽 · 后续版本开放", PLAN_ICONS.battle) + planned("生产制造", "预留插槽 · 后续版本开放", PLAN_ICONS.craft) + planned("任务经济", "预留插槽 · 后续版本开放", PLAN_ICONS.quest) + '</section><div class="wx-guide-foot"><div class="wx-progress"><span>已启用模块</span><span><b id="wx-guide-cnt">0</b> / 1</span></div><div class="wx-bar"><i id="wx-guide-bar"></i></div><button type="button" class="wx-skip" data-wx-init="skip">稍后再说，直接进入插件</button><p class="wx-fine">仅在首次安装后打开插件时出现 · 切换聊天不会重复弹出 · 可在维护中重新打开</p></div></div>';
+}
+function build() {
+  el2 = document.createElement("div");
+  el2.className = "wx-root wx-guide";
+  el2.innerHTML = html();
+  document.body.appendChild(el2);
+  el2.addEventListener("click", onClick3);
+  el2.addEventListener("change", onChange);
+}
+function onChange(e) {
+  var _a;
+  if (((_a = e.target) == null ? void 0 : _a.id) !== "wx-guide-chkmap") return;
+  mapChecked = !!e.target.checked;
+  const mod = el2.querySelector("#wx-guide-modmap");
+  mod == null ? void 0 : mod.classList.toggle("checked", mapChecked);
+  const cnt = el2.querySelector("#wx-guide-cnt");
+  const bar = el2.querySelector("#wx-guide-bar");
+  if (cnt) cnt.textContent = mapChecked ? "1" : "0";
+  if (bar) bar.style.width = mapChecked ? "100%" : "0";
+  const hint = el2.querySelector("#wx-guide-hint");
+  if (hint) hint.hidden = true;
+  if (mapChecked) toast6("已启用「地图与空间探索」");
+}
+function requireChecked() {
+  var _a;
+  if (mapChecked) return true;
+  const hint = el2.querySelector("#wx-guide-hint");
+  if (hint) hint.hidden = false;
+  const sec = el2.querySelector("#wx-guide-mods");
+  try {
+    (_a = sec == null ? void 0 : sec.scrollIntoView) == null ? void 0 : _a.call(sec, { behavior: "smooth", block: "center" });
+  } catch (_) {
+  }
+  return false;
+}
+async function init(kind) {
+  var _a, _b, _c, _d, _e, _f;
+  if (kind !== "skip" && !requireChecked()) return;
+  let s2 = {};
+  try {
+    s2 = { ...await ctx3.getSettings() };
+  } catch (_) {
+  }
+  s2.modules = { ...(_a = s2.modules) != null ? _a : {}, MAP_EXPLORE: kind === "skip" ? !!((_b = s2.modules) == null ? void 0 : _b.MAP_EXPLORE) : true };
+  s2.initialized = true;
+  if (kind !== "skip") {
+    try {
+      await keepBridge(s2);
+    } catch (e) {
+      toast6("桥接协议注入失败：" + String((_c = e == null ? void 0 : e.message) != null ? _c : e), "err");
+    }
+  }
+  try {
+    await ctx3.saveSettings(s2);
+  } catch (e) {
+    toast6("初始化状态保存失败：" + String((_d = e == null ? void 0 : e.message) != null ? _d : e), "err");
+  }
+  hide();
+  if (kind === "api") {
+    (_e = ctx3.gotoSettingsGroup) == null ? void 0 : _e.call(ctx3, "grpConn");
+    toast6("已写入桥接协议 · 请先配置独立 API", "ok");
+  } else if (kind === "wi") {
+    (_f = ctx3.gotoSettingsGroup) == null ? void 0 : _f.call(ctx3, "grpInput");
+    toast6("已写入桥接协议 · 请挑选要交给插件 AI 的世界书条目", "ok");
+  } else {
+    toast6("已进入插件 · 可随时在设置里完成初始化");
+  }
+}
+function onClick3(e) {
+  var _a, _b;
+  const b = (_b = (_a = e.target) == null ? void 0 : _a.closest) == null ? void 0 : _b.call(_a, "[data-wx-init]");
+  if (!b) return;
+  init(b.getAttribute("data-wx-init"));
+}
+function show() {
+  if (!el2) build();
+  mapChecked = false;
+  const chk = el2.querySelector("#wx-guide-chkmap");
+  if (chk) chk.checked = false;
+  const mod = el2.querySelector("#wx-guide-modmap");
+  mod == null ? void 0 : mod.classList.remove("checked");
+  const cnt = el2.querySelector("#wx-guide-cnt");
+  const bar = el2.querySelector("#wx-guide-bar");
+  const hint = el2.querySelector("#wx-guide-hint");
+  if (cnt) cnt.textContent = "0";
+  if (bar) bar.style.width = "0";
+  if (hint) hint.hidden = true;
+  el2.classList.add("show");
+  try {
+    el2.scrollTop = 0;
+  } catch (_) {
+  }
+}
+function hide() {
+  el2 == null ? void 0 : el2.classList.remove("show");
+}
+function mountGuide(c) {
+  ctx3 = c;
+  return { show, hide, isOpen: () => !!(el2 == null ? void 0 : el2.classList.contains("show")) };
+}
+async function maybeShowGuide(c) {
+  ctx3 = c != null ? c : ctx3;
+  if (!ctx3) return false;
+  let s2 = null;
+  try {
+    s2 = await ctx3.getSettings();
+  } catch (_) {
+    return false;
+  }
+  if (s2 == null ? void 0 : s2.initialized) return false;
+  show();
+  return true;
+}
+function forceShowGuide(c) {
+  ctx3 = c != null ? c : ctx3;
+  show();
+}
+function teardownGuide() {
+  try {
+    if (el2 == null ? void 0 : el2.parentNode) el2.parentNode.removeChild(el2);
+  } catch (_) {
+  }
+  el2 = null;
+  ctx3 = null;
+}
+
+// ui/shell.js
+var deps4 = null;
+var ctx4 = null;
+var rootEl = null;
+var backdropEl = null;
+var entryEl = null;
+var entryObserver = null;
+var entryTimer = null;
+var mapHost = null;
+var setHost = null;
+var currentTab = "settings";
+var guideApi = null;
+var booted = false;
+var SVG_LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+var SVG_ENTRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+function esc5(s2) {
+  return String(s2 != null ? s2 : "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function toast7(msg, type = "info") {
+  var _a;
+  try {
+    (_a = deps4 == null ? void 0 : deps4.toast) == null ? void 0 : _a.call(deps4, msg, type);
+  } catch (_) {
+  }
+}
+function makeOverlay(innerHtml, onClose) {
+  const ov = document.createElement("div");
+  ov.className = "wx-root wx-overlay show";
+  ov.innerHTML = '<div class="wx-modal">' + innerHtml + "</div>";
+  document.body.appendChild(ov);
+  const close = () => {
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    try {
+      onClose == null ? void 0 : onClose();
+    } catch (_) {
+    }
+  };
+  ov.addEventListener("click", (e) => {
+    if (e.target === ov) close();
+  });
+  return { ov, close };
+}
+function openModal(o = {}) {
+  var _a, _b, _c;
+  const buttons = Array.isArray(o.buttons) ? o.buttons : [];
+  const btns = buttons.length ? '<div class="wx-modal-foot">' + buttons.map((b, i) => {
+    var _a2;
+    return `<button type="button" class="wx-btn ${esc5((_a2 = b.cls) != null ? _a2 : "")}" data-wx-modal-btn="${i}">${esc5(b.label)}</button>`;
+  }).join("") + "</div>" : "";
+  const html2 = "<h3>" + esc5((_a = o.title) != null ? _a : "") + '</h3><div class="wx-modal-body">' + String((_b = o.bodyHtml) != null ? _b : "") + "</div>" + btns;
+  const { ov, close } = makeOverlay(html2, o.onClose);
+  buttons.forEach((b, i) => {
+    const el3 = ov.querySelector('[data-wx-modal-btn="' + i + '"]');
+    if (!el3) return;
+    el3.addEventListener("click", async () => {
+      var _a2, _b2;
+      let keep = false;
+      try {
+        keep = !!await ((_a2 = b.onClick) == null ? void 0 : _a2.call(b, ov, close));
+      } catch (e) {
+        toast7("操作失败：" + String((_b2 = e == null ? void 0 : e.message) != null ? _b2 : e), "err");
+      }
+      if (!keep && !b.keepOpen) close();
+    });
+  });
+  try {
+    (_c = o.onOpen) == null ? void 0 : _c.call(o, ov, close);
+  } catch (_) {
+  }
+  return { ov, close };
+}
+function confirmBox(text, cb) {
+  return openModal({
+    title: "请确认",
+    bodyHtml: "<p>" + esc5(text) + "</p>",
+    buttons: [
+      { label: "取消", cls: "" },
+      { label: "确定", cls: "primary", onClick: async () => {
+        await (cb == null ? void 0 : cb());
+      } }
+    ]
+  });
+}
+function showText(title, text, opt = {}) {
+  const body = '<div class="wx-code" style="max-height:56vh">' + esc5(String(text != null ? text : "") || "（暂无内容）") + "</div>" + (opt.note ? '<p class="wx-hintline">' + esc5(opt.note) + "</p>" : "");
+  const buttons = [{ label: "关闭", cls: "" }];
+  if (opt.copyable !== false) {
+    buttons.unshift({
+      label: "复制全文",
+      cls: "ghost",
+      keepOpen: true,
+      onClick: async () => {
+        var _a;
+        try {
+          if ((_a = navigator.clipboard) == null ? void 0 : _a.writeText) await navigator.clipboard.writeText(String(text != null ? text : ""));
+          toast7("已复制到剪贴板", "ok");
+        } catch (_) {
+          toast7("请手动长按选择文本复制", "warn");
+        }
+      }
+    });
+  }
+  return openModal({ title, bodyHtml: body, buttons });
+}
+var INPUT_SELECTORS = [
+  "#send_textarea",
+  "#chat_input",
+  "#message_input",
+  "#user_input",
+  'textarea[name="send_textarea"]',
+  "#chat_form textarea",
+  "#send_but",
+  "#send_button",
+  "#rightSendForm",
+  "#leftSendForm"
+];
+function findInputAnchor() {
+  for (const sel of INPUT_SELECTORS) {
+    let el3 = null;
+    try {
+      el3 = document.querySelector(sel);
+    } catch (_) {
+      continue;
+    }
+    if (el3 && el3.parentNode) return el3;
+  }
+  return null;
+}
+function buildEntry() {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "wx-root wx-entry";
+  b.setAttribute("title", "打开世界优化助手");
+  b.setAttribute("aria-label", "打开世界优化助手");
+  b.innerHTML = SVG_ENTRY;
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    openPanel(currentTab);
+  });
+  return b;
+}
+function ensureEntry() {
+  if (!deps4) return;
+  if (entryEl && entryEl.isConnected) return;
+  const anchor = findInputAnchor();
+  const b = buildEntry();
+  if (anchor && anchor.parentNode) {
+    b.classList.remove("wx-entry-fallback");
+    try {
+      anchor.parentNode.insertBefore(b, anchor);
+    } catch (_) {
+      b.classList.add("wx-entry-fallback");
+      document.body.appendChild(b);
+    }
+  } else {
+    b.classList.add("wx-entry-fallback");
+    document.body.appendChild(b);
+  }
+  entryEl = b;
+}
+function installEntryObserver() {
+  if (entryObserver || typeof MutationObserver === "undefined") return;
+  try {
+    entryObserver = new MutationObserver(() => {
+      if (entryTimer) clearTimeout(entryTimer);
+      entryTimer = setTimeout(() => {
+        entryTimer = null;
+        ensureEntry();
+      }, 180);
+    });
+    entryObserver.observe(document.body, { childList: true, subtree: false });
+  } catch (_) {
+    entryObserver = null;
+  }
+}
+function buildPanel() {
+  backdropEl = document.createElement("div");
+  backdropEl.className = "wx-panel-backdrop";
+  backdropEl.addEventListener("click", () => closePanel());
+  document.body.appendChild(backdropEl);
+  rootEl = document.createElement("div");
+  rootEl.className = "wx-root wx-panel";
+  rootEl.innerHTML = '<div class="wx-topbar"><div class="wx-logo">' + SVG_LOGO + '</div><div><h1>世界优化助手<small>World Optimizer Assistant</small></h1></div><button type="button" class="wx-x" data-wx-act="close" title="关闭">&times;</button></div><div class="wx-tabs"><button type="button" class="wx-tab" data-wx-tab="map">地图</button><button type="button" class="wx-tab on" data-wx-tab="settings">设置<span class="wx-tabdot"></span></button></div><div class="wx-scroll" id="wx-scroll"><div class="wx-view" id="wx-view-map" hidden></div><div class="wx-view" id="wx-view-settings"></div></div>';
+  document.body.appendChild(rootEl);
+  mapHost = rootEl.querySelector("#wx-view-map");
+  setHost = rootEl.querySelector("#wx-view-settings");
+  rootEl.addEventListener("click", onPanelClick);
+}
+function onPanelClick(e) {
+  var _a, _b, _c, _d;
+  const tab = (_b = (_a = e.target) == null ? void 0 : _a.closest) == null ? void 0 : _b.call(_a, "[data-wx-tab]");
+  if (tab) {
+    switchTab(tab.getAttribute("data-wx-tab"));
+    return;
+  }
+  if ((_d = (_c = e.target) == null ? void 0 : _c.closest) == null ? void 0 : _d.call(_c, '[data-wx-act="close"]')) {
+    closePanel();
+    return;
+  }
+}
+function isPanelOpen() {
+  return !!(rootEl == null ? void 0 : rootEl.classList.contains("open"));
+}
+function switchTab(tab) {
+  currentTab = tab === "map" ? "map" : "settings";
+  if (!rootEl) return;
+  const tabs = rootEl.querySelectorAll("[data-wx-tab]");
+  for (const t of tabs) t.classList.toggle("on", t.getAttribute("data-wx-tab") === currentTab);
+  if (mapHost) mapHost.hidden = currentTab !== "map";
+  if (setHost) setHost.hidden = currentTab !== "settings";
+  const sc = rootEl.querySelector("#wx-scroll");
+  if (sc) sc.scrollTop = 0;
+  if (currentTab === "map") refreshMap(ctx4);
+  else refreshSettings(ctx4);
+}
+function openPanel(tab) {
+  if (tab) currentTab = tab === "map" ? "map" : "settings";
+  ensureEntry();
+  rootEl == null ? void 0 : rootEl.classList.add("open");
+  backdropEl == null ? void 0 : backdropEl.classList.add("open");
+  switchTab(currentTab);
+}
+function closePanel() {
+  rootEl == null ? void 0 : rootEl.classList.remove("open");
+  backdropEl == null ? void 0 : backdropEl.classList.remove("open");
+}
+function gotoSettingsGroup(groupId) {
+  openPanel("settings");
+  if (groupId) setTimeout(() => {
+    try {
+      focusGroup(groupId);
+    } catch (_) {
+    }
+  }, 60);
+}
+function refreshAll() {
+  try {
+    refreshSettings(ctx4);
+  } catch (_) {
+  }
+  try {
+    refreshMap(ctx4);
+  } catch (_) {
+  }
+}
+async function mountShell(d) {
+  deps4 = d;
+  if (booted) return ctx4;
+  booted = true;
+  ctx4 = {
+    ...d,
+    esc: esc5,
+    toast: toast7,
+    openModal,
+    confirmBox,
+    showText,
+    openPanel,
+    closePanel,
+    switchTab,
+    isPanelOpen,
+    gotoSettingsGroup,
+    refreshAll,
+    reopenGuide: () => forceShowGuide(ctx4)
+  };
+  buildPanel();
+  ensureEntry();
+  installEntryObserver();
+  guideApi = mountGuide(ctx4);
+  ctx4.guideApi = guideApi;
+  try {
+    renderSettings(ctx4, setHost);
+  } catch (e) {
+    console.error("[WOA][ui] 设置页渲染失败", e);
+  }
+  try {
+    renderMap(ctx4, mapHost);
+  } catch (e) {
+    console.error("[WOA][ui] 地图页渲染失败", e);
+  }
+  switchTab("settings");
+  try {
+    await maybeShowGuide(ctx4);
+  } catch (e) {
+    console.warn("[WOA][ui] 引导页检查失败", e);
+  }
+  return ctx4;
+}
+function teardownShell() {
+  var _a;
+  try {
+    (_a = entryObserver == null ? void 0 : entryObserver.disconnect) == null ? void 0 : _a.call(entryObserver);
+  } catch (_) {
+  }
+  entryObserver = null;
+  if (entryTimer) {
+    clearTimeout(entryTimer);
+    entryTimer = null;
+  }
+  try {
+    teardownGuide();
+  } catch (_) {
+  }
+  for (const el3 of [entryEl, rootEl, backdropEl]) {
+    try {
+      if (el3 == null ? void 0 : el3.parentNode) el3.parentNode.removeChild(el3);
+    } catch (_) {
+    }
+  }
+  try {
+    const ovs = document.querySelectorAll(".wx-root.wx-overlay");
+    for (const o of ovs) {
+      if (o.parentNode) o.parentNode.removeChild(o);
+    }
+  } catch (_) {
+  }
+  entryEl = rootEl = backdropEl = null;
+  deps4 = ctx4 = guideApi = null;
+  mapHost = setHost = null;
+  booted = false;
+}
+
+// ui/settings_panel.js
+var deps5 = null;
+async function mountSettingsPanel(d) {
+  deps5 = d;
+  return mountShell(d);
 }
 
 // index.js
+var VERSION6 = "1.2.0";
 var settings = { ...DEFAULT_SETTINGS };
 var stateCache = null;
 var currentScope = null;
 var toastTimer = null;
-var booted = false;
+var booted2 = false;
+var shellCtx = null;
 function getCtx() {
   var _a, _b, _c;
   return (_c = (_b = (_a = getHost()) == null ? void 0 : _a.getContext) == null ? void 0 : _b.call(_a)) != null ? _c : {};
@@ -3335,59 +5166,95 @@ function resolveScope() {
 async function getSettings() {
   return settings;
 }
-async function saveSettings2(s) {
+function finalizeSettings(s2) {
   var _a;
-  settings = { ...DEFAULT_SETTINGS, ...s != null ? s : {} };
-  settings.customPrompts = {
+  const out = normalizeUiSettings(s2);
+  out.customPrompts = {
     ...DEFAULT_SETTINGS.customPrompts,
-    ...(_a = s == null ? void 0 : s.customPrompts) != null ? _a : {}
+    ...(_a = s2 == null ? void 0 : s2.customPrompts) != null ? _a : {}
   };
+  setBridgeMode(out.bridgeMode);
+  return out;
+}
+async function saveSettings2(s2) {
+  settings = finalizeSettings(s2);
   setActiveSettings(settings);
   setSelectedWorldbookUids(settings.worldbookSelectedUids);
   await saveSettings(settings);
 }
+async function refreshWorkbench(force = false) {
+  if (!shellCtx) return;
+  try {
+    await refreshMap(shellCtx);
+  } catch (e) {
+    console.warn("[WOA][ui] 地图页刷新失败", e);
+    return;
+  }
+  if (!force) return;
+  let closed = false;
+  try {
+    closed = normalizeState(await getState()).scene_mode === "CLOSED";
+  } catch (_) {
+  }
+  if (!closed) return;
+  if (isPanelOpen()) switchTab("map");
+  else openPanel("map");
+}
+function openWorkbench() {
+  if (isPanelOpen()) switchTab("map");
+  else openPanel("map");
+}
+function onChatChanged() {
+  try {
+    if (isPanelOpen()) refreshAll();
+  } catch (_) {
+  }
+}
 async function getState() {
-  const scope2 = resolveScope();
-  if (scope2 !== currentScope || !stateCache) {
-    stateCache = normalizeState(await loadState(scope2));
-    currentScope = scope2;
+  const scope3 = resolveScope();
+  if (scope3 !== currentScope || !stateCache) {
+    stateCache = normalizeState(await loadState(scope3));
+    currentScope = scope3;
   }
   return stateCache;
 }
-async function saveState2(s) {
-  const scope2 = resolveScope();
-  currentScope = scope2;
-  stateCache = normalizeState(s);
-  await saveState(scope2, stateCache);
+async function saveState2(s2) {
+  const scope3 = resolveScope();
+  currentScope = scope3;
+  stateCache = normalizeState(s2);
+  await saveState(scope3, stateCache);
 }
 function invalidateStateCache() {
   stateCache = null;
   currentScope = null;
 }
-function toast4(msg, type = "info") {
-  let el2 = document.querySelector(".woa-toast");
-  if (!el2) {
-    el2 = document.createElement("div");
-    document.body.appendChild(el2);
+function toast8(msg, type = "info") {
+  let el3 = document.querySelector(".woa-toast");
+  if (!el3) {
+    el3 = document.createElement("div");
+    document.body.appendChild(el3);
   }
-  el2.className = "woa-root woa-toast" + (type === "err" ? " woa-toast-err" : type === "ok" ? " woa-toast-ok" : "");
-  el2.textContent = String(msg);
+  el3.className = "woa-root woa-toast" + (type === "err" ? " woa-toast-err" : type === "ok" ? " woa-toast-ok" : "");
+  el3.textContent = String(msg);
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    if (el2.parentNode) el2.parentNode.removeChild(el2);
+    if (el3.parentNode) el3.parentNode.removeChild(el3);
     toastTimer = null;
   }, 4500);
 }
-var deps5 = {
+var deps6 = {
   getSettings,
   saveSettings: saveSettings2,
   getState,
   saveState: saveState2,
   getCtx,
   invalidateStateCache,
-  toast: toast4,
+  toast: toast8,
   renderTail,
   refreshMinimap,
+  refreshWorkbench,
+  openWorkbench,
+  onChatChanged,
   leave: leaveFacilityNow
 };
 function teardown() {
@@ -3396,36 +5263,57 @@ function teardown() {
   } catch (e) {
     console.warn("[WOA] 停用清理失败", e);
   }
+  try {
+    teardownShell();
+  } catch (e) {
+    console.warn("[WOA] UI 清理失败", e);
+  }
+  try {
+    teardownMap();
+  } catch (e) {
+  }
+  shellCtx = null;
 }
 async function boot() {
-  var _a, _b, _c;
-  if (booted) return;
-  booted = true;
+  var _a, _b;
+  if (booted2) return;
+  booted2 = true;
   try {
-    const host = await waitForHostReady();
+    const host3 = await waitForHostReady();
     await initStorage();
     const saved = await loadSettings();
-    settings = { ...DEFAULT_SETTINGS, ...saved != null ? saved : {} };
-    settings.customPrompts = {
-      ...DEFAULT_SETTINGS.customPrompts,
-      ...(_a = saved == null ? void 0 : saved.customPrompts) != null ? _a : {}
-    };
+    settings = finalizeSettings(saved != null ? saved : {});
     setActiveSettings(settings);
     setSelectedWorldbookUids(settings.worldbookSelectedUids);
     await installSignalCommentHook();
-    configurePipeline(deps5);
-    installPipeline(host.bus, (_b = host.eventTypes) != null ? _b : EVENT_TYPES);
-    initTailAndMinimap(deps5);
-    await mountSettingsPanel(deps5);
+    configurePipeline(deps6);
+    installPipeline(host3.bus, (_a = host3.eventTypes) != null ? _a : EVENT_TYPES);
+    initTailAndMinimap(deps6);
+    shellCtx = await mountSettingsPanel(deps6);
+    if (settings.enabled && settings.initialized) {
+      try {
+        await keepBridge(settings);
+      } catch (e) {
+        console.warn("[WOA] 桥接协议常驻失败", e);
+      }
+    }
+    try {
+      await refreshMap(shellCtx);
+    } catch (e) {
+      console.warn("[WOA] 地图页初次渲染失败", e);
+    }
     renderTail();
     globalThis.WOA = {
-      version: "1.1.0",
+      version: VERSION6,
       diag: () => ({
+        bridgeMode: getBridgePref(),
+        ui: "wx-shell",
+        initialized: !!settings.initialized,
         host: {
-          isTT: host.isTT,
-          version: host.version,
-          isAndroid: host.isAndroid,
-          capabilities: host.capabilities
+          isTT: host3.isTT,
+          version: host3.version,
+          isAndroid: host3.isAndroid,
+          capabilities: host3.capabilities
         },
         storage: getBackendInfo(),
         worldbookFilter: getWorldbookFilterMode(),
@@ -3435,16 +5323,24 @@ async function boot() {
       getState,
       saveState: saveState2,
       saveSettings: saveSettings2,
-      toast: toast4,
+      toast: toast8,
       stopThinking: clearThinking,
+      openPanel,
+      closePanel: () => {
+        var _a2;
+        try {
+          (_a2 = shellCtx == null ? void 0 : shellCtx.closePanel) == null ? void 0 : _a2.call(shellCtx);
+        } catch (_) {
+        }
+      },
       teardown
     };
-    toast4("世界优化助手已加载 · " + (host.isTT ? "TauriTavern" : "SillyTavern") + " " + host.version, "ok");
-    console.info("[WOA] 启动完成（v1.1.0），控制台可执行 WOA.diag() 查看诊断");
+    toast8("世界优化助手已加载 · " + (host3.isTT ? "TauriTavern" : "SillyTavern") + " " + host3.version, "ok");
+    console.info("[WOA] 启动完成（v" + VERSION6 + "），控制台可执行 WOA.diag() 查看诊断");
   } catch (e) {
     console.error("[WOA] 启动失败", e);
     clearThinking();
-    toast4("世界优化助手启动失败：" + String((_c = e == null ? void 0 : e.message) != null ? _c : e), "err");
+    toast8("世界优化助手启动失败：" + String((_b = e == null ? void 0 : e.message) != null ? _b : e), "err");
   }
 }
 if (document.readyState === "loading") {
@@ -3452,7 +5348,7 @@ if (document.readyState === "loading") {
 } else {
   boot();
 }
-var index_default = { boot, deps: deps5, teardown };
+var index_default = { boot, deps: deps6, teardown };
 export {
   index_default as default
 };
