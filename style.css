@@ -377,3 +377,35 @@
     .woa-map-node { min-width: 96px; }
     .woa-modal { padding: 11px; }
 }
+
+/* ---------------------------------------------------- 提示词个性化折叠块 */
+.woa-custom-block {
+    margin: 6px 0;
+    border: 1px solid var(--woa-border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.14);
+}
+.woa-custom-block > summary {
+    padding: 8px 11px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--woa-text);
+    list-style: none;
+}
+.woa-custom-block > summary::-webkit-details-marker { display: none; }
+.woa-custom-block > summary::before {
+    content: '›';
+    display: inline-block;
+    margin-right: 7px;
+    color: var(--woa-muted);
+    transition: transform .15s;
+}
+.woa-custom-block[open] > summary::before { transform: rotate(90deg); }
+.woa-custom-block[open] { padding-bottom: 8px; }
+.woa-custom-block .woa-row { padding: 2px 10px; }
+.woa-custom-block .woa-textarea { width: 100%; min-height: 54px; }
+
+/* ---------------------------------------------------- 顶部「思考中」提示 */
+/* thinking.js 已内联关键样式（保证 CSS 未加载时也显示），此处仅作主题补充。 */
+.woa-thinking { font-family: inherit; }
