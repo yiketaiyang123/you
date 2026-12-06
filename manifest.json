@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "1.4.2",
-  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立轻量插件 AI。v1.4.2 修好两处真机故障：① TauriTavern 不调用 generate_interceptor，基础任务根本没启动——新增 chat_completion_prompt_ready 兜底通道，注入写进本次真正发出去的请求数组；② 桥接条目 uid 改成数字、补触发词，世界书面板里能搜到，并在缺失时自动补写。提示词 v6.0：插件 AI 看得到完整地图、只输出一个 JSON，简报在 director_guide 里，由代码补声明句与 {方向} 后注入到本轮玩家输入之后；底图默认是内置羊皮纸 / 水墨示意底图，现代题材可选联网。兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
+  "version": "1.4.3",
+  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立轻量插件 AI。v1.4.3 修好「点了发送不等待、没有注入」：主通道改为 GENERATION_AFTER_COMMANDS（Generate 在组装 prompt 前 await 发出，监听器被逐个 await，是唯一能真正卡住生成的位置），跑完基础任务后把「玩家原话 + 注入块」写回发送框，宿主随后读走并随本轮请求发出；generate_interceptor / chat_completion_prompt_ready / after_combine 作为三条兜底，同一轮只调一次插件 AI。注入块默认用宿主正则扩展的「仅显示」规则在聊天界面隐藏，发送内容不受影响。提示词 v6.0：插件 AI 看得到完整地图、只输出一个 JSON，简报在 director_guide 里，由代码补声明句与 {方向} 后注入到本轮玩家输入之后；底图默认是内置羊皮纸 / 水墨示意底图，现代题材可选联网。兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",
