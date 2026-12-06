@@ -1448,7 +1448,11 @@ var EVENT_TYPES = Object.freeze({
   // 宿主本轮真正注入正文 AI 的世界书条目（§15 实发集订阅）
   WORLD_INFO_ACTIVATED: "world_info_activated",
   WORLDINFO_ENTRIES_LOADED: "worldinfo_entries_loaded",
-  WORLDINFO_SCAN_DONE: "worldinfo_scan_done"
+  WORLDINFO_SCAN_DONE: "worldinfo_scan_done",
+  // 最终请求数组已组装、尚未发出（payload: { chat, dryRun }）。
+  // TauriTavern 不调用 manifest 的 generate_interceptor，这是它唯一能改「本次真正
+  // 发出去的 chat」的钩子；官方 ST 也会发，用它兜底不会重复（见 pipeline 的 claimedKey）。
+  CHAT_COMPLETION_PROMPT_READY: "chat_completion_prompt_ready"
 });
 var NON_ADVANCING_TYPES = Object.freeze([
   "swipe",
@@ -1828,6 +1832,20 @@ function appendToLastUserMessage(payload) {
   }
   return false;
 }
+function injectIntoPromptArray(chat2, text) {
+  var _a, _b;
+  if (!Array.isArray(chat2)) return false;
+  const payload = String(text != null ? text : "");
+  for (let i = chat2.length - 1; i >= 0; i--) {
+    const m = chat2[i];
+    if (!m || String((_a = m.role) != null ? _a : "").toLowerCase() !== "user") continue;
+    const base = stripInjection(String((_b = m.content) != null ? _b : ""));
+    const next = payload ? base + "\n\n" + payload : base;
+    if (next !== m.content) m.content = next;
+    return true;
+  }
+  return false;
+}
 async function worldInfoList() {
   var _a, _b, _c;
   try {
@@ -1881,6 +1899,7 @@ async function listWorldbookEntries() {
   for (const k of Object.keys(raw != null ? raw : {})) {
     const e = raw[k];
     if (!e || typeof e !== "object") continue;
+    if (isBridgeEntry(e, k)) continue;
     const uid = String((_b = e.uid) != null ? _b : k);
     const label = String((_d = (_c = e.comment) != null ? _c : Array.isArray(e.key) ? e.key.join("/") : "") != null ? _d : uid);
     out.push({
@@ -1935,6 +1954,11 @@ function getActiveWorldbookName() {
   ];
   for (const c of candidates) {
     if (typeof c === "string" && c.trim()) return c.trim();
+  }
+  try {
+    const el3 = document.querySelector("#world_info");
+    if (el3 && typeof el3.value === "string" && el3.value.trim()) return el3.value.trim();
+  } catch (_) {
   }
   return null;
 }
@@ -2367,8 +2391,8 @@ var DEFAULT_SETTINGS = Object.freeze({
   taskRoutes: { daily: "", map: "", filter: "", storage: "" },
   bridgeText: "",
   // 玩家编辑后的桥接协议正文（空 = 用默认模板）
-  bridgeMode: "prompt",
-  // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
+  bridgeMode: "worldbook",
+  // 桥接注入方式：worldbook=角色卡世界书条目（默认，玩家可搜可见）| prompt=扩展提示位
   taskConfig: {
     daily: { historyLayers: 4, extractTags: "", excludeTags: "thought,img,image,Plugin_Director_Guide" },
     map: { historyLayers: 1, extractTags: "", excludeTags: "thought,img,image,Plugin_Director_Guide" }
@@ -2898,7 +2922,9 @@ function normalizeUiSettings(raw) {
     storage: String((_d = r.storage) != null ? _d : "")
   };
   s2.bridgeText = String((_e = raw == null ? void 0 : raw.bridgeText) != null ? _e : "");
-  s2.bridgeMode = (raw == null ? void 0 : raw.bridgeMode) === "worldbook" ? "worldbook" : "prompt";
+  const prefSet = (raw == null ? void 0 : raw.bridgePrefSet) === true;
+  s2.bridgeMode = (raw == null ? void 0 : raw.bridgeMode) === "worldbook" ? "worldbook" : (raw == null ? void 0 : raw.bridgeMode) === "prompt" && prefSet ? "prompt" : "worldbook";
+  s2.bridgePrefSet = prefSet || (raw == null ? void 0 : raw.bridgeMode) === "worldbook";
   const rm = isObj3(raw == null ? void 0 : raw.regionMap) ? raw.regionMap : {};
   const styleIds = ["parchment", "ink", "online"];
   const rawStyle = String((_f = rm.style) != null ? _f : "").trim();
@@ -3032,21 +3058,38 @@ function isBridge(e, k) {
   var _a;
   return !!(e && (e.comment === BRIDGE_NAME || String((_a = e.uid) != null ? _a : k) === BRIDGE_UID));
 }
-async function verifyWritten(name) {
+function nextUid(obj) {
+  let max = 0;
+  for (const k of Object.keys(obj != null ? obj : {})) {
+    const e = obj[k];
+    const n = Number(e && typeof e === "object" ? e.uid : k);
+    if (Number.isFinite(n) && n > max) max = n;
+  }
+  return Math.floor(max) + 1;
+}
+async function verifyWritten(name, expectText) {
+  var _a;
+  const head = String(expectText != null ? expectText : "").slice(0, 80);
   try {
     const raw = await worldInfoGet(name);
     for (const k of Object.keys(raw != null ? raw : {})) {
-      if (isBridge(raw[k], k)) return true;
+      const e = raw[k];
+      if (!isBridge(e, k)) continue;
+      if (!head || String((_a = e.content) != null ? _a : "").slice(0, 80) === head) return true;
     }
   } catch (_) {
   }
   return false;
 }
-var bridgeMode = "prompt";
+var bridgeMode = "worldbook";
 var lastEffective = null;
+var lastWrittenName = null;
 var hasBridgeCache = {};
 function getBridgeMode() {
   return lastEffective != null ? lastEffective : bridgeMode;
+}
+function getBridgeInfo() {
+  return { pref: bridgeMode, effective: lastEffective != null ? lastEffective : bridgeMode, worldbook: lastWrittenName };
 }
 function getBridgePref() {
   return bridgeMode;
@@ -3072,18 +3115,44 @@ async function activeWorldbookHasBridge() {
       }
     }
     hasBridgeCache[name] = found;
+    if (found) lastWrittenName = name;
     return found;
   } catch (_) {
     return bridgeMode === "worldbook";
   }
 }
+var ensureFailUntil = 0;
 async function keepBridge(settings2) {
+  var _a, _b;
   let effective = "prompt";
-  if (bridgeMode === "worldbook" && await activeWorldbookHasBridge()) {
-    effective = "worldbook";
-    try {
-      await clearPrompt("WOA_BRIDGE");
-    } catch (_) {
+  if (bridgeMode === "worldbook") {
+    if (!await activeWorldbookHasBridge() && Date.now() > ensureFailUntil) {
+      const pref = bridgeMode;
+      let r = null;
+      try {
+        r = await injectBridge(settings2);
+      } catch (e) {
+        r = { ok: false, reason: String((_a = e == null ? void 0 : e.message) != null ? _a : e) };
+      }
+      bridgeMode = pref;
+      if ((r == null ? void 0 : r.ok) && r.mode === "worldbook") {
+        console.info("[WOA] 桥接条目已自动补写到世界书「" + r.name + "」");
+      } else {
+        ensureFailUntil = Date.now() + 5 * 60 * 1e3;
+        console.warn("[WOA] 桥接条目自动补写失败，5 分钟内回落扩展提示位：" + ((_b = r == null ? void 0 : r.reason) != null ? _b : "未知"));
+      }
+    }
+    if (await activeWorldbookHasBridge()) {
+      effective = "worldbook";
+      try {
+        await clearPrompt("WOA_BRIDGE");
+      } catch (_) {
+      }
+    } else {
+      try {
+        await setPrompt("WOA_BRIDGE", buildBridgePrompt({ settings: settings2 }));
+      } catch (_) {
+      }
     }
   } else {
     try {
@@ -3132,11 +3201,15 @@ async function injectBridge(settings2) {
         break;
       }
     }
+    const prev = key && obj[key] && typeof obj[key] === "object" ? obj[key] : null;
     if (!key) key = nextKey(obj);
+    const uid = prev && Number.isFinite(Number(prev.uid)) ? Number(prev.uid) : nextUid(obj);
     obj[key] = {
-      ...obj[key] && typeof obj[key] === "object" ? obj[key] : {},
-      uid: BRIDGE_UID,
-      key: [],
+      ...prev != null ? prev : {},
+      uid,
+      // key 留两个占位词：世界书面板的搜索框按触发词匹配，key 为空的条目搜不出来。
+      // constant=true 的常驻条目不受 key 影响，这两个词只是为了让玩家能在面板里找到它。
+      key: ["WOA", "桥接"],
       keysecondary: [],
       comment: BRIDGE_NAME,
       content: text,
@@ -3154,9 +3227,10 @@ async function injectBridge(settings2) {
       useProbability: false
     };
     const channel = await worldInfoSave(name, obj);
-    const verified = await verifyWritten(name);
+    const verified = await verifyWritten(name, text);
     await clearPrompt("WOA_BRIDGE");
     hasBridgeCache[name] = true;
+    lastWrittenName = name;
     bridgeMode = "worldbook";
     lastEffective = "worldbook";
     return {
@@ -3170,7 +3244,7 @@ async function injectBridge(settings2) {
       cacheRefreshed: channel === "host-cache",
       verified,
       // http-only：宿主没有提供保存函数，文件已写但宿主缓存未刷新
-      note: channel === "host-cache" ? "" : "宿主未提供缓存刷新接口：条目已写入文件，刷新页面后正文 AI 才能读到"
+      note: channel === "host-cache" ? verified ? "" : "宿主保存函数已返回，但从磁盘读回时没找到该条目，刷新页面后再确认一次" : "宿主未提供缓存刷新接口：条目已写入文件，刷新页面后正文 AI 才能读到"
     };
   } catch (e) {
     try {
@@ -3555,6 +3629,17 @@ var deps2 = null;
 var observer2 = null;
 var renderTimer = null;
 var disabledCleaned = false;
+var claimedKey = null;
+var lastInjection = "";
+var lastRun = null;
+function getPipelineDiag() {
+  return {
+    interceptor: typeof globalThis.woaGenerateInterceptor === "function",
+    claimedKey,
+    lastInjectionLength: lastInjection.length,
+    lastRun: lastRun ? { ...lastRun } : null
+  };
+}
 function configurePipeline(d) {
   deps2 = d;
   setTranscriptScope(() => {
@@ -3605,8 +3690,15 @@ function splitCoordinate(locationKey) {
   return { facilityName, parentOpenCoordinate };
 }
 async function woaGenerateInterceptor(coreChat, _contextSize, _abort, type) {
+  const key = getGenerationKey();
+  claimedKey = key;
+  if (NON_ADVANCING_TYPES.indexOf(String(type != null ? type : "")) !== -1) return;
+  return runDaily({ coreChat, promptChat: null, source: "interceptor", key });
+}
+async function runDaily({ coreChat = null, promptChat = null, source = "interceptor", key = null }) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
   if (!deps2) return;
+  lastInjection = "";
   let settings2;
   try {
     settings2 = await deps2.getSettings();
@@ -3619,17 +3711,18 @@ async function woaGenerateInterceptor(coreChat, _contextSize, _abort, type) {
       await clearPrompt("WOA_DIRECTOR");
       disabledCleaned = true;
     }
+    lastRun = { key, source, at: Date.now(), ok: false, reason: "插件已停用" };
     return;
   }
   disabledCleaned = false;
-  if (NON_ADVANCING_TYPES.indexOf(String(type != null ? type : "")) !== -1) return;
   const modulesEnabled = (_a = settings2.modules) != null ? _a : { MAP_EXPLORE: true };
   const anyOn = Object.keys(modulesEnabled).some((k) => !!modulesEnabled[k]);
   if (!anyOn) {
     await clearPrompt("WOA_DIRECTOR");
+    lastRun = { key, source, at: Date.now(), ok: false, reason: "功能开关全关（0 API）" };
     return;
   }
-  const genKey = getGenerationKey();
+  const genKey = key != null ? key : getGenerationKey();
   let state = normalizeState(await deps2.getState());
   if (state.last_generation_key === genKey) {
     console.debug("[WOA] 幂等跳过（swipe/重复触发）", genKey);
@@ -3665,9 +3758,15 @@ async function woaGenerateInterceptor(coreChat, _contextSize, _abort, type) {
     if (!v.ok) throw new Error("基础任务输出不合格：" + v.errors.join("；"));
     if (v.warnings.length) console.debug("[WOA][daily]", summarizeWarnings(v.warnings));
     const deliver = async (injection) => {
-      const inUserTurn = injection ? await injectIntoUserTurn(coreChat, injection) : false;
-      if (inUserTurn) await clearPrompt("WOA_DIRECTOR");
-      else if (injection) await setPrompt("WOA_DIRECTOR", injection);
+      const text = String(injection != null ? injection : "");
+      lastInjection = text;
+      let wrote = false;
+      if (text) {
+        wrote = await injectIntoUserTurn(coreChat, text) || wrote;
+        if (promptChat) wrote = injectIntoPromptArray(promptChat, text) || wrote;
+      }
+      if (wrote) await clearPrompt("WOA_DIRECTOR");
+      else if (text) await setPrompt("WOA_DIRECTOR", text);
       else await clearPrompt("WOA_DIRECTOR");
     };
     if (v.value.bootstrap) {
@@ -3676,6 +3775,7 @@ async function woaGenerateInterceptor(coreChat, _contextSize, _abort, type) {
       await captureSnapshot(flagged, currentMap);
       await keepBridge(settings2);
       await deliver(buildMainInjection({ kind: "notice", text: BOOTSTRAP_NOTICE }));
+      lastRun = { key: genKey, source, at: Date.now(), ok: true, reason: "断链修复：提示正文补发信号" };
       console.info("[WOA] 断链修复：已在封闭场所内但本地无地图，已提示正文 AI 补发信号");
       return;
     }
@@ -3715,7 +3815,9 @@ async function woaGenerateInterceptor(coreChat, _contextSize, _abort, type) {
     if ((_j = applied.lifecycle) == null ? void 0 : _j.leaving) await ((_k = deps2.refreshMinimap) == null ? void 0 : _k.call(deps2, true));
     else (_l = deps2.refreshMinimap) == null ? void 0 : _l.call(deps2);
     console.info(`[WOA] 基础任务完成（${r.channel} 通道，${r.latencyMs}ms，${r.attempts} 次）`);
+    lastRun = { key: genKey, source, at: Date.now(), ok: true, reason: "" };
   } catch (e) {
+    lastRun = { key: genKey, source, at: Date.now(), ok: false, reason: describeError(e) };
     await degrade(describeError(e));
   } finally {
     if (thinkingShown) hideThinking();
@@ -3894,14 +3996,49 @@ function installDomObserver() {
   });
   observer2.observe(chat2, { childList: true, subtree: false });
 }
+async function onPromptReady(data) {
+  var _a, _b;
+  if (!deps2 || !data) return;
+  const chat2 = Array.isArray(data) ? data : data.chat;
+  const dryRun = !Array.isArray(data) && !!data.dryRun;
+  if (dryRun || !Array.isArray(chat2) || !chat2.length) return;
+  let lastUser = -1;
+  for (let i = chat2.length - 1; i >= 0; i--) {
+    if (String((_b = (_a = chat2[i]) == null ? void 0 : _a.role) != null ? _b : "").toLowerCase() === "user") {
+      lastUser = i;
+      break;
+    }
+  }
+  if (lastUser < 0) return;
+  const key = getGenerationKey();
+  if (claimedKey === key) {
+    if (lastRun && lastRun.key === key && lastRun.ok && lastInjection) injectIntoPromptArray(chat2, lastInjection);
+    return;
+  }
+  claimedKey = key;
+  console.info("[WOA] 本宿主未调用 generate_interceptor，改走 chat_completion_prompt_ready 通道");
+  await runDaily({ coreChat: null, promptChat: chat2, source: "prompt_ready", key });
+}
 function installPipeline(bus, eventTypes) {
-  if (!bus) return;
+  globalThis.woaGenerateInterceptor = woaGenerateInterceptor;
+  if (!bus) {
+    console.warn("[WOA] 事件总线不可用：只注册了拦截器，地图信号与尾框刷新会失效");
+    return;
+  }
   const ET = eventTypes != null ? eventTypes : {};
-  bus.on(ET.MESSAGE_RECEIVED, onMessageReceived);
-  bus.on(ET.CHARACTER_MESSAGE_RENDERED, scheduleRender);
-  bus.on(ET.MESSAGE_UPDATED, scheduleRender);
-  bus.on(ET.GENERATION_ENDED, scheduleRender);
-  bus.on(ET.CHAT_CHANGED, () => {
+  const on = (name, fn) => {
+    if (!name || typeof fn !== "function") return;
+    try {
+      bus.on(name, fn);
+    } catch (e) {
+      console.warn("[WOA] 订阅失败：" + name, e);
+    }
+  };
+  on(ET.MESSAGE_RECEIVED, onMessageReceived);
+  on(ET.CHARACTER_MESSAGE_RENDERED, scheduleRender);
+  on(ET.MESSAGE_UPDATED, scheduleRender);
+  on(ET.GENERATION_ENDED, scheduleRender);
+  on(ET.CHAT_CHANGED, () => {
     var _a, _b;
     (_a = deps2 == null ? void 0 : deps2.invalidateStateCache) == null ? void 0 : _a.call(deps2);
     scheduleRender();
@@ -3914,11 +4051,19 @@ function installPipeline(bus, eventTypes) {
     } catch (_) {
     }
   });
+  on(ET.CHAT_COMPLETION_PROMPT_READY, onPromptReady);
   installDomObserver();
-  installWorldbookActivation(bus, ET);
-  installRollback(bus, ET, deps2);
-  globalThis.woaGenerateInterceptor = woaGenerateInterceptor;
-  console.info("[WOA] 管线已安装（v6.0 · 完整地图给插件 AI + 简报注入用户消息 + 回滚 + 顶部提示）");
+  try {
+    installWorldbookActivation(bus, ET);
+  } catch (e) {
+    console.warn("[WOA] 世界书激活集订阅失败", e);
+  }
+  try {
+    installRollback(bus, ET, deps2);
+  } catch (e) {
+    console.warn("[WOA] 回滚监听安装失败", e);
+  }
+  console.info("[WOA] 管线已安装（v1.4.2 · 拦截器 + prompt_ready 双通道）");
 }
 function teardownPipeline() {
   if (observer2) {
@@ -3932,7 +4077,13 @@ function teardownPipeline() {
   teardownRollback();
   clearThinking();
   disabledCleaned = false;
+  claimedKey = null;
+  lastInjection = "";
+  lastRun = null;
   delete globalThis.woaGenerateInterceptor;
+}
+if (typeof globalThis !== "undefined") {
+  globalThis.woaGenerateInterceptor = woaGenerateInterceptor;
 }
 
 // ui/tail_and_minimap.js
@@ -4167,7 +4318,7 @@ function $$(sel, r) {
   return Array.prototype.slice.call((_b = (_a = r || host) == null ? void 0 : _a.querySelectorAll(sel)) != null ? _b : []);
 }
 function skeleton() {
-  return '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b><span>· 独立 API 在后台工作，不影响聊天正文</span><em id="wx-status-em">1 个功能已启用</em></div><div class="wx-master"><div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div><span class="wx-updbadge" id="wx-master-badge">运行中</span><button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button></div><details class="wx-group" id="grpConn" open><summary><span class="wx-garrow">›</span><span class="wx-gtitle">连接与模型</span><span class="wx-gbadge" id="wx-preset-badge">0 个预设</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">API 预设</span><span class="wx-sbadge ok" id="wx-conn-state">未配置</span></summary><div class="wx-subbody"><div id="wx-preset-list"></div><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div><p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span><span class="wx-sbadge">2 项</span></summary><div class="wx-subbody"><div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button></div></div><div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-map" data-wx-route="map"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button></div></div><p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p></div></details></div></details><details class="wx-group" id="grpInput"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">功能与数据输入</span><span class="wx-gbadge" id="wx-input-badge">1 个功能</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">世界书条目选择</span><span class="wx-sbadge ok" id="wx-wi-count">读取中</span></summary><div class="wx-subbody"><div class="wx-legend"><span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span><span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span><span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span></div><div class="wx-toolbar"><button type="button" class="wx-btn sm" data-wx-act="wiAll">全选</button><button type="button" class="wx-btn sm" data-wx-act="wiNone">取消全选</button><input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px"></div><div class="wx-wi-list" id="wx-wi-list"></div><p class="wx-hintline">勾选的条目仍按酒馆世界书的蓝绿灯规则决定本轮是否发送；取消勾选的条目，无论蓝灯绿灯都不会发送给插件 AI。</p></div></details><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span><span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary><div class="wx-subbody"><div class="wx-feature"><div class="wx-feature-head"><strong>地图与空间探索</strong><span class="wx-fstate" id="wx-feat-state">已激活</span></div><p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p><button type="button" class="wx-activate on" id="wx-activate"><span class="wx-atic" id="wx-activate-ic">✓</span><span id="wx-activate-txt">已激活 · 点击停用</span></button><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button><button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button></div></div><div class="wx-divider"></div><h4 class="wx-h4">桥接协议条目</h4><div class="wx-bridge" data-wx-act="openBridge"><strong>' + esc2(BRIDGE_NAME) + '</strong><p id="wx-bridge-state">已注入正文 AI · 扩展提示位（主提示词之后）</p><div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span><span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div><p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button><button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button><button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button><button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span><span class="wx-sbadge" id="wx-rmap-badge">羊皮纸</span></summary><div class="wx-subbody"><div class="wx-toolbar" id="wx-rmap-styles"><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:parchment">羊皮纸 · 西幻</button><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:ink">水墨 · 修仙</button><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:online">联网真实地图</button></div><input class="wx-input" id="wx-rmap-tpl" placeholder="瓦片地址，用 {z} {x} {y} 占位" data-wx-field="regionMap.tileTemplate" style="width:100%;margin-top:7px"><p class="wx-hintline" id="wx-rmap-hint">内置底图由地名现算（同一个地名永远同一张），只是方位示意图，不是真实地形：羊皮纸适合西幻 / 中世纪，水墨适合修仙 / 武侠。</p></div></details></div></details><details class="wx-group" id="grpPrompt"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">提示词与上下文</span><span class="wx-gbadge">2 个任务</span></summary><div class="wx-gbody"><p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' + taskBlock("daily", "世界助手基础任务配置", true) + taskBlock("map", "地图与空间探索任务配置", false) + '</div></details><details class="wx-group" id="grpData"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span><span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span><span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p><div id="wx-taskcards"></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完整地图结构</span><span class="wx-sbadge" id="wx-fullmap-badge">含剧透</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 8px">插件 AI 每轮看到的完整原始地图：全部房间、每个房间的探索要素、未开启容器的真实内容都在里面。只在这里查看，地图页不再显示。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="showFullMap">查看当前封闭地图的完整结构</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行日志</span><span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span></summary><div class="wx-subbody"><div class="wx-kv" id="wx-logfilters"><span class="wx-chip ok" data-wx-logfilter="all">全部</span><span class="wx-chip" data-wx-logfilter="i">信息</span><span class="wx-chip" data-wx-logfilter="w">警告</span><span class="wx-chip" data-wx-logfilter="e">错误</span></div><div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div><p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p><div class="wx-logbox" id="wx-logs"></div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button><button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行状态</span><span class="wx-sbadge">只读</span></summary><div class="wx-subbody"><div class="wx-code" id="wx-diag">读取中…</div></div></details></div></details><details class="wx-group" id="grpMaint"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">维护</span><span class="wx-gbadge">5 项</span></summary><div class="wx-gbody"><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">重新初始化</span><span class="wx-sbadge">保留配置</span></summary><div class="wx-subbody"><p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">无损还原</span></summary><div class="wx-subbody"><p>移除插件注入的桥接协议、清空接管清单，回到安装之前的状态。不消耗 Token，配置与地图记录保留。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary><div class="wx-subbody"><p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">备份导入 / 导出</span><span class="wx-sbadge">复制文本</span></summary><div class="wx-subbody"><p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button><button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">快捷工具</span><span class="wx-sbadge">3 项</span></summary><div class="wx-subbody"><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="scan">智能识别规则条目</button><button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button><button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button></div></div></details></div></details><div class="wx-foot">世界优化助手 v1.4.1 · 提示词 v6.0 · 设置改动即时保存</div>';
+  return '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b><span>· 独立 API 在后台工作，不影响聊天正文</span><em id="wx-status-em">1 个功能已启用</em></div><div class="wx-master"><div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div><span class="wx-updbadge" id="wx-master-badge">运行中</span><button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button></div><details class="wx-group" id="grpConn" open><summary><span class="wx-garrow">›</span><span class="wx-gtitle">连接与模型</span><span class="wx-gbadge" id="wx-preset-badge">0 个预设</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">API 预设</span><span class="wx-sbadge ok" id="wx-conn-state">未配置</span></summary><div class="wx-subbody"><div id="wx-preset-list"></div><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div><p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span><span class="wx-sbadge">2 项</span></summary><div class="wx-subbody"><div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button></div></div><div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-map" data-wx-route="map"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button></div></div><p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p></div></details></div></details><details class="wx-group" id="grpInput"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">功能与数据输入</span><span class="wx-gbadge" id="wx-input-badge">1 个功能</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">世界书条目选择</span><span class="wx-sbadge ok" id="wx-wi-count">读取中</span></summary><div class="wx-subbody"><div class="wx-legend"><span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span><span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span><span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span></div><div class="wx-toolbar"><button type="button" class="wx-btn sm" data-wx-act="wiAll">全选</button><button type="button" class="wx-btn sm" data-wx-act="wiNone">取消全选</button><input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px"></div><div class="wx-wi-list" id="wx-wi-list"></div><p class="wx-hintline">勾选的条目仍按酒馆世界书的蓝绿灯规则决定本轮是否发送；取消勾选的条目，无论蓝灯绿灯都不会发送给插件 AI。</p></div></details><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span><span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary><div class="wx-subbody"><div class="wx-feature"><div class="wx-feature-head"><strong>地图与空间探索</strong><span class="wx-fstate" id="wx-feat-state">已激活</span></div><p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p><button type="button" class="wx-activate on" id="wx-activate"><span class="wx-atic" id="wx-activate-ic">✓</span><span id="wx-activate-txt">已激活 · 点击停用</span></button><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button><button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button></div></div><div class="wx-divider"></div><h4 class="wx-h4">桥接协议条目</h4><div class="wx-bridge" data-wx-act="openBridge"><strong>' + esc2(BRIDGE_NAME) + '</strong><p id="wx-bridge-state">已注入正文 AI · 扩展提示位（主提示词之后）</p><div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span><span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div><p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button><button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button><button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button><button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span><span class="wx-sbadge" id="wx-rmap-badge">羊皮纸</span></summary><div class="wx-subbody"><div class="wx-toolbar" id="wx-rmap-styles"><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:parchment">羊皮纸 · 西幻</button><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:ink">水墨 · 修仙</button><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:online">联网真实地图</button></div><input class="wx-input" id="wx-rmap-tpl" placeholder="瓦片地址，用 {z} {x} {y} 占位" data-wx-field="regionMap.tileTemplate" style="width:100%;margin-top:7px"><p class="wx-hintline" id="wx-rmap-hint">内置底图由地名现算（同一个地名永远同一张），只是方位示意图，不是真实地形：羊皮纸适合西幻 / 中世纪，水墨适合修仙 / 武侠。</p></div></details></div></details><details class="wx-group" id="grpPrompt"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">提示词与上下文</span><span class="wx-gbadge">2 个任务</span></summary><div class="wx-gbody"><p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' + taskBlock("daily", "世界助手基础任务配置", true) + taskBlock("map", "地图与空间探索任务配置", false) + '</div></details><details class="wx-group" id="grpData"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span><span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span><span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p><div id="wx-taskcards"></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完整地图结构</span><span class="wx-sbadge" id="wx-fullmap-badge">含剧透</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 8px">插件 AI 每轮看到的完整原始地图：全部房间、每个房间的探索要素、未开启容器的真实内容都在里面。只在这里查看，地图页不再显示。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="showFullMap">查看当前封闭地图的完整结构</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行日志</span><span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span></summary><div class="wx-subbody"><div class="wx-kv" id="wx-logfilters"><span class="wx-chip ok" data-wx-logfilter="all">全部</span><span class="wx-chip" data-wx-logfilter="i">信息</span><span class="wx-chip" data-wx-logfilter="w">警告</span><span class="wx-chip" data-wx-logfilter="e">错误</span></div><div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div><p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p><div class="wx-logbox" id="wx-logs"></div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button><button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行状态</span><span class="wx-sbadge">只读</span></summary><div class="wx-subbody"><div class="wx-code" id="wx-diag">读取中…</div></div></details></div></details><details class="wx-group" id="grpMaint"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">维护</span><span class="wx-gbadge">5 项</span></summary><div class="wx-gbody"><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">重新初始化</span><span class="wx-sbadge">保留配置</span></summary><div class="wx-subbody"><p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">无损还原</span></summary><div class="wx-subbody"><p>移除插件注入的桥接协议、清空接管清单，回到安装之前的状态。不消耗 Token，配置与地图记录保留。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary><div class="wx-subbody"><p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">备份导入 / 导出</span><span class="wx-sbadge">复制文本</span></summary><div class="wx-subbody"><p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button><button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">快捷工具</span><span class="wx-sbadge">3 项</span></summary><div class="wx-subbody"><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="scan">智能识别规则条目</button><button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button><button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button></div></div></details></div></details><div class="wx-foot">世界优化助手 v1.4.2 · 提示词 v6.0 · 设置改动即时保存</div>';
 }
 function taskBlock(key, title, open) {
   const dft = UI_DEFAULTS.taskConfig[key];
@@ -4380,7 +4531,7 @@ async function renderLogs() {
   if (cnt) cnt.textContent = logs.length + " 条记录";
 }
 async function renderDiag() {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d, _e, _f, _g;
   const el3 = $("#wx-diag");
   if (!el3) return;
   try {
@@ -4388,18 +4539,27 @@ async function renderDiag() {
     const store2 = getBackendInfo();
     const snap = await loadTakeover(ctx.getCtx());
     const f = getWorldbookFilterMode();
+    const pg = getPipelineDiag();
+    const bi = getBridgeInfo();
+    const run = pg.lastRun;
+    const runText = run ? (run.ok ? "成功" : "跳过/失败：" + (run.reason || "未知")) + "（" + (run.source === "prompt_ready" ? "prompt_ready 通道" : "拦截器") + " · " + new Date(run.at).toLocaleTimeString("zh-CN") + "）" : "本轮尚无记录";
     el3.textContent = [
       "宿主        : " + (h.isTT ? "TauriTavern" : "官方 SillyTavern") + (h.isAndroid ? "（Android）" : ""),
       "版本        : " + String((_b = h.version) != null ? _b : "unknown"),
+      "拦截器      : " + (pg.interceptor ? "已注册（generate_interceptor）" : "未注册！基础任务不会启动"),
+      "兜底通道    : " + (((_c = s.modules) == null ? void 0 : _c.MAP_EXPLORE) ? "chat_completion_prompt_ready（宿主不调拦截器时启用）" : "未启用"),
+      "最近一次    : " + runText,
+      "注入长度    : " + pg.lastInjectionLength + " 字（0 表示本轮没有产出）",
       "世界书放行  : " + (f.degraded ? "降级（宿主未提供激活集）" : "与宿主激活集一致") + " · 勾选集" + (f.hasSelected ? "已限定" : "默认全选"),
-      "桥接注入    : " + (getBridgeMode() === "worldbook" ? "角色卡世界书常驻条目" : "扩展提示位（主提示词之后）"),
-      "功能插槽    : " + (((_c = s.modules) == null ? void 0 : _c.MAP_EXPLORE) ? "地图与空间探索（已启用）" : "全部关闭（基础任务 0 API）"),
-      "API 预设    : " + ((_e = (_d = s.apiPresets) == null ? void 0 : _d.length) != null ? _e : 0) + " 个 · 基础任务「" + routeDisplay(s, "daily") + "」",
+      "桥接偏好    : " + (s.bridgeMode === "worldbook" ? "角色卡世界书条目" : "扩展提示位"),
+      "桥接生效    : " + (bi.effective === "worldbook" ? "世界书条目" + (bi.worldbook ? "《" + bi.worldbook + "》" : "（尚未定位到世界书）") : "扩展提示位（主提示词之后）"),
+      "功能插槽    : " + (((_d = s.modules) == null ? void 0 : _d.MAP_EXPLORE) ? "地图与空间探索（已启用）" : "全部关闭（基础任务 0 API）"),
+      "API 预设    : " + ((_f = (_e = s.apiPresets) == null ? void 0 : _e.length) != null ? _f : 0) + " 个 · 基础任务「" + routeDisplay(s, "daily") + "」",
       "存储后端    : " + String(store2.backend),
       "接管状态    : " + takeoverSummary(snap)
     ].join("\n");
   } catch (e) {
-    el3.textContent = "诊断信息获取失败：" + String((_f = e == null ? void 0 : e.message) != null ? _f : e);
+    el3.textContent = "诊断信息获取失败：" + String((_g = e == null ? void 0 : e.message) != null ? _g : e);
   }
 }
 async function refreshSettings(c) {
@@ -4803,7 +4963,7 @@ async function onClick(e) {
     case "reinject": {
       const r = await injectBridge(s);
       setBridgeMode(r.mode);
-      await save2({ bridgeMode: r.mode }, r.degraded ? "宿主不支持写入世界书，已改用扩展提示位注入" : r.note ? "已写入「" + r.name + "」。" + r.note : "已重新注入到角色卡世界书「" + r.name + "」，正文 AI 立即可读");
+      await save2({ bridgeMode: r.mode, bridgePrefSet: true }, r.degraded ? "宿主不支持写入世界书，已改用扩展提示位注入" : r.note ? "已写入「" + r.name + "」。" + r.note : "已重新注入到角色卡世界书「" + r.name + "」，正文 AI 立即可读");
       writeForm();
       await renderDiag();
       break;
@@ -4817,7 +4977,7 @@ async function onClick(e) {
       ctx.confirmBox("恢复桥接协议为默认内容？你在插件或世界书里的修改会被覆盖。", async () => {
         const r = await resetBridge(s);
         setBridgeMode(r.mode);
-        await save2({ bridgeText: "", bridgeMode: r.mode }, "已恢复默认 · 请点击「重新注入」使其生效");
+        await save2({ bridgeText: "", bridgeMode: r.mode, bridgePrefSet: true }, "已恢复默认 · 请点击「重新注入」使其生效");
         writeForm();
         await renderDiag();
       });
@@ -4827,7 +4987,7 @@ async function onClick(e) {
       ctx.confirmBox("删除已注入的桥接协议条目？功能停用后可在维护中重新初始化。", async () => {
         const r = await removeBridge();
         setBridgeMode("prompt");
-        await save2({ bridgeMode: "prompt" }, r.removed ? "已删除桥接协议条目" : "已移除桥接协议注入");
+        await save2({ bridgeMode: "prompt", bridgePrefSet: true }, r.removed ? "已删除桥接协议条目" : "已移除桥接协议注入");
         writeForm();
         await renderDiag();
       });
@@ -4887,7 +5047,7 @@ async function onClick(e) {
         await removeBridge();
         const r = await restoreWorldbook(ctx.getCtx());
         setBridgeMode("prompt");
-        await save2({ bridgeMode: "prompt" }, "已还原 · 0 Token，世界书原条目未改动");
+        await save2({ bridgeMode: "prompt", bridgePrefSet: true }, "已还原 · 0 Token，世界书原条目未改动");
         await renderDiag();
       });
       break;
@@ -6061,7 +6221,7 @@ async function mountSettingsPanel(d) {
 }
 
 // index.js
-var VERSION6 = "1.4.1";
+var VERSION6 = "1.4.2";
 var settings = { ...DEFAULT_SETTINGS };
 var stateCache = null;
 var currentScope = null;
@@ -6200,6 +6360,8 @@ async function boot() {
     await installSignalCommentHook();
     configurePipeline(deps6);
     installPipeline(host3.bus, (_a = host3.eventTypes) != null ? _a : EVENT_TYPES);
+    globalThis.woaGenerateInterceptor = woaGenerateInterceptor;
+    console.info("[WOA] 拦截器已注册：globalThis.woaGenerateInterceptor = " + typeof globalThis.woaGenerateInterceptor);
     initTailAndMinimap(deps6);
     shellCtx = await mountSettingsPanel(deps6);
     if (settings.enabled && settings.initialized) {
@@ -6229,6 +6391,11 @@ async function boot() {
         },
         storage: getBackendInfo(),
         worldbookFilter: getWorldbookFilterMode(),
+        pipeline: getPipelineDiag(),
+        bridge: {
+          pref: getBridgePref(),
+          effective: getBridgeMode()
+        },
         settings: { ...settings, apiKey: settings.apiKey ? "***" : "" },
         scope: resolveScope()
       }),
