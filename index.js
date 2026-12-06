@@ -2850,11 +2850,13 @@ var UI_DEFAULTS = Object.freeze({
   bridgeMode: "prompt",
   // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
   regionMap: {
-    // 地图页「区域地图」的底图（v6.0）
-    online: true,
-    //   联网取底图；断网 / 加载失败自动换回内置底图
-    tileTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    // {z} {x} {y} 瓦片模板
+    // 地图页「区域地图」的底图（v1.4.1）
+    style: "parchment",
+    //   parchment 羊皮纸（西幻）/ ink 水墨（修仙武侠）/ online 联网真实地图（现代都市）
+    tileTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    // 仅 style=online 时用；{z} {x} {y}
+    online: false
+    //   旧字段，仅用于迁移，等价于 style==='online'
   },
   taskConfig: {
     daily: {
@@ -2873,10 +2875,10 @@ function isObj3(x) {
   return !!x && typeof x === "object" && !Array.isArray(x);
 }
 function normalizeUiSettings(raw) {
-  var _a, _b, _c, _d, _e, _f;
+  var _a, _b, _c, _d, _e, _f, _g;
   const s2 = isObj3(raw) ? { ...DEFAULT_SETTINGS, ...raw } : { ...DEFAULT_SETTINGS };
   s2.apiPresets = Array.isArray(raw == null ? void 0 : raw.apiPresets) ? raw.apiPresets.filter(isObj3).map((p) => {
-    var _a2, _b2, _c2, _d2, _e2, _f2, _g;
+    var _a2, _b2, _c2, _d2, _e2, _f2, _g2;
     return {
       id: String((_a2 = p.id) != null ? _a2 : ""),
       name: String((_b2 = p.name) != null ? _b2 : "未命名预设"),
@@ -2885,7 +2887,7 @@ function normalizeUiSettings(raw) {
       model: String((_e2 = p.model) != null ? _e2 : ""),
       timeoutMs: normTimeout(p.timeoutMs),
       channel: String((_f2 = p.channel) != null ? _f2 : "auto"),
-      proxyTemplate: String((_g = p.proxyTemplate) != null ? _g : "")
+      proxyTemplate: String((_g2 = p.proxyTemplate) != null ? _g2 : "")
     };
   }) : [];
   const r = isObj3(raw == null ? void 0 : raw.taskRoutes) ? raw.taskRoutes : {};
@@ -2898,9 +2900,15 @@ function normalizeUiSettings(raw) {
   s2.bridgeText = String((_e = raw == null ? void 0 : raw.bridgeText) != null ? _e : "");
   s2.bridgeMode = (raw == null ? void 0 : raw.bridgeMode) === "worldbook" ? "worldbook" : "prompt";
   const rm = isObj3(raw == null ? void 0 : raw.regionMap) ? raw.regionMap : {};
+  const styleIds = ["parchment", "ink", "online"];
+  const rawStyle = String((_f = rm.style) != null ? _f : "").trim();
+  const tpl = String((_g = rm.tileTemplate) != null ? _g : "");
+  const customTpl = !!tpl && tpl !== UI_DEFAULTS.regionMap.tileTemplate;
+  const style = styleIds.indexOf(rawStyle) !== -1 ? rawStyle : rm.online === true && customTpl ? "online" : "parchment";
   s2.regionMap = {
-    online: rm.online === void 0 ? UI_DEFAULTS.regionMap.online : !!rm.online,
-    tileTemplate: String((_f = rm.tileTemplate) != null ? _f : UI_DEFAULTS.regionMap.tileTemplate)
+    style,
+    online: style === "online",
+    tileTemplate: tpl || UI_DEFAULTS.regionMap.tileTemplate
   };
   const c = isObj3(raw == null ? void 0 : raw.taskConfig) ? raw.taskConfig : {};
   const mk = (v, d) => {
@@ -4136,6 +4144,12 @@ var s = null;
 var wiRows = [];
 var logFilter = "all";
 var rendered = false;
+var RMAP_NAMES = { parchment: "羊皮纸", ink: "水墨", online: "联网" };
+var RMAP_HINTS = {
+  parchment: "内置底图由地名现算（同一个地名永远同一张），手绘感的做旧纸面与山峦，只是方位示意图，不是真实地形。适合西幻 / 中世纪。",
+  ink: "内置底图由地名现算，宣纸淡墨、远山云雾，只是方位示意图，不是真实地形。适合修仙 / 武侠。",
+  online: "从网络取真实地图（默认 OpenStreetMap，© OpenStreetMap contributors）。只有现代 / 都市题材才建议用；断网、被墙或瓦片加载失败会自动退回羊皮纸。可换成自己的瓦片地址。"
+};
 function esc2(x) {
   var _a, _b;
   return (_b = (_a = ctx == null ? void 0 : ctx.esc) == null ? void 0 : _a.call(ctx, x)) != null ? _b : String(x != null ? x : "");
@@ -4153,7 +4167,7 @@ function $$(sel, r) {
   return Array.prototype.slice.call((_b = (_a = r || host) == null ? void 0 : _a.querySelectorAll(sel)) != null ? _b : []);
 }
 function skeleton() {
-  return '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b><span>· 独立 API 在后台工作，不影响聊天正文</span><em id="wx-status-em">1 个功能已启用</em></div><div class="wx-master"><div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div><span class="wx-updbadge" id="wx-master-badge">运行中</span><button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button></div><details class="wx-group" id="grpConn" open><summary><span class="wx-garrow">›</span><span class="wx-gtitle">连接与模型</span><span class="wx-gbadge" id="wx-preset-badge">0 个预设</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">API 预设</span><span class="wx-sbadge ok" id="wx-conn-state">未配置</span></summary><div class="wx-subbody"><div id="wx-preset-list"></div><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div><p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span><span class="wx-sbadge">2 项</span></summary><div class="wx-subbody"><div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button></div></div><div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-map" data-wx-route="map"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button></div></div><p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p></div></details></div></details><details class="wx-group" id="grpInput"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">功能与数据输入</span><span class="wx-gbadge" id="wx-input-badge">1 个功能</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">世界书条目选择</span><span class="wx-sbadge ok" id="wx-wi-count">读取中</span></summary><div class="wx-subbody"><div class="wx-legend"><span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span><span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span><span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span></div><div class="wx-toolbar"><button type="button" class="wx-btn sm" data-wx-act="wiAll">全选</button><button type="button" class="wx-btn sm" data-wx-act="wiNone">取消全选</button><input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px"></div><div class="wx-wi-list" id="wx-wi-list"></div><p class="wx-hintline">勾选的条目仍按酒馆世界书的蓝绿灯规则决定本轮是否发送；取消勾选的条目，无论蓝灯绿灯都不会发送给插件 AI。</p></div></details><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span><span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary><div class="wx-subbody"><div class="wx-feature"><div class="wx-feature-head"><strong>地图与空间探索</strong><span class="wx-fstate" id="wx-feat-state">已激活</span></div><p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p><button type="button" class="wx-activate on" id="wx-activate"><span class="wx-atic" id="wx-activate-ic">✓</span><span id="wx-activate-txt">已激活 · 点击停用</span></button><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button><button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button></div></div><div class="wx-divider"></div><h4 class="wx-h4">桥接协议条目</h4><div class="wx-bridge" data-wx-act="openBridge"><strong>' + esc2(BRIDGE_NAME) + '</strong><p id="wx-bridge-state">已注入正文 AI · 扩展提示位（主提示词之后）</p><div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span><span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div><p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button><button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button><button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button><button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span><span class="wx-sbadge" id="wx-rmap-badge">联网</span></summary><div class="wx-subbody"><div class="wx-toolbar"><button type="button" class="wx-btn sm" id="wx-rmap-toggle" data-wx-act="rmapToggle">联网底图：开</button></div><input class="wx-input" id="wx-rmap-tpl" placeholder="留空 = 用内置底图" data-wx-field="regionMap.tileTemplate" style="width:100%;margin-top:7px"><p class="wx-hintline">地图页「区域地图」的底图从网络取（默认 OpenStreetMap 瓦片，© OpenStreetMap contributors）。每个地点的底图是固定的一张装饰图，点位只表示附近地点的相对方位，不是真实坐标。断网或加载失败时自动换回内置底图。可以换成自己的瓦片地址，用 {z} {x} {y} 占位。</p></div></details></div></details><details class="wx-group" id="grpPrompt"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">提示词与上下文</span><span class="wx-gbadge">2 个任务</span></summary><div class="wx-gbody"><p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' + taskBlock("daily", "世界助手基础任务配置", true) + taskBlock("map", "地图与空间探索任务配置", false) + '</div></details><details class="wx-group" id="grpData"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span><span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span><span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p><div id="wx-taskcards"></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完整地图结构</span><span class="wx-sbadge" id="wx-fullmap-badge">含剧透</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 8px">插件 AI 每轮看到的完整原始地图：全部房间、每个房间的探索要素、未开启容器的真实内容都在里面。只在这里查看，地图页不再显示。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="showFullMap">查看当前封闭地图的完整结构</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行日志</span><span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span></summary><div class="wx-subbody"><div class="wx-kv" id="wx-logfilters"><span class="wx-chip ok" data-wx-logfilter="all">全部</span><span class="wx-chip" data-wx-logfilter="i">信息</span><span class="wx-chip" data-wx-logfilter="w">警告</span><span class="wx-chip" data-wx-logfilter="e">错误</span></div><div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div><p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p><div class="wx-logbox" id="wx-logs"></div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button><button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行状态</span><span class="wx-sbadge">只读</span></summary><div class="wx-subbody"><div class="wx-code" id="wx-diag">读取中…</div></div></details></div></details><details class="wx-group" id="grpMaint"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">维护</span><span class="wx-gbadge">5 项</span></summary><div class="wx-gbody"><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">重新初始化</span><span class="wx-sbadge">保留配置</span></summary><div class="wx-subbody"><p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">无损还原</span></summary><div class="wx-subbody"><p>移除插件注入的桥接协议、清空接管清单，回到安装之前的状态。不消耗 Token，配置与地图记录保留。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary><div class="wx-subbody"><p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">备份导入 / 导出</span><span class="wx-sbadge">复制文本</span></summary><div class="wx-subbody"><p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button><button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">快捷工具</span><span class="wx-sbadge">3 项</span></summary><div class="wx-subbody"><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="scan">智能识别规则条目</button><button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button><button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button></div></div></details></div></details><div class="wx-foot">世界优化助手 v1.4.0 · 提示词 v6.0 · 设置改动即时保存</div>';
+  return '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b><span>· 独立 API 在后台工作，不影响聊天正文</span><em id="wx-status-em">1 个功能已启用</em></div><div class="wx-master"><div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div><span class="wx-updbadge" id="wx-master-badge">运行中</span><button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button></div><details class="wx-group" id="grpConn" open><summary><span class="wx-garrow">›</span><span class="wx-gtitle">连接与模型</span><span class="wx-gbadge" id="wx-preset-badge">0 个预设</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">API 预设</span><span class="wx-sbadge ok" id="wx-conn-state">未配置</span></summary><div class="wx-subbody"><div id="wx-preset-list"></div><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div><p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span><span class="wx-sbadge">2 项</span></summary><div class="wx-subbody"><div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button></div></div><div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line"><select class="wx-select" id="wx-route-map" data-wx-route="map"></select><button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button></div></div><p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p></div></details></div></details><details class="wx-group" id="grpInput"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">功能与数据输入</span><span class="wx-gbadge" id="wx-input-badge">1 个功能</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">世界书条目选择</span><span class="wx-sbadge ok" id="wx-wi-count">读取中</span></summary><div class="wx-subbody"><div class="wx-legend"><span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span><span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span><span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span></div><div class="wx-toolbar"><button type="button" class="wx-btn sm" data-wx-act="wiAll">全选</button><button type="button" class="wx-btn sm" data-wx-act="wiNone">取消全选</button><input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px"></div><div class="wx-wi-list" id="wx-wi-list"></div><p class="wx-hintline">勾选的条目仍按酒馆世界书的蓝绿灯规则决定本轮是否发送；取消勾选的条目，无论蓝灯绿灯都不会发送给插件 AI。</p></div></details><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span><span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary><div class="wx-subbody"><div class="wx-feature"><div class="wx-feature-head"><strong>地图与空间探索</strong><span class="wx-fstate" id="wx-feat-state">已激活</span></div><p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p><button type="button" class="wx-activate on" id="wx-activate"><span class="wx-atic" id="wx-activate-ic">✓</span><span id="wx-activate-txt">已激活 · 点击停用</span></button><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button><button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button></div></div><div class="wx-divider"></div><h4 class="wx-h4">桥接协议条目</h4><div class="wx-bridge" data-wx-act="openBridge"><strong>' + esc2(BRIDGE_NAME) + '</strong><p id="wx-bridge-state">已注入正文 AI · 扩展提示位（主提示词之后）</p><div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span><span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div><p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p><div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button><button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button><button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button><button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span><span class="wx-sbadge" id="wx-rmap-badge">羊皮纸</span></summary><div class="wx-subbody"><div class="wx-toolbar" id="wx-rmap-styles"><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:parchment">羊皮纸 · 西幻</button><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:ink">水墨 · 修仙</button><button type="button" class="wx-btn sm" data-wx-act="rmapStyle:online">联网真实地图</button></div><input class="wx-input" id="wx-rmap-tpl" placeholder="瓦片地址，用 {z} {x} {y} 占位" data-wx-field="regionMap.tileTemplate" style="width:100%;margin-top:7px"><p class="wx-hintline" id="wx-rmap-hint">内置底图由地名现算（同一个地名永远同一张），只是方位示意图，不是真实地形：羊皮纸适合西幻 / 中世纪，水墨适合修仙 / 武侠。</p></div></details></div></details><details class="wx-group" id="grpPrompt"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">提示词与上下文</span><span class="wx-gbadge">2 个任务</span></summary><div class="wx-gbody"><p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' + taskBlock("daily", "世界助手基础任务配置", true) + taskBlock("map", "地图与空间探索任务配置", false) + '</div></details><details class="wx-group" id="grpData"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span><span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary><div class="wx-gbody"><details class="wx-sub" open><summary><span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span><span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p><div id="wx-taskcards"></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完整地图结构</span><span class="wx-sbadge" id="wx-fullmap-badge">含剧透</span></summary><div class="wx-subbody"><p class="wx-hintline" style="margin:2px 0 8px">插件 AI 每轮看到的完整原始地图：全部房间、每个房间的探索要素、未开启容器的真实内容都在里面。只在这里查看，地图页不再显示。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="showFullMap">查看当前封闭地图的完整结构</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行日志</span><span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span></summary><div class="wx-subbody"><div class="wx-kv" id="wx-logfilters"><span class="wx-chip ok" data-wx-logfilter="all">全部</span><span class="wx-chip" data-wx-logfilter="i">信息</span><span class="wx-chip" data-wx-logfilter="w">警告</span><span class="wx-chip" data-wx-logfilter="e">错误</span></div><div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div><p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p><div class="wx-logbox" id="wx-logs"></div><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button><button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">运行状态</span><span class="wx-sbadge">只读</span></summary><div class="wx-subbody"><div class="wx-code" id="wx-diag">读取中…</div></div></details></div></details><details class="wx-group" id="grpMaint"><summary><span class="wx-garrow">›</span><span class="wx-gtitle">维护</span><span class="wx-gbadge">5 项</span></summary><div class="wx-gbody"><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">重新初始化</span><span class="wx-sbadge">保留配置</span></summary><div class="wx-subbody"><p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">无损还原</span></summary><div class="wx-subbody"><p>移除插件注入的桥接协议、清空接管清单，回到安装之前的状态。不消耗 Token，配置与地图记录保留。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary><div class="wx-subbody"><p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p><div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">备份导入 / 导出</span><span class="wx-sbadge">复制文本</span></summary><div class="wx-subbody"><p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button><button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button></div></div></details><details class="wx-sub"><summary><span class="wx-sarrow">›</span><span class="wx-stitle">快捷工具</span><span class="wx-sbadge">3 项</span></summary><div class="wx-subbody"><div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="scan">智能识别规则条目</button><button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button><button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button></div></div></details></div></details><div class="wx-foot">世界优化助手 v1.4.1 · 提示词 v6.0 · 设置改动即时保存</div>';
 }
 function taskBlock(key, title, open) {
   const dft = UI_DEFAULTS.taskConfig[key];
@@ -4195,7 +4209,7 @@ async function save2(patch, msg) {
   return true;
 }
 function writeForm() {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e, _f;
   const fields = $$("[data-wx-field]");
   for (const el3 of fields) {
     const path = el3.getAttribute("data-wx-field");
@@ -4229,8 +4243,17 @@ function writeForm() {
   }
   const bm = $("#wx-bridge-mode");
   if (bm) bm.textContent = getBridgeMode() === "worldbook" ? "世界书条目" : "扩展提示位";
-  const rt = $("#wx-rmap-toggle");
-  if (rt) rt.textContent = "联网底图：" + (((_g = s.regionMap) == null ? void 0 : _g.online) ? "开" : "关");
+  const rm = s.regionMap || UI_DEFAULTS.regionMap;
+  const styleId = rm.style || "parchment";
+  $$("#wx-rmap-styles [data-wx-act]").forEach((btn) => {
+    btn.classList.toggle("on", btn.getAttribute("data-wx-act") === "rmapStyle:" + styleId);
+  });
+  const rmb = $("#wx-rmap-badge");
+  if (rmb) rmb.textContent = RMAP_NAMES[styleId] || "羊皮纸";
+  const rmt = $("#wx-rmap-tpl");
+  if (rmt) rmt.style.display = styleId === "online" ? "" : "none";
+  const rmh = $("#wx-rmap-hint");
+  if (rmh) rmh.textContent = RMAP_HINTS[styleId] || RMAP_HINTS.parchment;
   const bs = $("#wx-bridge-state");
   if (bs) bs.textContent = getBridgeMode() === "worldbook" ? "已写入角色卡世界书 · 常驻条目（排在角色描述之前）" : "已注入正文 AI · 扩展提示位（主提示词之后）";
 }
@@ -4631,7 +4654,7 @@ function onRouteChange(el3) {
   save2({ taskRoutes: routes }, "已保存「" + TASK_LABEL2[key] + "」的调用分配");
 }
 async function onClick(e) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
   const t = e.target;
   const actEl = (_a = t == null ? void 0 : t.closest) == null ? void 0 : _a.call(t, "[data-wx-act]");
   const wiEl = (_b = t == null ? void 0 : t.closest) == null ? void 0 : _b.call(t, "[data-wx-wi]");
@@ -4763,10 +4786,14 @@ async function onClick(e) {
     case "scanTakeover":
       await onScanTakeover();
       break;
-    case "rmapToggle":
-      await save2({ regionMap: { ...UI_DEFAULTS.regionMap, ...(_l = s.regionMap) != null ? _l : {}, online: !((_n = (_m = s.regionMap) == null ? void 0 : _m.online) != null ? _n : true) } });
+    case "rmapStyle": {
+      const id = arg === "ink" || arg === "online" ? arg : "parchment";
+      await save2({
+        regionMap: { ...UI_DEFAULTS.regionMap, ...(_l = s.regionMap) != null ? _l : {}, style: id, online: id === "online" }
+      }, "底图已切换为「" + (RMAP_NAMES[id] || "羊皮纸") + "」");
       writeForm();
       break;
+    }
     case "showFullMap":
       await showFullMap();
       break;
@@ -4808,8 +4835,8 @@ async function onClick(e) {
     }
     case "viewPrompt": {
       const a = ASSETS[arg === "daily" ? "daily_maintenance" : "closed_map_gen"];
-      const slot = (_p = (_o = ASSETS.slot_map_explore) == null ? void 0 : _o.FULL) != null ? _p : "";
-      const text = ((_q = a == null ? void 0 : a.SYSTEM) != null ? _q : "") + (arg === "daily" ? "\n\n===== 已装载功能插槽 =====\n" + slot : "") + "\n\n===== USER 模板 =====\n" + ((_r = a == null ? void 0 : a.USER) != null ? _r : "");
+      const slot = (_n = (_m = ASSETS.slot_map_explore) == null ? void 0 : _m.FULL) != null ? _n : "";
+      const text = ((_o = a == null ? void 0 : a.SYSTEM) != null ? _o : "") + (arg === "daily" ? "\n\n===== 已装载功能插槽 =====\n" + slot : "") + "\n\n===== USER 模板 =====\n" + ((_p = a == null ? void 0 : a.USER) != null ? _p : "");
       ctx.showText(TASK_LABEL2[arg] + " · 提示词模板（只读）", text, {
         note: "只读部分不可修改；可编辑部分在上方「破限头部 / 附加设定」里填写。"
       });
@@ -4830,10 +4857,10 @@ async function onClick(e) {
     }
     case "viewTx": {
       const d = await getTranscript();
-      const t2 = (_t = (_s = d.tasks) == null ? void 0 : _s[arg]) != null ? _t : {};
+      const t2 = (_r = (_q = d.tasks) == null ? void 0 : _q[arg]) != null ? _r : {};
       ctx.showText(
         TASKS[arg] + " · " + (arg2 === "send" ? "发送全文" : "接收全文"),
-        (_u = arg2 === "send" ? t2.send : t2.recv) != null ? _u : "（暂无内容）",
+        (_s = arg2 === "send" ? t2.send : t2.recv) != null ? _s : "（暂无内容）",
         { note: "插件持续记录，无需手动切换任务。" }
       );
       break;
@@ -4853,7 +4880,7 @@ async function onClick(e) {
       break;
     }
     case "reGuide":
-      (_v = ctx.reopenGuide) == null ? void 0 : _v.call(ctx);
+      (_t = ctx.reopenGuide) == null ? void 0 : _t.call(ctx);
       break;
     case "restore": {
       ctx.confirmBox("一键还原：移除插件注入的桥接协议并清空接管清单，回到安装之前的状态。", async () => {
@@ -4959,6 +4986,148 @@ function renderSettings(c, hostEl) {
   refreshSettings(ctx).then(() => writeForm()).catch(() => writeForm());
 }
 
+// ui/map_art.js
+var REGION_ART_STYLES = [
+  { id: "parchment", name: "羊皮纸", desc: "西幻 / 中世纪 · 手绘感", attr: "羊皮纸 · 示意底图" },
+  { id: "ink", name: "水墨", desc: "修仙 / 武侠 · 宣纸淡墨", attr: "水墨 · 示意底图" },
+  { id: "online", name: "联网真实地图", desc: "现代 / 都市题材 · OpenStreetMap", attr: "© OpenStreetMap contributors" }
+];
+function artStyleAttr(id) {
+  const s2 = REGION_ART_STYLES.filter((x) => x.id === id)[0];
+  return (s2 || REGION_ART_STYLES[0]).attr;
+}
+function hashStr(s2) {
+  let h = 2166136261;
+  const t = String(s2 != null ? s2 : "");
+  for (let i = 0; i < t.length; i++) {
+    h ^= t.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  let x = a >>> 0;
+  return function() {
+    x = x + 1831565813 >>> 0;
+    let t = x;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var W = 360;
+var H = 216;
+function n1(v) {
+  return Math.round(v * 10) / 10;
+}
+function mt(x, y, w, h, snow) {
+  const x0 = n1(x - w / 2), x1 = n1(x - w * 0.22), x2 = n1(x), x3 = n1(x + w * 0.16), x4 = n1(x + w / 2);
+  const base = n1(y + h);
+  const peak = n1(y);
+  return '<path d="M' + x0 + " " + base + " L" + x1 + " " + n1(y + h * 0.18) + " L" + x2 + " " + peak + " L" + x3 + " " + n1(y + h * 0.34) + " L" + x4 + " " + base + ' Z" fill="#C6A073" stroke="#6F5334" stroke-width="1" stroke-linejoin="round" opacity=".95"/><path d="M' + x2 + " " + peak + " L" + x3 + " " + n1(y + h * 0.34) + " L" + x4 + " " + base + " L" + n1(x + w * 0.04) + " " + base + ' Z" fill="#87653F" opacity=".5"/><path d="M' + n1(x1 + 2) + " " + n1(y + h * 0.42) + " L" + x2 + " " + n1(peak + 3) + " L" + n1(x3 - 1) + " " + n1(y + h * 0.44) + '" stroke="#6F5334" stroke-width=".6" fill="none" opacity=".45"/>' + (snow ? '<path d="M' + n1(x2 - w * 0.1) + " " + n1(peak + h * 0.26) + " L" + x2 + " " + n1(peak + 1) + " L" + n1(x2 + w * 0.12) + " " + n1(peak + h * 0.28) + ' Z" fill="#F6EEE0" opacity=".8"/>' : "");
+}
+function tree(x, y, s2) {
+  const t = n1(y - s2 * 2.1), b = n1(y + s2 * 0.4);
+  return '<path d="M' + n1(x) + " " + t + " L" + n1(x + s2 * 0.8) + " " + n1(y - s2 * 0.5) + " L" + n1(x - s2 * 0.8) + " " + n1(y - s2 * 0.5) + ' Z" fill="#8FA07A" stroke="#5F6E4E" stroke-width=".7" stroke-linejoin="round"/><path d="M' + n1(x) + " " + n1(y - s2 * 1.1) + " L" + n1(x + s2) + " " + b + " L" + n1(x - s2) + " " + b + ' Z" fill="#8FA07A" stroke="#5F6E4E" stroke-width=".7" stroke-linejoin="round"/><path d="M' + n1(x) + " " + b + " L" + n1(x) + " " + n1(y + s2 * 1.2) + '" stroke="#7A6242" stroke-width="1"/>';
+}
+function parchment(seed) {
+  const rnd = mulberry32(hashStr(seed + "|parchment"));
+  const r = (a, b) => a + rnd() * (b - a);
+  let blots = "";
+  for (let i = 0; i < 14; i++) {
+    blots += '<circle cx="' + n1(r(0, W)) + '" cy="' + n1(r(0, H)) + '" r="' + n1(r(18, 52)) + '" fill="url(#wxpb)"/>';
+  }
+  let hills = "";
+  const hx = r(52, 72), hy = r(26, 36);
+  hills += mt(hx + 34, hy + 2, r(46, 56), r(32, 40), true);
+  hills += mt(hx + 2, hy + 12, r(34, 42), r(20, 26));
+  hills += mt(hx + 60, hy + 16, r(30, 38), r(15, 20));
+  hills += mt(hx + 18, hy + 24, r(38, 46), r(18, 24));
+  hills += mt(hx + 44, hy + 28, r(26, 34), r(11, 16));
+  hills += '<ellipse cx="' + n1(hx + 30) + '" cy="' + n1(hy + 44) + '" rx="' + n1(r(56, 68)) + '" ry="' + n1(r(5, 7)) + '" fill="#F2E3C6" opacity=".72"/>';
+  let trees = "";
+  for (let g = 0; g < 2; g++) {
+    const cx2 = g === 0 ? r(276, 302) : r(226, 250);
+    const cy2 = g === 0 ? r(152, 166) : r(178, 190);
+    const cnt = 5 + Math.round(rnd() * 3);
+    for (let i = 0; i < cnt; i++) trees += tree(cx2 + r(-24, 24), cy2 + r(-13, 13), r(3.6, 5.6));
+  }
+  const river = '<path d="M' + n1(r(96, 140)) + " " + n1(r(6, 18)) + " Q" + n1(W * 0.42) + " " + n1(H * 0.36) + " " + n1(W * 0.56) + " " + n1(H * 0.56) + " T" + n1(W + 8) + " " + n1(H * 0.74) + '" stroke="#9BBAB6" stroke-width="1.8" fill="none" opacity=".5" stroke-linecap="round"/>';
+  const coast = '<path d="M-8 ' + n1(H * 0.7) + " Q" + n1(W * 0.09) + " " + n1(H * 0.66) + " " + n1(W * 0.17) + " " + n1(H * 0.8) + " T" + n1(W * 0.3) + " " + H + " L-8 " + H + ' Z" fill="#CBDCD6" opacity=".5"/><path d="M-8 ' + n1(H * 0.73) + " Q" + n1(W * 0.09) + " " + n1(H * 0.69) + " " + n1(W * 0.165) + " " + n1(H * 0.825) + '" stroke="#8FA9A6" stroke-width="1.3" fill="none" opacity=".6"/><g stroke="#8FA9A6" stroke-width="1" opacity=".45" stroke-linecap="round"><path d="M16 ' + n1(H * 0.9) + ' q6 -3 12 0"/><path d="M46 ' + n1(H * 0.96) + ' q6 -3 12 0"/></g>';
+  const cx = 316, cy = 44, cr = 14;
+  let rose = '<g opacity=".7"><circle cx="' + cx + '" cy="' + cy + '" r="' + cr + '" fill="none" stroke="#8A6A45" stroke-width=".9"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (cr - 3.2) + '" fill="none" stroke="#8A6A45" stroke-width=".7" opacity=".6"/>';
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const long = i % 2 === 0 ? cr - 1 : cr - 5;
+    const x2 = cx + Math.sin(a) * long, y2 = cy - Math.cos(a) * long;
+    const px = cx + Math.cos(a) * 2.4, py = cy + Math.sin(a) * 2.4;
+    const qx = cx - Math.cos(a) * 2.4, qy = cy - Math.sin(a) * 2.4;
+    rose += '<path d="M' + n1(px) + " " + n1(py) + " L" + n1(x2) + " " + n1(y2) + " L" + n1(qx) + " " + n1(qy) + ' Z" fill="' + (i % 2 === 0 ? "#8A6A45" : "#B58C5D") + '"/>';
+  }
+  rose += '<text x="' + cx + '" y="' + (cy - cr - 2) + '" text-anchor="middle" font-size="6.5" font-family="Georgia,serif" fill="#8A6A45">N</text></g>';
+  return '<svg class="bg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="wxpg" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#F3E4C6"/><stop offset=".5" stop-color="#E9D6B2"/><stop offset="1" stop-color="#D9BF95"/></linearGradient><radialGradient id="wxpb"><stop offset="0" stop-color="#B98C55" stop-opacity=".20"/><stop offset="1" stop-color="#B98C55" stop-opacity="0"/></radialGradient><radialGradient id="wxvg" cx=".5" cy=".5" r=".8"><stop offset=".5" stop-color="#5C3F22" stop-opacity="0"/><stop offset="1" stop-color="#5C3F22" stop-opacity=".26"/></radialGradient></defs><rect width="' + W + '" height="' + H + '" fill="url(#wxpg)"/>' + blots + // 经纬装饰格
+  '<g stroke="#7C5C39" stroke-width=".4" opacity=".07"><path d="M26 0V216M52 0V216M78 0V216M104 0V216M130 0V216M156 0V216M182 0V216M208 0V216M234 0V216M260 0V216M286 0V216M312 0V216M338 0V216"/><path d="M0 26H360M0 52H360M0 78H360M0 104H360M0 130H360M0 156H360M0 182H360"/></g>' + coast + river + // 一条沿边缘绕行的虚线小径，不去中间抢位置
+  '<path d="M-6 ' + n1(r(120, 150)) + " Q" + n1(W * 0.14) + " " + n1(r(96, 120)) + " " + n1(W * 0.26) + " " + n1(r(150, 176)) + " T" + n1(W * 0.46) + " " + n1(r(190, 204)) + '" stroke="#A9805A" stroke-width="1.2" fill="none" opacity=".4" stroke-dasharray="4 4"/>' + hills + trees + rose + '<rect x="7" y="7" width="346" height="202" fill="none" stroke="#7C5C39" stroke-width="1" opacity=".3"/><rect x="10.5" y="10.5" width="339" height="195" fill="none" stroke="#7C5C39" stroke-width=".5" opacity=".2"/><rect width="' + W + '" height="' + H + '" fill="url(#wxvg)"/></svg>';
+}
+function ridgeLine(pts) {
+  let d = "M" + n1(pts[0][0]) + " " + n1(pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i], q = pts[i - 1];
+    if (p[1] < q[1]) {
+      d += " L" + n1(p[0] - 6) + " " + n1(p[1] + 4);
+      d += " Q" + n1(p[0]) + " " + n1(p[1] - 1.6) + " " + n1(p[0] + 6) + " " + n1(p[1] + 4);
+    } else {
+      d += " L" + n1(p[0]) + " " + n1(p[1]);
+    }
+  }
+  return d;
+}
+function ridge(rnd, baseY, amp, minW, maxW) {
+  const r = (a, b) => a + rnd() * (b - a);
+  const pts = [[-10, baseY]];
+  let x = -10;
+  while (x < W + 10) {
+    const w = r(minW, maxW);
+    pts.push([x + w * r(0.38, 0.62), baseY - amp * r(0.22, 1)]);
+    pts.push([x + w, baseY - amp * r(0, 0.22)]);
+    x += w;
+  }
+  pts.push([W + 10, baseY]);
+  return ridgeLine(pts) + " L" + (W + 10) + " " + H + " L-10 " + H + " Z";
+}
+function farTree(x, y, s2) {
+  return '<path d="M' + n1(x) + " " + n1(y) + " L" + n1(x) + " " + n1(y - s2 * 2.4) + '" stroke="#3D4752" stroke-width="1" opacity=".55"/><circle cx="' + n1(x - s2 * 0.7) + '" cy="' + n1(y - s2 * 1.7) + '" r="' + n1(s2 * 0.5) + '" fill="#3D4752" opacity=".35"/><circle cx="' + n1(x + s2 * 0.6) + '" cy="' + n1(y - s2 * 2) + '" r="' + n1(s2 * 0.42) + '" fill="#3D4752" opacity=".32"/>';
+}
+function ink(seed) {
+  const rnd = mulberry32(hashStr(seed + "|ink"));
+  const r = (a, b) => a + rnd() * (b - a);
+  const farD = ridge(rnd, 118, 34, 72, 132);
+  const nearD = ridge(rnd, 178, 30, 58, 104);
+  let cloud = "";
+  for (let i = 0; i < 2; i++) {
+    const cx = r(60, 300), cy = r(92, 112), w = r(20, 32), h = r(2.2, 3.2);
+    cloud += '<path d="M' + n1(cx - w) + " " + n1(cy) + " Q" + n1(cx) + " " + n1(cy - h * 2) + " " + n1(cx + w) + " " + n1(cy) + " Q" + n1(cx) + " " + n1(cy + h * 2) + " " + n1(cx - w) + " " + n1(cy) + ' Z" fill="#F8F3E8" opacity="' + n1(r(0.62, 0.85)) + '"/>';
+  }
+  let moss = "";
+  for (let i = 0; i < 7; i++) {
+    moss += '<ellipse cx="' + n1(r(20, 340)) + '" cy="' + n1(r(150, 188)) + '" rx="' + n1(r(1.2, 2.6)) + '" ry="' + n1(r(0.9, 1.8)) + '" fill="#3D4752" opacity="' + n1(r(0.18, 0.38)) + '"/>';
+  }
+  let birds = "";
+  const bn = 2 + Math.round(rnd());
+  for (let i = 0; i < bn; i++) {
+    const bx = r(46, 210), by = r(30, 70);
+    birds += '<path d="M' + n1(bx) + " " + n1(by) + " q3.6 -2.6 7.2 0 M" + n1(bx + 7.2) + " " + n1(by) + ' q3.6 -2.6 7.2 0" stroke="#3D4752" stroke-width=".8" fill="none" opacity=".38"/>';
+  }
+  const trees = farTree(r(26, 40), r(186, 194), r(4, 5.6)) + farTree(r(54, 68), r(190, 198), r(3.2, 4.4)) + farTree(r(300, 320), r(188, 196), r(3.4, 4.8));
+  const sx = 18, sy = 166;
+  const seal = '<g opacity=".82"><rect x="' + sx + '" y="' + sy + '" width="19" height="19" rx="1.5" fill="none" stroke="#A6402F" stroke-width="1.7"/><path d="M' + (sx + 5) + " " + (sy + 6) + " h9 M" + (sx + 5) + " " + (sy + 10) + " h9 M" + (sx + 5) + " " + (sy + 14) + " h5 M" + (sx + 10) + " " + (sy + 5) + ' v10" stroke="#A6402F" stroke-width="1.3" opacity=".85"/></g>';
+  return '<svg class="bg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="wxig" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FBF7EE"/><stop offset=".55" stop-color="#F3EBD9"/><stop offset="1" stop-color="#E4D8BF"/></linearGradient><linearGradient id="wxwt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C6773" stop-opacity="0"/><stop offset="1" stop-color="#5C6773" stop-opacity=".12"/></linearGradient><radialGradient id="wxib"><stop offset="0" stop-color="#8C7A5E" stop-opacity=".08"/><stop offset="1" stop-color="#8C7A5E" stop-opacity="0"/></radialGradient></defs><rect width="' + W + '" height="' + H + '" fill="url(#wxig)"/><circle cx="' + n1(r(24, 336)) + '" cy="' + n1(r(20, 196)) + '" r="52" fill="url(#wxib)"/><circle cx="' + n1(r(24, 336)) + '" cy="' + n1(r(20, 196)) + '" r="66" fill="url(#wxib)"/><path d="' + farD + '" fill="#46535F" opacity=".22"/><path d="' + nearD + '" fill="#2F3945" opacity=".38"/><path d="' + nearD + '" fill="none" stroke="#2F3843" stroke-width=".8" opacity=".22"/>' + cloud + moss + trees + birds + // 水面
+  '<rect x="0" y="' + (H - 26) + '" width="' + W + '" height="26" fill="url(#wxwt)"/><path d="M0 194 Q90 191 180 194 T360 193" stroke="#5C6773" stroke-width=".8" fill="none" opacity=".18"/><path d="M' + n1(r(232, 288)) + ' 196 q6 3.2 12 0 z" fill="#3D4752" opacity=".38"/>' + seal + '<rect x="7" y="7" width="346" height="202" fill="none" stroke="#8C7A5E" stroke-width=".7" opacity=".16"/></svg>';
+}
+function buildRegionArt(style, seed) {
+  return String(style) === "ink" ? ink(seed || "") : parchment(seed || "");
+}
+
 // ui/map_page.js
 var ctx2 = null;
 var host2 = null;
@@ -4996,9 +5165,8 @@ function tierName(v) {
   return TIER_LABEL[k] || k || "未分层";
 }
 var PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.3"/></svg>';
-var LOCAL_BG = '<svg class="bg" viewBox="0 0 360 216" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="216" fill="#EADDD9"/><path d="M0 56 Q90 38 160 74 T360 52" stroke="#F7F1EE" stroke-width="9" fill="none"/><path d="M0 164 Q120 146 210 186 T360 162" stroke="#F7F1EE" stroke-width="8" fill="none"/><path d="M62 0 Q78 116 54 216" stroke="#F7F1EE" stroke-width="7" fill="none"/><path d="M244 0 Q226 130 262 216" stroke="#F7F1EE" stroke-width="7" fill="none"/><g fill="#DCC9C4" opacity=".8"><rect x="86" y="72" width="52" height="24" rx="3"/><rect x="150" y="84" width="40" height="18" rx="3"/><rect x="270" y="70" width="56" height="28" rx="3"/><rect x="150" y="170" width="60" height="22" rx="3"/></g><g fill="#CBD8C8" opacity=".75"><rect x="0" y="0" width="48" height="28" rx="4"/><rect x="300" y="168" width="60" height="38" rx="4"/></g><path d="M0 194 Q80 174 150 200 T360 186" stroke="#BCD0D2" stroke-width="6" fill="none" opacity=".8"/></svg>';
 function skeleton2() {
-  return '<div class="wx-mode"><div class="wx-mico"><svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div><div class="wx-mtxt"><b id="wx-mode-title">地图</b><span id="wx-mode-sub">读取中…</span></div><span class="wx-mtag" id="wx-mode-tag">开放</span></div><div class="wx-ptabs" id="wx-ptabs"><button type="button" class="wx-ptab" data-wx-page="region">区域地图<small>开放场景 · 所在区域与附近地点</small></button><button type="button" class="wx-ptab" data-wx-page="nav">导航地图<small>封闭场所 · 房间与通路</small></button></div><div id="wx-region-view"><div class="wx-caps" id="wx-caps"></div><div class="wx-rmap" id="wx-rmap">' + LOCAL_BG + '<div class="wx-tiles" id="wx-tiles"></div><div id="wx-markers"></div><div class="wx-attr" id="wx-attr"></div></div><div class="wx-sechead"><h3 id="wx-sec-title">附近地点</h3><span class="wx-secn" id="wx-place-count">0 处</span></div><div class="wx-plist" id="wx-places"></div></div><div id="wx-nav-view" hidden><div class="wx-closed-head" id="wx-closed-head"><h3 id="wx-closed-name">封闭场所</h3><span class="wx-meta-txt" id="wx-closed-meta">读取中…</span><span class="wx-alert" id="wx-closed-alert">平静</span></div><div class="wx-coord"><div class="cl">当前坐标链</div><div class="cv" id="wx-coord">—</div><div class="cn">只到场所名，不含房间或节点名；由插件逐层维护</div></div><p class="wx-viewdesc" id="wx-view-desc">未踏足的房间只留下轮廓，未开启的物件不显内容；点房间看已探明部分的详情。</p><div class="wx-starmap" id="wx-starmap"><svg class="lines" id="wx-lines" viewBox="0 0 340 218" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wx-compass"><span>N</span></div><div class="wx-legend-map" id="wx-legend"></div></div><div class="wx-region" id="wx-region"></div><details class="wx-fold" id="wx-fold"><summary><span class="arw">›</span><span>结构一览</span></summary><div class="wx-fbody" id="wx-fold-body"></div></details><div id="wx-nav-empty"></div><button type="button" class="wx-leave" id="wx-leave">离开此处<small>收录这处场所，回到开放场景</small></button></div><div class="wx-foot" id="wx-map-foot">地图页 · 区域地图与导航地图切换</div>';
+  return '<div class="wx-mode"><div class="wx-mico"><svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div><div class="wx-mtxt"><b id="wx-mode-title">地图</b><span id="wx-mode-sub">读取中…</span></div><span class="wx-mtag" id="wx-mode-tag">开放</span></div><div class="wx-ptabs" id="wx-ptabs"><button type="button" class="wx-ptab" data-wx-page="region">区域地图<small>开放场景 · 所在区域与附近地点</small></button><button type="button" class="wx-ptab" data-wx-page="nav">导航地图<small>封闭场所 · 房间与通路</small></button></div><div id="wx-region-view"><div class="wx-caps" id="wx-caps"></div><div class="wx-rmap" id="wx-rmap"><div class="wx-art" id="wx-art"></div><div class="wx-tiles" id="wx-tiles"></div><div id="wx-markers"></div><div class="wx-attr" id="wx-attr"></div></div><div class="wx-sechead"><h3 id="wx-sec-title">附近地点</h3><span class="wx-secn" id="wx-place-count">0 处</span></div><div class="wx-plist" id="wx-places"></div></div><div id="wx-nav-view" hidden><div class="wx-closed-head" id="wx-closed-head"><h3 id="wx-closed-name">封闭场所</h3><span class="wx-meta-txt" id="wx-closed-meta">读取中…</span><span class="wx-alert" id="wx-closed-alert">平静</span></div><div class="wx-coord"><div class="cl">当前坐标链</div><div class="cv" id="wx-coord">—</div><div class="cn">只到场所名，不含房间或节点名；由插件逐层维护</div></div><p class="wx-viewdesc" id="wx-view-desc">未踏足的房间只留下轮廓，未开启的物件不显内容；点房间看已探明部分的详情。</p><div class="wx-starmap" id="wx-starmap"><svg class="lines" id="wx-lines" viewBox="0 0 340 218" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wx-compass"><span>N</span></div><div class="wx-legend-map" id="wx-legend"></div></div><div class="wx-region" id="wx-region"></div><details class="wx-fold" id="wx-fold"><summary><span class="arw">›</span><span>结构一览</span></summary><div class="wx-fbody" id="wx-fold-body"></div></details><div id="wx-nav-empty"></div><button type="button" class="wx-leave" id="wx-leave">离开此处<small>收录这处场所，回到开放场景</small></button></div><div class="wx-foot" id="wx-map-foot">地图页 · 区域地图与导航地图切换</div>';
 }
 async function loadData() {
   const state = normalizeState(await ctx2.getState());
@@ -5013,7 +5181,7 @@ async function loadData() {
   cache = { state, map, vm, regionMap };
   return cache;
 }
-function hashStr(s2) {
+function hashStr2(s2) {
   let h = 2166136261;
   for (let i = 0; i < s2.length; i++) {
     h ^= s2.charCodeAt(i);
@@ -5024,9 +5192,9 @@ function hashStr(s2) {
 function tilePlan(seed, tpl) {
   const t = String(tpl != null ? tpl : "").trim();
   if (!t || t.indexOf("{x}") === -1 || t.indexOf("{y}") === -1) return null;
-  const z = 12, n = 1 << z, W = 768, H = 512;
-  const lat = 18 + hashStr(seed) % 2500 / 100;
-  const lon = 73 + hashStr(seed + "#2") % 5e3 / 100;
+  const z = 12, n = 1 << z, W2 = 768, H2 = 512;
+  const lat = 18 + hashStr2(seed) % 2500 / 100;
+  const lon = 73 + hashStr2(seed + "#2") % 5e3 / 100;
   const xr = (lon + 180) / 360 * n;
   const rad = lat * Math.PI / 180;
   const yr = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n;
@@ -5038,8 +5206,8 @@ function tilePlan(seed, tpl) {
       if (ty < 0 || ty >= n) return null;
       const tx = ((cx + kx) % n + n) % n;
       tiles.push({
-        left: (W / 2 - fx * 256 + kx * 256) / W * 100,
-        top: (H / 2 - fy * 256 + ky * 256) / H * 100,
+        left: (W2 / 2 - fx * 256 + kx * 256) / W2 * 100,
+        top: (H2 / 2 - fy * 256 + ky * 256) / H2 * 100,
         url: t.replace("{z}", String(z)).replace("{x}", String(tx)).replace("{y}", String(ty))
       });
     }
@@ -5049,15 +5217,24 @@ function tilePlan(seed, tpl) {
 function renderBase(seed) {
   const box = $2("#wx-rmap");
   if (!box) return;
+  const art = $2("#wx-art");
   const holder = $2("#wx-tiles");
   if (holder) {
     while (holder.firstChild) holder.removeChild(holder.firstChild);
   }
   const cfg = cache.regionMap || UI_DEFAULTS.regionMap;
-  const plan = cfg.online ? tilePlan(seed, cfg.tileTemplate) : null;
-  if (!plan || !holder) {
+  const style = cfg.style || "parchment";
+  const fallback = "parchment";
+  if (art) art.innerHTML = buildRegionArt(style === "online" ? fallback : style, seed);
+  if (style !== "online" || !holder) {
     box.classList.remove("online");
-    $2("#wx-attr").textContent = "";
+    $2("#wx-attr").textContent = artStyleAttr(style === "online" ? fallback : style);
+    return;
+  }
+  const plan = tilePlan(seed, cfg.tileTemplate);
+  if (!plan) {
+    box.classList.remove("online");
+    $2("#wx-attr").textContent = artStyleAttr(fallback);
     return;
   }
   for (const t of plan.tiles) {
@@ -5072,7 +5249,8 @@ function renderBase(seed) {
     img.style.height = 256 / 512 * 100 + "%";
     img.addEventListener("error", () => {
       box.classList.remove("online");
-      $2("#wx-attr").textContent = "";
+      const a = $2("#wx-attr");
+      if (a) a.textContent = artStyleAttr(fallback);
     }, { once: true });
     img.src = t.url;
     holder.appendChild(img);
@@ -5130,15 +5308,15 @@ function renderRegionPage() {
   const hereName = atCurrent ? r.focus || r.here : childName;
   if (unlocated) {
     $2("#wx-mode-title").textContent = "区域地图 · 尚未定位";
-    $2("#wx-mode-sub").textContent = "聊上几句，这里就会显示你所在的区域";
+    $2("#wx-mode-sub").textContent = "还没有拿到你所在的位置";
     tag.textContent = "开放";
     tag.classList.remove("closed");
     renderBase("等待启程");
     $2("#wx-markers").innerHTML = "";
     $2("#wx-sec-title").textContent = "附近地点";
     $2("#wx-place-count").textContent = "0 处";
-    $2("#wx-places").innerHTML = '<div class="wx-empty"><b>等待启程</b><span>你的故事将从这里展开。推进几轮剧情后，世界助手会上报你所在的区域与附近地点。</span></div>';
-    $2("#wx-map-foot").textContent = "地图页 · 尚未定位 · 推进剧情后自动更新";
+    $2("#wx-places").innerHTML = '<div class="wx-empty"><b>还没有上报位置</b><span>每轮你发出行动后，插件会先拦下这次生成、调用「世界助手基础任务」，把你所在的区域与附近地点带回来。如果一直停在这里，多半是这三种情况：① 还没配置可用的 API；② 功能与数据输入里没勾「地图与空间探索」；③ 基础任务调用失败（顶部会有提示）。设置 → 数据与诊断 → 本轮收发全文 里能看到它到底有没有跑、回了什么。</span></div>';
+    $2("#wx-map-foot").textContent = "地图页 · 尚未定位 · 基础任务每轮上报位置";
     return;
   }
   $2("#wx-mode-title").textContent = "区域地图 · " + centerName + (atCurrent ? "" : "（上级区域）");
@@ -5883,7 +6061,7 @@ async function mountSettingsPanel(d) {
 }
 
 // index.js
-var VERSION6 = "1.4.0";
+var VERSION6 = "1.4.1";
 var settings = { ...DEFAULT_SETTINGS };
 var stateCache = null;
 var currentScope = null;
