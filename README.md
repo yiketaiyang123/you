@@ -1,8 +1,8 @@
-# 世界优化助手 · 单文件安装版 v1.4.2
+# 世界优化助手 · 单文件安装版 v1.4.3
 
 这是「世界优化助手 · World Optimizer Assistant」的**运行时打包版**：全部逻辑（5 份提示词、宿主适配层、校验器、状态机、管线、楼层回滚、顶部提示、整套新界面）已由 esbuild 内联进单个 `index.js`。仓库根目录**只需要 3 个文件**。
 
-> 对应源码版本 **v1.4.2**、提示词 **v6.0**（筛选任务 v2.0）；交付仓库 `https://github.com/yiketaiyang123/you`。
+> 对应源码版本 **v1.4.3**、提示词 **v6.0**（筛选任务 v2.0）；交付仓库 `https://github.com/yiketaiyang123/you`。
 
 ## 为什么提供这个版本
 
@@ -19,7 +19,7 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 
 | 文件 | 作用 |
 | --- | --- |
-| `manifest.json` | 扩展声明，`js: index.js`、`css: style.css`、版本 **1.4.2**、`generate_interceptor: woaGenerateInterceptor` |
+| `manifest.json` | 扩展声明，`js: index.js`、`css: style.css`、版本 **1.4.3**、`generate_interceptor: woaGenerateInterceptor` |
 | `index.js` | 完整运行时（约 **317 KiB**，已内联全部模块与 v6.0 提示词） |
 | `style.css` | 新界面（入口 / 面板 / 引导 / 设置 / 地图）、尾框、顶部思考提示样式（约 51 KiB） |
 
@@ -30,30 +30,35 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 3. **在 TT 里对该扩展执行「更新」，或删除后重新用仓库 URL 安装** —— 已安装扩展是安装那一刻的本地快照，只改 GitHub 不会自动生效。
 4. 重启 TT，启用扩展。聊天输入框旁会出现一枚**地图按钮**；安装后第一次点开（或加载完成时）会弹出**引导页**。
 
-## v1.4.2 改了什么
+## v1.4.3 改了什么
 
-**修两处真机故障。** 提示词、数据格式与注入块格式都没变。
+**修「点发送不等待、没有注入」。** 提示词、数据格式与注入块格式都没变。
 
-### 1. 基础任务根本没启动（TauriTavern）
+### 根因
 
-点发送后没有等待、没有注入，直接发给正文 AI。原因是 **TT 不调用 `manifest.generate_interceptor`**——函数挂上了也不执行，所以日志一切正常、实际一次没跑。
+官方 ST 的 `Generate()` 里，`GENERATION_AFTER_COMMANDS` 是**在组装 prompt 之前、被 `await` 发出**的事件（`script.js:4321`），而事件总线会**逐个 await 监听器**（`public/lib/eventemitter.js`）。所以它是唯一能真正「卡住不发」的钩子。
 
-现在加了一条 **`chat_completion_prompt_ready` 兜底通道**（请求组装完、发出前触发），把简报直接写进本次真正发出去的 chat 数组。两条通道用 generation key 互斥，官方 ST 上不会重复调 API。
+我们之前用的两条——`generate_interceptor`（TT 不调）和 `chat_completion_prompt_ready`（不是所有宿主都发）——都不在「点发送」的必经链上，于是表现为秒发、无注入。
 
-### 2. 桥接条目写进去了却搜不到
+### 现在的做法
 
-两个原因：`uid` 写成了字符串（ST 前端按数字索引，字符串条目被静默丢掉）；`key` 是空数组（面板搜索按触发词匹配）。
+1. 主通道 `GENERATION_AFTER_COMMANDS`：读输入框里的原话，跑基础任务（界面上会看到「世界助手正在思考中」）；
+2. 跑完把「玩家原话 + 注入块」**写回发送框**——ST 在 4401 行才读输入框、4402 行才清空，所以本轮请求必然带上；
+3. `generate_interceptor` / `chat_completion_prompt_ready` / `generate_after_combine_prompts` 作为三条兜底，同一轮只调一次插件 AI。
 
-现在 `uid` 是数字、`key` 带 `WOA` / `桥接`，默认就写成世界书条目，缺条目时**自动补写**。
+### 注入块不再碍眼
+
+注入块会跟着用户消息进聊天记录。新增「隐藏注入块」（默认开）：借用宿主正则扩展的一条 `markdownOnly` 规则，**只在渲染时隐藏**，拼 prompt 时不生效——发给正文 AI 的内容一字不少。位置：设置 → 数据与诊断 → 聊天界面。
 
 ### 怎么确认修好了
 
 打开 设置 → 数据与诊断 → 运行状态：
 
-- 「拦截器：已注册」——挂载正常
-- 「最近一次：成功（prompt_ready 通道 · 时间）」——TT 上走的就是兜底通道
+- 「主通道：`GENERATION_AFTER_COMMANDS` 已触发 N 次」——接上了
+- 「主通道：未触发」——宿主没走标准发送流程，把这一屏截图反馈
+- 「最近一次：成功（GENERATION_AFTER_COMMANDS 主通道 · 时间）」
+- 「注入落点：写回发送框（本轮请求源头）」
 - 「注入长度：xxx 字」——不是 0 就说明产出并注入了
-- 「桥接生效：世界书条目《世界书名》」——去那本世界书里搜「桥接」就能找到
 
 ### 之前版本带来的（v1.4.0 / v1.4.1）
 
@@ -102,12 +107,12 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 
 | 检查项 | 期望结果 |
 | --- | --- |
-| 扩展管理里的版本号 | `1.4.2` |
-| 启动日志 | 出现 `[WOA] 启动完成（v1.4.2）` 与 `[WOA] 拦截器已注册：globalThis.woaGenerateInterceptor = function` |
-| 设置页页脚 | 「世界优化助手 v1.4.2 · 提示词 v6.0」 |
+| 扩展管理里的版本号 | `1.4.3` |
+| 启动日志 | 出现 `[WOA] 启动完成（v1.4.3）` 与 `[WOA] 拦截器已注册：globalThis.woaGenerateInterceptor = function` |
+| 设置页页脚 | 「世界优化助手 v1.4.3 · 提示词 v6.0」 |
 | 地图页 | 顶部有「区域地图 / 导航地图」两个页签；不在封闭场所时导航地图只显示一句话 |
-| 开放场景生成一轮 | 玩家消息下方出现「以下内容不是用户输入……`<场景信息>`」；基础任务发送全文里有 `<地图与地点数据>`，接收全文是**一个 JSON** |
-| 进入封闭场所后生成一轮 | 玩家消息下方出现「以下内容不是用户输入……`<地图节点信息>`」；发送全文里 `full_map_structure` 是完整地图 |
+| 开放场景生成一轮 | 点发送后会出现约 1~3 秒「世界助手正在思考中」；界面默认只显示你的原话（注入块被隐藏），关掉「隐藏注入块」后才看得到「以下内容不是用户输入……`<场景信息>`」；基础任务发送全文里有 `<地图与地点数据>`，接收全文是**一个 JSON** |
+| 进入封闭场所后生成一轮 | 发送全文里 `full_map_structure` 是完整地图；关掉隐藏开关后，玩家消息下方是「以下内容不是用户输入……`<地图节点信息>`」 |
 | 设置 → 数据与诊断 → 完整地图结构 | 能看到当前封闭地图的完整 JSON |
 | 控制台 `WOA.diag()` | 含 `bridgeMode`、`ui: "wx-shell"`、`initialized`、宿主能力、存储后端 |
 | 控制台 `WOA.teardown()` | 入口按钮、面板、引导页、拦截器全部移除 |
