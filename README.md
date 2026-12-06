@@ -1,8 +1,8 @@
-# 世界优化助手 · 单文件安装版 v1.5.0
+# 世界优化助手 · 单文件安装版 v1.5.1
 
 这是「世界优化助手 · World Optimizer Assistant」的**运行时打包版**：全部逻辑（7 份提示词、宿主适配层、校验器、状态机、双模式管线、楼层回滚、顶部提示、整套新界面）已由 esbuild 内联进单个 `index.js`。仓库根目录**只需要 3 个文件**。
 
-> 对应源码版本 **v1.5.0**、提示词 **v6.1 增量**（`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 v6.1；慢速用的 `daily_maintenance` / `slot_map_explore` / `worldbook_bridge` 仍是 v6.0 未改；筛选任务 v2.0）；交付仓库 `https://github.com/yiketaiyang123/you`。
+> 对应源码版本 **v1.5.1**、提示词 **v6.1 增量**（`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 v6.1；慢速用的 `daily_maintenance` / `slot_map_explore` / `worldbook_bridge` 仍是 v6.0 未改；筛选任务 v2.0）；交付仓库 `https://github.com/yiketaiyang123/you`。
 
 ## 为什么提供这个版本
 
@@ -19,8 +19,8 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 
 | 文件 | 作用 |
 | --- | --- |
-| `manifest.json` | 扩展声明，`js: index.js`、`css: style.css`、版本 **1.5.0**、`generate_interceptor: woaGenerateInterceptor` |
-| `index.js` | 完整运行时（约 **394 KiB**，已内联全部模块与 v6.0 / v6.1 提示词） |
+| `manifest.json` | 扩展声明，`js: index.js`、`css: style.css`、版本 **1.5.1**、`generate_interceptor: woaGenerateInterceptor` |
+| `index.js` | 完整运行时（约 **408 KiB**，已内联全部模块与 v6.0 / v6.1 提示词） |
 | `style.css` | 新界面（入口 / 面板 / 引导 / 设置 / 地图）、尾框、顶部思考提示样式（约 51 KiB） |
 
 ## 上传 / 更新步骤
@@ -29,6 +29,18 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 2. 提交并 `git push`。
 3. **在 TT 里对该扩展执行「更新」，或删除后重新用仓库 URL 安装** —— 已安装扩展是安装那一刻的本地快照，只改 GitHub 不会自动生效。
 4. 重启 TT，启用扩展。聊天输入框旁会出现一枚**地图按钮**；安装后第一次点开（或加载完成时）会弹出**引导页**。
+
+## v1.5.1 改了什么
+
+**修快速模式在真机上的三个「看起来没生效」。**
+
+1. **维护不触发**：v1.5.0 只挂 `GENERATION_ENDED`，而官方 ST 里它只在「停止按钮当时可见」时才 emit（`script.js:3532`），TT / 非流式分支可能整轮不发。v1.5.1 改挂 `MESSAGE_RECEIVED`（正文落楼必发、带楼层号），`GENERATION_ENDED` 降为兜底，两个事件按正文指纹去重。
+2. **状态块第二轮起丢失**：v1.5.0 为「不抖动 prompt」写成「文本没变就跳过写入」，但宿主会重建 `extension_prompts`。v1.5.1 改成**每轮发送前强制重写**。
+3. **诊断说不清**：新增「宿主内状态块」（直接读 `getContext().extensionPrompts['WOA_STAGE']`，给出 position / depth / 字数）与「隐藏规则」。前者能一刀切开「没写」和「写了但聊天界面不显示」。
+
+另外新增 **手动校准**（开放场景调一次插件 AI 重算位置与附近地点）与 **手动维护**（封闭场景拿最后一条正文重跑维护），维护失败不必重新生成正文。控制台：`WOA.calibrate()` / `WOA.maintain()` / `WOA.stage()`。
+
+> 聊天里看不到任何注入是**正常**的：快速模式的状态块走常驻提示位，不写聊天记录。用「预览状态块」确认。
 
 ## v1.5.0 改了什么
 
@@ -99,16 +111,16 @@ v1.4.x 每轮串行等两次 AI：插件 AI 出简报（1~3s）→ 正文 AI 叙
 
 | 检查项 | 期望结果 |
 | --- | --- |
-| 扩展管理里的版本号 | `1.5.0` |
-| 启动日志 | 出现 `[WOA] 启动完成（v1.5.0）`、`[WOA] 拦截器已注册`、`v1.5.0 · 快速维护 + 慢速前置 双模式` |
-| 设置页页脚 | 「世界优化助手 v1.5.0 · 提示词 v6.1」 |
+| 扩展管理里的版本号 | `1.5.1` |
+| 启动日志 | 出现 `[WOA] 启动完成（v1.5.1）`、`[WOA] 拦截器已注册`、`v1.5.1 · 快速维护 + 慢速前置 双模式` |
+| 设置页页脚 | 「世界优化助手 v1.5.1 · 提示词 v6.1」 |
 | 数据与诊断 | 有「叙事节奏 / 地图维护 / 状态块」三行；新装默认「快速」 |
 | 快速模式下发送一句 | 正文立刻开始生成；玩家楼层下面**没有**任何附加文字；1 秒内「地图维护」变绿 |
 | 封闭场所里生成一轮 | 提示词里出现 `<空间状态参考>`；基础任务发送全文有 `<封闭地图完整数据>` 与 `<本轮正文>` |
 | 切到慢速后发送一句 | 先出现「世界助手正在思考中…」；玩家消息下出现「以下内容不是用户输入……`<地图节点信息>`」 |
 | 控制台 `WOA.diag()` | 含 `mode` / `maintenance` / `stage`、`bridgeMode`、`ui: "wx-shell"`、宿主能力、存储后端 |
 | 控制台 `WOA.teardown()` | 入口按钮、面板、引导页、拦截器、常驻状态块全部移除 |
-| 仓库根目录 `index.js` 大小 | 约 **394 KiB**（若只有 ~11 KiB，说明上传的是多文件版入口，会缺依赖） |
+| 仓库根目录 `index.js` 大小 | 约 **408 KiB**（若只有 ~11 KiB，说明上传的是多文件版入口，会缺依赖） |
 
 若仍报错，先在 TT 里**删除并重装**一次（清掉旧快照），再确认上述 3 个文件都在**根目录**。
 

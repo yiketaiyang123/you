@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "1.5.0",
-  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立的轻量插件 AI。v1.5.0 新增「快速模式」（默认）：正文 AI 先写，插件 AI 在叙事后维护地图，玩家只等一次；完整空间状态以常驻提示位注入（当前房间 + 已探索 + 相邻未进入），不写聊天记录、不点按钮、swipe 不丢。维护任务输出结构化 patch 与 new_nodes，grid_pos 由代码分配；状态块内容不截断。慢速模式（v1.4.3 前置简报）保留，可一键切换。v1.4.2 修好的桥接条目（数字 uid、触发词、自动补写）沿用。API 超时默认 5 分钟；兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
+  "version": "1.5.1",
+  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立的轻量插件 AI。v1.5.1 修复快速模式的三个真机问题：维护触发改挂 MESSAGE_RECEIVED（GENERATION_ENDED 在部分宿主不触发，导致地图永远不更新）；常驻状态块每轮发送前强制重写（宿主会清空扩展提示位，旧逻辑「文本没变就跳过」会让第二轮起读不到）；诊断新增「宿主内状态块」与「隐藏规则」，可直接分辨「没写」还是「界面不显示」。新增手动校准与手动维护按钮。v1.5.0 的「快速模式」（默认）保留：正文先写，插件 AI 事后维护，完整空间状态以常驻提示位注入（当前房间 + 已探索 + 相邻未进入），不写聊天记录、swipe 不丢。慢速模式（v1.4.3 前置简报）保留，可一键切换。API 超时默认 5 分钟；兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",
