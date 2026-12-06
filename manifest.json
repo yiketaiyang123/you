@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "1.2.0",
-  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立轻量插件 AI。v1.2.0 全新界面：聊天框旁入口、首次引导、地图页工作台（开放 / 封闭两态 + 玩家所见 / 完整结构双视图）、API 预设池与任务路由、真实收发全文与运行日志、桥接协议写入角色卡世界书。兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
+  "version": "1.4.0",
+  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立轻量插件 AI。v1.4.0 采用用户重构的提示词 v6.0：插件 AI 是桥梁，看得到完整地图、只输出一个 JSON，给正文 AI 的房间简报放在 director_guide 字段里，由代码补上声明句与 {方向} 后注入到本轮玩家输入之后；开放场景上报当前位置与附近地点，存成地点档案，路牌由档案生成；地图页改为「区域地图 / 导航地图」两个页面切换，底图可联网。v1.2.1 去掉全部内容截断、API 超时默认 5 分钟。v1.2.0 全新界面：聊天框旁入口、首次引导、API 预设池与任务路由、真实收发全文与运行日志。兼容官方 SillyTavern 与 TauriTavern(含 Android)。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",
