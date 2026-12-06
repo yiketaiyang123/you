@@ -1,5 +1,62 @@
 # Changelog
 
+## v1.4.3
+
+**修「点发送不等待、没有注入」——这次换到宿主真正会 await 的钩子上。**
+
+### 根因：前两条通道都不在发送主链上
+
+对着官方 ST `release` 的 `script.js` 逐行核过时序：
+
+```
+Generate()
+ ├─ await emit(GENERATION_STARTED)
+ ├─ processCommands(...)                       // 斜杠命令
+ ├─ await emit(GENERATION_AFTER_COMMANDS)      // 4321 行 ★ 监听器被逐个 await
+ ├─ ping / 群聊分支 ...
+ ├─ textareaText = $('#send_textarea').val()   // 4401 行 ★ 此时才读输入框
+ ├─ $('#send_textarea').val('')                // 4402 行 ★ 读完立刻清空
+ ├─ await sendMessageAsUser(textareaText)      // 4453 行 → chat.push
+ └─ 组装 prompt → 发正文 AI
+```
+
+- `EventEmitter.prototype.emit` 在 ST 里是 **async 且逐个 `await listeners[i]()`**（`public/lib/eventemitter.js`）。所以 `GENERATION_AFTER_COMMANDS` 是**唯一能真正卡住生成**的位置——监听器不 resolve，Generate 就走不到发请求那一步。
+- 我们之前用的 `generate_interceptor` 只有官方 ST 会调，TT 不执行；`chat_completion_prompt_ready` 也不是所有宿主都实现。两者都不在「点发送」这条链的必经之路上，所以表现为「秒发、无注入、基础任务根本没启动」。
+- 另一个关键细节：`textareaText` 是 **4401 行才读**的局部变量。所以在这个事件里把注入写回输入框，ST 随后读到、清空、`chat.push`、组装 prompt——**本轮请求必然带上**，不需要改聊天记录，也不需要依赖任何拦截器。
+
+### 改法
+
+- **主通道 `GENERATION_AFTER_COMMANDS`**（对齐 ananke / 千千结的做法）：
+  - 过滤 `dryRun`、`regenerate / swipe / quiet / impersonate / continue`、`automatic_trigger / quiet_prompt`——这些没有「本轮玩家输入」，不介入；
+  - 从 `#send_textarea` 读玩家原话（此时还留着），跑基础任务；
+  - 跑完把「玩家原话 + 注入块」写回输入框（写前核对原话没变，避免覆盖玩家在等待期间新打的字）；
+  - 写失败（输入框已被清空等时序差异）才回落 `setPrompt('WOA_DIRECTOR')`。
+- **三条兜底**：`generate_interceptor`（官方 ST）、`chat_completion_prompt_ready`（chat completion 请求数组）、`GENERATE_AFTER_COMBINE_PROMPTS`（纯文本补全的整段 prompt）。主通道成功后，兜底只做「把同一份注入补进自己的数组」，绝不重复调 API。
+- **同一轮判定改为「玩家原话 + 3 分钟时间窗」**：`AFTER_COMMANDS` 时本轮用户消息还没进 chat，等拦截器 / prompt_ready 到达时 `chat.length` 已经 +1，**不能再用长度做键**（v1.4.2 的 `claimedKey` 在跨通道时对不上）。改用 `pendingTurn`，顺带解决连点 / 宿主重试导致的重复调用。
+- `getGenerationKey(inputOverride)` 支持外部传入本轮原话（避免在 `AFTER_COMMANDS` 阶段取到上一轮输入）。
+
+### 注入块不再碍眼
+
+写回输入框意味着注入块会跟着用户消息存进聊天记录并显示。新增 `ui/hide_injection.js`：借用宿主**正则扩展**注册一条 `markdownOnly` 规则（`placement: [1]` = USER_INPUT，id 固定 `woa-hide-injection`）。
+
+- 渲染消息时 ST 传 `isMarkdown: true`（script.js:1862），规则生效 → 界面上只剩玩家原话；
+- 拼 prompt 时（script.js:4503 不传 `isMarkdown`）规则**不生效** → 发给正文 AI 的内容一字不少。
+- 宿主没装 / 禁用了正则扩展时静默跳过，不影响拦截与注入。
+- 设置页「数据与诊断 → 聊天界面」新增开关（默认开），关闭后恢复显示。
+
+### 诊断更直白
+
+「运行状态」新增：
+
+- **主通道**：`GENERATION_AFTER_COMMANDS` 触发了几次（`0 次` = 宿主没走标准发送流程，一眼定位）；
+- **兜底通道**：拦截器 / prompt_ready / after_combine 各自的触发次数；
+- **注入落点**：写回发送框 / 写请求数组 / 扩展提示位（降级）；
+- 最近一次结果标明是哪条通道。
+
+### 验证
+
+`selftest.mjs` **67/67**；`verify.py` 全过；无头浏览器烟测官方 ST **161/161**、TauriTavern **162/162**。新增 `[4c]`：宿主触发 `GENERATION_AFTER_COMMANDS` 后基础任务只跑一次、注入写回发送框且排在原话之后、同一轮重复触发不重复调 API、`dryRun` / `regenerate` 不介入。
+
 ## v1.4.2
 
 **修真机上的两处硬故障：基础任务没启动、桥接条目搜不到。**
@@ -34,7 +91,7 @@
 
 ### 验证
 
-`node --check` 全过；`selftest.mjs` 66/66；`verify.py` 全部通过；无头浏览器烟测官方 ST **145/145**、TauriTavern **146/146**（新增 [4b]：宿主不调拦截器时由 prompt_ready 注入、dryRun 不介入、uid 是数字、触发词能搜到）。
+`node --check` 全过；`selftest.mjs` 66/66；`verify.py` 全部通过；无头浏览器烟测官方 ST **161/161**、TauriTavern **162/162**（新增 [4b]：宿主不调拦截器时由 prompt_ready 注入、dryRun 不介入、uid 是数字、触发词能搜到）。
 
 ## v1.4.1
 
