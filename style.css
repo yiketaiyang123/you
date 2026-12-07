@@ -792,7 +792,7 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 .wx-mico svg { width: 18px; height: 18px; }
 .wx-mtxt { flex: 1; min-width: 0; }
 .wx-mtxt b { display: block; font-size: 12.5px; font-weight: 700; }
-.wx-mtxt span { display: block; font-size: 10px; color: var(--wx-sub); }
+.wx-mtxt > span { display: block; font-size: 10px; color: var(--wx-sub); }
 .wx-mtag { font-size: 9.5px; font-weight: 700; color: var(--wx-ok);
     background: var(--wx-ok-soft); border-radius: 6px; padding: 3px 7px; flex: none; }
 .wx-mtag.closed { color: var(--wx-accent); background: var(--wx-accent-soft); }
@@ -802,6 +802,21 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
     color: var(--wx-sub); cursor: pointer; }
 .wx-cap.on { background: var(--wx-accent-soft); border-color: var(--wx-accent2); color: var(--wx-accent); }
 .wx-cap.add { border-style: dashed; }
+/* 「区域」那一层：虚线圈 + 角标，和上面的行政层级、下面的具体地点区分开 */
+.wx-cap.region { border-style: dashed; border-color: var(--wx-accent2); color: var(--wx-accent); }
+.wx-cap-tag { font-style: normal; font-size: 8px; font-weight: 700; margin-left: 4px;
+    padding: 1px 4px; border-radius: 4px; background: var(--wx-accent); color: #fff; }
+/* 区域类型徽标：城镇 / 村落 / 野外 / 山地 / 水域 / 遗迹 / 据点 */
+.wx-kind { display: inline-block; margin-left: 7px; vertical-align: 1px; white-space: nowrap;
+    font-size: 9px; font-weight: 700; border-radius: 5px; padding: 2px 6px;
+    color: var(--wx-sub); background: var(--wx-surface2); border: 1px solid var(--wx-line); }
+.wx-kind.k-城镇 { color: #8A5A2B; background: #F6E6C8; border-color: #E2CBA1; }
+.wx-kind.k-村落 { color: #5F6E3E; background: #E9EEDA; border-color: #CBD5AE; }
+.wx-kind.k-野外 { color: #4E6B45; background: #E2EBDD; border-color: #BFD0B4; }
+.wx-kind.k-山地 { color: #6B5334; background: #EEE3D2; border-color: #D3BF9F; }
+.wx-kind.k-水域 { color: #35626B; background: #DDEBEE; border-color: #B4D2D8; }
+.wx-kind.k-遗迹 { color: #6B4A6E; background: #EDE2EF; border-color: #D3BCD6; }
+.wx-kind.k-据点 { color: #7A4A3A; background: #F2E0D8; border-color: #DDBEAE; }
 .wx-canvas { position: relative; margin: 10px 14px 0; border-radius: 14px; overflow: hidden;
     border: 1px solid var(--wx-line); height: 168px;
     background: linear-gradient(160deg, #EADDD9, #E4D3C4); }
@@ -826,6 +841,11 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 .wx-pico svg { width: 20px; height: 20px; }
 .wx-pname { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptag { margin-left: 5px; font-size: 8.5px; font-weight: 700; color: var(--wx-muted);
+    background: var(--wx-surface); border: 1px solid var(--wx-line);
+    border-radius: 4px; padding: 1px 4px; vertical-align: 1px; }
+.wx-place .pname { display: block; font-size: 11.5px; font-weight: 700; }
+.wx-place .ptag { margin-left: 5px; }
 .wx-pbadge { font-size: 9px; font-weight: 700; color: var(--wx-sub);
     background: var(--wx-surface); border: 1px solid var(--wx-line);
     border-radius: 5px; padding: 2px 6px; white-space: nowrap; }
@@ -979,3 +999,52 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
     border-radius: 14px; }
 .wx-empty b { display: block; font-size: 14px; color: var(--wx-accent); margin-bottom: 7px; }
 .wx-empty span { display: block; font-size: 10.5px; line-height: 1.75; color: var(--wx-sub); }
+
+/* ---------------------------------------------------------------------------
+   收发全文 · 可读化视图（v1.5.2）
+   只改呈现：消息分块、标签分段、JSON 缩进；内容一个字都不改。
+--------------------------------------------------------------------------- */
+.wx-tx { font-size: 11px; color: var(--wx-text); }
+.wx-tx-empty { padding: 10px 2px; font-size: 11px; color: var(--wx-muted); }
+.wx-tx-sum { display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 4px 2px 8px; font-size: 9.5px; color: var(--wx-muted);
+    border-bottom: 1px dashed var(--wx-line); margin-bottom: 6px; }
+.wx-tx-tip { margin-left: auto; opacity: .8; }
+.wx-tx-msg { border: 1px solid var(--wx-line); border-radius: 9px; margin-top: 7px;
+    background: var(--wx-surface2); overflow: hidden; }
+.wx-tx-msg > summary { display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+    cursor: pointer; list-style: none; }
+.wx-tx-msg > summary::-webkit-details-marker { display: none; }
+.wx-tx-msg > summary::before { content: '›'; color: var(--wx-muted); font-size: 12px;
+    transition: transform .18s; }
+.wx-tx-msg[open] > summary::before { transform: rotate(90deg); }
+.wx-tx-role { font-size: 9px; font-weight: 800; letter-spacing: .4px; border-radius: 5px;
+    padding: 2px 7px; color: #fff; background: var(--wx-sub); }
+.wx-tx-role.sys { background: #6B5B95; }
+.wx-tx-role.user { background: #2F7D6B; }
+.wx-tx-role.ai { background: var(--wx-accent); }
+.wx-tx-role.plain { background: #8A8078; }
+.wx-tx-meta { margin-left: auto; font-size: 9px; color: var(--wx-muted); }
+.wx-tx-body { padding: 0 9px 9px; }
+.wx-tx-sec { border-left: 2px solid var(--wx-accent-soft); margin: 6px 0; padding-left: 7px; }
+.wx-tx-sec > summary { display: flex; align-items: center; gap: 6px; cursor: pointer;
+    list-style: none; padding: 3px 0; font-size: 10.5px; font-weight: 700; color: var(--wx-text); }
+.wx-tx-sec > summary::-webkit-details-marker { display: none; }
+.wx-tx-sec > summary::before { content: '▸'; font-size: 8px; color: var(--wx-muted); }
+.wx-tx-sec[open] > summary::before { content: '▾'; }
+.wx-tx-st { min-width: 0; }
+.wx-tx-sm { margin-left: auto; font-size: 8.5px; font-weight: 400; color: var(--wx-muted);
+    white-space: nowrap; }
+.wx-tx-sb { padding: 1px 0 2px; }
+.wx-tx-code { margin: 4px 0 2px; padding: 7px 8px; background: var(--wx-surface);
+    border: 1px solid var(--wx-line); border-radius: 6px; white-space: pre-wrap;
+    word-break: break-word; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 9px; line-height: 1.55; max-height: 38vh; overflow: auto; }
+.wx-tx-plain { white-space: pre-wrap; word-break: break-word; font-size: 10.5px;
+    line-height: 1.7; margin: 5px 0; }
+.wx-tx-turn { border-left: 2px solid var(--wx-line); padding: 1px 0 1px 7px; margin: 5px 0; }
+.wx-tx-turn.user { border-color: #2F7D6B; }
+.wx-tx-turn.ai { border-color: var(--wx-accent); }
+.wx-tx-turn.sys { border-color: #6B5B95; }
+.wx-tx-turn-h { font-size: 8.5px; font-weight: 700; color: var(--wx-muted); margin-bottom: 1px; }
+.wx-tx-turn-b { font-size: 10.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }

@@ -1,8 +1,8 @@
-# 世界优化助手 · 单文件安装版 v1.5.1
+# 世界优化助手 · 单文件安装版 v1.5.2
 
 这是「世界优化助手 · World Optimizer Assistant」的**运行时打包版**：全部逻辑（7 份提示词、宿主适配层、校验器、状态机、双模式管线、楼层回滚、顶部提示、整套新界面）已由 esbuild 内联进单个 `index.js`。仓库根目录**只需要 3 个文件**。
 
-> 对应源码版本 **v1.5.1**、提示词 **v6.1 增量**（`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 v6.1；慢速用的 `daily_maintenance` / `slot_map_explore` / `worldbook_bridge` 仍是 v6.0 未改；筛选任务 v2.0）；交付仓库 `https://github.com/yiketaiyang123/you`。
+> 对应源码版本 **v1.5.2**、提示词 **v6.2 桥接 + v6.1 快速任务**（`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 v6.1；`worldbook_bridge` 换成你的 **4.0 修改版（v6.2）**；慢速用的 `daily_maintenance` / `slot_map_explore` 仍是 v6.0；筛选任务 v2.0）；交付仓库 `https://github.com/yiketaiyang123/you`。
 
 ## 为什么提供这个版本
 
@@ -19,8 +19,8 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 
 | 文件 | 作用 |
 | --- | --- |
-| `manifest.json` | 扩展声明，`js: index.js`、`css: style.css`、版本 **1.5.1**、`generate_interceptor: woaGenerateInterceptor` |
-| `index.js` | 完整运行时（约 **408 KiB**，已内联全部模块与 v6.0 / v6.1 提示词） |
+| `manifest.json` | 扩展声明，`js: index.js`、`css: style.css`、版本 **1.5.2**、`generate_interceptor: woaGenerateInterceptor` |
+| `index.js` | 完整运行时（约 **430 KiB**，已内联全部模块与 v6.0 / v6.1 / v6.2 提示词） |
 | `style.css` | 新界面（入口 / 面板 / 引导 / 设置 / 地图）、尾框、顶部思考提示样式（约 51 KiB） |
 
 ## 上传 / 更新步骤
@@ -30,7 +30,18 @@ http://tauri.localhost/scripts/extensions/third-party/you/index.js
 3. **在 TT 里对该扩展执行「更新」，或删除后重新用仓库 URL 安装** —— 已安装扩展是安装那一刻的本地快照，只改 GitHub 不会自动生效。
 4. 重启 TT，启用扩展。聊天输入框旁会出现一枚**地图按钮**；安装后第一次点开（或加载完成时）会弹出**引导页**。
 
-## v1.5.1 改了什么
+## v1.5.2 改了什么
+
+**五处细节，都来自真机反馈。**
+
+1. **区域地图分清层级**：面包屑把「区域」层单独标出（角标 + 类型徽标），区域分七类 `城镇 / 村落 / 野外 / 山地 / 水域 / 遗迹 / 据点`，底图按类型换地貌，附近地点每条带类型小标签。
+2. **「未知区域」根因修掉**：不是坐标链匹配算错，而是初始状态把空坐标写成了字面量 `未知区域`，模型之后每轮顺着它往下写。现在 `sanitizeCoordinate` 全链路剔除，空坐标显示「尚未定位」。
+3. **桥接协议换成 4.0 修改版**（`worldbook_bridge` v6.2）：`<!-- MAP_SIGNAL: 完整坐标链-封闭场所名称 -->` 必须是楼层最后一行，重访同样发信号。
+4. **世界书按任务分开选**：基础 / 地图 / 过滤各自 `不加载 / 全部 / 自选`；基础任务默认不加载（零读取），不再整套世界书全带上。
+5. **空间状态参考带怪物实力**：`【当前】` / `【已探索】` / `【相邻 · 未进入】` 的敌对都带 `〔Lv2〕` / `〔筑基中期〕`，缺失写 `〔实力未标注〕`，主 AI 不会自己瞎补。
+6. **查看发送全文有格式解析**：按消息分块、按标签切段、JSON 美化、字节与 token 估算；复制仍是原文。
+
+## v1.5.1 改了什么（上一版）
 
 **修快速模式在真机上的三个「看起来没生效」。**
 
