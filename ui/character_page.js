@@ -117,10 +117,12 @@ function heroHtml(s) {
         const d = mvuDiag;
         const diag = d
             ? '<div style="margin-top:8px;font-size:11px;line-height:1.7;opacity:.72">'
-                + 'MVU 探测：命中 ' + esc(d.hit || '无') + '<br>'
+                + 'MVU 命中：' + esc(d.hit || '无') + (d.adapted ? '（变量 API 适配）' : '') + '<br>'
                 + '候选：' + esc((d.seen || []).join(' / ') || '一个都没看到') + '<br>'
-                + '等待：' + (d.watching ? ('进行中（第 ' + d.tries + ' 次）') : '未启动或已超时')
-                + (d.from ? '（已命中 ' + esc(d.from) + '）' : '')
+                + 'iframe：' + (d.frames || 0) + ' 个，其中带 Mvu ' + (d.frameHits || 0) + ' 个<br>'
+                + '酒馆助手：' + esc(d.th || '未探测') + ' · API ' + esc(d.thApi || '无') + '<br>'
+                + '等待：' + (d.watching ? ('进行中（第 ' + d.tries + ' 次）') : '未启动或已结束')
+                + (d.from ? '（来源 ' + esc(d.from) + '）' : '')
                 + '</div>'
             : '';
         return '<div class="wx-char-empty">未检测到 MVU 变量，角色数据不可用。' + diag + '</div>';

@@ -30,6 +30,88 @@ let lastSeen = [];         // 最后一次探测看到过哪些候选
  *
  * 所以这里只负责「查」，能不能查到由调用方用 startMvuWatch() 反复来问。
  */
+/** 酒馆助手（TavernHelper）提供了哪些变量 API —— 决定「读不到 Mvu 对象时还能不能走变量退路」。 */
+function tavernCaps() {
+    const out = {
+        has: false, getVariables: false, replaceVariables: false,
+        updateVariables: false, insertOrAssign: false, st: false, where: '',
+    };
+    const pick = (th, label) => {
+        if (!th || out.has) return;
+        out.has = true;
+        out.where = label;
+        out.getVariables = typeof th.getVariables === 'function';
+        out.replaceVariables = typeof th.replaceVariables === 'function';
+        out.updateVariables = typeof th.updateVariables === 'function';
+        out.insertOrAssign = typeof th.insertOrAssignVariables === 'function';
+    };
+    try { pick(window.TavernHelper, 'window.TavernHelper'); } catch (e) { /* noop */ }
+    try { if (window.parent && window.parent !== window) pick(window.parent.TavernHelper, 'parent.TavernHelper'); } catch (e) { /* noop */ }
+    try { out.st = !!(window.SillyTavern && typeof window.SillyTavern.getContext === 'function'); } catch (e) { /* noop */ }
+    return out;
+}
+
+/**
+ * 扫消息 iframe。
+ *
+ * 角色卡的状态栏脚本（`[MVU]脚本加载成功` 那条）是跑在**消息 iframe** 里的，
+ * 酒馆助手 4.x 默认把 `<script>` 放进 srcdoc iframe 执行。于是 `Mvu` 挂在那个
+ * iframe 的 window 上，插件所在的顶层 window 根本看不到 —— 这解释了「卡里 HP 正常、
+ * 插件却说没有 MVU」。srcdoc 同源，父页面可以直接拿到 contentWindow。
+ */
+function scanFrames() {
+    const hits = [];
+    let total = 0;
+    if (typeof document === 'undefined' || !document.querySelectorAll) return { hits, total };
+    let frames = [];
+    try { frames = Array.prototype.slice.call(document.querySelectorAll('iframe')); } catch (e) { return { hits, total }; }
+    total = frames.length;
+    const grab = (w, label) => {
+        try {
+            if (!w) return;
+            if (w.Mvu && typeof w.Mvu.getCurrentMvuData === 'function') hits.push({ obj: w.Mvu, label });
+        } catch (e) { /* 跨域 */ }
+    };
+    for (let i = 0; i < frames.length && i < 40; i++) {
+        let w = null;
+        try { w = frames[i].contentWindow; } catch (e) { continue; }
+        grab(w, 'iframe[' + i + '].Mvu');
+        // 消息 iframe 里还可能再套一层
+        try {
+            const sub = (w.document && w.document.querySelectorAll)
+                ? Array.prototype.slice.call(w.document.querySelectorAll('iframe')) : [];
+            for (let j = 0; j < sub.length && j < 10; j++) {
+                let sw = null;
+                try { sw = sub[j].contentWindow; } catch (e) { continue; }
+                grab(sw, 'iframe[' + i + '][' + j + '].Mvu');
+            }
+        } catch (e) { /* 跨域 */ }
+    }
+    return { hits, total };
+}
+
+/**
+ * 变量 API 适配器：与 Mvu 对象同接口（getCurrentMvuData / replaceCurrentMvuData），
+ * 底下走酒馆助手的 getVariables / replaceVariables。只在拿不到 Mvu 对象时才用。
+ */
+function makeVarAdapter(th, caps) {
+    if (!th || !caps.getVariables) return null;
+    const opt = { type: 'message', message_id: 'latest' };
+    return {
+        __woaAdapter: 'tavern-variables',
+        getCurrentMvuData() {
+            const v = th.getVariables(opt) || {};
+            if (v && v.stat_data) return v;
+            return { stat_data: (v && v.stat_data) || v || {} };
+        },
+        replaceCurrentMvuData(data) {
+            if (typeof th.replaceVariables === 'function') return th.replaceVariables(data, opt);
+            if (typeof th.updateVariables === 'function') return th.updateVariables(data, opt);
+            return undefined;
+        },
+    };
+}
+
 function resolveMvu() {
     const cands = [];
     const push = (obj, label) => { if (obj) cands.push({ obj, label }); };
@@ -41,23 +123,50 @@ function resolveMvu() {
     try { push(window.TavernHelper && window.TavernHelper.Mvu, 'TavernHelper.Mvu'); } catch (e) { /* noop */ }
     try { push(window.parent && window.parent.TavernHelper && window.parent.TavernHelper.Mvu, 'parent.TavernHelper.Mvu'); } catch (e) { /* noop */ }
     // 下面几个只用于诊断：它们存在与否决定「读不到 MVU 时还能不能走变量 API 的退路」。
-    // 没有 getCurrentMvuData，所以不会被选中，但会出现在 seen 里。
     try { push(window.MVU, 'window.MVU'); } catch (e) { /* noop */ }
     try { push(window.TavernHelper, 'TavernHelper'); } catch (e) { /* noop */ }
     try { push(window.parent && window.parent.TavernHelper, 'parent.TavernHelper'); } catch (e) { /* noop */ }
 
     for (let i = 0; i < cands.length; i++) {
         const c = cands[i];
-        if (c.obj && typeof c.obj.getCurrentMvuData === 'function') return { mvu: c.obj, from: c.label };
+        if (c.obj && typeof c.obj.getCurrentMvuData === 'function') {
+            return { mvu: c.obj, from: c.label, seen: cands.map(x => x.label) };
+        }
     }
+
+    // 第二层：消息 iframe
+    const fr = scanFrames();
+    if (fr.hits.length) {
+        return { mvu: fr.hits[0].obj, from: fr.hits[0].label, seen: cands.map(x => x.label), frames: fr };
+    }
+
+    // 第三层：酒馆助手的变量 API 适配器
+    const caps = tavernCaps();
+    let th = null;
+    try { th = window.TavernHelper || (window.parent && window.parent.TavernHelper) || null; } catch (e) { th = null; }
+    const adapter = makeVarAdapter(th, caps);
+    if (adapter) {
+        return { mvu: adapter, from: 'tavern-variables', seen: cands.map(x => x.label), frames: fr, caps, adapted: true };
+    }
+
     // 没找到也把「看到过哪些候选」带回去，方便诊断
-    return { mvu: null, from: '', seen: cands.map(c => c.label) };
+    return { mvu: null, from: '', seen: cands.map(x => x.label), frames: fr, caps };
 }
 
 /** 诊断用：当前能看到的 MVU 候选与最终命中。 */
 export function probeMvu() {
     const r = resolveMvu();
-    return { hit: r.from || null, seen: r.seen || [] };
+    const fr = r.frames || { hits: [], total: 0 };
+    const apiKeys = ['getVariables', 'replaceVariables', 'updateVariables', 'insertOrAssign'];
+    return {
+        hit: r.from || null,
+        seen: r.seen || [],
+        frames: fr.total,
+        frameHits: fr.hits.length,
+        adapted: !!r.adapted,
+        th: r.caps ? (r.caps.has ? ('有 · ' + r.caps.where) : '无') : '未探测',
+        thApi: r.caps ? (apiKeys.filter(k => r.caps[k]).join('/') || '无') : '未探测',
+    };
 }
 
 /* ---------------------------------------------------------------- MVU 等待 */

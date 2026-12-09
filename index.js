@@ -183,6 +183,11 @@ function openWorkbench() {
 
 /** 切换聊天后：面板开着就刷新两个页面（收发全文 / 地图按聊天隔离）。 */
 function onChatChanged() {
+    // 面板开着就重画；顺手补一次物品挂载 —— MVU 只会在「进入会话之后」才出现，
+    // 而等待窗口只有 1 分钟。玩家隔久了再进聊天时，靠这里重新接一次。
+    if (!itemMounted && hostRef) {
+        try { mountItemLink(hostRef).catch(() => { /* noop */ }); } catch (_) { /* noop */ }
+    }
     try { if (isPanelOpen()) refreshAll(); } catch (_) { /* noop */ }
 }
 
@@ -231,6 +236,10 @@ const deps = {
     getCtx,
     invalidateStateCache,
     toast,
+    // 角色页空状态要显示 MVU 探测结果（省得让玩家开 F12）
+    //   必须放进 deps：ui/character_page.js 读的是 ctx.mvuDiag，
+    //   只挂在控制台调试对象上它读不到（上一版就栽在这）。
+    mvuDiag: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
     renderTail,
     refreshMinimap,
     refreshWorkbench,
@@ -294,6 +303,7 @@ function teardown() {
 // ---------------------------------------------------------------------------
 let itemStore = {};
 let itemMounted = false;
+let hostRef = null;        // 宿主引用（切聊天时补挂物品要用）
 let combatStore = null;
 let combatMounted = false;
 let craftStore = {};
@@ -446,6 +456,7 @@ async function boot() {
     booted = true;
     try {
         const host = await waitForHostReady();
+        hostRef = host;
         await storage.initStorage();
 
         const saved = await storage.loadSettings();
@@ -564,9 +575,7 @@ async function boot() {
                 // WOA.worldpack.extract() 手动重抽一次（会花一次插件 AI 调用）
                 extract: () => extractWorldPack({ getCtx, settings }),
             },
-            // 角色页空状态要显示 MVU 探测结果（省得让玩家开 F12）
-    mvuDiag: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
-    // 物品 / 战斗数据：UI 与调试共用同一个入口
+            // 物品 / 战斗数据：UI 与调试共用同一个入口
             items: {
                 mounted: () => itemMounted,
                 snapshot: () => getItemSnapshot(),

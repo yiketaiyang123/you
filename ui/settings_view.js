@@ -694,6 +694,19 @@ async function renderDiag() {
                 : '扩展提示位（主提示词之后）'),
             '功能插槽    : ' + (s.modules?.MAP_EXPLORE ? '地图与空间探索（已启用）' : '全部关闭（基础任务 0 API）'),
             'API 预设    : ' + (s.apiPresets?.length ?? 0) + ' 个 · 基础任务「' + routeDisplay(s, 'daily') + '」',
+            // MVU 接管来源：换酒馆版本后最常出问题的就是这条链路，写清楚省得反复排查
+            'MVU 接管    : ' + (function () {
+                var d = null;
+                try { d = (ctx && typeof ctx.mvuDiag === 'function') ? ctx.mvuDiag() : null; } catch (_) { d = null; }
+                if (!d) return '未探测';
+                if (!d.hit) {
+                    return '未接上（候选 ' + ((d.seen || []).join('/') || '无') +
+                        ' · iframe ' + (d.frames || 0) + ' 个含 Mvu ' + (d.frameHits || 0) +
+                        ' · 酒馆助手 ' + (d.th || '未探测') + '）';
+                }
+                return (d.adapted ? '走变量 API 适配' : '原生 Mvu') + '（' + d.hit + '）' +
+                    (d.watching ? ' · 仍在等更精确的来源' : '');
+            })(),
             '存储后端    : ' + String(store.backend),
             '接管状态    : ' + takeoverSummary(snap),
         ].join('\n');
