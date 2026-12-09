@@ -87,6 +87,8 @@ import {
 import {
     installCombatLink, startBattle, act as actBattle, finishBattle,
     getBattleState, heroFighter, suggestEnemy, abortBattle, getCombatDiag, battleReport,
+    heroCards, cardsOfUnit, previewDeck, planBattle, stepBattle, runRoundBattle,
+    setTactic, autoDeck,
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
@@ -98,7 +100,7 @@ import {
 import { refreshMap, teardownMap } from './ui/map_page.js';
 import { ensureHideRule } from './ui/hide_injection.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -231,7 +233,7 @@ const deps = {
         snapshot: getItemSnapshot,
         act: performAction,
     },
-    // 战斗页（v2.0）：建档、逐回合、收战入队，全部走 combat_link
+    // 战斗页（v2.1）：配牌三击一轮，全部走 combat_link
     combat: {
         mounted: () => combatMounted,
         state: () => getBattleState(),
@@ -243,6 +245,17 @@ const deps = {
         suggest: (spec) => suggestEnemy(spec),
         preview: () => battleReport(),
         room: () => currentRoomInfo(),
+        // 配牌：WOA.combat.cards() 看卡池 → deck([[攻,动]×3]) → plan() → step()/runRound()
+        cards: () => heroCards(),
+        cardsOf: (id) => cardsOfUnit(id),
+        // deck() 不带参数 = 看当前配牌；带参数 = 覆盖配牌（等同 plan）
+        deck: (d) => (d ? planBattle(d) : ((getBattleState() || {}).plans || null)),
+        check: (d) => previewDeck(d),
+        plan: (d) => planBattle(d),
+        step: () => stepBattle(),
+        runRound: () => runRoundBattle(),
+        tactic: (t) => setTactic(t),
+        auto: () => autoDeck(),
     },
     craft: {
         mounted: () => craftMounted,
@@ -507,8 +520,9 @@ async function boot() {
                 tables: () => craftTables(),
                 diag: () => getCraftDiag(),
             },
-            // 战斗（v2.0）：数值本地算，战报进注入队列
-            //   WOA.combat.start({enemies:[{name:'霜狼',level:6}]}) → act([{actorId:'hero',targetId:'霜狼',kind:'attack'}]) → finish()
+            // 战斗（v2.1）：配牌三击一轮，数值本地算，战报进注入队列
+            //   WOA.combat.start({enemies:[{name:'霜狼',level:6}]})
+            //   → WOA.combat.cards() 看卡池 → auto() / deck([[攻,动]×3]) → step() / runRound() → finish()
             combat: {
                 mounted: () => combatMounted,
                 start: (o) => startBattle(o),
@@ -517,8 +531,20 @@ async function boot() {
                 abort: () => abortBattle(),
                 state: () => getBattleState(),
                 report: () => battleReport(),
+                preview: () => battleReport(),
                 suggest: (spec) => suggestEnemy(spec),
                 diag: () => getCombatDiag(),
+                // 配牌层（v2.1）
+                cards: () => heroCards(),
+                cardsOf: (id) => cardsOfUnit(id),
+                // deck() 不带参数 = 看当前配牌；带参数 = 覆盖配牌（等同 plan）
+                deck: (d) => (d ? planBattle(d) : ((getBattleState() || {}).plans || null)),
+                check: (d) => previewDeck(d),
+                plan: (d) => planBattle(d),
+                auto: () => autoDeck(),
+                tactic: (t) => setTactic(t),
+                step: () => stepBattle(),
+                runRound: () => runRoundBattle(),
             },
             // 统一注入队列：WOA.inject.pending() / WOA.inject.flush()
             inject: {

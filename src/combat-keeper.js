@@ -143,6 +143,8 @@ function createFighter(spec) {
         uses: {},
         alive: true,
         guard: 0,
+        guardBeat: -1,   // 防御挡到「自己下一次行动前」，这里记当时那一击
+        _cards: null,    // 技能 → 卡 的解析缓存（每场一片，不跨档）
     };
     if (f.hp.cur <= 0) { f.hp.cur = 0; f.alive = false; }
     return f;
@@ -251,9 +253,16 @@ function buildEncounter(opts) {
         seed,
         name: o.name || '遭遇战',
         round: 0,
+        beat: 0,                  // 全局击序号：战报的 [n] 用它
+        beatInRound: 0,           // 本轮第几击 1..beatsPerRound
+        beatsPerRound: BEATS_PER_ROUND,
+        plans: {},                // 单位 id → 本轮配牌（玩家手配 / 引擎自动配）
+        tactic: o.tactic || 'focus',   // 集火 focus / 分散 spread / 护佑 guard
+        order: [],                // 本击先攻序（UI 行动轴）
         allies,
         enemies,
         log: [],          // [{round, actor, target, skill, word, value, note}]
+        events: [],       // 结构化事件：UI 逐条演出用（战报仍走 lines）
         lines: [],        // 战报行（原样给 AI）
         over: false,
         outcome: '',
@@ -271,97 +280,596 @@ function initiativeOrder(st, rng) {
     })).sort((a, b) => b.init - a.init).map(x => x.f);
 }
 
-/** 找目标：默认打对面第一个活着的。 */
+/** 找目标：给了 targetId 就打它，否则按战术挑。 */
 function pickTarget(st, actor, targetId) {
     const pool2 = actor.side === 'ally' ? st.enemies : st.allies;
+    const live = pool2.filter(f => f.alive);
     if (targetId) {
-        const t = pool2.find(f => f.alive && (f.id === targetId || f.name === targetId));
+        const t = live.find(f => f.id === targetId || f.name === targetId);
         if (t) return t;
     }
-    return pool2.find(f => f.alive) || null;
+    if (!live.length) return null;
+
+    const ratio = f => f.hp.cur / (f.hp.max || 1);
+    if (actor.side === 'ally') {
+        const tactic = st.tactic || 'focus';
+        if (tactic === 'spread') return live.slice().sort((a, b) => ratio(a) - ratio(b))[0];
+        if (tactic === 'guard') return live.slice().sort((a, b) => a.hp.cur - b.hp.cur)[0];
+        return live.slice().sort((a, b) => (b.hp.max - a.hp.max) || (b.level - a.level))[0];   // 集火：先啃硬的
+    }
+    // 敌方优先打血最少的
+    return live.slice().sort((a, b) => ratio(a) - ratio(b))[0];
 }
 
-function roundTag(st) { return '[' + Math.max(1, st.round) + ']'; }
+function roundTag(st) { return '[' + Math.max(1, num(st.beat, st.round || 1)) + ']'; }
+
+function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }
+
+/* ============================ 六、卡（技能）层 ============================ */
+/*
+ * 一张「卡」= 一个可入槽的动作。它把角色卡里的技能条目、以及普攻/防御/逃跑
+ * 这三种无来源动作，统一成同一个形状，配牌、校验、出牌、UI 只看这一种结构。
+ *
+ * 为什么要有这一层：技能在卡里是一段人话（「造成 28% 伤害」），
+ * 而配牌需要的是「占攻槽还是动槽、耗多少、冷却几击、能不能放」。
+ * 这层只做翻译，不做判定——判定仍在 strike/applyHp。
+ */
+
+/** 每轮几击（v5 定稿：一轮 3 击，每击 1 攻 + 1 动）。 */
+const BEATS_PER_ROUND = 3;
+
+/** 卡面没写冷却时，按品质兜底（击）。 */
+const QUALITY_CD = { 普通: 0, 精良: 0, 稀有: 1, 史诗: 2, 传说: 3, 神话: 4, 唯一: 4 };
+
+/** 名字里带这些字且没有威力 → 动作牌（护盾、治疗、领域、位移…）。 */
+const ACT_RE = /护|盾|疗|愈|恢复|回复|祝福|增益|领域|结界|法阵|阵|步|移动|闪避|隐身|驱散|净化|守护|据守|姿态|号令|旗/;
+
+function basicCard() {
+    return {
+        name: '普通攻击', glyph: '击', kind: 'atk', power: 0,
+        cost: { mp: 0, sp: 0 }, cd: 0, uses: 0, heal: 0,
+        target: 'enemy', dmgType: { 物理: 1 }, hits: 1, aoe: false,
+        basic: true, desc: '不耗资源，占攻槽',
+    };
+}
+
+function defendCard() {
+    return {
+        name: '防御', glyph: '守', kind: 'defend', power: 0,
+        cost: { mp: 0, sp: 0 }, cd: 0, uses: 0, heal: 0,
+        target: 'self', basic: false, desc: '挡到自己下一次行动前，减伤五成',
+    };
+}
+
+function fleeCard() {
+    return {
+        name: '逃跑', glyph: '走', kind: 'flee', power: 0,
+        cost: { mp: 0, sp: 0 }, cd: 0, uses: 0, heal: 0,
+        target: 'self', basic: false, desc: '敏捷对抗，成功即撤离',
+    };
+}
 
 /**
- * 执行一个回合。orders 可空（全部普攻）。
- * @param {object} st 遭遇
- * @param {Array} orders [{actorId, targetId, skill}]  skill 缺省 = 普攻
+ * 任意入参 → 卡。认三种：字符串（卡名）、技能条目（item-keeper 的 skill 记录）、卡对象。
+ * @returns {object|null}
  */
-function round(st, orders) {
-    if (st.over) return st;
-    st.round += 1;
-    const rng = rngFrom(st.seed + '#r' + st.round);
+function toCard(spec) {
+    if (!spec) return null;
+    const s = typeof spec === 'string' ? { name: spec } : spec;
+    const name = String(s.name || s.n || '').trim();
+
+    // 无名字但给了种类：防御/逃跑/普攻这三种引擎动作允许省略名字
+    if (s.kind === 'defend' || s.defendOnly) return Object.assign(defendCard(), name ? { name } : {});
+    if (s.kind === 'flee') return Object.assign(fleeCard(), name ? { name } : {});
+    if (!name) return null;
+
+    if (/^(basic|普攻|普通攻击)$/i.test(name) || s.basic === true) return basicCard();
+    if (/^(防御|据守|格挡)$/.test(name)) return Object.assign(defendCard(), { name });
+    if (/^(逃跑|撤离)$/.test(name)) return Object.assign(fleeCard(), { name });
+
+    const base = s.base || {};
+    const power = num(s.power != null ? s.power : base.power);
+    const healRaw = num(s.heal);
+    const costSrc = s.cost;
+    const costMp = num(s.mp != null ? s.mp
+        : (costSrc && typeof costSrc === 'object' ? costSrc.mp : (costSrc != null ? costSrc : base.cost)));
+    const costSp = num(s.sp != null ? s.sp : (costSrc && typeof costSrc === 'object' ? costSrc.sp : 0));
+
+    let kind;
+    if (s.slotCost === 'action') kind = 'act';
+    else if (s.slotCost === 'attack' || s.slotCost === 'both') kind = 'atk';
+    else if (s.kind === 'heal' || s.kind === 'buff' || s.kind === 'act') kind = 'act';
+    else if (ACT_RE.test(name) && !(power > 0)) kind = 'act';
+    else kind = 'atk';
+
+    // 治疗牌：卡里可能写 power，也可能写 heal；两种都收
+    const heal = healRaw || (s.kind === 'heal' ? power : 0);
+    const q = String(s.quality || '普通');
+    const cd = s.cd != null ? num(s.cd) : (QUALITY_CD[q] != null ? QUALITY_CD[q] : 0);
+    const uses = num(s.uses != null ? s.uses : s.usesPerBattle);
+
+    const target = s.target === 'self' ? 'self'
+        : heal > 0 ? 'ally'
+            : kind === 'act' ? 'self'
+                : 'enemy';
+
+    return {
+        name,
+        glyph: String(s.glyph || name.slice(0, 1) || '击'),
+        kind,
+        power,
+        heal,
+        cost: { mp: Math.max(0, costMp), sp: Math.max(0, costSp) },
+        cd: Math.max(0, cd),
+        uses: Math.max(0, uses),
+        target,
+        dmgType: s.dmgType || { 物理: 1 },
+        hits: Math.max(1, num(s.hits, 1)),
+        aoe: !!s.aoe,
+        twoSlots: s.slotCost === 'both',
+        quality: q,
+        desc: String(s.desc || s.text || ''),
+    };
+}
+
+/** 战斗者身上没有技能时，给敌人一套通用战术（不编世界内容，只给机制名）。 */
+function genericSpecs(f) {
+    const c = f.coef || 1;
+    return [
+        { name: '突袭', kind: 'atk', power: Math.round(40 * c), cd: 0 },
+        { name: '重击', kind: 'atk', power: Math.round(90 * c), cd: 2 },
+        { name: '据守', kind: 'defend', cd: 0 },
+    ];
+}
+
+/** 战斗者可用的卡（缓存在 fighter 上，同场不重复解析）。 */
+function cardsOf(f) {
+    if (f._cards && f._cards.length) return f._cards;
+    const out = [];
+    (f.skills || []).forEach(s => { const c = toCard(s); if (c && !out.some(x => x.name === c.name)) out.push(c); });
+    if (!out.length && f.side === 'enemy') {
+        genericSpecs(f).forEach(s => { const c = toCard(s); if (c) out.push(c); });
+    }
+    f._cards = out;
+    return out;
+}
+
+/* ============================ 七、配牌与合法性 ============================ */
+
+/** 按名字到该战斗者的技能表里取卡；取不到再退回通用解析。 */
+function cardByName(f, name) {
+    const key = String(name || '').trim();
+    if (!key) return null;
+    const pool = f ? cardsOf(f) : [];
+    const hit = pool.find(c => c.name === key);
+    return hit ? Object.assign({}, hit) : toCard(key);
+}
+
+/**
+ * 配牌里的一个槽位 → 卡。
+ * 关键：配牌只存名字，必须回到「这个单位自己的技能表」里取数值，
+ * 不能凭名字凭空造一张（那样消耗/冷却全会丢）。
+ */
+function asCard(f, v) {
+    if (v == null || v === '' || v === false) return null;
+    if (typeof v === 'string') return cardByName(f, v);
+    if (typeof v !== 'object') return null;
+    if (v.cost && v.kind) {                    // 已经是完整的卡
+        const c = Object.assign({}, v);
+        c.targetId = v.targetId ? String(v.targetId) : '';
+        return c;
+    }
+    const nm = v.name || v.n;
+    // 只给名字 → 回技能表里取；带了种类/威力/消耗等实质字段 → 就地解析
+    const detailed = v.kind || v.power != null || v.base || v.heal != null
+        || v.cd != null || v.uses != null || v.slotCost || v.dmgType;
+    let c = detailed ? toCard(v) : (nm ? cardByName(f, String(nm)) : null);
+    if (!c && nm) c = cardByName(f, String(nm));
+    if (!c) return null;
+    c = Object.assign({}, c);
+    if (v.targetId) c.targetId = String(v.targetId);
+    return c;
+}
+
+/** 槽位入参 → 卡：null/''/false = 空槽；字符串 = 卡名；对象 = {name, targetId}。 */
+function normalizeSlot(v, f) {
+    return asCard(f, v);
+}
+
+/**
+ * 宽松配牌 → 标准结构。三种写法都吃：
+ *   [{attack:{name,targetId}, action:{kind:'defend'}}]   ← 本插件标准
+ *   [['破甲斩','铁壁'], [null,'防御'], ...]              ← v5 原型的 [[atk,act]×3]
+ *   单个值（只有攻槽）
+ */
+function normalizeDeck(deck, st, unit) {
+    const n = num(st && st.beatsPerRound, BEATS_PER_ROUND) || BEATS_PER_ROUND;
+    const f = unit || (st && st.allies && st.allies[0]) || null;
+    const src = Array.isArray(deck) ? deck : [];
+    const out = [];
+    for (let i = 0; i < n; i++) {
+        const b = src[i];
+        let atk = null, act = null;
+        if (Array.isArray(b)) {
+            atk = normalizeSlot(b[0], f);
+            act = normalizeSlot(b[1], f);
+        } else if (b && typeof b === 'object') {
+            atk = normalizeSlot(b.attack, f);
+            act = normalizeSlot(b.action, f);
+        } else {
+            atk = normalizeSlot(b, f);
+        }
+        // 双槽技能不在这里吞掉动槽：留给 validateDeck 报「槽冲突」，玩家才看得见
+        out.push({ attack: atk, action: act });
+    }
+    return out;
+}
+
+/** 单张卡的合法性（不产生副作用）。pools/cd/uses 可传虚拟副本；beat 是「假定在第几击出」。 */
+function checkCard(f, card, pools, cd, uses, beat) {
+    if (!f) return { status: 'dead', note: '没有出战单位' };
+    if (!f.alive) return { status: 'dead', note: '已倒下' };
+    if (!card || card.basic || card.kind === 'defend' || card.kind === 'flee') return { status: 'ok', note: '' };
+    if (card.uses && num(uses[card.name]) >= card.uses) return { status: 'uses', note: `每场 ${card.uses} 次已用完` };
+    const ready = num(cd[card.name]);
+    if (ready > num(beat)) return { status: 'cd', note: `还需 ${ready - num(beat)} 击` };
+    if (card.cost.mp > num(pools.mp)) return { status: 'cost', note: `MP 差 ${card.cost.mp - num(pools.mp)}` };
+    if (card.cost.sp > num(pools.sp)) return { status: 'cost', note: `SP 差 ${card.cost.sp - num(pools.sp)}` };
+    return { status: 'ok', note: '' };
+}
+
+/** 在虚拟副本上扣资源/记冷却，供预检按顺序推算。cd 存的是「最早可用的击号」。 */
+function spendVirtual(card, pools, cd, uses, beat) {
+    if (!card || card.basic || card.kind === 'defend' || card.kind === 'flee') return;
+    pools.mp = Math.max(0, num(pools.mp) - card.cost.mp);
+    pools.sp = Math.max(0, num(pools.sp) - card.cost.sp);
+    if (card.cd > 0) cd[card.name] = num(beat) + card.cd + 1;   // 「N 击不能用」→ 最早可用 = 本击 + N + 1
+    uses[card.name] = num(uses[card.name]) + 1;
+}
+
+/**
+ * 整副牌的合法性：按击序推算资源，标出每槽的状态。
+ * UI 拿去灰化，引擎在出牌时再自行校验一次（不信任 UI 状态）。
+ * @returns {{ok:boolean, slots:Array, beats:Array}}
+ */
+function validateDeck(st, deck, unit) {
+    const f = unit || (st && st.allies && st.allies[0]) || null;
+    const beats = normalizeDeck(deck, st, f);
+    const pools = { mp: f ? f.mp.cur : 0, sp: f ? f.sp.cur : 0 };
+    const cd = Object.assign({}, (f && f.cd) || {});
+    const uses = Object.assign({}, (f && f.uses) || {});
+    const slots = [];
+    const b0 = num(st && st.beat) + 1;      // 配的是「下一击起」的三击
+    let ok = true;
+
+    beats.forEach((b, i) => {
+        const beatNo = b0 + i;
+        ['attack', 'action'].forEach(slot => {
+            const card = b[slot];
+            if (!card) { slots.push({ beat: i + 1, slot, name: '', status: 'empty', note: '' }); return; }
+            if (slot === 'action' && b.attack && b.attack.twoSlots) {
+                ok = false;
+                slots.push({ beat: i + 1, slot, name: card.name, status: 'slot', note: '攻槽是双槽技能，动槽已占满' });
+                return;
+            }
+            const r = checkCard(f, card, pools, cd, uses, beatNo);
+            if (r.status !== 'ok') ok = false; else spendVirtual(card, pools, cd, uses, beatNo);
+            slots.push({ beat: i + 1, slot, name: card.name, status: r.status, note: r.note });
+        });
+    });
+    return { ok, slots, beats };
+}
+
+/** 写入某个单位本轮配牌（默认主角）。 */
+function plan(st, deck, unitId) {
+    if (!st) return { ok: false, reason: 'no-battle' };
+    const f = unitId ? findFighter(st, unitId) : st.allies[0];
+    if (!f) return { ok: false, reason: 'no-unit' };
+    const v = validateDeck(st, deck, f);
+    if (!st.plans) st.plans = {};
+    st.plans[f.id] = v.beats;
+    return { ok: v.ok, plan: v.beats, slots: v.slots };
+}
+
+function findFighter(st, id) {
+    return allFightersAll(st).find(f => f.id === id || f.name === id) || null;
+}
+
+function allFightersAll(st) {
+    return (st.allies || []).concat(st.enemies || []);
+}
+
+/* ============================ 八、自动配牌 ============================ */
+/*
+ * 敌人与队友（非玩家单位）由引擎自己配牌。规则刻意做得「保守而可解释」：
+ *   攻槽  能负担的最高威力；同档交替出，不至于整场只放一招
+ *   动槽  血量低于四成先治疗；否则有领域/增益就在第 1 击放掉；再否则留空
+ * 全程用虚拟资源池推算，保证计划出来的 6 张牌真的付得起。
+ * 同一 seed + 同一单位 → 同一套牌（确定性，重抽不改战局）。
+ */
+
+function autoDeal(st, f) {
+    const n = num(st.beatsPerRound, BEATS_PER_ROUND);
+    const beats = [];
+    if (!f) return beats;
+
+    const cards = cardsOf(f);
+    const atks = cards.filter(c => c.kind === 'atk').sort((a, b) => (b.power - a.power) || a.name.localeCompare(b.name));
+    const acts = cards.filter(c => c.kind === 'act');
+    const heals = acts.filter(c => c.heal > 0).sort((a, b) => b.heal - a.heal);
+    const buffs = acts.filter(c => c.heal <= 0 && !/防御|据守/.test(c.name));
+    const guards = cards.filter(c => c.kind === 'defend');
+
+    const pools = { mp: f.mp.cur, sp: f.sp.cur };
+    const cd = Object.assign({}, f.cd || {});
+    const uses = Object.assign({}, f.uses || {});
+    const used = new Set();
+    const b0 = num(st.beat) + 1;
+
+    for (let i = 0; i < n; i++) {
+        const beatNo = b0 + i;
+        // 攻槽：先挑没出过的里威力最高的；都出过了就允许重复（别让攻槽空着）
+        let usableAtks = atks.filter(c => checkCard(f, c, pools, cd, uses, beatNo).status === 'ok' && !used.has('a:' + c.name));
+        if (!usableAtks.length) usableAtks = atks.filter(c => checkCard(f, c, pools, cd, uses, beatNo).status === 'ok');
+        let atk = null;
+        if (usableAtks.length) {
+            const top = usableAtks[0];
+            const same = usableAtks.filter(c => c.power >= top.power * 0.85);
+            atk = same[i % same.length] || top;
+        }
+        if (atk) { spendVirtual(atk, pools, cd, uses, beatNo); used.add('a:' + atk.name); }
+
+        // 动槽：治疗 > 领域/增益（首击）> 防御（残血）> 留空
+        let act = null;
+        const hurt = f.hp.max > 0 && f.hp.cur / f.hp.max < 0.4;
+        if (hurt && heals.length) {
+            const h = heals.find(c => checkCard(f, c, pools, cd, uses, beatNo).status === 'ok');
+            if (h) act = h;
+        }
+        if (!act && buffs.length) {
+            const b = buffs.find(c => checkCard(f, c, pools, cd, uses, beatNo).status === 'ok' && !used.has('b:' + c.name));
+            if (b) act = b;
+        }
+        if (!act && guards.length && hurt) {
+            act = guards[0];
+        }
+        if (act) { spendVirtual(act, pools, cd, uses, beatNo); used.add('b:' + act.name); }
+
+        beats.push({
+            attack: atk ? { name: atk.name } : null,
+            action: act ? { name: act.name } : null,
+        });
+    }
+    return beats;
+}
+
+/** 本轮开局：没有配牌的单位（队友、敌人）就地自动配。 */
+function ensurePlans(st) {
+    if (!st.plans) st.plans = {};
+    allFightersAll(st).forEach(f => {
+        if (!f.alive || st.plans[f.id]) return;
+        st.plans[f.id] = autoDeal(st, f);
+    });
+}
+
+/* ============================ 九、推进一击 ============================ */
+
+/** 出牌时的最终校验 + 真扣资源。 */
+function checkAndSpend(f, card, st) {
+    const beat = num(st && st.beat);
+    const r = checkCard(f, card, { mp: f.mp.cur, sp: f.sp.cur }, f.cd || {}, f.uses || {}, beat);
+    if (r.status !== 'ok') return r;
+    if (card.basic || card.kind === 'defend' || card.kind === 'flee') return r;
+    f.mp.cur = Math.max(0, f.mp.cur - card.cost.mp);
+    f.sp.cur = Math.max(0, f.sp.cur - card.cost.sp);
+    if (card.cd > 0) f.cd[card.name] = beat + card.cd + 1;
+    f.uses[card.name] = num(f.uses[card.name]) + 1;
+    return r;
+}
+
+/** 这一击某单位要出的牌。 */
+function cardsForBeat(st, actor, ord, legacy) {
+    if (legacy) {
+        const o = ord || {};
+        if (o.kind === 'defend') return [defendCard()];
+        if (o.kind === 'flee') return [fleeCard()];
+        const c = o.skill ? asCard(actor, o.skill) : basicCard();
+        if (!c) return [];
+        if (o.targetId) c.targetId = o.targetId;
+        return [c];
+    }
+    const list = [];
+    const planOfUnit = st.plans && st.plans[actor.id];
+    const beat = planOfUnit && planOfUnit[Math.max(0, num(st.beatInRound) - 1)];
+    if (beat) {
+        const atk = asCard(actor, beat.attack);
+        if (atk) list.push(atk);
+        if (beat.attack && beat.attack.twoSlots) return list;      // 双槽技能只出一次
+        const act = asCard(actor, beat.action);
+        if (act) list.push(act);
+    }
+    if (!list.length) list.push(basicCard());
+    return list;
+}
+
+/** 治疗/增益的目标：自己、最惨的队友，或对面。 */
+function pickPlayTarget(st, actor, card) {
+    if (!card) return null;
+    if (card.target === 'self') return actor;
+    if (card.target === 'ally') {
+        const pool2 = actor.side === 'ally' ? st.allies : st.enemies;
+        const list = pool2.filter(f => f.alive);
+        if (!list.length) return actor;
+        return list.slice().sort((a, b) => (a.hp.cur / (a.hp.max || 1)) - (b.hp.cur / (b.hp.max || 1)))[0];
+    }
+    return pickTarget(st, actor, card.targetId);
+}
+
+/** 结构化事件：UI 按它逐条演出（谁→谁、什么牌、结果）。 */
+function pushEvent(st, ev) {
+    if (!st.events) st.events = [];
+    st.events.push(Object.assign({ beat: st.beat, round: st.round }, ev));
+}
+
+/** 打出一张牌。所有数值仍由 strike/applyHp 决定。 */
+function resolveCard(st, actor, card, rng) {
+    if (!card) return;
+
+    if (card.kind === 'defend') {
+        actor.guard = 1;
+        actor.guardBeat = st.beat;
+        pushLine(st, `${roundTag(st)} ${actor.name} 据守，减伤五成`);
+        pushEvent(st, { kind: 'defend', actorId: actor.id, actor: actor.name, targetId: actor.id, target: actor.name, skill: card.name, word: '据守', value: 0 });
+        return;
+    }
+
+    const target = pickPlayTarget(st, actor, card);
+
+    if (card.kind === 'flee') {
+        const ok = rng.d20() + actor.attrs.agi > 12 + (target ? target.attrs.agi : 0);
+        pushLine(st, `${roundTag(st)} ${actor.name} 试图脱离战场 ${ok ? '成功' : '失败'}`);
+        pushEvent(st, {
+            kind: 'flee', actorId: actor.id, actor: actor.name,
+            targetId: target ? target.id : '', target: target ? target.name : '',
+            skill: card.name, word: ok ? '脱离成功' : '脱离失败', value: 0,
+        });
+        if (ok && actor.side === 'ally') finish(st, '撤离');
+        return;
+    }
+
+    if (!target) {
+        pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 无目标，落空`);
+        pushEvent(st, { kind: 'miss', actorId: actor.id, actor: actor.name, skill: card.name, word: '无目标', value: 0 });
+        return;
+    }
+
+    const chk = checkAndSpend(actor, card, st);
+    if (chk.status !== 'ok') {
+        pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 未能出手（${chk.note}）`);
+        st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: target.name, skill: card.name, word: '未能出手', value: 0, note: chk.note });
+        pushEvent(st, {
+            kind: 'blocked', actorId: actor.id, actor: actor.name,
+            targetId: target.id, target: target.name, skill: card.name, word: '未能出手', value: 0, note: chk.note,
+        });
+        return;
+    }
+
+    // 自身增益 / 领域这类牌：没有威力也没有治疗，只是「摆一个姿态」。
+    // 必须在这里截住——它们的 target 是 self，继续往下走会拿 strike 打自己
+    // 一记（伤害公式里属性部分照样生效），等于每放一次 buff 就自残一次。
+    if (!card.basic && card.kind === 'act' && !(card.power > 0) && !(card.heal > 0)) {
+        pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 生效`);
+        st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: actor.name, skill: card.name, word: '生效', value: 0 });
+        pushEvent(st, {
+            kind: 'buff', actorId: actor.id, actor: actor.name,
+            targetId: actor.id, target: actor.name, skill: card.name, word: '生效', value: 0,
+            glyph: card.glyph,
+        });
+        return;
+    }
+
+    // 治疗
+    if (card.heal > 0) {
+        const heal = Math.round(card.heal * actor.coef + actor.attrs.spi * 10);
+        const real = applyHp(target, heal);
+        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} 治疗 +${real}`);
+        st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: target.name, skill: card.name, word: '治疗', value: real });
+        pushEvent(st, {
+            kind: 'heal', actorId: actor.id, actor: actor.name,
+            targetId: target.id, target: target.name, skill: card.name, word: '治疗', value: real,
+        });
+        return;
+    }
+
+    const res = strike(actor, target, card, rng);
+    if (!res.hit) {
+        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} 失手`);
+        st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: target.name, skill: card.name, word: '失手', value: 0 });
+        pushEvent(st, {
+            kind: 'miss', actorId: actor.id, actor: actor.name,
+            targetId: target.id, target: target.name, skill: card.name, word: '失手', value: 0,
+        });
+        return;
+    }
+
+    const real = applyHp(target, -res.dmg);
+    const tail = target.alive ? '' : ' 击倒';
+    const crit = res.rate >= 2.0 ? '暴击' : '';
+    pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} ${crit || res.word} -${Math.abs(real)}${tail}`);
+    st.log.push({
+        round: st.round, beat: st.beat, actor: actor.name, target: target.name,
+        skill: card.name, word: crit || res.word, value: -Math.abs(real), killed: !target.alive,
+    });
+    pushEvent(st, {
+        kind: 'hit', actorId: actor.id, actor: actor.name,
+        targetId: target.id, target: target.name, skill: card.name,
+        word: crit || res.word, value: -Math.abs(real), crit: !!crit, killed: !target.alive,
+        glyph: card.glyph, dmgType: card.dmgType,
+    });
+}
+
+/**
+ * 推进一击。legacy=true 时按 v2.0 的「一次调用 = 一回合」记账
+ * （round 与 beat 同步 +1），保证旧接口与旧测试行为不变。
+ */
+function advance(st, orders, legacy) {
+    if (!st || st.over) return st;
+    if (!st.beatsPerRound) st.beatsPerRound = BEATS_PER_ROUND;
+
+    st.beat = num(st.beat) + 1;
+    if (legacy) {
+        st.round = num(st.round) + 1;
+        st.beatInRound = 0;
+    } else {
+        st.beatInRound = num(st.beatInRound) + 1;
+        if (st.beatInRound === 1) ensurePlans(st);
+    }
+
+    const rng = rngFrom(st.seed + '#r' + st.beat);
     const order = initiativeOrder(st, rng);
-    const byId = new Map((orders || []).map(o => [o.actorId, o]));
+    st.order = order.map(f => f.id);                     // UI 的行动轴要用这一击的真实顺序
+    const byId = new Map((orders || []).filter(o => o && o.actorId).map(o => [o.actorId, o]));
 
     order.forEach(actor => {
         if (!actor.alive || st.over) return;
 
-        // 冷却 / 状态
-        tickStatus(actor);
+        tickStatus(actor);                                   // 状态按击递减
+        // 冷却不用递减：cd 存的是「最早可用的击号」，出牌时直接比 st.beat（v2.1 修复死字段）
+        if (actor.guard > 0 && actor.guardBeat >= 0 && st.beat > actor.guardBeat) actor.guard = 0;
 
-        const ord = byId.get(actor.id) || {};
-        const target = pickTarget(st, actor, ord.targetId);
-        if (!target) return;
-
-        const skill = ord.skill || null;
-        const action = skill ? {
-            name: skill.name,
-            power: skill.power || 0,
-            attr: skill.attr,
-            dmgType: skill.dmgType,
-            kind: skill.kind,
-        } : { name: '普通攻击', power: 0 };
-
-        // 防御
-        if (ord.kind === 'defend') {
-            actor.guard = 1;
-            pushLine(st, `${roundTag(st)} ${actor.name} 据守，本回合减伤五成`);
-            return;
+        const cards = cardsForBeat(st, actor, byId.get(actor.id), legacy);
+        for (let i = 0; i < cards.length; i++) {
+            if (!actor.alive || st.over) break;
+            resolveCard(st, actor, cards[i], rng);
         }
-
-        // 逃跑
-        if (ord.kind === 'flee') {
-            const ok = rng.d20() + actor.attrs.agi > 12 + target.attrs.agi;
-            pushLine(st, `${roundTag(st)} ${actor.name} 试图脱离战场 ${ok ? '成功' : '失败'}`);
-            if (ok && actor.side === 'ally') finish(st, '撤离');
-            return;
-        }
-
-        // 治疗类技能
-        if (action.kind === 'heal' || (skill && skill.heal)) {
-            const heal = Math.round((skill.power || 0) * actor.coef + actor.attrs.spi * 10);
-            const tgt = skill && skill.target === 'self' ? actor : target;
-            const real = applyHp(tgt, heal);
-            pushLine(st, `${roundTag(st)} ${actor.name}→${tgt.name} ${action.name} 治疗 +${real}`);
-            st.log.push({ round: st.round, actor: actor.name, target: tgt.name, skill: action.name, word: '治疗', value: real });
-            return;
-        }
-
-        const res = strike(actor, target, action, rng);
-        if (!res.hit) {
-            pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${action.name} 失手`);
-            st.log.push({ round: st.round, actor: actor.name, target: target.name, skill: action.name, word: '失手', value: 0 });
-            return;
-        }
-
-        const real = applyHp(target, -res.dmg);
-        const tail = target.alive ? '' : ' 击倒';
-        const crit = res.rate >= 2.0 ? '暴击' : '';
-        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${action.name} ${crit || res.word} -${Math.abs(real)}${tail}`);
-        st.log.push({
-            round: st.round, actor: actor.name, target: target.name, skill: action.name,
-            word: crit || res.word, value: -Math.abs(real), killed: !target.alive,
-        });
-
-        // 格挡只用一次
-        if (actor.guard > 0) actor.guard = 0;
     });
 
-    // 回合末：状态递减、冷却递减
-    allFighters(st).forEach(f => { f.guard = Math.max(0, f.guard - 1); });
+    if (!legacy && st.beatInRound >= st.beatsPerRound) {
+        st.round = num(st.round) + 1;
+        st.beatInRound = 0;
+        st.plans = {};                                       // 下一轮重新配牌
+    }
+
     checkEnd(st);
+    return st;
+}
+
+/**
+ * 执行一个回合（v2.0 兼容接口）：一次调用 = 一击。
+ * @param {object} st 遭遇
+ * @param {Array} orders [{actorId, targetId, skill, kind}]  skill 缺省 = 普攻
+ */
+function round(st, orders) { return advance(st, orders, true); }
+
+/** 推进一击（配牌模式）。 */
+function step(st) { return advance(st, null, false); }
+
+/** 推完本轮剩余击（中途结束就停）。 */
+function runRound(st) {
+    if (!st || st.over) return st;
+    const r0 = num(st.round);
+    let guard = 0;
+    while (!st.over && num(st.round) === r0 && guard++ < 12) advance(st, null, false);
     return st;
 }
 
@@ -390,13 +898,16 @@ function finish(st, outcome) {
     return st;
 }
 
-/** 战报：给正文 AI 的那段（格式见 docs/战斗系统桥接协议_v4.txt）。 */
+/** 战报：给正文 AI 的那段（格式见 docs/战斗系统桥接协议_v4.txt）。
+ *  编号用「击」：一击就是一回合，与 v2.0 的对外口径完全一致，协议不用改。
+ */
 function report(st) {
     if (!st) return '';
     const head = st.lines.slice();
+    const beats = Math.max(1, num(st.beat, st.round));
     const tail = st.over
-        ? `结 ${st.outcome} · 用时 ${st.round} 回合`
-        : `续 第 ${st.round} 回合结束 · 未分胜负`;
+        ? `结 ${st.outcome} · 用时 ${beats} 回合`
+        : `续 第 ${beats} 回合结束 · 未分胜负`;
     return head.concat([tail]).join('\n');
 }
 
@@ -404,16 +915,23 @@ function report(st) {
 function summary(st) {
     if (!st) return '';
     const hp = f => `${f.name} ${f.hp.cur}/${f.hp.max}`;
-    return `第 ${st.round} 回合 · ${st.allies.map(hp).join('、')} ／ 敌 ${st.enemies.filter(f => f.alive).length}`;
+    const round = Math.max(1, num(st.round, st.beat));
+    const beat = st.beatInRound ? `第 ${st.beatInRound} 击` : '';
+    return [`第 ${round} 轮`, beat, st.allies.map(hp).join('、'), `敌 ${st.enemies.filter(f => f.alive).length}`]
+        .filter(Boolean).join(' · ');
 }
 
 export const TIER_COEF_LIST = TIER_COEF;
 export const GRADE_LIST = GRADE_TABLE;
 
 export default {
-    TIER_COEF, GRADE_TABLE, DEF_K,
+    TIER_COEF, GRADE_TABLE, DEF_K, BEATS_PER_ROUND, QUALITY_CD,
     hash32, rngFrom,
-    createFighter, buildEncounter, round, strike, rate,
+    createFighter, buildEncounter, round, step, runRound, strike, rate,
     report, summary, checkEnd, finish, allFighters,
     applyHp, resistOf, tierIndexOf, normAttrs,
+    // v2.1 配牌层
+    toCard, basicCard, defendCard, fleeCard, cardsOf, cardByName, asCard,
+    normalizeSlot, normalizeDeck, validateDeck, checkCard, plan, autoDeal,
+    ensurePlans, findFighter, pickPlayTarget,
 };

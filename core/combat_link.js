@@ -27,9 +27,33 @@ export function installCombatLink(deps = {}) {
     persist = typeof deps.save === 'function' ? deps.save : null;
     snapFn = typeof deps.snapshot === 'function' ? deps.snapshot : null;
     commitFn = typeof deps.commit === 'function' ? deps.commit : null;
-    try { battle = (typeof deps.load === 'function' ? deps.load() : null) || null; } catch (e) { battle = null; }
+    try { battle = normalizeBattle(typeof deps.load === 'function' ? deps.load() : null); } catch (e) { battle = null; }
     installed = true;
     return { ok: true };
+}
+
+/**
+ * 旧存档归一化：v2.0 存下来的战斗对象没有 plan/beat 字段，
+ * 直接读会拿到 undefined 并在第一步就崩。这里补齐默认值。
+ */
+export function normalizeBattle(b) {
+    if (!b || typeof b !== 'object') return null;
+    if (!Array.isArray(b.allies)) b.allies = [];
+    if (!Array.isArray(b.enemies)) b.enemies = [];
+    if (!Array.isArray(b.lines)) b.lines = [];
+    if (!Array.isArray(b.log)) b.log = [];
+    if (!b.beat) b.beat = Number(b.round) || 0;
+    if (b.beatInRound == null) b.beatInRound = 0;
+    if (!b.beatsPerRound) b.beatsPerRound = Combat.BEATS_PER_ROUND;
+    if (!b.plans || typeof b.plans !== 'object') b.plans = {};
+    b.allies.concat(b.enemies).forEach(f => {
+        if (!f) return;
+        if (!f.cd) f.cd = {};
+        if (!f.uses) f.uses = {};
+        if (f.guardBeat == null) f.guardBeat = -1;
+        f._cards = null;          // 解析缓存不跨档，读档后重算
+    });
+    return b;
 }
 
 function save() {
@@ -58,7 +82,9 @@ export function heroFighter() {
         hp: p.hp ? { cur: p.hp.cur, max: p.hp.max } : undefined,
         mp: p.mp ? { cur: p.mp.cur, max: p.mp.max } : undefined,
         sp: p.sp ? { cur: p.sp.cur, max: p.sp.max } : undefined,
-        skills: h.skills || [],
+        // 技能在快照的 snap.skills（技能桶视图）上，不在 hero 上。
+        // v2.0 读的是 h.skills（永远是 undefined）→ 主角整场只有普攻，配牌也就无从谈起。
+        skills: (snap.skills && snap.skills.length) ? snap.skills : (h.skills || []),
     };
 }
 
@@ -112,6 +138,7 @@ export function startBattle(opts = {}) {
         seed: opts.seed || (Date.now() + '#' + enemies.map(e => e.name).join(',')),
         allies: opts.allies || [hero],
         enemies,
+        tactic: opts.tactic || 'focus',
     });
     save();
     lastError = '';
@@ -156,6 +183,90 @@ export function abortBattle() {
 
 export function getBattleState() { return battle; }
 
+/* ---------------------------------------------------------------- 配牌（v2.1） */
+
+/** 主角可用的卡（卡池用）。没开战也能取，准备屏要它。 */
+export function heroCards() {
+    const me = battle && battle.allies && battle.allies[0];
+    const f = me || heroFighter();
+    return f ? Combat.cardsOf(f).map(c => Object.assign({}, c)) : [];
+}
+
+/** 某个单位当前可用的卡（队友/敌人自动配牌展示用）。 */
+export function cardsOfUnit(id) {
+    const f = battle ? Combat.findFighter(battle, id) : null;
+    return f ? Combat.cardsOf(f).map(c => Object.assign({}, c)) : [];
+}
+
+/** 预检：只算，不改状态。UI 拿它灰化槽位。 */
+export function previewDeck(deck) {
+    if (!battle) return { ok: false, reason: 'no-battle', slots: [] };
+    return Combat.validateDeck(battle, deck, battle.allies[0]);
+}
+
+/** 写入本轮配牌（主角）。 */
+export function planBattle(deck) {
+    if (!battle) return { ok: false, reason: 'no-battle' };
+    if (battle.over) return { ok: false, reason: 'already-over' };
+    const r = Combat.plan(battle, deck);
+    save();
+    return r;
+}
+
+/** 战斗策略：集火 focus / 分散 spread / 护佑 guard。影响我方挑目标。 */
+export function setTactic(t) {
+    if (!battle) return { ok: false, reason: 'no-battle' };
+    battle.tactic = (t === 'spread' || t === 'guard') ? t : 'focus';
+    save();
+    return { ok: true, tactic: battle.tactic };
+}
+
+/**
+ * 引擎侧自动配牌（UI「自动配牌」按钮用）。
+ * 与队友/敌人开局自动配牌走同一套规则，所以玩家按出来的牌和自己不看时的
+ * 队友排法是一致的，不会出现「手动自动两套强度」。
+ * @returns {Array<{attack:object|null, action:object|null}>}
+ */
+export function autoDeck(id) {
+    if (!battle) return [];
+    const f = id ? Combat.findFighter(battle, id) : (battle.allies || [])[0];
+    if (!f) return [];
+    return Combat.autoDeal(battle, f).map(b => ({
+        attack: b.attack ? Combat.asCard(f, b.attack) : null,
+        action: b.action ? Combat.asCard(f, b.action) : null,
+    }));
+}
+
+/** 推一击。返回本击新增的战报行，供 UI 逐条演出。 */
+export function stepBattle() {
+    if (!battle) return { ok: false, reason: 'no-battle' };
+    if (battle.over) return { ok: false, reason: 'already-over' };
+    const beforeLine = battle.lines.length;
+    const beforeEv = (battle.events || []).length;
+    Combat.step(battle);
+    save();
+    return {
+        ok: true, state: battle, over: battle.over, outcome: battle.outcome,
+        lines: battle.lines.slice(beforeLine),
+        events: (battle.events || []).slice(beforeEv),
+    };
+}
+
+/** 推完本轮（3 击）。 */
+export function runRoundBattle() {
+    if (!battle) return { ok: false, reason: 'no-battle' };
+    if (battle.over) return { ok: false, reason: 'already-over' };
+    const beforeLine = battle.lines.length;
+    const beforeEv = (battle.events || []).length;
+    Combat.runRound(battle);
+    save();
+    return {
+        ok: true, state: battle, over: battle.over, outcome: battle.outcome,
+        lines: battle.lines.slice(beforeLine),
+        events: (battle.events || []).slice(beforeEv),
+    };
+}
+
 /** 当前战斗的战报（UI 预览用，不消费状态）。 */
 export function battleReport() {
     return battle ? Combat.report(battle) : '';
@@ -166,4 +277,7 @@ export function getCombatDiag() { return { installed, active: !!battle, round: b
 export default {
     installCombatLink, heroFighter, suggestEnemy, startBattle, act, finishBattle,
     abortBattle, getBattleState, isBattling, getCombatDiag, battleReport,
+    // v2.1 配牌
+    normalizeBattle, heroCards, cardsOfUnit, previewDeck, planBattle, setTactic, autoDeck,
+    stepBattle, runRoundBattle,
 };

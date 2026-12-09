@@ -1,5 +1,95 @@
 # Changelog
 
+## v2.1.0（2026-12-10）
+
+**战斗页从「指令式三屏」升级为 v5 的配牌卡池，顺手修掉三个真缺陷。**
+
+对外零改动：战报编号仍是「击」（按 `num(beat, round)` 出 `[n]`），桥接协议 v4、
+隐藏正则、注入首句一个字都没动。改的是「一击之内怎么出牌」。
+
+### 1. 配牌层（引擎）
+
+一轮 = 3 击，每击 = 1 攻槽 + 1 动槽，共 6 张牌。
+
+```
+S.slots  →  [[atk, act], [atk, act], [atk, act]]
+```
+
+- **配牌只是计划书**：`plan()` 只存名字，资源在出牌瞬间才扣（`checkAndSpend`）。
+  所以排牌时改来改去不会偷偷烧掉 MP，玩家也不会被「预扣」骗到。
+- **空槽 = 普攻**：`cardsForBeat` 拿不到牌就退普攻，永远不会因为漏配而卡死。
+- **冷却存「最早可用的击号」**（`cd[name] = beat + cd + 1`），不递减计数。
+  两套记账混用会让 CD 推进两次，这是 v2.0 的老坑，这次一并清了。
+- **`autoDeal()`**：队友和敌人由引擎自动配牌，规则刻意保守可解释——
+  攻槽挑「没出过的里最能负担的高威力」，动槽按「血 <40% 先治疗 → 首击放领域/增益 →
+  残血补防御 → 否则留空」。同一 seed 同一单位配出同一套牌，重进不改战局。
+- `round()` 保留为薄壳（`legacy=true` 时 round 与 beat 同步 +1），v2.0 的调用点与
+  旧测试行为完全不变；新增 `step()` / `runRound()`。
+
+### 2. 三处修复
+
+| 问题 | 现象 | 修法 |
+| --- | --- | --- |
+| `cd` / `uses` 是死字段 | 卡的「N 击后可再用」「每场 X 次」完全没生效，稀有牌可以连放 | 出牌时统一走 `checkAndSpend`，CD 与次数真正记账 |
+| 防御只对先手生效 | `guard` 同轮末清零，后手按防御等于白按 | 改记 `guardBeat`，挡到自己下一次行动前 |
+| 主角技能读错字段 | `heroFighter()` 读 `snap.hero.skills`（永远 undefined）→ 主角整场只会普攻，配牌无从谈起 | 改读 `snap.skills`（技能桶视图），回退 `hero.skills` |
+
+外加一处：**动槽的自身增益牌会被当成攻击打自己**。`铁壁` 这类牌
+`target='self'`、无威力无治疗，走到 `strike` 会按「属性×10×层级系数」真扣自己的血——
+测试里主角两击自灭才暴露出来。现在这类牌在伤害分支前截住，只记一行「生效」。
+
+### 3. 战斗页重做（UI）
+
+四屏，视觉基线是 `docs/战斗系统_v5.html` 的暗金战场：
+
+| 屏 | 内容 |
+| --- | --- |
+| 敌情 | 房间敌人勾选（`count>1` 拆成甲/乙，避免同名撞 id）、手动补、我方状态 → 开战 |
+| 编排 | 3 击 × 2 槽 + 战术三选一 + 自由战意 + 技能卡池（可筛选、可灰化）+ 自动配牌/清空/开始推演 |
+| 对战 | 行动轴、战场（卡牌翻面 · 出牌名 · 伤害数字 · 出手箭头）、逐行对战记录、1×/2×/4× 变速、单步/推完本轮/自动打完 |
+| 收战 | 战果、存活、战报全文、写入正文（进注入队列）/ 再打一场 / 丢弃 |
+
+- 面板最宽 430px，v5 的三栏并排在窄屏必然挤成一条线，所以改成「敌情 → 编排」两屏，
+  保的是同一套视觉语言与操作顺序，不硬抄栅格。
+- 点卡入槽、点槽选位、右上 ✕ 取出；同名技能重复放会自动挪到下一个空槽（多半是误触）。
+- 演出期间再按「单步」不会被吞掉，记一笔等这一击演完补上。
+- 数值一律取自 `core/combat_link.js`，UI 不自己算，避免「面板显示 138，判定 142」。
+
+### 4. 新增接口
+
+`core/combat_link.js`：`heroCards / cardsOfUnit / previewDeck / planBattle / setTactic /
+autoDeck / stepBattle / runRoundBattle`。
+
+`WOA.combat` 同步多出 `cards / cardsOf / deck / check / plan / step / runRound / tactic / auto`。
+
+### 5. 测试
+
+| 套件 | 结果 |
+| --- | --- |
+| `tools/test_deck.mjs`（新） | 60 通过 / 0 失败 |
+| `tools/test_combat_page.mjs`（重写） | 54 通过 / 0 失败 |
+| `tools/test_combat.mjs` | 58 通过 / 0 失败 |
+| `tools/test_item_keeper.mjs` | 56 通过 / 0 失败 |
+| `tools/test_action_bridge.mjs` | 58 通过 / 0 失败 |
+| `tools/test_character_page.mjs` | 41 通过 / 0 失败 |
+| `tools/test_craft.mjs` | 97 通过 / 0 失败 |
+| `tools/test_craft_link.mjs` | 28 通过 / 0 失败 |
+| `tools/test_injection_anchor.mjs`（新） | 11 通过 / 0 失败 |
+| `tools/selftest.mjs` | 78 项逻辑自测通过 |
+
+合计 **541 项**，全绿。
+
+> `test_injection_anchor` 干的是"防呆"：从 `ui/hide_injection.js` 源码抠出 `FIND_BODY` 字面量，比对 `core/injector.js` 的 `HEADER` 是否以它开头。改首句忘同步正则，这条会先红。
+
+### 6. 文档与一致性
+
+- 新增 `docs/交接说明_v2.1.0.md`：§0 一张表说清 v2.0 → v2.1 改了什么，§9.2 列了三个改样式前必看的视觉坑，§15 换了新的配牌接口速查。
+- `docs/DESIGN_DECK_v1.md`：§9 五个待拍板点标记为**已定并已实现**（附落地位置），新增 §10「实现结果与偏差」——三处主动偏离、四个实现中发现的真实缺陷、四条仍欠着的事。
+- **控制台接口补齐**：配牌方法原先只挂进内部 `deps.combat`（给 UI 用），`WOA.combat` 还是 v2.0 那套，`WOA.combat.auto()` 直接 undefined。现在两边一致，并加 `selftest` 断言防止再次单边漂移。
+- 版本口径 2.0.0 → 2.1.0 同步：`index.js` / `settings_view.js` / `smoke_test.py` / `verify.py`；`settings_view` 的页脚版本号改由 `manifest.json` 推导，以后发版少一处要记。
+
+---
+
 ## v2.0.0（2026-12-09）
 
 **功能插槽从「只有地图」扩到五个，战斗内核落地。**

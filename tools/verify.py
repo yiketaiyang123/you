@@ -444,7 +444,7 @@ if "<空间状态参考>" not in body_of("worldbook_bridge"):
     err("worldbook_bridge 未引用 <空间状态参考>，与常驻状态块对不上")
 
 # 版本号三处一致
-VER = "2.0.0"
+VER = "2.1.0"
 mf = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
 m_ver = re.search(r"const VERSION = '([^']+)';", src("index.js"))
 ui_ver = re.search(r"世界优化助手 v(\d+\.\d+\.\d+) · 提示词 v(\d+\.\d+)", src("ui/settings_view.js"))

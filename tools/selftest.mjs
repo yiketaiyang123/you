@@ -2,7 +2,7 @@
  * 纯逻辑端到端自测（Node 运行，无需浏览器 / 宿主）
  *   node tools/selftest.mjs
  *
- * v2.0.0 / 提示词 v6.0 + v6.1 + v6.2 口径（用户重构的三份提示词：外壳 / 地图与空间维护插槽 / 建图）：
+ * v2.1.0 / 提示词 v6.0 + v6.1 + v6.2 口径（用户重构的三份提示词：外壳 / 地图与空间维护插槽 / 建图）：
  *   [1] 世界助手基础任务 = 纯容器：功能开关短路、插槽全文拼入、{{INPUT_MAP_STATE}}
  *       在插槽内填成九键 JSON、<前文剧情> 与 <本轮用户输入> 分开、破限 / 附加设定锚点
  *   [2] 地图与空间探索任务（工具）+ 桥接协议（桥）：只传两项输入、保留尾部 MAP_SIGNAL
@@ -1236,7 +1236,9 @@ test('地图页：两个页面切换、始终只有一个；完整结构不在�
     // 底图：默认内置示意底图，不再默认拉真实地图（现代地名与西幻 / 修仙题材违和）
     assert.ok(mp.includes("cfg.style || 'parchment'") && mp.includes('buildRegionArt('), '区域地图必须默认用内置示意底图');
     assert.ok(readText('ui/map_art.js').includes('REGION_ART_STYLES'), '缺少底图风格清单');
-    assert.ok(sv.includes('世界优化助手 v2.0.0 · 提示词 v6.2'));
+    // 页脚版本号不写死：跟着 manifest 走，省得每次发版漏掉一处
+    const svVer = JSON.parse(readText('manifest.json')).version;
+    assert.ok(sv.includes('世界优化助手 v' + svVer + ' · 提示词 v6.2'), '设置页页脚版本号与 manifest 不一致');
     const css = readText('style.css');
     for (const t of ['.wx-ptab', '.wx-rmap', '.wx-art', '.wx-marker', '.wx-plist', '.wx-place', '.wx-cap', '.wx-tiles']) assert.ok(css.includes(t), 'style.css 缺少 ' + t);
 });
@@ -1472,7 +1474,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 7 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.0.0');
+    assert.equal(mf.version, '2.1.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.2'));
     const expected = { filter_init: 'v2.0', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
@@ -1482,11 +1484,39 @@ test('版本：manifest / index.js / 设置页页脚 / 7 份提示词生成物',
     assert.ok(readText('tools/smoke_test.py').includes("WOA.version === '" + mf.version + "'"), '烟测期望的版本号未同步');
 });
 
+// 这一条是被真事逼出来的：v2.1 的配牌接口当时只挂进了内部 deps（给 UI 用），
+// 控制台 WOA.combat 还是 v2.0 的老样子，`WOA.combat.auto()` 直接 undefined。
+// 而交接文件写的是"一切以 WOA.* 控制台接口为准"，等于文档承诺了不存在的东西。
+test('接口一致性：WOA.combat 与 deps.combat 的配牌方法不得单边漂移', () => {
+    const src = readText('index.js');
+    const at = src.indexOf('globalThis.WOA');
+    assert.ok(at > 0, 'index.js 里找不到 globalThis.WOA');
+    const inner = src.slice(0, at);      // deps（UI 用）
+    const outer = src.slice(at);         // 控制台 WOA
+    const api = [
+        'cards: () => heroCards()',
+        'cardsOf: (id) => cardsOfUnit(id)',
+        'deck: (d) =>',
+        'check: (d) => previewDeck(d)',
+        'plan: (d) => planBattle(d)',
+        'auto: () => autoDeck()',
+        'tactic: (t) => setTactic(t)',
+        'step: () => stepBattle()',
+        'runRound: () => runRoundBattle()',
+    ];
+    for (const k of api) {
+        assert.ok(inner.includes(k), 'deps.combat 缺 ' + k);
+        assert.ok(outer.includes(k), 'WOA.combat 缺 ' + k + '（控制台接口与 UI 不一致）');
+    }
+    // deck() 不带参数要能看配牌，不能只做 plan 的别名
+    assert.ok(outer.includes("d ? planBattle(d) :"), 'WOA.combat.deck() 无参时应返回当前配牌');
+});
+
 console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.0.0 / 提示词 v6.0 + v6.1 + v6.2)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.1.0 / 提示词 v6.0 + v6.1 + v6.2)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.0.0 / 提示词 v6.0 + v6.1 + v6.2)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.1.0 / 提示词 v6.0 + v6.1 + v6.2)`);

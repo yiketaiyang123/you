@@ -302,7 +302,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.0.0 · 提示词 v6.2 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.1.0 · 提示词 v6.2 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {
