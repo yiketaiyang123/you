@@ -564,7 +564,9 @@ async function boot() {
                 // WOA.worldpack.extract() 手动重抽一次（会花一次插件 AI 调用）
                 extract: () => extractWorldPack({ getCtx, settings }),
             },
-            // 物品 / 战斗数据：UI 与调试共用同一个入口
+            // 角色页空状态要显示 MVU 探测结果（省得让玩家开 F12）
+    mvuDiag: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
+    // 物品 / 战斗数据：UI 与调试共用同一个入口
             items: {
                 mounted: () => itemMounted,
                 snapshot: () => getItemSnapshot(),

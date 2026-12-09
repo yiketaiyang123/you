@@ -40,6 +40,11 @@ function resolveMvu() {
     // 酒馆助手 4.x 可能把它挂在 TavernHelper 命名空间下
     try { push(window.TavernHelper && window.TavernHelper.Mvu, 'TavernHelper.Mvu'); } catch (e) { /* noop */ }
     try { push(window.parent && window.parent.TavernHelper && window.parent.TavernHelper.Mvu, 'parent.TavernHelper.Mvu'); } catch (e) { /* noop */ }
+    // 下面几个只用于诊断：它们存在与否决定「读不到 MVU 时还能不能走变量 API 的退路」。
+    // 没有 getCurrentMvuData，所以不会被选中，但会出现在 seen 里。
+    try { push(window.MVU, 'window.MVU'); } catch (e) { /* noop */ }
+    try { push(window.TavernHelper, 'TavernHelper'); } catch (e) { /* noop */ }
+    try { push(window.parent && window.parent.TavernHelper, 'parent.TavernHelper'); } catch (e) { /* noop */ }
 
     for (let i = 0; i < cands.length; i++) {
         const c = cands[i];

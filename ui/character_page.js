@@ -17,6 +17,7 @@
 
 let ctx = null;
 let host = null;
+let mvuDiag = null;           // 本次渲染时的 MVU 探测结果（空状态里展示）
 let tab = 'equip';            // equip | bag | craft | recipes
 let filter = 'all';           // 背包筛选
 let busy = false;
@@ -111,7 +112,18 @@ function itemCard(it, bucket, actions) {
 
 function heroHtml(s) {
     if (!s) {
-        return '<div class="wx-char-empty">未检测到 MVU 变量，角色数据不可用。</div>';
+        // 升级 1.19 后出现过「MVU 明明加载成功、插件却读不到」的情况。
+        // 把探测结果直接印在这里，省得让玩家开 F12。
+        const d = mvuDiag;
+        const diag = d
+            ? '<div style="margin-top:8px;font-size:11px;line-height:1.7;opacity:.72">'
+                + 'MVU 探测：命中 ' + esc(d.hit || '无') + '<br>'
+                + '候选：' + esc((d.seen || []).join(' / ') || '一个都没看到') + '<br>'
+                + '等待：' + (d.watching ? ('进行中（第 ' + d.tries + ' 次）') : '未启动或已超时')
+                + (d.from ? '（已命中 ' + esc(d.from) + '）' : '')
+                + '</div>'
+            : '';
+        return '<div class="wx-char-empty">未检测到 MVU 变量，角色数据不可用。' + diag + '</div>';
     }
     const h = s.hero || {};
     const attrs = h.attrs || {};
@@ -609,6 +621,8 @@ export function renderCharacter(c, hostEl) {
     ctx = c;
     host = hostEl;
     if (!host) return;
+    // 每次渲染前取一次 MVU 探测结果，空状态里要显示
+    try { mvuDiag = (ctx && typeof ctx.mvuDiag === 'function') ? ctx.mvuDiag() : null; } catch (_) { mvuDiag = null; }
     host.innerHTML = `<div class="wx-char">
       <div class="wx-char-hero" id="wx-char-hero"></div>
       <div class="wx-char-tabs" id="wx-char-tabs"></div>
@@ -626,6 +640,7 @@ export function renderCharacter(c, hostEl) {
 export function refreshCharacter(c) {
     if (c) ctx = c;
     if (!host) return;
+    try { mvuDiag = (ctx && typeof ctx.mvuDiag === 'function') ? ctx.mvuDiag() : null; } catch (_) { mvuDiag = null; }
     paintAll();
 }
 
