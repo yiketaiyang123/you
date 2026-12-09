@@ -1,1 +1,243 @@
-IyDnianlk4HmjqXnrqEgwrcg6YCa55So5YyW6K6+6K6h77yIdjEuMO+8iQoKPiDpgILnlKjvvJrkuJbnlYzkvJjljJbliqnmiYsgdjEuNi4wIOi1two+IOebuOWFs+aWh+S7tu+8mmBzcmMvaXRlbS1rZWVwZXIuanNg77yI5YaF5qC477yJ44CBYGNvcmUvaXRlbV9saW5rLmpzYO+8iOaOpee6v++8ieOAgWBjb3JlL2FjdGlvbl9icmlkZ2UuanNg77yI5Zue5Lyg77yJCgotLS0KCiMjIOS4gOOAgeS4ieS4quaWh+S7tu+8jOS4ieWxguiBjOi0owoKfCDmlofku7YgfCDnrqHku4DkuYggfCDkvp3otZbosIEgfCDog73lkKbljZXni6zot5EgfAp8LS0tfC0tLXwtLS18LS0tfAp8IGBzcmMvaXRlbS1rZWVwZXIuanNgIHwg57uR5a6aIC8g6ZS76YCgIC8g5rS+55SfIC8g56m/5oi0IC8g5L2/55SoIC8g5Yqg54K577yM5YWo5piv57qv5Ye95pWwIHwg5peg77yI5LiN56KwIERPTeOAgeS4jeeisCBNVlXvvIkgfCDog73vvIxOb2RlIOebtOaOpea1iyB8CnwgYGNvcmUvaXRlbV9saW5rLmpzYCB8IOaJvuWIsCBNdnXjgIHms6jlhaXlrZjlgqjkuI7nm5DjgIHmiorliqjkvZznv7vor5HmiJDjgIzmlLkgc3RhdF9kYXRhICsg5LiA5Y+l6K+d44CNIHwgTVZVIOi/kOihjOaXtiB8IOimgeWuv+S4uyB8CnwgYGNvcmUvYWN0aW9uX2JyaWRnZS5qc2AgfCDmiorjgIznjqnlrrbngrnkuobku4DkuYjjgI3lhpnov5vmnKzova4gcHJvbXB077yMQUkg5Zue5aSN5ZCO5riF5o6JIHwg5LqL5Lu25oC757q/ICsg5omp5bGV5rOo5YWlIHwg6IO977yM5rOo5YWlIHdyaXRlciDljbPlj6/mtYsgfAoK5YiG5bel55qE55CG55Sx77yaYGl0ZW0ta2VlcGVyYCDotornuq/vvIzmjaLljaHml7botorkuI3nlKjliqjlroPvvJvnnJ/mraPlkozlrr/kuLvogKblkIjnmoTlj6rmnInlkI7pnaLkuKTkuKrjgIIKCi0tLQoKIyMg5LqM44CB5Yqo5L2c5Zue5Lyg77ya57uf5LiA6LS05Yiw546p5a625raI5oGv5bC+6YOo77yIdjEuOO+8iQoK546p5a625ZyoIFVJIOS4iueCueOAjOepv+S4iumcnOWIg+OAje+8jEFJIOW/hemhu+efpemBk++8jOWQpuWImeS4i+S4gOi9ruS8muWGmeOAjOS9oOaJi+mHjOmCo+afhOaXp+WJkeOAjeOAggoK5LiJ56eN6JC954K56YO96K+V6L+H77yM5pyA57uI5a6a5LqG56ys5LiJ56eN77yaCgp8IOiQveeCuSB8IOe7k+iuuiB8CnwtLS18LS0tfAp8IOaUuSBgY2hhdFtpXS5tZXNg77yI55Sf5oiQ5YmN77yJIHwg5rGh5p+T6IGK5aSp6K6w5b2V77yMc3dpcGUgLyDph43mlrDnlJ/miJDkvJrnlZnkuIvlpJrku70g4oaSIOW8gyB8Cnwg5YaZIGAjc2VuZF90ZXh0YXJlYWAgfCDmiqLnjqnlrrbovpPlhaXmoYbvvIznjqnlrrbkvJrnnIvop4HkuZ/kvJror6/mlLkg4oaSIOW8g++8iHYxLjYg5pu+55So77yJIHwKfCAqKuWPkemAgeWQjui/veWKoOWIsOeOqeWutua2iOaBr+WwvumDqCoqIHwg546p5a6255yL5LiN6KeB77yI5q2j5YiZ6ZqQ6JeP77yJ44CBQUkg5LiA5a6a6K+75Yiw44CB5qC85byP5YWo5bGA57uf5LiAIOKGkiAqKueOsOihjCoqIHwKfCB+fuWcqOa2iOaBr+mHjOWbnuaYvuWOn+ivnX5+IHwgdjEuOCDotbfmlLnkuLogYHt7dXNlcn19YCDljaDkvY3vvJrkuI3lm57mmL7jgIHkuI3lpZflqIPjgIHnnIEgdG9rZW4gfAoKYFdPQV9JTlRFTlRgIOaJqeWxleS9jeS7jeS/neeVmeWcqOS7o+eggemHjOWBmuWFnOW6le+8jOS9hum7mOiupOi3r+W+hOS4jeWGjei1sOWug++8mgrjgIzlnKjmtojmga/ph4zjgI3mr5TjgIzlnKggcHJvbXB0IOmHjOOAjeabtOWlveiiq+ato+WImee7n+S4gOe+juWMluKAlOKAlOi/meaYr+eUqOaIt+eCueWQjeeahOehrOimgeaxguOAggoKIyMjIOaXtuW6jwoKYGBgCueOqeWutueCueOAjOepv+ijheWkh+OAjQogICDihpMKZXhlY3V0ZUFjdGlvbigpICAgICAgICAgICAg5pS5IHN0YXRfZGF0Ye+8iOiDjOWMhSDihpIg6KOF5aSH77yM6YeN566XIOS4iumZkC7pop3lpJbvvIkKICAg4oaTIE12dS5yZXBsYWNlQ3VycmVudE12dURhdGEoKQrop5LoibLljaHoh6rluKbnirbmgIHmoI/nq4vliLvph43muLLmn5MgICDihpAg6L+Z5bCx5piv44CM5ZCM5q2l5Yiw5Y6f55Sf54q25oCB5qCP44CNCiAgIOKGkwpxdWV1ZVNlY3Rpb24oJ2VxdWlwLmVxdWlwJywgW+aRmOimgV0pICAg5Y+q5YWl6Zif77yM5LiN56Kw5raI5oGvCiAgIOKGkwrnjqnlrrbnhafluLjlj5Hmtojmga8KICAg4oaTIE1FU1NBR0VfU0VOVCAvIEdFTkVSQVRJT05fQUZURVJfQ09NTUFORFMKZmx1c2goKe+8muaKiumYn+WIl+aLvOaIkOWkluWjs++8jOi0tOWIsOOAjOacgOWQjuS4gOadoeeOqeWutua2iOaBr+OAjeeahCBtZXMg5pyr5bC+CiAgIOKGkyDlrr/kuLvmraPliJnvvIhtYXJrZG93bk9ubHnvvInpmpDol4/ov5nkuIDmrrXvvIzlj6rnlZnnjqnlrrbljp/or50K5q2j5paHIEFJIOivu+WIsAogICDihpMgTUVTU0FHRV9SRUNFSVZFRArmuIXnqbrpmJ/liJfvvIhBSSDlt7Lor7vov4fvvIzkuI3og73luKbliLDkuIvkuIDova7vvIkKYGBgCgojIyMg5rOo5YWl5paH5pys6ZW/5LuA5LmI5qC3CgpgYGAK6KOF5aSH44CM6Zyc5YiD44CN5LmL5YmN77yM5oiR5YWI5oqK5pen5YmR5Y245LqG5LiL5p2l44CCICAgICAgICAgIOKGkCDnjqnlrrbljp/or53vvIzpm7bljIXoo7njgIHkuI3lm57mmL4KCjznlKjmiLfmnKzova7ovpPlhaU+Cnt7dXNlcn19Cjwv55So5oi35pys6L2u6L6T5YWlPgrku6XkuIvkuLrlt6Xlhbfmj5Lku7bmiafooYznu5PmnpzvvIzor7flsIblhbbop4bkuLrlt7Lnu4/lj5HnlJ/nmoTkuovlrp7vvIzono3lhaXmjqXkuIvmnaXnmoTliafmg4Xlj5nkuovkuK3vvIzlubbms6jmhI/lj5jph4/mm7TmlrA6Cgrku6XkuIvmmK/nlKjmiLflr7nnianlk4HnmoTkvb/nlKjkuI7mk43kvZzvvIzms6jmhI/ov5vooYznm7jlhbPlj5jph4/mm7TmlrAKPOeJqeWTgeiwg+aVtOS4juS9v+eUqD4K5Lul5LiL5Li6546p5a625Zyo6KOF5aSH5qCP55qE56m/5oi06L+H56iL5ZKM5pei5a6a57uT5p6c77yaCuijheWkh+OAjOmcnOWIg+OAje+8iOWPs+aJi++8ie+8jOWNuOS4i+S6huWOn+S9jeeahOOAjOaXp+WJkeOAjQo8L+eJqeWTgeiwg+aVtOS4juS9v+eUqD4KYGBgCgrlm5vmnaHnoazop4Tnn6nvvJoKCjEuICoq5LiN5Zue5pi+546p5a625Y6f6K+d44CCKiog55SoIGB7e3VzZXJ9fWAg5Y2g5L2N77yb5Y6f6K+d5bey57uP5Zyo5raI5oGv6YeM77yM5oqE5LiA6YGN57qv5rWq6LS577yM5Lmf5piv5aWX5aiD55qE5qC55rqQ44CCCjIuICoq5oyJ5Yqf6IO95YiG5Z2X77yM5ZCE5bim5ZCE55qE5o+Q56S644CCKiog54mp5ZOB5pON5L2c6LWwIGA854mp5ZOB6LCD5pW05LiO5L2/55SoPmDvvIznlJ/kuqfotbAgYDznlJ/kuqfliLbkvZw+YO+8jOaImOaWl+i1sCBgPOaImOaWl+aVsOaNruS4jue7k+aenD5g77yb5YWo5bGA6aaW5Y+l5Y+q5Ye6546w5LiA5qyh77yM6LSf6LSj5a6a5oCn44CM6L+Z5piv5o+S5Lu255qE6K6h566X57uT5p6c77yM5LiN5piv546p5a625Zyo6K+06K+d44CN44CCCjMuICoq5Y+q5YaZ44CM5Y+R55Sf5LqG5LuA5LmI44CN77yM5LiN5YaZ5pWw5YC844CCKiog5pWw5YC85b2S5byV5pOO77yM5YaZ6L+b5Y67IEFJIOWwseS8muiHquW3seWGjeeul+S4gOmBjeOAggo0LiAqKuS4gOasoeaApyArIOW5guetieOAgioqIOi0tOWujOa4hemYn+WIl++8m+mHjeWkjeWkhOeQhuWFiOWJpeaXp+WwvuW3tO+8jOe9suWQjeWdl+S4jummluWPpemDveWPquWHuueOsOS4gOasoeOAggoK55+t5Y+l5pON5L2c77yI56m/5oi0L+WNuOS4iy/kvb/nlKjvvInlnKjmraPmlofliY3ooaXkuIDlj6XjgIzku6XkuIvkuLrnjqnlrrblnKh75Zy65omAfeeahHvliqjkvZx96L+H56iL5ZKM5pei5a6a57uT5p6c77ya44CN77yb6ZW/5Y+l5pON5L2c77yI55Sf5LqnL+aImOaWl++8ieato+aWh+iHquW4puS4u+iwk+Wuvu+8jOS4jeihpeOAggoKIyMjIOiwg+eUqOaWueW8jwoKYGBganMKLy8gVUkg5bGC77yI5YWl6Zif77yM546p5a625Y+R6YCB5pe26Ieq5Yqo6LS05Ye677yJCmF3YWl0IFdPQS5pdGVtcy5hY3QoeyBraW5kOiAnZXF1aXAnLCBuYW1lOiAn6Zyc5YiDJywgcG9zaXRpb246ICflj7PmiYsnIH0pOwphd2FpdCBXT0EuaXRlbXMuYWN0KHsga2luZDogJ3VuZXF1aXAnLCBuYW1lOiAn6Zyc5YiDJyB9KTsKYXdhaXQgV09BLml0ZW1zLmFjdCh7IGtpbmQ6ICd1c2UnLCBuYW1lOiAn5rK755aX6I2v5rC0JywgdGltZXM6IDEgfSk7CmF3YWl0IFdPQS5pdGVtcy5hY3QoeyBraW5kOiAnYXR0cicsIGF0dHI6ICflipvph48nLCBwb2ludHM6IDIgfSk7CgovLyDlj6ror7vmuLLmn5MKY29uc3Qgc25hcCA9IFdPQS5pdGVtcy5zbmFwc2hvdCgpOyAgIC8vIHsgaGVybywgYmFnW10sIGVxdWlwW10sIHNraWxsc1tdLCBkaXNjb3ZlcmVkIH0KLy8g5rOo5YWl6Zif5YiX6LCD6K+VCldPQS5pbmplY3QucGVuZGluZygpIC8gV09BLmluamVjdC5mbHVzaCgpCmBgYAoKLS0tCgojIyDkuInjgIHpgJrnlKjmgKfvvJrkuInlsYLvvIzlj6rmnInkuIDlsYLnnJ/nmoTpgJrnlKgKCnwg5bGCIHwg5piv5ZCm6YCa55SoIHwg6Kej5rOVIHwKfC0tLXwtLS18LS0tfAp8ICoq5py65Yi25bGCKirvvIhNVlUgQVBJIC8g5LqL5Lu2IC8gc3RhdF9kYXRhIOS9jee9ru+8iSB8IOKchSDlrozlhajpgJrnlKggfCDnm7TmjqXnlKggYE12dS5nZXRDdXJyZW50TXZ1RGF0YSAvIHJlcGxhY2VDdXJyZW50TXZ1RGF0YWAgKyBgbWFnX3ZhcmlhYmxlX3VwZGF0ZV9lbmRlZGAgfAp8ICoq5a2X5q615bGCKirvvIjog4zljIXlj6vku4DkuYjjgIHkuLvop5Llj6vku4DkuYjvvIkgfCDimqDvuI8g57uT5p6E6YCa55So77yM5ZG95ZCN5LiN6YCa55SoIHwgYGRpc2NvdmVyKClgIOS4iee6p+WPkeeOsO+8iOingeS4i++8iSB8CnwgKirmlbDlgLzlsYIqKu+8iOWTgei0qOWHoOaho+OAgeWMuumXtOWkmuWwke+8iSB8IOKdjCDov5nlvKDljaHnmoQgfCBgd29ybGRQYWNrYCDms6jlhaXvvIznvLrnnIEgPSDlkb3lrprkuYvor5cgdjQuMyB8CgojIyMgMy4xIOWtl+auteWPkeeOsOS4iee6pwoKYGBgCuKRoCDliKvlkI3lkb3kuK0gICAgIOS4u+inki/op5LoibIv546p5a62L+aIkS9wbGF5ZXLigKYgw5cg6IOM5YyFL+ihjOWbii/nianlk4HmoI8vaW52ZW50b3J54oCmCuKRoSDlvaLnirblkK/lj5EgICAgIOaJqyBoZXJvIOS4i+eahOWvueixoe+8jOWHoeaYr+OAjOWAvOmHjOW4piDlk4HotKh8cXVhbGl0eeOAjeeahOWuueWZqO+8jOWwseaYr+eJqeWTgeWuueWZqO+8mwogICAgICAgICAgICAgICAg5YW25Lit5bim44CM5L2N572ufHNsb3TjgI3nmoTmmK/oo4XlpIfmoI/vvIzlkI3lrZflkKsg5Yqf5rOVfOaKgOiDvXxhYmlsaXR5IOeahOaYr+aKgOiDveagjwrikaIg5pS+5byDICAgICAgICAg6L+U5ZueIG51bGzvvIzosIPnlKjmlrnotbDpu5jorqTot6/lvoTvvIjkuI3miqXplJnjgIHkuI3muIXnqbrvvIkKYGBgCgrikaEg55qE5L6d5o2u5piv77ya5Lu75L2VIE1WVSDljaHnmoTnianlk4HmnaHnm67kuIDlrprmnInlk4HotKjlrZfmrrXvvIzov5nkuI7lroPlj6vku4DkuYjlkI3lrZfml6DlhbPjgILmiYDku6XjgIzooYzlm4ogLyDlgqjngbXooosgLyDmrKHlhYPmiJIgLyBzYXRjaGVs44CN6YO96IO96K6k5Ye65p2l44CCCgrlrp7mtYvvvJoKCmBgYGpzCmRpc2NvdmVyKHsg6KeS6ImyOiB7IOihjOWbijogey4uLn0sIOi6q+S4ijogey4uLuW4puS9jee9ri4uLn0sIOWKn+azlTogey4uLn0gfSB9KQovLyDihpIgYmFnPeihjOWbiiwgZXF1aXA96Lqr5LiKLCBza2lsbD3lip/ms5UKYGBgCgojIyMgMy4yIOaVsOWAvOWxgu+8mndvcmxkUGFjawoK5o+S5Lu2IEFJIOWIneWni+WMluaXtu+8iOavj+S4quinkuiJsuWNoeS4gOasoe+8ieS6p+WHuui/meS7vSBKU09O77yMYGluc3RhbGxJdGVtTGluayh7IHBhY2sgfSlgIOS8oOi/m+WOu+WNs+WPr+aVtOWll+abv+aNou+8mgoKYGBganNvbmMKewogICJpZCI6ICJwb2VtLW9mLWRlc3RpbnkvNC4zIiwKICAicXVhbGl0aWVzIjogWyAgICAgICAgICAgICAgICAgICAgICAgICAgLy8g6aG65bqP5Y2z5qGj5L2N77yM56ys5LiA6aG55piv5pyA5L2O5qGjCiAgICB7ICJuYW1lIjogIuaZrumAmiIsICJtb2RzIjogMCwgImVmZmVjdHMiOiAwLCAiZ3JhZGUiOiAwIH0sCiAgICB7ICJuYW1lIjogIuS8mOiJryIsICJtb2RzIjogMSwgImVmZmVjdHMiOiAwLCAiZ3JhZGUiOiAwIH0sCiAgICB7ICJuYW1lIjogIueogOaciSIsICJtb2RzIjogMiwgImVmZmVjdHMiOiAxLCAiZ3JhZGUiOiAxIH0sCiAgICB7ICJuYW1lIjogIuWPsuivlyIsICJtb2RzIjogMiwgImVmZmVjdHMiOiAxLCAiZ3JhZGUiOiAyIH0sCiAgICB7ICJuYW1lIjogIuS8oOivtCIsICJtb2RzIjogMywgImVmZmVjdHMiOiAxLCAiZ3JhZGUiOiAzIH0sCiAgICB7ICJuYW1lIjogIuelnuivnSIsICJtb2RzIjogMywgImVmZmVjdHMiOiAyLCAiZ3JhZGUiOiA0IH0KICBdLAogIC8vIOato+aWhyBBSSDlj6/og73lhpnjgIznmb0v57u/L+iTneOAjeOAjOWHoeWTgS/ngbXlk4HjgI3vvIznu5/kuIDmmKDlsITliLDkuIrooajnmoQgbmFtZQogICJxdWFsaXR5QWxpYXMiOiB7ICLnmb0iOiAi5pmu6YCaIiwgIue7vyI6ICLkvJjoia8iLCAi6JOdIjogIueogOaciSIgfSwKICAvLyDljZXku7bmlLsv6Ziy5Yy66Ze077yI6L+Z5byg5Y2h5piv44CM6KOF5aSH5YC844CN77yJCiAgImVxdWlwVmFsdWUiOiB7CiAgICAi5pmu6YCaIjogWzUsIDI1XSwgIuS8mOiJryI6IFs0NSwgODVdLCAi56iA5pyJIjogWzEyMCwgMTgwXSwKICAgICLlj7Lor5ciOiBbMjIwLCA0NTBdLCAi5Lyg6K+0IjogWzYwMCwgMTEwMF0sICLnpZ7or50iOiBbMTQwMCwgMjUwMF0KICB9LAogICJza2lsbFBvd2VyIjogeyAi5pmu6YCaIjogWzUwLCAxMDBdLCAi56We6K+dIjogWzUwMDAsIDgwMDBdIH0sCiAgInNraWxsQ29zdCI6ICB7ICLmma7pgJoiOiBbMTAsIDEwMF0sICLnpZ7or50iOiBbNzIwMCwgMjUwMDBdIH0sCiAgLy8g562J57qnL+Wxgue6pyDihpIg5oiY5paX57O75pWwCiAgInRpZXJDb2VmIjogWzIuMCwgMi44LCA0LjAsIDguMCwgMTUsIDM1LCA4MF0sCiAgLy8g5q+P5Yeg57qn5Y2H5LiA5bGCCiAgImxldmVsc1BlclRpZXIiOiA0LAogIC8vIOWNoemHjOeahOWfuuehgOWxnuaAp+WQje+8iOWGs+WumuOAjFhY5qOA5a6a44CN5oCO5LmI5ZG95ZCN77yJCiAgImF0dHJzIjogWyLlipvph48iLCAi5pWP5o23IiwgIuS9k+i0qCIsICLmmbrlipsiLCAi57K+56WeIl0sCiAgLy8g5Y2h6YeM55qE54mp5ZOB57G75Z6L6K+N6KGo77yI5Yaz5a6a5q2j5paH5YaZ55qE44CM5bmh44CN44CM5Li544CN5b2S5Yiw5ZOq5Liq5qe95L2N77yJCiAgInNsb3RzIjogewogICAgIndlYXBvbiI6ICAgICBbIuWJkSIsICLliIAiLCAi5panIiwgIuazleWZqCIsICLnrKYiXSwKICAgICJhcm1vciI6ICAgICAgWyLnlLIiLCAi6KKNIiwgIumdtCJdLAogICAgInRyaW5rZXQiOiAgICBbIuaIkiIsICLpobnpk74iLCAi5oqk56ymIl0sCiAgICAiY29uc3VtYWJsZSI6IFsi6I2vIiwgIuS4uSIsICLljbfovbQiXSwKICAgICJtYXRlcmlhbCI6ICAgWyLnn78iLCAi6I2JIiwgIueariJdCiAgfSwKICAvLyDkvKTlrrPlhazlvI/ml4/vvIjkuInpgInkuIDvvIkrIOWPguaVsAogICJkYW1hZ2VNb2RlbCI6IHsKICAgICJraW5kIjogImF0dHJfc2NhbGUiLCAgICAgICAgICAvLyBhdHRyX3NjYWxlIHwgc3VidHJhY3QgfCBkaWNlX3Bvb2wKICAgICJhdHRyTXVsdGlwbGllciI6IDEwLAogICAgImRlZmVuc2VLIjogMjAwMCwgICAgICAgICAgICAgIC8vIOWHj+WFjSA9IOS8pOWusyDDlyDpmLLlvqEvKOmYsuW+oStLKQogICAgInJhdGluZyI6IFt7ICJtaW4iOiAzMCwgIm11bHQiOiAyLjAsICJsYWJlbCI6ICLotoXmmrTlh7siIH1dCiAgfSwKICAvLyDoo4XlpIfmmK/lkKbpmYTluKbotYTmupDkuIrpmZDjgILlkb3lrprkvZPns7vkuLogMO+8muaKpOeUsui1sOeZvuWIhuavlOWHj+S8pO+8jOajgOWumuaYr+aOt+mqsOWKoOWAvAogICJib251c1JhdGlvIjogeyAiYXJtb3IiOiB7ICJocFBlckRlZiI6IDAgfSwgInRyaW5rZXQiOiB7ICJtcFBlckNoZWNrIjogMCB9IH0sCiAgIndvcmxkIjogeyAiZ2VucmUiOiAi6KW/5bm7IiwgInBvd2VyU3lzdGVtIjogIueUn+WRveWxgue6pyIsICJldmlkZW5jZSI6ICIiIH0KfQpgYGAKCuWFs+mUrueCue+8mioq5Y+q5pyJIGBxdWFsaXRpZXNgIC8gYGVxdWlwVmFsdWVgIC8gYHRpZXJDb2VmYCAvIGBhdHRyc2AgLyBgc2xvdHNgIOi/meS6lOmhueaYr+OAjOi/meW8oOWNoeeahOOAje+8jOWFtuS9memDveaYr+acuuWItuOAgioqCuaNouS4gOW8oOS/ruS7meWNoe+8jOWPquaUuei/meS6lOmhuSArIOS4gOS4qiBhbGlhc++8jOS7o+eggeS4gOihjOS4jeWKqOOAggoKIyMjIDMuMyDmo4DlrprkuI7lh4/kvKTnmoTor63kuYnvvIh2MS42LjEg5L+u5q2j77yJCgrov5nkuKTmnaHlhpnplJnov4fvvIzku6Pku7fmmK/mlbTkuKrmlbDlgLzkvZPns7vnrpfmrarvvJoKCnwg5qaC5b+1IHwg5q2j56Gu6K+t5LmJIHwg6ZSZ6K+v55CG6KejIHwKfC0tLXwtLS18LS0tfAp8IOajgOWumuWKoOWAvCB8IGBkMjAgKyDmo4DlrprlgLxg77yM5pWP5o235qOA5a6aICsxIOWwseaYr+aOt+WHuiA1IOaMiSA2IOeulyB8IOaVj+aNt+WxnuaApyArMeOAgeeUn+WRvSArMSB8Cnwg5oqk55SyIHwg57uZKirpmLLlvqHlgLwqKu+8jOi1sOeZvuWIhuavlOWHj+S8pCBg5Lyk5a6zIMOXIOmYsuW+oS8o6Ziy5b6hKzIwMDApYCB8IOaNoueul+aIkOeUn+WRveS4iumZkCB8CgrmiYDku6UgYGJvbnVzUmF0aW9gIOm7mOiupOWFqCAw77yMYGZvcmdlYCDkuI3nlJ/miJAgYGJvbnVzLmhwIC8gYm9udXMubXBg44CCYHJlY2FsY0V4dHJhKClgIOS5n+aUueS4uioq5Y+q57uf6K6h5LiN5YaZ5ZueKirigJTigJRg5LiK6ZmQLumineWklmAg5Y+v6IO96KKr5Y2h6Ieq6Lqr5oiW5YW25LuW57O757uf5YaZ5YWl77yM5o+S5Lu25oyJ5YWo6YeP5YaZIDAg562J5LqO5riF56m65Yir5Lq65YaZ55qEIGJ1ZmbjgIIKCuWunua1i++8iDQ5IOmhueWNlea1i+mHjOeahOesrCAxOCDnu4TvvInvvJrmiorlk4HotKjmjaLmiJDjgIzlh6Hlk4Ev54G15ZOBL+WuneWTgS/ku5nlk4HjgI3jgIHljLrpl7TmjaLmiJAgYFs2MCw5MF1g44CB5bGC57qn6KGo5Y+q57uZIDQg6aG577yM55u05o6l6LeR6YCa77yM5LiU6LaK55WM57Si5byV6Ieq5Yqo5YWc5bqV5Yiw5pyA5ZCO5LiA6aG544CCCgojIyMgMy4zLjEg6K+N5p2h5b+F6aG75oyJ5ZOB6LSo57yp5pS+77yIdjEuNyDkv67mraPvvIkKCuS7peWJjeaJgOacieWTgei0qOeahOajgOWumuivjeadoemDveaYryArMX4y77yM5Lyg6K+05q2m5Zmo5ZKM5pmu6YCa6ZOB5YmR5LiA5Liq5rC05bmz44CC546w5Zyo5oyJ44CK5ZOB6LSo5pWI5p6c6ZmQ5a6awrfmo4Dlrprkv67mraPooajjgIvvvJoKCnwg5ZOB6LSoIHwg5ZG95LitL+mXqumBvyB8IOS6lOe7tOajgOWumiB8IOeUn+S6p+ajgOWumiB8IOWbuuS8pCB8CnwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwKfCDmma7pgJov5LyY6ImvIHwg5pegIHwg5pegIHwg5pegIHwgNX4yNSAvIDQ1fjg1IHwKfCDnqIDmnIkgfCArMX4yIHwgKzF+MiB8ICsyfjQgfCAxMjB+MTgwIHwKfCDlj7Lor5cgfCArM341IHwgKzF+MyB8ICs1fjcgfCAyMjB+NDUwIHwKfCDkvKDor7QgfCArNn44IHwgKzN+NCB8ICs4fjEwIHwgNjAwfjExMDAgfAp8IOelnuivnSB8ICs4fjEwIHwgKzV+NiB8ICsxMX4xNSB8IDE0MDB+MjUwMCB8CgrmnZDmlpnkuI7ljYrmiJDlk4HkuI3lhpnmiJjmlpfor43mnaHvvIjljaHvvJrlj6rlhpkgREMg5L+u5q2j5LiO5p2Q5paZ54m55oCn77yJ44CCCgojIyMgMy40IOi/mOayoemAmueUqOeahOS4gOWdlwoKYHRpZXJJbmRleEJ5TGV2ZWxgIOmHjOOAjDEtNCDnuqcgPSDnrKzkuIDlsYLjgI3mmK/lhpnmrbvnmoTluLjph4/vvIxgcGFjay5sZXZlbHNQZXJUaWVyYCDlt7Lov5sgc2NoZW1hIOS9huS7o+eggei/mOayoeivu+Wug+OAgioq5pqC5pyq5o6lKirvvIznrYnnrKzkuozlvKDljaHlh7rnjrDlho3ooaXjgIIKCi0tLQoKIyMg5Zub44CB5p2D6ZmQ6L6555WM77yI5LiA5Liq5a2X6YO95LiN6IO96LaK77yJCgp8IOWtl+autSB8IOiwgeeLrOWNoCB8IOaPkuS7tiB8CnwtLS18LS0tfC0tLXwKfCBg5Li76KeSLuiDjOWMhSAvIOijheWkhyAvIOaKgOiDvWAgfCDmj5Lku7bvvIhBSSDlj6rmj5DmoYjvvIkgfCDlop7liKDmlLkgfAp8IGDkuLvop5IuKi7kuIrpmZAu6aKd5aSWYCB8IOaPkuS7tiB8ICoq5YWo6YeP6YeN566XKirvvIzkuI3lgZogYCs9YCB8CnwgYOS4u+inki4qLuS4iumZkC5f5Z+656GAYCB8IOWNoeeahCBhdXRvbWF0aW9uIOiEmuacrCB8ICoq57ud5LiN5YaZKirvvIzlhpnkuobkuIvkuIDova7ooqvopobnm5YgfAp8IGDkuLvop5Iu55Sf5ZG95bGC57qnYCB8IOWNoeeahCBhdXRvbWF0aW9uIOiEmuacrCB8ICoq57ud5LiN5YaZKirvvIzmjInnrYnnuqflvLrliLYgfAp8IGDkuLvop5Iu5bGe5oCnYO+8iOS6lOe7tO+8iSB8IOWNoeeahOiEmuacrOiHquWKqOWinumVvyB8ICoq5Y+q5YaZ5Yqg54K56YKj5LiA5qyhKirvvIzkuJTngrnmlbDku44gYOWxnuaAp+eCuWAg5omjIHwKfCBg5Li76KeSLuetiee6pyAvIOe0r+iuoee7j+mqjCAvIOWNh+e6p+aJgOmcgOe7j+mqjGAgfCDljaHnmoTohJrmnKwgfCDlj6ror7sgfAp8IGDkuLvop5Iu6YeR6ZKxIC8g5YWz57O75YiX6KGoIC8g54q25oCB5pWI5p6cYCB8IOato+aWhyBBSSB8IOS4jeeisCB8Cgpg5bGe5oCn54K5YCDmmK/llK/kuIDmnInkuonorq7nmoTkuIDmnaHvvJrljaHnmoTljp/mloflhpnnnYDjgIxgPHVzZXI+YCDmi6XmnInllK/kuIDliIbphY3mnYPjgI3jgILmj5Lku7bku6PooYzliIbphY3kvJrlnKjmhI/lm77mlofmnKzph4zmmL7lvI/lo7DmmI7jgIzmj5Lku7blt7LliIbphY3jgI3vvIzpgb/lhY0gQUkg5YaN5YiG6YWN5LiA5qyh44CC6L+Z5piv55So5oi35piO56Gu6KaB5rGC55qE5Yqf6IO977yM5a6e546w5LiK5oyJ44CM5Luj6KGMICsg5aOw5piO44CN5aSE55CG77yM5LiN5YGa6Z2Z6buY5pS55YaZ44CCCgotLS0KCiMjIOS6lOOAgeW3suefpemZkOWItgoKMS4gKirml6AgZXZlbnRPbiDml7bpnaAgNDAwbXMg5bu26L+fICsg5oyH57q55Y676YeN44CCKiog5o+S5Lu26LeR5ZyoIFNUIOS4u+mhtemdou+8jOaLv+S4jeWIsOmFkummhuWKqeaJi+eahCBgZXZlbnRPbmDvvIzlj6rog73nm5HlkKwgYE1FU1NBR0VfUkVDRUlWRURgIOWQjuW7tui/n+ivu+WPluOAguiLpeafkOWuv+S4uyBNVlUg5omn6KGM54m55Yir5oWi77yIPjQwMG1z77yJ77yM5Y+v6IO96K+75Yiw5Lit6Ze05oCB77yb5oyH57q55Lya6K6p5LiL5LiA6L2u6KGl5LiK77yM5LiN5Lya6ZSZ5Yiw5bqV44CCCjIuICoqYHJlcGxhY2VDdXJyZW50TXZ1RGF0YWAg5Lya6Kem5Y+R5Y2h55qEIGF1dG9tYXRpb24g5YaN6LeR5LiA5qyh44CCKiog5bey56Gu6K6k5a6D5Y+qIGNsYW1wIGDlvZPliY3lgLxg44CB5LiN5pS5IGDpop3lpJZg77yM5omA5Lul5Y+N5aSN56m/6ISx5LiN5Lya57Sv56ev77yINSDova7mtYvor5Xpqozor4Hov4fvvInjgIIKMy4gKipBSSDmvI/lhpnog4zljIXlsLHkuI3nu5HlrprjgIIqKiDkvJrlh7rnjrDjgIzmiYvph4zmnInliZHjgIHog4zljIXph4zmsqHmnInjgI3jgILmjInnlKjmiLflhrPlrprvvIzov5nlvZLpooTorr7nuqbmnZ/vvIzmj5Lku7bkuI3lgZogYGl0ZW1TaGVldGAg5YWc5bqV44CCCjQuICoq5raI6ICX5ZOB5pWI5p6c6Z2g5q2j5YiZ6Kej5p6Q44CCKiog5Y2h55qEIGDmlYjmnpxgIOaYr+e6r+aWh+acrCBtYXDvvIzmj5Lku7blj6rorqTjgIzmgaLlpI0gTiDngrnnlJ/lkb0gLyDms5XlipsgTuOAjei/meexu+WGmeazle+8m+ino+aekOS4jeWHuuWwseWPquaJo+aVsOmHj++8jOaViOaenOS6pOe7meWPmeS6i+OAguS4jeino+aekOaVsOWAvOaYr+WIu+aEj+eahOKAlOKAlOWugeWPr+Wwkeeul++8jOS4jeiDvemUmeeul+OAggoKLS0tCgojIyDlha3jgIHmtYvor5UKCmBgYGJhc2gKbm9kZSB0b29scy90ZXN0X2l0ZW1fa2VlcGVyLm1qcyAgICAjIDQ5IOmhue+8mue7keWumi/luYLnrYkv5Y+R546wL+epv+aItC/kvb/nlKgv5Yqg54K5L+inhOWImeWMhQpub2RlIHRvb2xzL3Rlc3RfYWN0aW9uX2JyaWRnZS5tanMgICMgMTMg6aG577ya5YWl6ZifL+a4suafky/muIXnqbov5LqL5Lu25o6l57q/Cm5vZGUgdG9vbHMvc2VsZnRlc3QubWpzICAgICAgICAgICAgIyA3NyDpobnvvJrmj5Lku7bljp/mnInpgLvovpHvvIjlm57lvZLvvIkKYGBgCg==
+# 物品接管 · 通用化设计（v1.0）
+
+> 适用：世界优化助手 v1.6.0 起
+> 相关文件：`src/item-keeper.js`（内核）、`core/item_link.js`（接线）、`core/action_bridge.js`（回传）
+
+---
+
+## 一、三个文件，三层职责
+
+| 文件 | 管什么 | 依赖谁 | 能否单独跑 |
+|---|---|---|---|
+| `src/item-keeper.js` | 绑定 / 锻造 / 派生 / 穿戴 / 使用 / 加点，全是纯函数 | 无（不碰 DOM、不碰 MVU） | 能，Node 直接测 |
+| `core/item_link.js` | 找到 Mvu、注入存储与盐、把动作翻译成「改 stat_data + 一句话」 | MVU 运行时 | 要宿主 |
+| `core/action_bridge.js` | 把「玩家点了什么」写进本轮 prompt，AI 回复后清掉 | 事件总线 + 扩展注入 | 能，注入 writer 即可测 |
+
+分工的理由：`item-keeper` 越纯，换卡时越不用动它；真正和宿主耦合的只有后面两个。
+
+---
+
+## 二、动作回传：统一贴到玩家消息尾部（v1.8）
+
+玩家在 UI 上点「穿上霜刃」，AI 必须知道，否则下一轮会写「你手里那柄旧剑」。
+
+三种落点都试过，最终定了第三种：
+
+| 落点 | 结论 |
+|---|---|
+| 改 `chat[i].mes`（生成前） | 污染聊天记录，swipe / 重新生成会留下多份 → 弃 |
+| 写 `#send_textarea` | 抢玩家输入框，玩家会看见也会误改 → 弃（v1.6 曾用） |
+| **发送后追加到玩家消息尾部** | 玩家看不见（正则隐藏）、AI 一定读到、格式全局统一 → **现行** |
+| ~~在消息里回显原话~~ | v1.8 起改为 `{{user}}` 占位：不回显、不套娃、省 token |
+
+`WOA_INTENT` 扩展位仍保留在代码里做兜底，但默认路径不再走它：
+「在消息里」比「在 prompt 里」更好被正则统一美化——这是用户点名的硬要求。
+
+### 时序
+
+```
+玩家点「穿装备」
+   ↓
+executeAction()            改 stat_data（背包 → 装备，重算 上限.额外）
+   ↓ Mvu.replaceCurrentMvuData()
+角色卡自带状态栏立刻重渲染   ← 这就是「同步到原生状态栏」
+   ↓
+queueSection('equip.equip', [摘要])   只入队，不碰消息
+   ↓
+玩家照常发消息
+   ↓ MESSAGE_SENT / GENERATION_AFTER_COMMANDS
+flush()：把队列拼成外壳，贴到「最后一条玩家消息」的 mes 末尾
+   ↓ 宿主正则（markdownOnly）隐藏这一段，只留玩家原话
+正文 AI 读到
+   ↓ MESSAGE_RECEIVED
+清空队列（AI 已读过，不能带到下一轮）
+```
+
+### 注入文本长什么样
+
+```
+装备「霜刃」之前，我先把旧剑卸了下来。          ← 玩家原话，零包裹、不回显
+
+<用户本轮输入>
+{{user}}
+</用户本轮输入>
+以下为工具插件执行结果，请将其视为已经发生的事实，融入接下来的剧情叙事中，并注意变量更新:
+
+以下是用户对物品的使用与操作，注意进行相关变量更新
+<物品调整与使用>
+以下为玩家在装备栏的穿戴过程和既定结果：
+装备「霜刃」（右手），卸下了原位的「旧剑」
+</物品调整与使用>
+```
+
+四条硬规矩：
+
+1. **不回显玩家原话。** 用 `{{user}}` 占位；原话已经在消息里，抄一遍纯浪费，也是套娃的根源。
+2. **按功能分块，各带各的提示。** 物品操作走 `<物品调整与使用>`，生产走 `<生产制作>`，战斗走 `<战斗数据与结果>`；全局首句只出现一次，负责定性「这是插件的计算结果，不是玩家在说话」。
+3. **只写「发生了什么」，不写数值。** 数值归引擎，写进去 AI 就会自己再算一遍。
+4. **一次性 + 幂等。** 贴完清队列；重复处理先剥旧尾巴，署名块与首句都只出现一次。
+
+短句操作（穿戴/卸下/使用）在正文前补一句「以下为玩家在{场所}的{动作}过程和既定结果：」；长句操作（生产/战斗）正文自带主谓宾，不补。
+
+### 调用方式
+
+```js
+// UI 层（入队，玩家发送时自动贴出）
+await WOA.items.act({ kind: 'equip', name: '霜刃', position: '右手' });
+await WOA.items.act({ kind: 'unequip', name: '霜刃' });
+await WOA.items.act({ kind: 'use', name: '治疗药水', times: 1 });
+await WOA.items.act({ kind: 'attr', attr: '力量', points: 2 });
+
+// 只读渲染
+const snap = WOA.items.snapshot();   // { hero, bag[], equip[], skills[], discovered }
+// 注入队列调试
+WOA.inject.pending() / WOA.inject.flush()
+```
+
+---
+
+## 三、通用性：三层，只有一层真的通用
+
+| 层 | 是否通用 | 解法 |
+|---|---|---|
+| **机制层**（MVU API / 事件 / stat_data 位置） | ✅ 完全通用 | 直接用 `Mvu.getCurrentMvuData / replaceCurrentMvuData` + `mag_variable_update_ended` |
+| **字段层**（背包叫什么、主角叫什么） | ⚠️ 结构通用，命名不通用 | `discover()` 三级发现（见下） |
+| **数值层**（品质几档、区间多少） | ❌ 这张卡的 | `worldPack` 注入，缺省 = 命定之诗 v4.3 |
+
+### 3.1 字段发现三级
+
+```
+① 别名命中     主角/角色/玩家/我/player… × 背包/行囊/物品栏/inventory…
+② 形状启发     扫 hero 下的对象，凡是「值里带 品质|quality」的容器，就是物品容器；
+                其中带「位置|slot」的是装备栏，名字含 功法|技能|ability 的是技能栏
+③ 放弃         返回 null，调用方走默认路径（不报错、不清空）
+```
+
+② 的依据是：任何 MVU 卡的物品条目一定有品质字段，这与它叫什么名字无关。所以「行囊 / 储灵袋 / 次元戒 / satchel」都能认出来。
+
+实测：
+
+```js
+discover({ 角色: { 行囊: {...}, 身上: {...带位置...}, 功法: {...} } })
+// → bag=行囊, equip=身上, skill=功法
+```
+
+### 3.2 数值层：worldPack
+
+插件 AI 初始化时（每个角色卡一次）产出这份 JSON，`installItemLink({ pack })` 传进去即可整套替换：
+
+```jsonc
+{
+  "id": "poem-of-destiny/4.3",
+  "qualities": [                          // 顺序即档位，第一项是最低档
+    { "name": "普通", "mods": 0, "effects": 0, "grade": 0 },
+    { "name": "优良", "mods": 1, "effects": 0, "grade": 0 },
+    { "name": "稀有", "mods": 2, "effects": 1, "grade": 1 },
+    { "name": "史诗", "mods": 2, "effects": 1, "grade": 2 },
+    { "name": "传说", "mods": 3, "effects": 1, "grade": 3 },
+    { "name": "神话", "mods": 3, "effects": 2, "grade": 4 }
+  ],
+  // 正文 AI 可能写「白/绿/蓝」「凡品/灵品」，统一映射到上表的 name
+  "qualityAlias": { "白": "普通", "绿": "优良", "蓝": "稀有" },
+  // 单件攻/防区间（这张卡是「装备值」）
+  "equipValue": {
+    "普通": [5, 25], "优良": [45, 85], "稀有": [120, 180],
+    "史诗": [220, 450], "传说": [600, 1100], "神话": [1400, 2500]
+  },
+  "skillPower": { "普通": [50, 100], "神话": [5000, 8000] },
+  "skillCost":  { "普通": [10, 100], "神话": [7200, 25000] },
+  // 等级/层级 → 战斗系数
+  "tierCoef": [2.0, 2.8, 4.0, 8.0, 15, 35, 80],
+  // 每几级升一层
+  "levelsPerTier": 4,
+  // 卡里的基础属性名（决定「XX检定」怎么命名）
+  "attrs": ["力量", "敏捷", "体质", "智力", "精神"],
+  // 卡里的物品类型词表（决定正文写的「幡」「丹」归到哪个槽位）
+  "slots": {
+    "weapon":     ["剑", "刀", "斧", "法器", "符"],
+    "armor":      ["甲", "袍", "靴"],
+    "trinket":    ["戒", "项链", "护符"],
+    "consumable": ["药", "丹", "卷轴"],
+    "material":   ["矿", "草", "皮"]
+  },
+  // 伤害公式族（三选一）+ 参数
+  "damageModel": {
+    "kind": "attr_scale",          // attr_scale | subtract | dice_pool
+    "attrMultiplier": 10,
+    "defenseK": 2000,              // 减免 = 伤害 × 防御/(防御+K)
+    "rating": [{ "min": 30, "mult": 2.0, "label": "超暴击" }]
+  },
+  // 装备是否附带资源上限。命定体系为 0：护甲走百分比减伤，检定是掷骰加值
+  "bonusRatio": { "armor": { "hpPerDef": 0 }, "trinket": { "mpPerCheck": 0 } },
+  "world": { "genre": "西幻", "powerSystem": "生命层级", "evidence": "" }
+}
+```
+
+关键点：**只有 `qualities` / `equipValue` / `tierCoef` / `attrs` / `slots` 这五项是「这张卡的」，其余都是机制。**
+换一张修仙卡，只改这五项 + 一个 alias，代码一行不动。
+
+### 3.3 检定与减伤的语义（v1.6.1 修正）
+
+这两条写错过，代价是整个数值体系算歪：
+
+| 概念 | 正确语义 | 错误理解 |
+|---|---|---|
+| 检定加值 | `d20 + 检定值`，敏捷检定 +1 就是掷出 5 按 6 算 | 敏捷属性 +1、生命 +1 |
+| 护甲 | 给**防御值**，走百分比减伤 `伤害 × 防御/(防御+2000)` | 换算成生命上限 |
+
+所以 `bonusRatio` 默认全 0，`forge` 不生成 `bonus.hp / bonus.mp`。`recalcExtra()` 也改为**只统计不写回**——`上限.额外` 可能被卡自身或其他系统写入，插件按全量写 0 等于清空别人写的 buff。
+
+实测（49 项单测里的第 18 组）：把品质换成「凡品/灵品/宝品/仙品」、区间换成 `[60,90]`、层级表只给 4 项，直接跑通，且越界索引自动兜底到最后一项。
+
+### 3.3.1 词条必须按品质缩放（v1.7 修正）
+
+以前所有品质的检定词条都是 +1~2，传说武器和普通铁剑一个水平。现在按《品质效果限定·检定修正表》：
+
+| 品质 | 命中/闪避 | 五维检定 | 生产检定 | 固伤 |
+| --- | --- | --- | --- | --- |
+| 普通/优良 | 无 | 无 | 无 | 5~25 / 45~85 |
+| 稀有 | +1~2 | +1~2 | +2~4 | 120~180 |
+| 史诗 | +3~5 | +1~3 | +5~7 | 220~450 |
+| 传说 | +6~8 | +3~4 | +8~10 | 600~1100 |
+| 神话 | +8~10 | +5~6 | +11~15 | 1400~2500 |
+
+材料与半成品不写战斗词条（卡：只写 DC 修正与材料特性）。
+
+### 3.4 还没通用的一块
+
+`tierIndexByLevel` 里「1-4 级 = 第一层」是写死的常量，`pack.levelsPerTier` 已进 schema 但代码还没读它。**暂未接**，等第二张卡出现再补。
+
+---
+
+## 四、权限边界（一个字都不能越）
+
+| 字段 | 谁独占 | 插件 |
+|---|---|---|
+| `主角.背包 / 装备 / 技能` | 插件（AI 只提案） | 增删改 |
+| `主角.*.上限.额外` | 插件 | **全量重算**，不做 `+=` |
+| `主角.*.上限._基础` | 卡的 automation 脚本 | **绝不写**，写了下一轮被覆盖 |
+| `主角.生命层级` | 卡的 automation 脚本 | **绝不写**，按等级强制 |
+| `主角.属性`（五维） | 卡的脚本自动增长 | **只写加点那一次**，且点数从 `属性点` 扣 |
+| `主角.等级 / 累计经验 / 升级所需经验` | 卡的脚本 | 只读 |
+| `主角.金钱 / 关系列表 / 状态效果` | 正文 AI | 不碰 |
+
+`属性点` 是唯一有争议的一条：卡的原文写着「`<user>` 拥有唯一分配权」。插件代行分配会在意图文本里显式声明「插件已分配」，避免 AI 再分配一次。这是用户明确要求的功能，实现上按「代行 + 声明」处理，不做静默改写。
+
+---
+
+## 五、已知限制
+
+1. **无 eventOn 时靠 400ms 延迟 + 指纹去重。** 插件跑在 ST 主页面，拿不到酒馆助手的 `eventOn`，只能监听 `MESSAGE_RECEIVED` 后延迟读取。若某宿主 MVU 执行特别慢（>400ms），可能读到中间态；指纹会让下一轮补上，不会错到底。
+2. **`replaceCurrentMvuData` 会触发卡的 automation 再跑一次。** 已确认它只 clamp `当前值`、不改 `额外`，所以反复穿脱不会累积（5 轮测试验证过）。
+3. **AI 漏写背包就不绑定。** 会出现「手里有剑、背包里没有」。按用户决定，这归预设约束，插件不做 `itemSheet` 兜底。
+4. **消耗品效果靠正则解析。** 卡的 `效果` 是纯文本 map，插件只认「恢复 N 点生命 / 法力 N」这类写法；解析不出就只扣数量，效果交给叙事。不解析数值是刻意的——宁可少算，不能错算。
+
+---
+
+## 六、测试
+
+```bash
+node tools/test_item_keeper.mjs    # 49 项：绑定/幂等/发现/穿戴/使用/加点/规则包
+node tools/test_action_bridge.mjs  # 13 项：入队/渲染/清空/事件接线
+node tools/selftest.mjs            # 77 项：插件原有逻辑（回归）
+```

@@ -1,1 +1,216 @@
-LyoqCiAqIGNvcmUvaXRlbV9saW5rLmpzIOKAlCDnianlk4HmjqXnrqHkuI7mj5Lku7bnmoTmjqXnur/lsYIKICogPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQogKiDkuInku7bkuovvvJoKICogICAxKSDmioogSXRlbUtlZXBlciDoo4Xov5vmj5Lku7bvvIjms6jlhaXlrZjlgqggLyDkuovku7bmgLvnur8gLyDkuJbnlYznm5DvvInvvIzkuI3kvp3otZbphZLppobliqnmiYvnmoQgZXZlbnRPbgogKiAgIDIpIOe7mSBVSSDmj5DkvpsgZXhlY3V0ZUFjdGlvbigp77ya5pS5IHN0YXRfZGF0YSDihpIg5YaZ5Zue5b2T5YmN5qW8IOKGkiDov5Tlm57kuIDooYzkurror50KICogICAzKSDmj5Dkvpvlj6ror7vlv6vnhacgZ2V0U25hcHNob3QoKe+8muinkuiJsumhtS/og4zljIXpobXmuLLmn5PnlKgKICoKICog5p2D6ZmQ6L6555WM77yI5p2l6Ieq5aSH5b+Y5b2VIMKnMzkuNiAvIMKnNDEuM++8ie+8mgogKiAgIOWPquWGmSAg5Li76KeSLnvog4zljIUsIOijheWkhywg5oqA6IO9fe+8iOWinuWIoO+8ieOAgeS4u+inki5755Sf5ZG9L+azleWKmy/kvZPlipt9LuS4iumZkC7pop3lpJYKICogICDlj6ror7sgIOetiee6pyAvIOeUn+WRveWxgue6pyAvIOS6lOe7tCAvIOWxnuaAp+eCuSAvIOmHkemSsSAvIOWFs+ezuwogKiAgIOS4jeeisCAgKi7kuIrpmZAuX+WfuuehgO+8iOinkuiJsuWNoeiEmuacrOeLrOWNoO+8ieOAgeeUn+WRveWxgue6p++8iOaMieetiee6p+W8uuWItu+8iQogKi8KCmltcG9ydCBJdGVtS2VlcGVyIGZyb20gJy4uL3NyYy9pdGVtLWtlZXBlci5qcyc7CgpsZXQga2VlcGVyID0gbnVsbDsKbGV0IE12dVJlZiA9IG51bGw7CmxldCBzYWx0ID0gJyc7CmxldCBwZXJzaXN0ID0gbnVsbDsKbGV0IGluc3RhbGxlZCA9IGZhbHNlOwpsZXQgbGFzdEVycm9yID0gJyc7CgpmdW5jdGlvbiByZXNvbHZlTXZ1KCkgewogICAgY29uc3QgdHJpZXMgPSBbXTsKICAgIHRyeSB7IGlmICh0eXBlb2Ygd2luZG93ICE9PSAndW5kZWZpbmVkJykgdHJpZXMucHVzaCh3aW5kb3cuTXZ1KTsgfSBjYXRjaCAoZSkge30KICAgIHRyeSB7IGlmICh3aW5kb3cucGFyZW50ICYmIHdpbmRvdy5wYXJlbnQgIT09IHdpbmRvdykgdHJpZXMucHVzaCh3aW5kb3cucGFyZW50Lk12dSk7IH0gY2F0Y2ggKGUpIHt9CiAgICB0cnkgeyBpZiAod2luZG93LnRvcCAmJiB3aW5kb3cudG9wICE9PSB3aW5kb3cgJiYgd2luZG93LnRvcCAhPT0gd2luZG93LnBhcmVudCkgdHJpZXMucHVzaCh3aW5kb3cudG9wLk12dSk7IH0gY2F0Y2ggKGUpIHt9CiAgICBmb3IgKGNvbnN0IG0gb2YgdHJpZXMpIHsKICAgICAgICBpZiAobSAmJiB0eXBlb2YgbS5nZXRDdXJyZW50TXZ1RGF0YSA9PT0gJ2Z1bmN0aW9uJykgcmV0dXJuIG07CiAgICB9CiAgICByZXR1cm4gbnVsbDsKfQoKLyoqCiAqIEBwYXJhbSB7b2JqZWN0fSBkZXBzCiAqICAgYnVzICAgICAgIOWuv+S4u+S6i+S7tuaAu+e6v++8iHN0X2FkYXB0ZXIg5o6i5rWL5Ye65p2l55qEIGV2ZW50U291cmNl77yJCiAqICAgbG9hZCgpICAgIOWQjOatpei/lOWbnuS4iuasoeWtmOaho++8iOWPr+S4uiB7fe+8ieKAlOKAlCDnlKjmnaXmgaLlpI0gYXJjaGl2ZWQg5qCH6K6wCiAqICAgc2F2ZSh2KSAgIOW8guatpeiQveebmAogKiAgIGdldFNhbHQoKSDov5Tlm57kuJbnlYznm5DvvIjkuIDoiKznlKjop5LoibLlkI0r5Y2h54mI5pys77yJCiAqLwpleHBvcnQgZnVuY3Rpb24gaW5zdGFsbEl0ZW1MaW5rKGRlcHMgPSB7fSkgewogICAgaWYgKGluc3RhbGxlZCkgcmV0dXJuIHsgb2s6IHRydWUsIGFscmVhZHk6IHRydWUsIGtlZXBlciB9OwogICAgTXZ1UmVmID0gZGVwcy5NdnUgfHwgcmVzb2x2ZU12dSgpOwogICAgaWYgKCFNdnVSZWYpIHsKICAgICAgICBsYXN0RXJyb3IgPSAnbm8tbXZ1JzsKICAgICAgICByZXR1cm4geyBvazogZmFsc2UsIHJlYXNvbjogJ25vLW12dScgfTsKICAgIH0KCiAgICBsZXQgY2FjaGUgPSB7fTsKICAgIHRyeSB7IGNhY2hlID0gKHR5cGVvZiBkZXBzLmxvYWQgPT09ICdmdW5jdGlvbicgPyBkZXBzLmxvYWQoKSA6IHt9KSB8fCB7fTsgfSBjYXRjaCAoZSkgeyBjYWNoZSA9IHt9OyB9CiAgICBwZXJzaXN0ID0gdHlwZW9mIGRlcHMuc2F2ZSA9PT0gJ2Z1bmN0aW9uJyA/IGRlcHMuc2F2ZSA6IG51bGw7CiAgICBzYWx0ID0gKHR5cGVvZiBkZXBzLmdldFNhbHQgPT09ICdmdW5jdGlvbicgPyBkZXBzLmdldFNhbHQoKSA6ICcnKSB8fCAnJzsKCiAgICBrZWVwZXIgPSBJdGVtS2VlcGVyLmluc3RhbGwoewogICAgICAgIE12dTogTXZ1UmVmLAogICAgICAgIGV2ZW50T246IHR5cGVvZiBkZXBzLmV2ZW50T24gPT09ICdmdW5jdGlvbicgPyBkZXBzLmV2ZW50T24gOiB1bmRlZmluZWQsCiAgICAgICAgYnVzOiBkZXBzLmJ1cywKICAgICAgICBzYWx0LAogICAgICAgIGRlYnVnOiAhIWRlcHMuZGVidWcsCiAgICAgICAgLy8g5YaF5a2Y57yT5a2YICsg5byC5q2l6JC955uY77ya5pWw5YC85pys6Lqr55Sx56Gu5a6a5oCn56eN5a2Q5Yaz5a6a77yM5Lii5LqG5Lmf6IO95LuOIHN0YXRfZGF0YSDph43nrpfvvIwKICAgICAgICAvLyDmjIHkuYXljJblj6rkuLrorrDkvY8gYXJjaGl2ZWQgLyB1aWTvvIzmiYDku6XkuI3lv4XlvLrkuIDoh7TjgIIKICAgICAgICBzdG9yZTogewogICAgICAgICAgICBnZXQ6ICgpID0+IGNhY2hlLAogICAgICAgICAgICBzZXQ6ICh2KSA9PiB7IGNhY2hlID0gdjsgdHJ5IHsgcGVyc2lzdCAmJiBwZXJzaXN0KHYpOyB9IGNhdGNoIChlKSB7fSB9LAogICAgICAgIH0sCiAgICAgICAgb25SZWNvbmNpbGU6IHR5cGVvZiBkZXBzLm9uUmVjb25jaWxlID09PSAnZnVuY3Rpb24nID8gZGVwcy5vblJlY29uY2lsZSA6IHVuZGVmaW5lZCwKICAgIH0pOwoKICAgIGluc3RhbGxlZCA9ICEha2VlcGVyOwogICAgaWYgKCFrZWVwZXIpIHsgbGFzdEVycm9yID0gJ2luc3RhbGwtZmFpbGVkJzsgcmV0dXJuIHsgb2s6IGZhbHNlLCByZWFzb246ICdpbnN0YWxsLWZhaWxlZCcgfTsgfQogICAgcmV0dXJuIHsgb2s6IHRydWUsIGtlZXBlciwgbW9kZTogZ2xvYmFsVGhpcy5fX1dPQV9JVEVNX0tFRVBFUl9NT0RFX18gfTsKfQoKLyoqIOW9k+WJjeaYr+WQpuiDveaTjeS9nO+8iE12dSDlj6/nlKggKyBrZWVwZXIg5bey6KOF77yJ44CCICovCmV4cG9ydCBmdW5jdGlvbiBpc1JlYWR5KCkgewogICAgcmV0dXJuICEhKGtlZXBlciAmJiBNdnVSZWYpOwp9CgpmdW5jdGlvbiBjdXJyZW50RGF0YSgpIHsKICAgIGlmICghTXZ1UmVmKSByZXR1cm4gbnVsbDsKICAgIHRyeSB7IHJldHVybiBNdnVSZWYuZ2V0Q3VycmVudE12dURhdGEoKTsgfSBjYXRjaCAoZSkgeyByZXR1cm4gbnVsbDsgfQp9CgpmdW5jdGlvbiBpdGVtc09mKGRhdGEpIHsKICAgIHRyeSB7IHJldHVybiBrZWVwZXIucmVjb25jaWxlKGRhdGEuc3RhdF9kYXRhKS5pdGVtczsgfSBjYXRjaCAoZSkgeyByZXR1cm4ge307IH0KfQoKLyoqCiAqIOaJp+ihjOS4gOasoeeVjOmdouWKqOS9nO+8muWFiOaUueaVsOaNru+8jOWGjeiuqeiwg+eUqOaWueWGs+WumuimgeS4jeimgeWRiuiviSBBSeOAggogKiBAcmV0dXJucyB7e29rOmJvb2xlYW4sIHN1bW1hcnk/OnN0cmluZywgcmVhc29uPzpzdHJpbmd9fQogKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGV4ZWN1dGVBY3Rpb24oYWN0KSB7CiAgICBpZiAoIWlzUmVhZHkoKSkgcmV0dXJuIHsgb2s6IGZhbHNlLCByZWFzb246ICdub3QtcmVhZHknIH07CiAgICBjb25zdCBkYXRhID0gY3VycmVudERhdGEoKTsKICAgIGlmICghZGF0YSB8fCAhZGF0YS5zdGF0X2RhdGEpIHJldHVybiB7IG9rOiBmYWxzZSwgcmVhc29uOiAnbm8tZGF0YScgfTsKCiAgICBjb25zdCBpdGVtcyA9IGl0ZW1zT2YoZGF0YSk7CiAgICBsZXQgcmVzID0gbnVsbDsKICAgIHRyeSB7CiAgICAgICAgc3dpdGNoIChhY3Qua2luZCkgewogICAgICAgICAgICBjYXNlICdlcXVpcCc6CiAgICAgICAgICAgICAgICByZXMgPSBJdGVtS2VlcGVyLmVxdWlwSXRlbShkYXRhLnN0YXRfZGF0YSwgaXRlbXMsIGFjdC5uYW1lLCBhY3QucG9zaXRpb24pOwogICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgIGNhc2UgJ3VuZXF1aXAnOgogICAgICAgICAgICAgICAgcmVzID0gSXRlbUtlZXBlci51bmVxdWlwSXRlbShkYXRhLnN0YXRfZGF0YSwgaXRlbXMsIGFjdC5uYW1lKTsKICAgICAgICAgICAgICAgIGJyZWFrOwogICAgICAgICAgICBjYXNlICd1c2UnOgogICAgICAgICAgICAgICAgcmVzID0gSXRlbUtlZXBlci51c2VJdGVtKGRhdGEuc3RhdF9kYXRhLCBpdGVtcywgYWN0Lm5hbWUsIGFjdC50aW1lcyk7CiAgICAgICAgICAgICAgICBicmVhazsKICAgICAgICAgICAgY2FzZSAnYXR0cic6CiAgICAgICAgICAgICAgICByZXMgPSBJdGVtS2VlcGVyLmFkZEF0dHJQb2ludChkYXRhLnN0YXRfZGF0YSwgYWN0LmF0dHIsIGFjdC5wb2ludHMpOwogICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgIGRlZmF1bHQ6CiAgICAgICAgICAgICAgICByZXR1cm4geyBvazogZmFsc2UsIHJlYXNvbjogJ3Vua25vd24ta2luZCcgfTsKICAgICAgICB9CiAgICB9IGNhdGNoIChlKSB7CiAgICAgICAgY29uc29sZS5lcnJvcignW1dPQV0g5Yqo5L2c5omn6KGM5byC5bi4JywgYWN0LCBlKTsKICAgICAgICByZXR1cm4geyBvazogZmFsc2UsIHJlYXNvbjogJ2V4Y2VwdGlvbicsIGVycm9yOiBTdHJpbmcoZSAmJiBlLm1lc3NhZ2UgfHwgZSkgfTsKICAgIH0KCiAgICBpZiAoIXJlcyB8fCByZXMub2sgPT09IGZhbHNlKSByZXR1cm4gcmVzIHx8IHsgb2s6IGZhbHNlLCByZWFzb246ICduby1yZXN1bHQnIH07CgogICAgLy8g5YaZ5Zue5b2T5YmN5qW8IOKGkiDnirbmgIHmoI/vvIjop5LoibLljaHoh6rluKbnmoTpgqPlpZfvvInnq4vliLvph43muLLmn5MKICAgIHRyeSB7CiAgICAgICAgaWYgKHR5cGVvZiBNdnVSZWYucmVwbGFjZUN1cnJlbnRNdnVEYXRhID09PSAnZnVuY3Rpb24nKSBNdnVSZWYucmVwbGFjZUN1cnJlbnRNdnVEYXRhKGRhdGEpOwogICAgfSBjYXRjaCAoZSkgewogICAgICAgIGNvbnNvbGUud2FybignW1dPQV0g5YaZ5ZueIHN0YXRfZGF0YSDlpLHotKXvvIjmlbDmja7lt7LlnKjlhoXlrZjkuK3nlJ/mlYjvvIzkuIvkuIDova7nlLEgTVZVIOiQveebmO+8iScsIGUpOwogICAgfQoKICAgIHJldHVybiB7IG9rOiB0cnVlLCBzdW1tYXJ5OiBJdGVtS2VlcGVyLmRlc2NyaWJlQWN0aW9uKHsga2luZDogYWN0LmtpbmQsIC4uLnJlcyB9KSwgZGV0YWlsOiByZXMgfTsKfQoKLyoqCiAqIOWPquivu+W/q+eFp++8mue7meinkuiJsumhtSAvIOiDjOWMhemhteOAggogKiDov5Tlm57nmoTpg73mmK/jgIzmtL7nlJ/lkI7nmoTop4blm77jgI3vvIzkuI3lkKvljp/lp4sgc3RhdF9kYXRhIOW8leeUqOOAggogKi8KZXhwb3J0IGZ1bmN0aW9uIGdldFNuYXBzaG90KCkgewogICAgaWYgKCFpc1JlYWR5KCkpIHJldHVybiBudWxsOwogICAgY29uc3QgZGF0YSA9IGN1cnJlbnREYXRhKCk7CiAgICBpZiAoIWRhdGEgfHwgIWRhdGEuc3RhdF9kYXRhKSByZXR1cm4gbnVsbDsKICAgIGxldCByZWMgPSB7IGl0ZW1zOiB7fSB9OwogICAgdHJ5IHsgcmVjID0ga2VlcGVyLnJlY29uY2lsZShkYXRhLnN0YXRfZGF0YSk7IH0gY2F0Y2ggKGUpIHt9CiAgICBjb25zdCBpdGVtcyA9IHJlYy5pdGVtcyB8fCB7fTsKICAgIGNvbnN0IGQgPSBJdGVtS2VlcGVyLmRlcml2ZShkYXRhLnN0YXRfZGF0YSwgaXRlbXMpOwoKICAgIGNvbnN0IHZpZXcgPSAobGlzdCwgYnVja2V0KSA9PiBsaXN0CiAgICAgICAgLmZpbHRlcihuID0+IGl0ZW1zW2J1Y2tldCArICc6JyArIG5dICYmICFpdGVtc1tidWNrZXQgKyAnOicgKyBuXS5hcmNoaXZlZCkKICAgICAgICAubWFwKG4gPT4gewogICAgICAgICAgICBjb25zdCBpdCA9IGl0ZW1zW2J1Y2tldCArICc6JyArIG5dOwogICAgICAgICAgICByZXR1cm4gewogICAgICAgICAgICAgICAgbmFtZTogbiwKICAgICAgICAgICAgICAgIHNsb3Q6IGl0LnNsb3QsCiAgICAgICAgICAgICAgICBxdWFsaXR5OiBpdC5xdWFsaXR5LAogICAgICAgICAgICAgICAgdW5pcXVlOiAhIWl0LnVuaXF1ZSwKICAgICAgICAgICAgICAgIGNvdW50OiBpdC5jb3VudCwKICAgICAgICAgICAgICAgIGJhc2U6IGl0LmJhc2UsCiAgICAgICAgICAgICAgICBib251czogaXQuYm9udXMsCiAgICAgICAgICAgICAgICBtb2RzOiBpdC5tb2RzLAogICAgICAgICAgICAgICAgZWZmZWN0czogaXQuZWZmZWN0cywKICAgICAgICAgICAgICAgIHBhcnNlZDogaXQucGFyc2VkICE9PSBmYWxzZSwKICAgICAgICAgICAgICAgIHJhdzogaXQucmF3IHx8ICcnLAogICAgICAgICAgICB9OwogICAgICAgIH0pOwoKICAgIGNvbnN0IGJ1Y2tldHMgPSBJdGVtS2VlcGVyLnJlYWRCdWNrZXRzKGRhdGEuc3RhdF9kYXRhKTsKICAgIHJldHVybiB7CiAgICAgICAgaGVybzogZCwKICAgICAgICBiYWc6IHZpZXcoT2JqZWN0LmtleXMoYnVja2V0cy5iYWcpLCAnYmFnJyksCiAgICAgICAgZXF1aXA6IHZpZXcoT2JqZWN0LmtleXMoYnVja2V0cy5lcXVpcCksICdlcXVpcCcpLAogICAgICAgIHNraWxsczogdmlldyhPYmplY3Qua2V5cyhidWNrZXRzLnNraWxsKSwgJ3NraWxsJyksCiAgICAgICAgcG9vbHM6IHJlYWRQb29scyhkYXRhLnN0YXRfZGF0YSksCiAgICAgICAgZGlzY292ZXJlZDogSXRlbUtlZXBlci5kaXNjb3ZlcihkYXRhLnN0YXRfZGF0YSksCiAgICB9Owp9CgovKiog5b2T5YmN5YC8IC8g5LiK6ZmQ77ya6KeS6Imy6aG15LiJ5p2h6KGA5p2h55So44CC5a2X5q615ZCN54Wn5oqE5Y2h77yI55Sf5ZG95YC8IC8g5rOV5Yqb5YC8IC8g5L2T5Yqb5YC877yJ44CCICovCmZ1bmN0aW9uIHJlYWRQb29scyhzdGF0RGF0YSkgewogICAgY29uc3QgaGVybyA9IChzdGF0RGF0YSAmJiBzdGF0RGF0YVsn5Li76KeSJ10pIHx8IChzdGF0RGF0YSAmJiBzdGF0RGF0YVsn6KeS6ImyJ10pIHx8IHt9OwogICAgY29uc3QgcGljayA9IChrZXksIGxhYmVsKSA9PiB7CiAgICAgICAgY29uc3QgbyA9IGhlcm9ba2V5XSB8fCB7fTsKICAgICAgICBjb25zdCB1cCA9IG9bJ+S4iumZkCddIHx8IHt9OwogICAgICAgIGNvbnN0IG1heCA9IE51bWJlcih1cFsnX+WfuuehgCddIHx8IDApICsgTnVtYmVyKHVwWyfpop3lpJYnXSB8fCAwKTsKICAgICAgICByZXR1cm4gewogICAgICAgICAgICBsYWJlbCwKICAgICAgICAgICAgY3VyOiBOdW1iZXIob1sn5b2T5YmNJ10gIT0gbnVsbCA/IG9bJ+W9k+WJjSddIDogbWF4KSwKICAgICAgICAgICAgbWF4LAogICAgICAgICAgICBleHRyYTogTnVtYmVyKHVwWyfpop3lpJYnXSB8fCAwKSwKICAgICAgICB9OwogICAgfTsKICAgIHJldHVybiB7IGhwOiBwaWNrKCfnlJ/lkb3lgLwnLCAnSFAnKSwgbXA6IHBpY2soJ+azleWKm+WAvCcsICdNUCcpLCBzcDogcGljaygn5L2T5Yqb5YC8JywgJ1NQJykgfTsKfQoKLyoqIOaJi+WKqOmHjeW7uu+8iOWIh+iBiuWkqSAvIOWvvOWFpeaXp+ahoyAvIOWuv+S4u+ayoee7meS6i+S7tuaXtuWFnOW6le+8ieOAgiAqLwpleHBvcnQgZnVuY3Rpb24gcmVzeW5jKCkgewogICAgaWYgKCFpc1JlYWR5KCkpIHJldHVybiBudWxsOwogICAgY29uc3QgZGF0YSA9IGN1cnJlbnREYXRhKCk7CiAgICBpZiAoIWRhdGEgfHwgIWRhdGEuc3RhdF9kYXRhKSByZXR1cm4gbnVsbDsKICAgIHRyeSB7IHJldHVybiBrZWVwZXIucmVjb25jaWxlKGRhdGEuc3RhdF9kYXRhKTsgfSBjYXRjaCAoZSkgeyByZXR1cm4gbnVsbDsgfQp9CgpleHBvcnQgZnVuY3Rpb24gZ2V0SXRlbUxpbmtEaWFnKCkgewogICAgcmV0dXJuIHsKICAgICAgICBpbnN0YWxsZWQsCiAgICAgICAgcmVhZHk6IGlzUmVhZHkoKSwKICAgICAgICBzYWx0LAogICAgICAgIG1vZGU6IGdsb2JhbFRoaXMuX19XT0FfSVRFTV9LRUVQRVJfTU9ERV9fIHx8ICcnLAogICAgICAgIGxhc3RFcnJvciwKICAgIH07Cn0KCi8qKiDnu5nnlJ/kuqfns7vnu5/nlKjvvJrmi7/liLDlt7Llronoo4XnmoQga2VlcGVy77yIZm9yZ2UgLyByZWNvbmNpbGUgLyDor7vmobbvvInjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIGdldEtlZXBlcigpIHsgcmV0dXJuIGtlZXBlcjsgfQoKLyoqIOe7meeUn+S6p+ezu+e7n+eUqO+8muaLv+WIsCBNdnUg5byV55So77yM6YG/5YWN6YeN5aSN5o6i5rWL44CCICovCmV4cG9ydCBmdW5jdGlvbiBnZXRNdnUoKSB7IHJldHVybiBNdnVSZWY7IH0K
+/**
+ * core/item_link.js — 物品接管与插件的接线层
+ * ============================================================================
+ * 三件事：
+ *   1) 把 ItemKeeper 装进插件（注入存储 / 事件总线 / 世界盐），不依赖酒馆助手的 eventOn
+ *   2) 给 UI 提供 executeAction()：改 stat_data → 写回当前楼 → 返回一行人话
+ *   3) 提供只读快照 getSnapshot()：角色页/背包页渲染用
+ *
+ * 权限边界（来自备忘录 §39.6 / §41.3）：
+ *   只写  主角.{背包, 装备, 技能}（增删）、主角.{生命/法力/体力}.上限.额外
+ *   只读  等级 / 生命层级 / 五维 / 属性点 / 金钱 / 关系
+ *   不碰  *.上限._基础（角色卡脚本独占）、生命层级（按等级强制）
+ */
+
+import ItemKeeper from '../src/item-keeper.js';
+
+let keeper = null;
+let MvuRef = null;
+let salt = '';
+let persist = null;
+let installed = false;
+let lastError = '';
+
+function resolveMvu() {
+    const tries = [];
+    try { if (typeof window !== 'undefined') tries.push(window.Mvu); } catch (e) {}
+    try { if (window.parent && window.parent !== window) tries.push(window.parent.Mvu); } catch (e) {}
+    try { if (window.top && window.top !== window && window.top !== window.parent) tries.push(window.top.Mvu); } catch (e) {}
+    for (const m of tries) {
+        if (m && typeof m.getCurrentMvuData === 'function') return m;
+    }
+    return null;
+}
+
+/**
+ * @param {object} deps
+ *   bus       宿主事件总线（st_adapter 探测出来的 eventSource）
+ *   load()    同步返回上次存档（可为 {}）—— 用来恢复 archived 标记
+ *   save(v)   异步落盘
+ *   getSalt() 返回世界盐（一般用角色名+卡版本）
+ */
+export function installItemLink(deps = {}) {
+    if (installed) return { ok: true, already: true, keeper };
+    MvuRef = deps.Mvu || resolveMvu();
+    if (!MvuRef) {
+        lastError = 'no-mvu';
+        return { ok: false, reason: 'no-mvu' };
+    }
+
+    let cache = {};
+    try { cache = (typeof deps.load === 'function' ? deps.load() : {}) || {}; } catch (e) { cache = {}; }
+    persist = typeof deps.save === 'function' ? deps.save : null;
+    salt = (typeof deps.getSalt === 'function' ? deps.getSalt() : '') || '';
+
+    keeper = ItemKeeper.install({
+        Mvu: MvuRef,
+        eventOn: typeof deps.eventOn === 'function' ? deps.eventOn : undefined,
+        bus: deps.bus,
+        salt,
+        debug: !!deps.debug,
+        // 内存缓存 + 异步落盘：数值本身由确定性种子决定，丢了也能从 stat_data 重算，
+        // 持久化只为记住 archived / uid，所以不必强一致。
+        store: {
+            get: () => cache,
+            set: (v) => { cache = v; try { persist && persist(v); } catch (e) {} },
+        },
+        onReconcile: typeof deps.onReconcile === 'function' ? deps.onReconcile : undefined,
+    });
+
+    installed = !!keeper;
+    if (!keeper) { lastError = 'install-failed'; return { ok: false, reason: 'install-failed' }; }
+    return { ok: true, keeper, mode: globalThis.__WOA_ITEM_KEEPER_MODE__ };
+}
+
+/** 当前是否能操作（Mvu 可用 + keeper 已装）。 */
+export function isReady() {
+    return !!(keeper && MvuRef);
+}
+
+function currentData() {
+    if (!MvuRef) return null;
+    try { return MvuRef.getCurrentMvuData(); } catch (e) { return null; }
+}
+
+function itemsOf(data) {
+    try { return keeper.reconcile(data.stat_data).items; } catch (e) { return {}; }
+}
+
+/**
+ * 执行一次界面动作：先改数据，再让调用方决定要不要告诉 AI。
+ * @returns {{ok:boolean, summary?:string, reason?:string}}
+ */
+export async function executeAction(act) {
+    if (!isReady()) return { ok: false, reason: 'not-ready' };
+    const data = currentData();
+    if (!data || !data.stat_data) return { ok: false, reason: 'no-data' };
+
+    const items = itemsOf(data);
+    let res = null;
+    try {
+        switch (act.kind) {
+            case 'equip':
+                res = ItemKeeper.equipItem(data.stat_data, items, act.name, act.position);
+                break;
+            case 'unequip':
+                res = ItemKeeper.unequipItem(data.stat_data, items, act.name);
+                break;
+            case 'use':
+                res = ItemKeeper.useItem(data.stat_data, items, act.name, act.times);
+                break;
+            case 'attr':
+                res = ItemKeeper.addAttrPoint(data.stat_data, act.attr, act.points);
+                break;
+            default:
+                return { ok: false, reason: 'unknown-kind' };
+        }
+    } catch (e) {
+        console.error('[WOA] 动作执行异常', act, e);
+        return { ok: false, reason: 'exception', error: String(e && e.message || e) };
+    }
+
+    if (!res || res.ok === false) return res || { ok: false, reason: 'no-result' };
+
+    // 写回当前楼 → 状态栏（角色卡自带的那套）立刻重渲染
+    try {
+        if (typeof MvuRef.replaceCurrentMvuData === 'function') MvuRef.replaceCurrentMvuData(data);
+    } catch (e) {
+        console.warn('[WOA] 写回 stat_data 失败（数据已在内存中生效，下一轮由 MVU 落盘）', e);
+    }
+
+    return { ok: true, summary: ItemKeeper.describeAction({ kind: act.kind, ...res }), detail: res };
+}
+
+/**
+ * 只读快照：给角色页 / 背包页。
+ * 返回的都是「派生后的视图」，不含原始 stat_data 引用。
+ */
+export function getSnapshot() {
+    if (!isReady()) return null;
+    const data = currentData();
+    if (!data || !data.stat_data) return null;
+    let rec = { items: {} };
+    try { rec = keeper.reconcile(data.stat_data); } catch (e) {}
+    const items = rec.items || {};
+    const d = ItemKeeper.derive(data.stat_data, items);
+
+    const view = (list, bucket) => list
+        .filter(n => items[bucket + ':' + n] && !items[bucket + ':' + n].archived)
+        .map(n => {
+            const it = items[bucket + ':' + n];
+            return {
+                name: n,
+                slot: it.slot,
+                quality: it.quality,
+                unique: !!it.unique,
+                count: it.count,
+                base: it.base,
+                bonus: it.bonus,
+                mods: it.mods,
+                effects: it.effects,
+                parsed: it.parsed !== false,
+                raw: it.raw || '',
+            };
+        });
+
+    const buckets = ItemKeeper.readBuckets(data.stat_data);
+    return {
+        hero: d,
+        bag: view(Object.keys(buckets.bag), 'bag'),
+        equip: view(Object.keys(buckets.equip), 'equip'),
+        skills: view(Object.keys(buckets.skill), 'skill'),
+        pools: readPools(data.stat_data),
+        discovered: ItemKeeper.discover(data.stat_data),
+    };
+}
+
+/** 当前值 / 上限：角色页三条血条用。字段名照抄卡（生命值 / 法力值 / 体力值）。 */
+function readPools(statData) {
+    const hero = (statData && statData['主角']) || (statData && statData['角色']) || {};
+    const pick = (key, label) => {
+        const o = hero[key] || {};
+        const up = o['上限'] || {};
+        const max = Number(up['_基础'] || 0) + Number(up['额外'] || 0);
+        return {
+            label,
+            cur: Number(o['当前'] != null ? o['当前'] : max),
+            max,
+            extra: Number(up['额外'] || 0),
+        };
+    };
+    return { hp: pick('生命值', 'HP'), mp: pick('法力值', 'MP'), sp: pick('体力值', 'SP') };
+}
+
+/** 手动重建（切聊天 / 导入旧档 / 宿主没给事件时兜底）。 */
+export function resync() {
+    if (!isReady()) return null;
+    const data = currentData();
+    if (!data || !data.stat_data) return null;
+    try { return keeper.reconcile(data.stat_data); } catch (e) { return null; }
+}
+
+export function getItemLinkDiag() {
+    return {
+        installed,
+        ready: isReady(),
+        salt,
+        mode: globalThis.__WOA_ITEM_KEEPER_MODE__ || '',
+        lastError,
+    };
+}
+
+/** 给生产系统用：拿到已安装的 keeper（forge / reconcile / 读桶）。 */
+export function getKeeper() { return keeper; }
+
+/** 给生产系统用：拿到 Mvu 引用，避免重复探测。 */
+export function getMvu() { return MvuRef; }

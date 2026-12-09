@@ -1,1 +1,165 @@
-LyoqCiAqIGNvcmUvdHJhbnNjcmlwdC5qcyDigJQg5pys6L2u5pS25Y+R5YWo5paHICsg6L+Q6KGM5pel5b+X77yI55yf5a6e6K6w5b2V77yM6Z2e5ryU56S65pWw5o2u77yJCiAqID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICog6K6+6K6h6KaB54K577yaCiAqICAtIOS4ieS4quS7u+WKoeWQjeWFqOermee7n+S4gO+8mmZpbHRlcu+8iOS4lueVjOWKqeaJi+WIhuaekOetm+mAieS7u+WKoe+8ieOAgWRhaWx577yI5LiW55WM5Yqp5omL5Z+656GA5Lu75Yqh77yJ44CBCiAqICAgIG1hcO+8iOWcsOWbvuS4juepuumXtOaOoue0ouS7u+WKoe+8ieOAguiuvue9rumhteOAjOaVsOaNruS4juiviuaWreOAjeebtOaOpeivu+WPluacrOaooeWdl+OAggogKiAgLSDmjInogYrlpKnpmpTnprvvvIhzY29wZUZuIOeUseWFpeWPo+azqOWFpe+8ie+8jOWIh+aNouiBiuWkqeS4jeS8muaKiuS4iuS4gOiBiuWkqeeahOaUtuWPkeW4puWIsOaWsOiBiuWkqeOAggogKiAgLSDmiYDmnInlr7zlh7rlh73mlbDlhoXpg6ggdHJ5L2NhdGNoIOS4lOmdmem7mOWksei0pe+8muiusOW9leaYr+aXgei3r+iDveWKm++8jOe7neS4jeiDveiuqeaUtuWPkS/ml6Xlv5cKICogICAg5YaZ5YWl5aSx6LSl5b2x5ZONIHY0LjAg5Lu75Yqh5b6q546v44CCCiAqICAtIOmVv+W6puS4juadoeaVsOS4iumZkO+8jOmYsuatoumVv+aXtumXtOaMguacuuaKiuWtmOWCqOaSkeeIhuOAggogKiAgLSDlhbzlrrkgVFQgQW5kcm9pZCDml6cgV2ViVmlld++8muS4jeeUqCBBcnJheS5hdCAvIE9iamVjdC5oYXNPd24gLyBzdHJ1Y3R1cmVkQ2xvbmXjgIIKICovCmltcG9ydCB7IHJlYWQsIHdyaXRlIH0gZnJvbSAnLi9zdG9yYWdlX21hbmFnZXIuanMnOwoKZXhwb3J0IGNvbnN0IFRBU0tTID0gT2JqZWN0LmZyZWV6ZSh7CiAgICBmaWx0ZXI6ICfkuJbnlYzliqnmiYvliIbmnpDnrZvpgInku7vliqEnLAogICAgZGFpbHk6ICfkuJbnlYzliqnmiYvln7rnoYDku7vliqEnLAogICAgbWFwOiAn5Zyw5Zu+5LiO56m66Ze05o6i57Si5Lu75YqhJywKfSk7CmV4cG9ydCBjb25zdCBUQVNLX0tFWVMgPSBPYmplY3QuZnJlZXplKFsnZmlsdGVyJywgJ2RhaWx5JywgJ21hcCddKTsKCmNvbnN0IEtFWSA9ICd0cmFuc2NyaXB0X3YxJzsKY29uc3QgTUFYX0xPR1MgPSAyMDA7CmxldCBzY29wZUZuID0gbnVsbDsKCi8qKiDnlLHlhaXlj6Pms6jlhaXlvZPliY3ogYrlpKnkvZznlKjln5/lh73mlbDvvIhzdG9yYWdlLmNoYXRTY29wZShnZXRDdHgoKSnvvInjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIHNldFRyYW5zY3JpcHRTY29wZShmbikgewogICAgc2NvcGVGbiA9ICh0eXBlb2YgZm4gPT09ICdmdW5jdGlvbicpID8gZm4gOiBudWxsOwp9CgpmdW5jdGlvbiBzY29wZSgpIHsKICAgIHRyeSB7IHJldHVybiBTdHJpbmcoc2NvcGVGbj8uKCkgPz8gJ2dsb2JhbCcpOyB9IGNhdGNoIChfKSB7IHJldHVybiAnZ2xvYmFsJzsgfQp9CgpmdW5jdGlvbiBlbXB0eURhdGEoKSB7CiAgICBjb25zdCB0YXNrcyA9IHt9OwogICAgZm9yIChjb25zdCBrIG9mIFRBU0tfS0VZUykgewogICAgICAgIHRhc2tzW2tdID0geyBsYWJlbDogVEFTS1Nba10sIHNlbmQ6ICcnLCByZWN2OiAnJywgc2VuZEF0OiAwLCByZWN2QXQ6IDAsIG9rOiBmYWxzZSwgbWV0YTogJycgfTsKICAgIH0KICAgIHJldHVybiB7IHRhc2tzLCBsb2dzOiBbXSB9Owp9Cgphc3luYyBmdW5jdGlvbiBsb2FkKCkgewogICAgdHJ5IHsKICAgICAgICBjb25zdCBkID0gYXdhaXQgcmVhZChzY29wZSgpLCBLRVksIG51bGwpOwogICAgICAgIGlmICghZCB8fCB0eXBlb2YgZCAhPT0gJ29iamVjdCcpIHJldHVybiBlbXB0eURhdGEoKTsKICAgICAgICBjb25zdCBiYXNlID0gZW1wdHlEYXRhKCk7CiAgICAgICAgZm9yIChjb25zdCBrIG9mIFRBU0tfS0VZUykgewogICAgICAgICAgICBpZiAoZC50YXNrcyAmJiBkLnRhc2tzW2tdICYmIHR5cGVvZiBkLnRhc2tzW2tdID09PSAnb2JqZWN0JykgewogICAgICAgICAgICAgICAgYmFzZS50YXNrc1trXSA9IHsgLi4uYmFzZS50YXNrc1trXSwgLi4uZC50YXNrc1trXSwgbGFiZWw6IFRBU0tTW2tdIH07CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgYmFzZS5sb2dzID0gQXJyYXkuaXNBcnJheShkLmxvZ3MpID8gZC5sb2dzLnNsaWNlKDAsIE1BWF9MT0dTKSA6IFtdOwogICAgICAgIHJldHVybiBiYXNlOwogICAgfSBjYXRjaCAoXykgeyByZXR1cm4gZW1wdHlEYXRhKCk7IH0KfQoKYXN5bmMgZnVuY3Rpb24gc2F2ZShkKSB7CiAgICB0cnkgeyBhd2FpdCB3cml0ZShzY29wZSgpLCBLRVksIGQpOyB9IGNhdGNoIChfKSB7IC8qIOaXgei3r+Wksei0pemdmem7mCAqLyB9Cn0KCi8qKiDmlofmnKzljp/moLfov5Tlm57vvJrmlLblj5HlhajmloflrozmlbTokL3nm5jvvIzkuI3lgZrplb/luqbmiKrmlq3jgIIgKi8KZnVuY3Rpb24gY2xpcCh0ZXh0KSB7CiAgICByZXR1cm4gU3RyaW5nKHRleHQgPz8gJycpOwp9CgpleHBvcnQgZnVuY3Rpb24gZXN0aW1hdGVUb2tlbnModGV4dCkgewogICAgLy8g57KX55Wl5Lyw566X77ya5Lit5paH5oyJIDEg5a2XIDEgdG9rZW7vvIzoi7HmlofmjIkgNCDlrZfnrKYgMSB0b2tlbu+8jOWPluS4iueVjOOAggogICAgY29uc3QgdCA9IFN0cmluZyh0ZXh0ID8/ICcnKTsKICAgIGlmICghdCkgcmV0dXJuICcwJzsKICAgIGNvbnN0IHpoID0gKHQubWF0Y2goL1tcdTRlMDAtXHU5ZmE1XS9nKSB8fCBbXSkubGVuZ3RoOwogICAgY29uc3QgcmVzdCA9IHQubGVuZ3RoIC0gemg7CiAgICBjb25zdCBuID0gTWF0aC5jZWlsKHpoICsgcmVzdCAvIDQpOwogICAgcmV0dXJuIG4gPj0gMTAwMCA/IChuIC8gMTAwMCkudG9GaXhlZCgxKSArICdLJyA6IFN0cmluZyhuKTsKfQoKZnVuY3Rpb24gc2VyaWFsaXplKHZhbHVlKSB7CiAgICBpZiAodHlwZW9mIHZhbHVlID09PSAnc3RyaW5nJykgcmV0dXJuIHZhbHVlOwogICAgdHJ5IHsgcmV0dXJuIEpTT04uc3RyaW5naWZ5KHZhbHVlLCBudWxsLCAyKTsgfSBjYXRjaCAoXykgeyByZXR1cm4gU3RyaW5nKHZhbHVlKTsgfQp9CgovKiog6K6w5b2V5LiA5qyh44CM5Y+R6YCB44CN44CC5peg6K665LmL5ZCO5oiQ5Yqf5oiW5aSx6LSl6YO95YWI6JC95LiA5p2h77yM5L+d6K+B6buR566x5Y+v5p+l44CCICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZWNvcmRTZW5kKHRhc2tLZXksIHBheWxvYWQsIG1ldGEgPSAnJykgewogICAgdHJ5IHsKICAgICAgICBjb25zdCBkID0gYXdhaXQgbG9hZCgpOwogICAgICAgIGNvbnN0IHQgPSBkLnRhc2tzW3Rhc2tLZXldOwogICAgICAgIGlmICghdCkgcmV0dXJuOwogICAgICAgIHQuc2VuZCA9IGNsaXAoc2VyaWFsaXplKHBheWxvYWQpKTsKICAgICAgICB0LnNlbmRBdCA9IERhdGUubm93KCk7CiAgICAgICAgdC5yZWN2ID0gJyc7CiAgICAgICAgdC5yZWN2QXQgPSAwOwogICAgICAgIHQub2sgPSBmYWxzZTsKICAgICAgICB0Lm1ldGEgPSBTdHJpbmcobWV0YSA/PyAnJyk7CiAgICAgICAgYXdhaXQgc2F2ZShkKTsKICAgIH0gY2F0Y2ggKF8pIHsgLyogbm9vcCAqLyB9Cn0KCi8qKiDorrDlvZXkuIDmrKHmiJDlip/jgIzmjqXmlLbjgI3jgIIgKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHJlY29yZFJlY3YodGFza0tleSwgcGF5bG9hZCwgbWV0YSA9ICcnKSB7CiAgICB0cnkgewogICAgICAgIGNvbnN0IGQgPSBhd2FpdCBsb2FkKCk7CiAgICAgICAgY29uc3QgdCA9IGQudGFza3NbdGFza0tleV07CiAgICAgICAgaWYgKCF0KSByZXR1cm47CiAgICAgICAgdC5yZWN2ID0gY2xpcChzZXJpYWxpemUocGF5bG9hZCkpOwogICAgICAgIHQucmVjdkF0ID0gRGF0ZS5ub3coKTsKICAgICAgICB0Lm9rID0gdHJ1ZTsKICAgICAgICBpZiAobWV0YSkgdC5tZXRhID0gU3RyaW5nKG1ldGEpOwogICAgICAgIGF3YWl0IHNhdmUoZCk7CiAgICAgICAgYXdhaXQgbG9nKCdpJywgdGFza0tleSwgYOWujOaIkCDCtyAke21ldGEgfHwgJ+ino+aekOmAmui/hyd9YCk7CiAgICB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQp9CgovKiog6K6w5b2V5LiA5qyh5aSx6LSl77yI5Y+R6YCB5bey5a2Y5Zyo77yM5Y+q6KGl5aSx6LSl5Y6f5Zug77yJ44CCICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZWNvcmRGYWlsKHRhc2tLZXksIGVyciwgbWV0YSA9ICcnKSB7CiAgICB0cnkgewogICAgICAgIGNvbnN0IGQgPSBhd2FpdCBsb2FkKCk7CiAgICAgICAgY29uc3QgdCA9IGQudGFza3NbdGFza0tleV07CiAgICAgICAgaWYgKCF0KSByZXR1cm47CiAgICAgICAgdC5yZWN2ID0gJ++8iOacrOasoeiwg+eUqOWksei0pe+8jOacquaUtuWIsOacieaViOi/lOWbnu+8iVxuJyArIGNsaXAoU3RyaW5nKGVycj8ubWVzc2FnZSA/PyBlcnIpKTsKICAgICAgICB0LnJlY3ZBdCA9IERhdGUubm93KCk7CiAgICAgICAgdC5vayA9IGZhbHNlOwogICAgICAgIGlmIChtZXRhKSB0Lm1ldGEgPSBTdHJpbmcobWV0YSk7CiAgICAgICAgYXdhaXQgc2F2ZShkKTsKICAgICAgICBhd2FpdCBsb2coJ2UnLCB0YXNrS2V5LCBg5aSx6LSlIMK3ICR7Y2xpcChTdHJpbmcoZXJyPy5tZXNzYWdlID8/IGVycikpfWApOwogICAgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KfQoKLyoqIOi/kOihjOaXpeW/l++8mmxldmVsID0gaSjkv6Hmga8pIC8gdyjorablkYopIC8gZSjplJnor68p44CCICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBsb2cobGV2ZWwsIHRhc2tLZXksIG1zZykgewogICAgdHJ5IHsKICAgICAgICBjb25zdCBkID0gYXdhaXQgbG9hZCgpOwogICAgICAgIGQubG9ncy51bnNoaWZ0KHsKICAgICAgICAgICAgdHM6IERhdGUubm93KCksCiAgICAgICAgICAgIGx2OiBbJ2knLCAndycsICdlJ10uaW5kZXhPZihsZXZlbCkgPj0gMCA/IGxldmVsIDogJ2knLAogICAgICAgICAgICB0YXNrOiBUQVNLU1t0YXNrS2V5XSA/PyBTdHJpbmcodGFza0tleSA/PyAnJyksCiAgICAgICAgICAgIG1zZzogU3RyaW5nKG1zZyA/PyAnJykuc2xpY2UoMCwgNDAwKSwKICAgICAgICB9KTsKICAgICAgICBpZiAoZC5sb2dzLmxlbmd0aCA+IE1BWF9MT0dTKSBkLmxvZ3MubGVuZ3RoID0gTUFYX0xPR1M7CiAgICAgICAgYXdhaXQgc2F2ZShkKTsKICAgIH0gY2F0Y2ggKF8pIHsgLyogbm9vcCAqLyB9Cn0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBnZXRUcmFuc2NyaXB0KCkgeyByZXR1cm4gbG9hZCgpOyB9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gZ2V0TG9ncyhsaW1pdCA9IE1BWF9MT0dTKSB7CiAgICBjb25zdCBkID0gYXdhaXQgbG9hZCgpOwogICAgcmV0dXJuIGQubG9ncy5zbGljZSgwLCBsaW1pdCk7Cn0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBjbGVhckxvZ3MoKSB7CiAgICBjb25zdCBkID0gYXdhaXQgbG9hZCgpOwogICAgZC5sb2dzID0gW107CiAgICBhd2FpdCBzYXZlKGQpOwp9CgovKiog5L6b44CM5a6M5YWo6YeN572u44CN6LCD55So77ya5riF56m65pS25Y+R5YWo5paH5LiO5pel5b+X44CCICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBjbGVhclRyYW5zY3JpcHQoKSB7CiAgICBhd2FpdCBzYXZlKGVtcHR5RGF0YSgpKTsKfQoKZXhwb3J0IGRlZmF1bHQgewogICAgVEFTS1MsIFRBU0tfS0VZUywgc2V0VHJhbnNjcmlwdFNjb3BlLCBlc3RpbWF0ZVRva2VucywKICAgIHJlY29yZFNlbmQsIHJlY29yZFJlY3YsIHJlY29yZEZhaWwsIGxvZywKICAgIGdldFRyYW5zY3JpcHQsIGdldExvZ3MsIGNsZWFyTG9ncywgY2xlYXJUcmFuc2NyaXB0LAp9Owo=
+/**
+ * core/transcript.js — 本轮收发全文 + 运行日志（真实记录，非演示数据）
+ * ============================================================================
+ * 设计要点：
+ *  - 三个任务名全站统一：filter（世界助手分析筛选任务）、daily（世界助手基础任务）、
+ *    map（地图与空间探索任务）。设置页「数据与诊断」直接读取本模块。
+ *  - 按聊天隔离（scopeFn 由入口注入），切换聊天不会把上一聊天的收发带到新聊天。
+ *  - 所有导出函数内部 try/catch 且静默失败：记录是旁路能力，绝不能让收发/日志
+ *    写入失败影响 v4.0 任务循环。
+ *  - 长度与条数上限，防止长时间挂机把存储撑爆。
+ *  - 兼容 TT Android 旧 WebView：不用 Array.at / Object.hasOwn / structuredClone。
+ */
+import { read, write } from './storage_manager.js';
+
+export const TASKS = Object.freeze({
+    filter: '世界助手分析筛选任务',
+    daily: '世界助手基础任务',
+    map: '地图与空间探索任务',
+});
+export const TASK_KEYS = Object.freeze(['filter', 'daily', 'map']);
+
+const KEY = 'transcript_v1';
+const MAX_LOGS = 200;
+let scopeFn = null;
+
+/** 由入口注入当前聊天作用域函数（storage.chatScope(getCtx())）。 */
+export function setTranscriptScope(fn) {
+    scopeFn = (typeof fn === 'function') ? fn : null;
+}
+
+function scope() {
+    try { return String(scopeFn?.() ?? 'global'); } catch (_) { return 'global'; }
+}
+
+function emptyData() {
+    const tasks = {};
+    for (const k of TASK_KEYS) {
+        tasks[k] = { label: TASKS[k], send: '', recv: '', sendAt: 0, recvAt: 0, ok: false, meta: '' };
+    }
+    return { tasks, logs: [] };
+}
+
+async function load() {
+    try {
+        const d = await read(scope(), KEY, null);
+        if (!d || typeof d !== 'object') return emptyData();
+        const base = emptyData();
+        for (const k of TASK_KEYS) {
+            if (d.tasks && d.tasks[k] && typeof d.tasks[k] === 'object') {
+                base.tasks[k] = { ...base.tasks[k], ...d.tasks[k], label: TASKS[k] };
+            }
+        }
+        base.logs = Array.isArray(d.logs) ? d.logs.slice(0, MAX_LOGS) : [];
+        return base;
+    } catch (_) { return emptyData(); }
+}
+
+async function save(d) {
+    try { await write(scope(), KEY, d); } catch (_) { /* 旁路失败静默 */ }
+}
+
+/** 文本原样返回：收发全文完整落盘，不做长度截断。 */
+function clip(text) {
+    return String(text ?? '');
+}
+
+export function estimateTokens(text) {
+    // 粗略估算：中文按 1 字 1 token，英文按 4 字符 1 token，取上界。
+    const t = String(text ?? '');
+    if (!t) return '0';
+    const zh = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+    const rest = t.length - zh;
+    const n = Math.ceil(zh + rest / 4);
+    return n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(n);
+}
+
+function serialize(value) {
+    if (typeof value === 'string') return value;
+    try { return JSON.stringify(value, null, 2); } catch (_) { return String(value); }
+}
+
+/** 记录一次「发送」。无论之后成功或失败都先落一条，保证黑箱可查。 */
+export async function recordSend(taskKey, payload, meta = '') {
+    try {
+        const d = await load();
+        const t = d.tasks[taskKey];
+        if (!t) return;
+        t.send = clip(serialize(payload));
+        t.sendAt = Date.now();
+        t.recv = '';
+        t.recvAt = 0;
+        t.ok = false;
+        t.meta = String(meta ?? '');
+        await save(d);
+    } catch (_) { /* noop */ }
+}
+
+/** 记录一次成功「接收」。 */
+export async function recordRecv(taskKey, payload, meta = '') {
+    try {
+        const d = await load();
+        const t = d.tasks[taskKey];
+        if (!t) return;
+        t.recv = clip(serialize(payload));
+        t.recvAt = Date.now();
+        t.ok = true;
+        if (meta) t.meta = String(meta);
+        await save(d);
+        await log('i', taskKey, `完成 · ${meta || '解析通过'}`);
+    } catch (_) { /* noop */ }
+}
+
+/** 记录一次失败（发送已存在，只补失败原因）。 */
+export async function recordFail(taskKey, err, meta = '') {
+    try {
+        const d = await load();
+        const t = d.tasks[taskKey];
+        if (!t) return;
+        t.recv = '（本次调用失败，未收到有效返回）\n' + clip(String(err?.message ?? err));
+        t.recvAt = Date.now();
+        t.ok = false;
+        if (meta) t.meta = String(meta);
+        await save(d);
+        await log('e', taskKey, `失败 · ${clip(String(err?.message ?? err))}`);
+    } catch (_) { /* noop */ }
+}
+
+/** 运行日志：level = i(信息) / w(警告) / e(错误)。 */
+export async function log(level, taskKey, msg) {
+    try {
+        const d = await load();
+        d.logs.unshift({
+            ts: Date.now(),
+            lv: ['i', 'w', 'e'].indexOf(level) >= 0 ? level : 'i',
+            task: TASKS[taskKey] ?? String(taskKey ?? ''),
+            msg: String(msg ?? '').slice(0, 400),
+        });
+        if (d.logs.length > MAX_LOGS) d.logs.length = MAX_LOGS;
+        await save(d);
+    } catch (_) { /* noop */ }
+}
+
+export async function getTranscript() { return load(); }
+
+export async function getLogs(limit = MAX_LOGS) {
+    const d = await load();
+    return d.logs.slice(0, limit);
+}
+
+export async function clearLogs() {
+    const d = await load();
+    d.logs = [];
+    await save(d);
+}
+
+/** 供「完全重置」调用：清空收发全文与日志。 */
+export async function clearTranscript() {
+    await save(emptyData());
+}
+
+export default {
+    TASKS, TASK_KEYS, setTranscriptScope, estimateTokens,
+    recordSend, recordRecv, recordFail, log,
+    getTranscript, getLogs, clearLogs, clearTranscript,
+};

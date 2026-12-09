@@ -1,1 +1,14 @@
-bm9kZV9tb2R1bGVzLwouRFNfU3RvcmUKVGh1bWJzLmRiCioubG9nCi5pZGVhLwoudnNjb2RlLwpfX3B5Y2FjaGVfXy8KKi5weWMKKi5weW8KLmVudgouZW52LmxvY2FsCmRpc3QvCmJ1aWxkLwpyZWxlYXNlLwo=
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.local
+dist/
+build/
+release/

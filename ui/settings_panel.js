@@ -1,1 +1,37 @@
-LyoqCiAqIHVpL3NldHRpbmdzX3BhbmVsLmpzIOKAlCDlhbzlrrnlhaXlj6PvvIh2MS4yLjAg6JaE5bCB6KOF77yJCiAqID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICogdjEuMC54IC8gdjEuMS4wIOeahOaJgeW5s+ihqOWNleW3sumAgOW9ueOAguiuvue9rumhteOAgeWcsOWbvumhteOAgeW8leWvvOmhteOAgeiBiuWkqeahhuaXgeWFpeWPowogKiDnjrDlnKjnu5/kuIDnlLEgdWkvc2hlbGwuanMg5oyC6L2977yI5YaF6YOo5aeU5omYIHNldHRpbmdzX3ZpZXcuanMgLyBtYXBfcGFnZS5qcyAvCiAqIG9uYm9hcmRpbmcuanPvvInjgILkv53nlZnmnKzmlofku7bkuI7lr7zlh7rlkI3vvIzmmK/kuLrkuobkuI3noLTlnY8gaW5kZXguanMg55qE5pei5pyJ5o6l57q/44CBCiAqIOS7peWPiiB0b29scy92ZXJpZnkucHkg5a+55YWl5Y+j5aWR57qm55qE6Z2Z5oCB5qOA5p+l44CCCiAqCiAqIOWRveWQjeepuumXtCB3eC0qIOS4juaXpyAud29hLSog57uE5Lu26ZqU56a777yb5pen5bC+5qGGIC8g5YWo5bGAIHRvYXN0IOS4jeWPl+W9seWTjeOAggogKi8KaW1wb3J0IHsKICAgIG1vdW50U2hlbGwsIHRlYXJkb3duU2hlbGwsIG9wZW5QYW5lbCwgY2xvc2VQYW5lbCwgc3dpdGNoVGFiLAogICAgaXNQYW5lbE9wZW4sIHJlZnJlc2hBbGwsIG9wZW5Nb2RhbCwgY29uZmlybUJveCwgc2hvd1RleHQsCiAgICBnb3RvU2V0dGluZ3NHcm91cCwgZXNjLAp9IGZyb20gJy4vc2hlbGwuanMnOwoKbGV0IGRlcHMgPSBudWxsOwoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIG1vdW50U2V0dGluZ3NQYW5lbChkKSB7CiAgICBkZXBzID0gZDsKICAgIHJldHVybiBtb3VudFNoZWxsKGQpOwp9CgovKiog54q25oCB5o+Q56S677ya5oyC6L295ZCO6LWw5YWl5Y+j55qE5YWo5bGAIHRvYXN077yb5pyq5oyC6L295pe26ZmN57qn5YiwIGNvbnNvbGXvvIjkuI3lho3mmK/nqbrlvJXnlKjvvInjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIHNldFN0YXR1cyhtc2csIHR5cGUgPSAnaW5mbycpIHsKICAgIHRyeSB7CiAgICAgICAgaWYgKGRlcHM/LnRvYXN0KSB7IGRlcHMudG9hc3QobXNnLCB0eXBlKTsgcmV0dXJuOyB9CiAgICB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgY29uc29sZS5pbmZvKCdbV09BXVt1aV0nLCBtc2cpOwp9CgpleHBvcnQgewogICAgdGVhcmRvd25TaGVsbCwgb3BlblBhbmVsLCBjbG9zZVBhbmVsLCBzd2l0Y2hUYWIsIGlzUGFuZWxPcGVuLAogICAgcmVmcmVzaEFsbCwgb3Blbk1vZGFsLCBjb25maXJtQm94LCBzaG93VGV4dCwgZ290b1NldHRpbmdzR3JvdXAsIGVzYywKfTsKCmV4cG9ydCBkZWZhdWx0IHsgbW91bnRTZXR0aW5nc1BhbmVsLCBzZXRTdGF0dXMsIHRlYXJkb3duU2hlbGwgfTsK
+/**
+ * ui/settings_panel.js — 兼容入口（v1.2.0 薄封装）
+ * ============================================================================
+ * v1.0.x / v1.1.0 的扁平表单已退役。设置页、地图页、引导页、聊天框旁入口
+ * 现在统一由 ui/shell.js 挂载（内部委托 settings_view.js / map_page.js /
+ * onboarding.js）。保留本文件与导出名，是为了不破坏 index.js 的既有接线、
+ * 以及 tools/verify.py 对入口契约的静态检查。
+ *
+ * 命名空间 wx-* 与旧 .woa-* 组件隔离；旧尾框 / 全局 toast 不受影响。
+ */
+import {
+    mountShell, teardownShell, openPanel, closePanel, switchTab,
+    isPanelOpen, refreshAll, openModal, confirmBox, showText,
+    gotoSettingsGroup, esc,
+} from './shell.js';
+
+let deps = null;
+
+export async function mountSettingsPanel(d) {
+    deps = d;
+    return mountShell(d);
+}
+
+/** 状态提示：挂载后走入口的全局 toast；未挂载时降级到 console（不再是空引用）。 */
+export function setStatus(msg, type = 'info') {
+    try {
+        if (deps?.toast) { deps.toast(msg, type); return; }
+    } catch (_) { /* noop */ }
+    console.info('[WOA][ui]', msg);
+}
+
+export {
+    teardownShell, openPanel, closePanel, switchTab, isPanelOpen,
+    refreshAll, openModal, confirmBox, showText, gotoSettingsGroup, esc,
+};
+
+export default { mountSettingsPanel, setStatus, teardownShell };

@@ -1,1 +1,173 @@
-LyoqCiAqIHRvb2xzL3ByZXZpZXdfaW5qZWN0aW9uLm1qcyDigJQg55Sf5oiQ5rOo5YWl5qC85byP56a757q/6aKE6KeICiAqICAgbm9kZSB0b29scy9wcmV2aWV3X2luamVjdGlvbi5tanMKICog6L6T5Ye6IGRvY3MvcHJldmlld19pbmplY3Rpb24uaHRtbAogKgogKiDmr4/kuKrlnLrmma/lt6blj7PkuKTmoI/vvJoKICogICDlt6YgPSDnjqnlrrblnKjogYrlpKnnlYzpnaLph4znnIvliLDnmoTvvIjlrr/kuLvmraPliJnmirnmjonkuYvlkI7vvIkKICogICDlj7MgPSDmraPmlocgQUkg5a6e6ZmF6K+75Yiw55qE77yI5raI5oGv5Y6f5paH77yJCiAqIOaVsOaNruWFqOmDqOeUsSBjb3JlL2luamVjdG9yLmpzIOecn+WunuaLvOWHuu+8jOS4jeaYr+aJi+WGmeagt+S+i+OAggogKi8KaW1wb3J0IGZzIGZyb20gJ25vZGU6ZnMnOwppbXBvcnQgcGF0aCBmcm9tICdub2RlOnBhdGgnOwppbXBvcnQgeyBmaWxlVVJMVG9QYXRoIH0gZnJvbSAnbm9kZTp1cmwnOwppbXBvcnQgeyBjb21wb3NlLCBzZWN0aW9uIH0gZnJvbSAnLi4vY29yZS9pbmplY3Rvci5qcyc7Cgpjb25zdCBST09UID0gcGF0aC5yZXNvbHZlKHBhdGguZGlybmFtZShmaWxlVVJMVG9QYXRoKGltcG9ydC5tZXRhLnVybCkpLCAnLi4nKTsKCi8qKiDkuI4gdWkvaGlkZV9pbmplY3Rpb24uanMg5LiA6Ie055qE5LiJ5p2hIG1hcmtkb3duT25seSDop4TliJkgKi8KY29uc3QgUkVOREVSX0JPRFkgPSAvXG4q5Lul5LiL5Li65bel5YW35o+S5Lu25omn6KGM57uT5p6cW1xzXFNdKiQvOwpjb25zdCBSRU5ERVJfQk9EWV9DQUxDID0gL1xuKuS7peS4i+aYr+W3peWFt+aPkuS7tuiuoeeul+e7k+aehFtcc1xTXSokLzsKY29uc3QgUkVOREVSX0JPRFlfT0xEID0gL1xuKjzmj5Lku7bms6jlhaU+W1xzXFNdKiQvOwpjb25zdCBSRU5ERVJfV1JBUCA9IC9cbio855So5oi35pys6L2u6L6T5YWlPlxuW1xzXFNdKj9cbjxcL+eUqOaIt+acrOi9rui+k+WFpT4vZzsKY29uc3QgcmVuZGVyID0gcyA9PiBTdHJpbmcocykucmVwbGFjZShSRU5ERVJfQk9EWSwgJycpLnJlcGxhY2UoUkVOREVSX0JPRFlfQ0FMQywgJycpCiAgICAucmVwbGFjZShSRU5ERVJfQk9EWV9PTEQsICcnKS5yZXBsYWNlKFJFTkRFUl9XUkFQLCAnJykudHJpbSgpOwoKY29uc3QgQ1JBRlQgPSAne3t1c2VyfX3mtojogJfpnJzpk4HplK3DlzLjgIHlhrDpq5PDlzHvvIzku6XplLvpgKDkuYvms5XmiJDlip/liLbkvZzjgJDpnJzpk4Hplb/liZHjgJHvvIjnqIDmnInvvInvvIzmiJDoibLmnoHkvbPvvIzlh6Dml6DnkZXnlrXjgIJcbicKICAgICsgJ++8iOWItuS9nOajgOWumu+8muWKm+mHjyAyMCArIOWKm+mHj+ajgOWumiA1ICsg55Sf5Lqn5qOA5a6aIDcgKyBkMjAgMTIgPSA0NCDvvI8gREMgMjPvvJvnsr7nm4rmsYLnsr7vvIlcbicKICAgICsgJ+OAkOmcnOmTgemVv+WJkeOAkeeogOacicK35q2m5ZmoIO+9nCDmlLvlh7sgMTc2IO+9nCDor43mnaHvvJrlm7rlrprkvKTlrrMrMTYz44CB5Yqb6YeP5qOA5a6aKzEg772cIOeJueaViO+8mueBvOeDpyc7Cgpjb25zdCBCQVRUTEUgPSAne3t1c2VyfX3lkb3kuK3mo4DlrpogNDEg77yPIOmcnOeLvOmXqumBvyAyMiDihpIg6K+E57qnIDEuNu+8jOS8pOWusyAyODLvvJvpnJzni7wgSFAgNDIwIOKGkiAxMzjjgIJcbicKICAgICsgJ+mcnOeLvOWPjeaJkeWkseaJi++8iDgg77yPIOmXqumBvyAyNO+8ieOAgic7Cgpjb25zdCBTQ0VORVMgPSBbCiAgICB7CiAgICAgICAgdGFnOiAn5Y2V57G7IMK3IOeUn+S6pycsCiAgICAgICAgbm90ZTogJ+WPquacieS4gOexu+aTjeS9nOaXtuS4jeW4puWcuuaJgOWPpeKAlOKAlOOAjHt7dXNlcn195raI6ICX4oCm4oCm5Yi25L2c4oCm4oCm44CN5Li76LCT5a6+6b2Q5YWo44CCJywKICAgICAgICB0ZXh0OiAn5oiR5oqK5p2Q5paZ5pGG5LiK56Cn5Y+w77yM5oqh6LW36ZSk5a2Q44CCJywKICAgICAgICBpdGVtczogW3sgZ3JvdXA6ICdjcmFmdCcsIGJsb2NrczogW0NSQUZUXSB9XSwKICAgIH0sCiAgICB7CiAgICAgICAgdGFnOiAn5Y2V57G7IMK3IOeJqeWTgScsCiAgICAgICAgbm90ZTogJ+epv+aItC/ljbjkuIsv5L2/55So5piv55+t5Y+l77yM5YmN6Z2i6KGl5LiA5Y+l44CM5Zyo5ZOq5YS/44CB5bmy5LqG5LuA5LmI44CN77yMQUkg5omN55+l6YGT6K+t5aKD44CCJywKICAgICAgICB0ZXh0OiAn5oiR5oqK5pen5YmR6Kej5LiL5p2l77yM5o2i5LiK5Yia5omT5aW96YKj5oqK44CCJywKICAgICAgICBpdGVtczogW3sgZ3JvdXA6ICdpdGVtJywgYmxvY2tzOiBbc2VjdGlvbignZXF1aXAuZXF1aXAnLCBbJ+ijheWkh+OAjOmcnOWIg+OAje+8iOWPs+aJi++8ie+8jOWNuOS4i+S6huWOn+S9jeeahOOAjOaXp+WJkeOAjSddKV0gfV0sCiAgICB9LAogICAgewogICAgICAgIHRhZzogJ+WNleexuyDCtyDmiJjmlpcnLAogICAgICAgIG5vdGU6ICfmiJjmlpflnZfoh6rluKbmlbDlgLzkuI7nu5PmnpzvvIzopoHmsYLlhpnmiJDkuIDmrrXmtYHnlYXlj5nkuovvvIzkuI3ooaXlnLrmiYDlj6XjgIInLAogICAgICAgIHRleHQ6ICfmiJHov47kuIrljrvvvIzliZHplIvljovkvY/lroPnmoTmiZHlir/jgIInLAogICAgICAgIGl0ZW1zOiBbeyBncm91cDogJ2JhdHRsZScsIGJsb2NrczogW0JBVFRMRV0gfV0sCiAgICB9LAogICAgewogICAgICAgIHRhZzogJ+WQjOexu+WQiOW5ticsCiAgICAgICAgbm90ZTogJ+S4gOi9rumHjOaXouepv+aItOWPiOWWneiNryDihpIg5ZCM5LiA5LiqIDznianlk4HosIPmlbTkuI7kvb/nlKg+IOWdl++8jOWdl+WGheaMieaTjeS9nOmhuuW6j+aOkuWIl+OAgicsCiAgICAgICAgdGV4dDogJ+aIkeS4gOi+uee7kee0p+aKpOiFle+8jOS4gOi+ueeBjOS6huWPo+iNr+OAgicsCiAgICAgICAgaXRlbXM6IFt7CiAgICAgICAgICAgIGdyb3VwOiAnaXRlbScsCiAgICAgICAgICAgIGJsb2NrczogWwogICAgICAgICAgICAgICAgc2VjdGlvbignZXF1aXAuZXF1aXAnLCBbJ+ijheWkh+OAjOmcnOWIg+OAje+8iOWPs+aJi++8ie+8jOWNuOS4i+S6huWOn+S9jeeahOOAjOaXp+WJkeOAjSddKSwKICAgICAgICAgICAgICAgIHNlY3Rpb24oJ2JhZy51c2UnLCBbJ+mlruS4i+OAjOayu+eWl+iNr+awtOOAjcOXMe+8jEhQIDEyODAg4oaSIDE0MDAnXSksCiAgICAgICAgICAgIF0sCiAgICAgICAgfV0sCiAgICB9LAogICAgewogICAgICAgIHRhZzogJ+S4ieexu+a3t+WQiCcsCiAgICAgICAgbm90ZTogJ+S4jeWQjOWKn+iDveWQhOaIkOS4gOexu++8jOaMiemmluasoeWHuueOsOmhuuW6j+aOkuWIl++8m+WFqOWxgOmmluWPpeWPquWHuueOsOS4gOasoeOAgicsCiAgICAgICAgdGV4dDogJ+aIkeaKiuadkOaWmeaRhuS4iuegp+WPsO+8jOaKoei1t+mUpOWtkOOAgicsCiAgICAgICAgaXRlbXM6IFsKICAgICAgICAgICAgeyBncm91cDogJ2NyYWZ0JywgYmxvY2tzOiBbQ1JBRlRdIH0sCiAgICAgICAgICAgIHsgZ3JvdXA6ICdpdGVtJywgYmxvY2tzOiBbc2VjdGlvbignZXF1aXAuZXF1aXAnLCBbJ+ijheWkh+OAjOmcnOWIg+OAje+8iOWPs+aJi++8ie+8jOWNuOS4i+S6huWOn+S9jeeahOOAjOaXp+WJkeOAjSddKV0gfSwKICAgICAgICAgICAgeyBncm91cDogJ2JhdHRsZScsIGJsb2NrczogW0JBVFRMRV0gfSwKICAgICAgICBdLAogICAgfSwKXTsKCmNvbnN0IGVzYyA9IHMgPT4gU3RyaW5nKHMpCiAgICAucmVwbGFjZSgvJi9nLCAnJmFtcDsnKS5yZXBsYWNlKC88L2csICcmbHQ7JykucmVwbGFjZSgvPi9nLCAnJmd0OycpCiAgICAucmVwbGFjZSgvIi9nLCAnJnF1b3Q7Jyk7Cgpjb25zdCBobCA9IHMgPT4gZXNjKHMpCiAgICAucmVwbGFjZSgvXigmbHQ755So5oi35pys6L2u6L6T5YWlJmd0O3wmbHQ7XC/nlKjmiLfmnKzova7ovpPlhaUmZ3Q7fCZsdDvnlJ/kuqfliLbkvZwmZ3Q7fCZsdDtcL+eUn+S6p+WItuS9nCZndDt8Jmx0O+eJqeWTgeiwg+aVtOS4juS9v+eUqCZndDt8Jmx0O1wv54mp5ZOB6LCD5pW05LiO5L2/55SoJmd0O3wmbHQ75oiY5paX5pWw5o2u5LiO57uT5p6cJmd0O3wmbHQ7XC/miJjmlpfmlbDmja7kuI7nu5PmnpwmZ3Q7KSQvZ20sCiAgICAgICAgJzxzcGFuIGNsYXNzPSJ0YWciPiQxPC9zcGFuPicpCiAgICAucmVwbGFjZSgvXijku6XkuIvkuLrlt6Xlhbfmj5Lku7bmiafooYznu5PmnpwuKikkL2dtLCAnPHNwYW4gY2xhc3M9ImhlYWQiPiQxPC9zcGFuPicpCiAgICAucmVwbGFjZSgvXijku6XkuIvmmK/nlKjmiLcuKnzor7fmoLnmja7ku6XkuIvmiJjmlpfmlbDmja4uKikkL2dtLCAnPHNwYW4gY2xhc3M9ImxlYWQiPiQxPC9zcGFuPicpCiAgICAucmVwbGFjZSgvXihce1x7dXNlclx9XH0uKikkL2dtLCAnPHNwYW4gY2xhc3M9ImFjdCI+JDE8L3NwYW4+JykKICAgIC5yZXBsYWNlKC9eKO+8iOWItuS9nOajgOWumi4qKSQvZ20sICc8c3BhbiBjbGFzcz0ibnVtIj4kMTwvc3Bhbj4nKTsKCmNvbnN0IGNhcmQgPSAoc2MsIGkpID0+IHsKICAgIGNvbnN0IGZ1bGwgPSBjb21wb3NlKHNjLnRleHQsIHNjLml0ZW1zKTsKICAgIGNvbnN0IHNob3duID0gcmVuZGVyKGZ1bGwpOwogICAgcmV0dXJuIGAKICA8c2VjdGlvbiBjbGFzcz0iY2FyZCI+CiAgICA8aGVhZGVyPgogICAgICA8c3BhbiBjbGFzcz0iaWR4Ij4ke1N0cmluZyhpICsgMSkucGFkU3RhcnQoMiwgJzAnKX08L3NwYW4+CiAgICAgIDxoMj4ke2VzYyhzYy50YWcpfTwvaDI+CiAgICAgIDxzcGFuIGNsYXNzPSJjaGFycyI+JHtmdWxsLmxlbmd0aH0g5a2X56ymPC9zcGFuPgogICAgPC9oZWFkZXI+CiAgICA8cCBjbGFzcz0ibm90ZSI+JHtlc2Moc2Mubm90ZSl9PC9wPgogICAgPGRpdiBjbGFzcz0iY29scyI+CiAgICAgIDxkaXYgY2xhc3M9ImNvbCI+CiAgICAgICAgPGRpdiBjbGFzcz0ibGJsIj7njqnlrrbnnIvliLA8L2Rpdj4KICAgICAgICA8cHJlIGNsYXNzPSJvdXQiPiR7ZXNjKHNob3duKX08L3ByZT4KICAgICAgPC9kaXY+CiAgICAgIDxkaXYgY2xhc3M9ImNvbCI+CiAgICAgICAgPGRpdiBjbGFzcz0ibGJsIj7mraPmlocgQUkg6K+75YiwPC9kaXY+CiAgICAgICAgPHByZSBjbGFzcz0ib3V0IGZ1bGwiPiR7aGwoZnVsbCl9PC9wcmU+CiAgICAgIDwvZGl2PgogICAgPC9kaXY+CiAgPC9zZWN0aW9uPmA7Cn07Cgpjb25zdCBodG1sID0gYDwhZG9jdHlwZSBodG1sPgo8aHRtbCBsYW5nPSJ6aC1DTiI+CjxoZWFkPgo8bWV0YSBjaGFyc2V0PSJ1dGYtOCI+CjxtZXRhIG5hbWU9InZpZXdwb3J0IiBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsaW5pdGlhbC1zY2FsZT0xIj4KPHRpdGxlPuS4lueVjOS8mOWMluWKqeaJiyDCtyDms6jlhaXmoLzlvI/pooTop4jvvIh2MS4577yJPC90aXRsZT4KPHN0eWxlPgogIDpyb290ewogICAgLS1iZzojMTUxNjFhOyAtLWNhcmQ6IzFkMWYyNTsgLS1saW5lOiMyYjJlMzc7IC0tZmc6I2U2ZTdlYTsgLS1kaW06IzlhYTBhZDsKICAgIC0tdGFnOiM3ZmQxYzE7IC0taGVhZDojZTBiOTc4OyAtLWxlYWQ6IzhmYjdlODsgLS1hY3Q6I2M5YTJlODsgLS1udW06IzhhOTNhNTsKICAgIC0tb2s6IzVmYmY4ZjsKICB9CiAgKntib3gtc2l6aW5nOmJvcmRlci1ib3h9CiAgYm9keXttYXJnaW46MDtwYWRkaW5nOjI4cHggMjBweCA2MHB4O2JhY2tncm91bmQ6dmFyKC0tYmcpO2NvbG9yOnZhcigtLWZnKTsKICAgICAgIGZvbnQ6MTVweC8xLjcgLWFwcGxlLXN5c3RlbSwiUGluZ0ZhbmcgU0MiLCJNaWNyb3NvZnQgWWFIZWkiLHNhbnMtc2VyaWZ9CiAgLndyYXB7bWF4LXdpZHRoOjExODBweDttYXJnaW46MCBhdXRvfQogIGgxe2ZvbnQtc2l6ZToyMHB4O21hcmdpbjowIDAgNnB4O2ZvbnQtd2VpZ2h0OjYwMH0KICAuc3Vie2NvbG9yOnZhcigtLWRpbSk7Zm9udC1zaXplOjEzcHg7bWFyZ2luOjAgMCAyNnB4fQogIC5zdWIgY29kZXtiYWNrZ3JvdW5kOiMyNDI2MmQ7cGFkZGluZzoxcHggNnB4O2JvcmRlci1yYWRpdXM6NHB4O2NvbG9yOiNjZmQ0ZGR9CiAgLmNhcmR7YmFja2dyb3VuZDp2YXIoLS1jYXJkKTtib3JkZXI6MXB4IHNvbGlkIHZhcigtLWxpbmUpO2JvcmRlci1yYWRpdXM6MTJweDsKICAgICAgICBwYWRkaW5nOjE4cHggMjBweCAyMHB4O21hcmdpbi1ib3R0b206MThweH0KICAuY2FyZD5oZWFkZXJ7ZGlzcGxheTpmbGV4O2FsaWduLWl0ZW1zOmJhc2VsaW5lO2dhcDoxMHB4O21hcmdpbi1ib3R0b206NnB4fQogIC5pZHh7Zm9udDo2MDAgMTJweC8xIHVpLW1vbm9zcGFjZSxtb25vc3BhY2U7Y29sb3I6IzRkNTM2MX0KICAuY2FyZCBoMntmb250LXNpemU6MTVweDttYXJnaW46MDtmb250LXdlaWdodDo2MDA7bGV0dGVyLXNwYWNpbmc6LjNweH0KICAuY2hhcnN7bWFyZ2luLWxlZnQ6YXV0bztmb250OjEycHgvMSB1aS1tb25vc3BhY2UsbW9ub3NwYWNlO2NvbG9yOiM1YjYyNzJ9CiAgLm5vdGV7Y29sb3I6dmFyKC0tZGltKTtmb250LXNpemU6MTIuNXB4O21hcmdpbjowIDAgMTRweH0KICAuY29sc3tkaXNwbGF5OmdyaWQ7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmciAxLjU1ZnI7Z2FwOjE0cHh9CiAgQG1lZGlhKG1heC13aWR0aDo4MjBweCl7LmNvbHN7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmcn19CiAgLmNvbHttaW4td2lkdGg6MH0KICAubGJse2ZvbnQ6NjAwIDExcHgvMSB1aS1tb25vc3BhY2UsbW9ub3NwYWNlO2NvbG9yOiM2ODcwN2Y7bGV0dGVyLXNwYWNpbmc6LjZweDsKICAgICAgIHRleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTttYXJnaW4tYm90dG9tOjdweH0KICBwcmUub3V0e21hcmdpbjowO2JhY2tncm91bmQ6IzEwMTExNjtib3JkZXI6MXB4IHNvbGlkICMyMzI1MmM7Ym9yZGVyLXJhZGl1czo4cHg7CiAgICAgICAgICBwYWRkaW5nOjEzcHggMTRweDtmb250OjEyLjVweC8xLjc1IHVpLW1vbm9zcGFjZSwiU0YgTW9ubyIsTWVubG8sbW9ub3NwYWNlOwogICAgICAgICAgd2hpdGUtc3BhY2U6cHJlLXdyYXA7d29yZC1icmVhazpicmVhay13b3JkO2NvbG9yOiNjOGNjZDQ7bWluLWhlaWdodDo0NHB4fQogIHByZS5mdWxse2NvbG9yOiNkOGRiZTJ9CiAgLnRhZ3tjb2xvcjp2YXIoLS10YWcpfQogIC5oZWFke2NvbG9yOnZhcigtLWhlYWQpO2ZvbnQtd2VpZ2h0OjYwMH0KICAubGVhZHtjb2xvcjp2YXIoLS1sZWFkKX0KICAuYWN0e2NvbG9yOnZhcigtLWFjdCl9CiAgLm51bXtjb2xvcjp2YXIoLS1udW0pO2ZvbnQtc3R5bGU6aXRhbGljfQogIGZvb3Rlcntjb2xvcjojNWI2MjcyO2ZvbnQtc2l6ZToxMnB4O21hcmdpbi10b3A6MjZweDtib3JkZXItdG9wOjFweCBzb2xpZCB2YXIoLS1saW5lKTtwYWRkaW5nLXRvcDoxNHB4fQo8L3N0eWxlPgo8L2hlYWQ+Cjxib2R5Pgo8ZGl2IGNsYXNzPSJ3cmFwIj4KICA8aDE+5rOo5YWl5qC85byP6aKE6KeIIMK3IHYxLjk8L2gxPgogIDxwIGNsYXNzPSJzdWIiPgogICAg5q+P5byg5Y2h5bem6L655piv546p5a625Zyo576k6YeM55yL5Yiw55qE77yM5Y+z6L655piv5q2j5paHIEFJIOWunumZheaUtuWIsOeahOOAggogICAg44CM546p5a6255yL5Yiw44CN55SxIDxjb2RlPnVpL2hpZGVfaW5qZWN0aW9uLmpzPC9jb2RlPiDnmoTmraPliJnmqKHmi5/vvIzop4TliJnlj6rkvZznlKjkuo7muLLmn5PvvIzkuI3mlLnlj5HpgIHlhoXlrrnjgIIKICA8L3A+CiAgJHtTQ0VORVMubWFwKGNhcmQpLmpvaW4oJycpfQogIDxmb290ZXI+CiAgICDnlJ/miJDoh6ogPGNvZGU+dG9vbHMvcHJldmlld19pbmplY3Rpb24ubWpzPC9jb2RlPiDCtyDlhajpg6jmlofmnKznlLEgPGNvZGU+Y29yZS9pbmplY3Rvci5qczwvY29kZT4g5a6e5pe25ou85Ye644CCCiAgICDmlLnpppblj6XkuIDkuKrlrZfvvIzlv4XpobvlkIzmraUgPGNvZGU+dWkvaGlkZV9pbmplY3Rpb24uanM8L2NvZGU+IOeahCA8Y29kZT5GSU5EX0JPRFk8L2NvZGU+44CCCiAgPC9mb290ZXI+CjwvZGl2Pgo8L2JvZHk+CjwvaHRtbD5gOwoKZnMubWtkaXJTeW5jKHBhdGguam9pbihST09ULCAnZG9jcycpLCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KTsKZnMud3JpdGVGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ2RvY3MnLCAncHJldmlld19pbmplY3Rpb24uaHRtbCcpLCBodG1sLCAndXRmOCcpOwpjb25zb2xlLmxvZygn5bey55Sf5oiQIGRvY3MvcHJldmlld19pbmplY3Rpb24uaHRtbCcpOwo=
+/**
+ * tools/preview_injection.mjs — 生成注入格式离线预览
+ *   node tools/preview_injection.mjs
+ * 输出 docs/preview_injection.html
+ *
+ * 每个场景左右两栏：
+ *   左 = 玩家在聊天界面里看到的（宿主正则抹掉之后）
+ *   右 = 正文 AI 实际读到的（消息原文）
+ * 数据全部由 core/injector.js 真实拼出，不是手写样例。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compose, section } from '../core/injector.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** 与 ui/hide_injection.js 一致的三条 markdownOnly 规则 */
+const RENDER_BODY = /\n*以下为工具插件执行结果[\s\S]*$/;
+const RENDER_BODY_CALC = /\n*以下是工具插件计算结构[\s\S]*$/;
+const RENDER_BODY_OLD = /\n*<插件注入>[\s\S]*$/;
+const RENDER_WRAP = /\n*<用户本轮输入>\n[\s\S]*?\n<\/用户本轮输入>/g;
+const render = s => String(s).replace(RENDER_BODY, '').replace(RENDER_BODY_CALC, '')
+    .replace(RENDER_BODY_OLD, '').replace(RENDER_WRAP, '').trim();
+
+const CRAFT = '{{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作【霜铁长剑】（稀有），成色极佳，几无瑕疵。\n'
+    + '（制作检定：力量 20 + 力量检定 5 + 生产检定 7 + d20 12 = 44 ／ DC 23；精益求精）\n'
+    + '【霜铁长剑】稀有·武器 ｜ 攻击 176 ｜ 词条：固定伤害+163、力量检定+1 ｜ 特效：灼烧';
+
+const BATTLE = '{{user}}命中检定 41 ／ 霜狼闪避 22 → 评级 1.6，伤害 282；霜狼 HP 420 → 138。\n'
+    + '霜狼反扑失手（8 ／ 闪避 24）。';
+
+const SCENES = [
+    {
+        tag: '单类 · 生产',
+        note: '只有一类操作时不带场所句——「{{user}}消耗……制作……」主谓宾齐全。',
+        text: '我把材料摆上砧台，抡起锤子。',
+        items: [{ group: 'craft', blocks: [CRAFT] }],
+    },
+    {
+        tag: '单类 · 物品',
+        note: '穿戴/卸下/使用是短句，前面补一句「在哪儿、干了什么」，AI 才知道语境。',
+        text: '我把旧剑解下来，换上刚打好那把。',
+        items: [{ group: 'item', blocks: [section('equip.equip', ['装备「霜刃」（右手），卸下了原位的「旧剑」'])] }],
+    },
+    {
+        tag: '单类 · 战斗',
+        note: '战斗块自带数值与结果，要求写成一段流畅叙事，不补场所句。',
+        text: '我迎上去，剑锋压住它的扑势。',
+        items: [{ group: 'battle', blocks: [BATTLE] }],
+    },
+    {
+        tag: '同类合并',
+        note: '一轮里既穿戴又喝药 → 同一个 <物品调整与使用> 块，块内按操作顺序排列。',
+        text: '我一边绑紧护腕，一边灌了口药。',
+        items: [{
+            group: 'item',
+            blocks: [
+                section('equip.equip', ['装备「霜刃」（右手），卸下了原位的「旧剑」']),
+                section('bag.use', ['饮下「治疗药水」×1，HP 1280 → 1400']),
+            ],
+        }],
+    },
+    {
+        tag: '三类混合',
+        note: '不同功能各成一类，按首次出现顺序排列；全局首句只出现一次。',
+        text: '我把材料摆上砧台，抡起锤子。',
+        items: [
+            { group: 'craft', blocks: [CRAFT] },
+            { group: 'item', blocks: [section('equip.equip', ['装备「霜刃」（右手），卸下了原位的「旧剑」'])] },
+            { group: 'battle', blocks: [BATTLE] },
+        ],
+    },
+];
+
+const esc = s => String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const hl = s => esc(s)
+    .replace(/^(&lt;用户本轮输入&gt;|&lt;\/用户本轮输入&gt;|&lt;生产制作&gt;|&lt;\/生产制作&gt;|&lt;物品调整与使用&gt;|&lt;\/物品调整与使用&gt;|&lt;战斗数据与结果&gt;|&lt;\/战斗数据与结果&gt;)$/gm,
+        '<span class="tag">$1</span>')
+    .replace(/^(以下为工具插件执行结果.*)$/gm, '<span class="head">$1</span>')
+    .replace(/^(以下是用户.*|请根据以下战斗数据.*)$/gm, '<span class="lead">$1</span>')
+    .replace(/^(\{\{user\}\}.*)$/gm, '<span class="act">$1</span>')
+    .replace(/^(（制作检定.*)$/gm, '<span class="num">$1</span>');
+
+const card = (sc, i) => {
+    const full = compose(sc.text, sc.items);
+    const shown = render(full);
+    return `
+  <section class="card">
+    <header>
+      <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+      <h2>${esc(sc.tag)}</h2>
+      <span class="chars">${full.length} 字符</span>
+    </header>
+    <p class="note">${esc(sc.note)}</p>
+    <div class="cols">
+      <div class="col">
+        <div class="lbl">玩家看到</div>
+        <pre class="out">${esc(shown)}</pre>
+      </div>
+      <div class="col">
+        <div class="lbl">正文 AI 读到</div>
+        <pre class="out full">${hl(full)}</pre>
+      </div>
+    </div>
+  </section>`;
+};
+
+const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>世界优化助手 · 注入格式预览（v1.9）</title>
+<style>
+  :root{
+    --bg:#15161a; --card:#1d1f25; --line:#2b2e37; --fg:#e6e7ea; --dim:#9aa0ad;
+    --tag:#7fd1c1; --head:#e0b978; --lead:#8fb7e8; --act:#c9a2e8; --num:#8a93a5;
+    --ok:#5fbf8f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 20px 60px;background:var(--bg);color:var(--fg);
+       font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 6px;font-weight:600}
+  .sub{color:var(--dim);font-size:13px;margin:0 0 26px}
+  .sub code{background:#24262d;padding:1px 6px;border-radius:4px;color:#cfd4dd}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+        padding:18px 20px 20px;margin-bottom:18px}
+  .card>header{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .idx{font:600 12px/1 ui-monospace,monospace;color:#4d5361}
+  .card h2{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px}
+  .chars{margin-left:auto;font:12px/1 ui-monospace,monospace;color:#5b6272}
+  .note{color:var(--dim);font-size:12.5px;margin:0 0 14px}
+  .cols{display:grid;grid-template-columns:1fr 1.55fr;gap:14px}
+  @media(max-width:820px){.cols{grid-template-columns:1fr}}
+  .col{min-width:0}
+  .lbl{font:600 11px/1 ui-monospace,monospace;color:#68707f;letter-spacing:.6px;
+       text-transform:uppercase;margin-bottom:7px}
+  pre.out{margin:0;background:#101116;border:1px solid #23252c;border-radius:8px;
+          padding:13px 14px;font:12.5px/1.75 ui-monospace,"SF Mono",Menlo,monospace;
+          white-space:pre-wrap;word-break:break-word;color:#c8ccd4;min-height:44px}
+  pre.full{color:#d8dbe2}
+  .tag{color:var(--tag)}
+  .head{color:var(--head);font-weight:600}
+  .lead{color:var(--lead)}
+  .act{color:var(--act)}
+  .num{color:var(--num);font-style:italic}
+  footer{color:#5b6272;font-size:12px;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>注入格式预览 · v1.9</h1>
+  <p class="sub">
+    每张卡左边是玩家在群里看到的，右边是正文 AI 实际收到的。
+    「玩家看到」由 <code>ui/hide_injection.js</code> 的正则模拟，规则只作用于渲染，不改发送内容。
+  </p>
+  ${SCENES.map(card).join('')}
+  <footer>
+    生成自 <code>tools/preview_injection.mjs</code> · 全部文本由 <code>core/injector.js</code> 实时拼出。
+    改首句一个字，必须同步 <code>ui/hide_injection.js</code> 的 <code>FIND_BODY</code>。
+  </footer>
+</div>
+</body>
+</html>`;
+
+fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, 'docs', 'preview_injection.html'), html, 'utf8');
+console.log('已生成 docs/preview_injection.html');

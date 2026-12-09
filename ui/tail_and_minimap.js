@@ -1,1 +1,158 @@
-LyoqCiAqIHVpL3RhaWxfYW5kX21pbmltYXAuanMg4oCUIOalvOWxguWKqOaAgeWwvuahhuOAgei3r+eJjOS6pOS6kuOAgeWcsOWbvumhteW3peS9nOWPsOWIt+aWsOWFpeWPowogKiA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiAqIOWFqOmDqOaVsOaNruadpeiHqiBzdGF0ZV9tYWNoaW5lLmdldFZpZXdNb2RlbCgp77yI6Ziy5Ymn6YCP6KeG5Zu+77yJ77yM5pys5paH5Lu25LiN55u05o6l6K+75Y6f5aeL5Zyw5Zu+44CCCiAqICAtIOW8gOaUvuWcuuaZr++8iHY2LjDvvInvvJrlnLDlkI0gKyDlpKnmsJTmsJTmuKkgKyDmsJvlm7Tmj4/lhpnvvJvot6/niYzmnaXoh6rlnLDngrnmoaPmoYjvvIjpmYTov5HlnLDngrnvvIzluKbmlrnlkJHvvInjgIIKICogIC0g5pyq6Kej6ZSB6ZqQ6JeP6YCa6LevIC8g6ZqQ6JeP6IqC54K577ya5a6M5YWo5LiN5riy5p+T44CCCiAqICAtIOWwj+WcsOWbvuiHqiB2MS4yLjAg6LW35bm25YWl44CM5Zyw5Zu+6aG15bel5L2c5Y+w44CN77yIdWkvbWFwX3BhZ2UuanPvvInvvIzmnKzmlofku7blj6rotJ/otKPmiooKICogICAg566h57q/55qEIHJlZnJlc2hNaW5pbWFwKCkg6L2s5Y+R57uZ5bel5L2c5Y+w77yM5LiN5YaN5by554us56uL56qX5Y+j44CCCiAqCiAqIOWFvOWuueaAp++8mgogKiAgLSDkuI3kvp3otZYgQ29kZU1pcnJvciAvIOe8lui+keWZqOWGhemDqOWFg+e0oO+8iFRUIOaKiue8lui+keWZqOenu+WFpSBTaGFkb3cgRE9N77yJ44CCCiAqICAtIOWwvuahhueUqCBNdXRhdGlvbk9ic2VydmVyIOS/neW6lemHjeaMgu+8iHN3aXBlIC8g5YiH6IGK5aSpIC8gVFQg6IGK5aSp6Jma5ouf5YyW77yJ44CCCiAqICAtIOS6i+S7tueUqCBkb2N1bWVudCDnuqflp5TmiZjvvIzpgb/lhY3ph43lpI3nu5HlrprjgIIKICogIC0g5Yqo5oCB5paH5pys5LiA5b6LIGVzYygpIOi9rOS5ie+8jOmYsuatoiBBSSDovpPlh7rph4znmoQgSFRNTCDms6jlhaXjgIIKICovCgppbXBvcnQgeyBnZXRMYXN0Q2hhcmFjdGVyTWVzc2FnZUVsZW1lbnQsIHNlbmRVc2VyTWVzc2FnZSB9IGZyb20gJy4uL2NvcmUvc3RfYWRhcHRlci5qcyc7CmltcG9ydCB7IGxvYWRNYXAgfSBmcm9tICcuLi9jb3JlL3N0b3JhZ2VfbWFuYWdlci5qcyc7CmltcG9ydCB7IG5vcm1hbGl6ZVN0YXRlLCBnZXRWaWV3TW9kZWwsIHBsYWNlTmFtZU9mIH0gZnJvbSAnLi4vY29yZS9zdGF0ZV9tYWNoaW5lLmpzJzsKCmxldCBkZXBzID0gbnVsbDsKCmZ1bmN0aW9uIGVzYyhzKSB7CiAgICByZXR1cm4gU3RyaW5nKHMgPz8gJycpCiAgICAgICAgLnJlcGxhY2UoLyYvZywgJyZhbXA7JykucmVwbGFjZSgvPC9nLCAnJmx0OycpLnJlcGxhY2UoLz4vZywgJyZndDsnKQogICAgICAgIC5yZXBsYWNlKC8iL2csICcmcXVvdDsnKS5yZXBsYWNlKC8nL2csICcmIzM5OycpOwp9CgpmdW5jdGlvbiB0b2FzdChtc2csIHR5cGUgPSAnaW5mbycpIHsgZGVwcz8udG9hc3Q/Lihtc2csIHR5cGUpOyB9CgpleHBvcnQgZnVuY3Rpb24gaW5pdFRhaWxBbmRNaW5pbWFwKGQpIHsKICAgIGRlcHMgPSBkOwogICAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCBvbkdsb2JhbENsaWNrKTsKfQoKLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi8vIOWwvuahhgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCmZ1bmN0aW9uIGJ1aWxkVGFpbEh0bWwodm0pIHsKICAgIGNvbnN0IHNpZ25zID0gQXJyYXkuaXNBcnJheSh2bS5zaWducykgPyB2bS5zaWducyA6IFtdOwogICAgY29uc3Qgc2lnbkh0bWwgPSBzaWducy5sZW5ndGgKICAgICAgICA/IHNpZ25zLm1hcChzID0+IHsKICAgICAgICAgICAgY29uc3QgY2xzID0gcy5raW5kID09PSAnZXhpdCcgPyAnd29hLXNpZ24tZXhpdCcgOiAocy5raW5kID09PSAnZmFjaWxpdHknID8gJ3dvYS1zaWduLW1hcCcgOiAnJyk7CiAgICAgICAgICAgIHJldHVybiBgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJ3b2Etc2lnbiAke2Nsc30iIGRhdGEtd29hLWtpbmQ9IiR7ZXNjKHMua2luZCl9IiBkYXRhLXdvYS10YXJnZXQ9IiR7ZXNjKHMudGFyZ2V0ID8/ICcnKX0iIGRhdGEtd29hLXRleHQ9IiR7ZXNjKHMudGV4dCl9IiB0aXRsZT0iJHtlc2Mocy50ZXh0KX0iPiR7ZXNjKHMubGFiZWwpfTwvYnV0dG9uPmA7CiAgICAgICAgfSkuam9pbignJykKICAgICAgICA6ICc8c3BhbiBjbGFzcz0id29hLXRhaWwtbWV0YSI+5pqC5peg5Y+v5YmN5b6A55qE6Lev54mMPC9zcGFuPic7CgogICAgbGV0IGhlYWQ7CiAgICBpZiAodm0uc2NlbmVfbW9kZSA9PT0gJ09QRU4nKSB7CiAgICAgICAgY29uc3Qgb3MgPSB2bS5vcGVuX3N0YXRlID8/IHt9OwogICAgICAgIGNvbnN0IG5hbWUgPSBwbGFjZU5hbWVPZih2bS5mdWxsX2Nvb3JkaW5hdGUpIHx8ICflsJrmnKrlrprkvY0nOwogICAgICAgIGhlYWQgPQogICAgICAgICAgICBgPHNwYW4gY2xhc3M9IndvYS10YWlsLWljb24iPvCfk408L3NwYW4+YCArCiAgICAgICAgICAgIGA8c3BhbiBjbGFzcz0id29hLXRhaWwtcGxhY2UiPiR7ZXNjKG5hbWUpfTwvc3Bhbj5gICsKICAgICAgICAgICAgYDxzcGFuIGNsYXNzPSJ3b2EtYmFkZ2Ugd29hLWJhZGdlLW1vZGUiPuW8gOaUvuWMuuWfnzwvc3Bhbj5gICsKICAgICAgICAgICAgYDxzcGFuIGNsYXNzPSJ3b2EtdGFpbC1tZXRhIj4ke2VzYyhvcy53ZWF0aGVyX2FuZF90ZW1wID8/ICcnKX08L3NwYW4+YDsKICAgICAgICByZXR1cm4gewogICAgICAgICAgICBoZWFkLAogICAgICAgICAgICBzdW1tYXJ5OiBlc2Mob3MuYXRtb3NwaGVyZSA/PyAnJyksCiAgICAgICAgICAgIHNpZ25zOiBzaWduSHRtbCwKICAgICAgICAgICAgZm9vdDogJycsCiAgICAgICAgfTsKICAgIH0KICAgIGNvbnN0IGN1ciA9ICh2bS5ub2RlcyA/PyBbXSkuZmlsdGVyKG4gPT4gbi5ub2RlX2lkID09PSB2bS5jdXJyZW50X25vZGVfaWQpWzBdOwogICAgY29uc3QgYWxlcnRDbHMgPSB2bS5hbGVydF9sZXZlbCA9PT0gJ+WFqOmdouaIkuWkh+WQiOWbtCcgPyAnd29hLWJhZGdlLWRhbmdlcicKICAgICAgICA6ICh2bS5hbGVydF9sZXZlbCA9PT0gJ+WxgOmDqOmqmuWKqCcgPyAnd29hLWJhZGdlLWFsZXJ0JyA6ICcnKTsKICAgIGhlYWQgPQogICAgICAgIGA8c3BhbiBjbGFzcz0id29hLXRhaWwtaWNvbiI+8J+Xujwvc3Bhbj5gICsKICAgICAgICBgPHNwYW4gY2xhc3M9IndvYS10YWlsLXBsYWNlIj4ke2VzYyh2bS5mYWNpbGl0eV9uYW1lIHx8ICflsIHpl63lnLrmiYAnKX08L3NwYW4+YCArCiAgICAgICAgYDxzcGFuIGNsYXNzPSJ3b2EtYmFkZ2UgJHthbGVydENsc30iPiR7ZXNjKHZtLmFsZXJ0X2xldmVsKX08L3NwYW4+YCArCiAgICAgICAgYDxzcGFuIGNsYXNzPSJ3b2EtdGFpbC1tZXRhIj7lvZPliY3vvJoke2VzYyhjdXI/Lm5hbWUgPz8gdm0uY3VycmVudF9ub2RlX2lkID8/ICfmnKrnn6UnKX08L3NwYW4+YDsKICAgIHJldHVybiB7CiAgICAgICAgaGVhZCwKICAgICAgICBzdW1tYXJ5OiAnJywKICAgICAgICBzaWduczogc2lnbkh0bWwsCiAgICAgICAgZm9vdDogJzxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzcz0id29hLWJ0biB3b2EtYnRuLW1hcCIgZGF0YS13b2EtYWN0aW9uPSJtaW5pbWFwIj7mn6XnnIvlsI/lnLDlm748L2J1dHRvbj4nLAogICAgfTsKfQoKLyoqIOWcqOacgOWQjuS4gOadoSBBSSDmtojmga/lupXpg6jmjILovb3vvIjmiJbliLfmlrDvvInlsL7moYbjgIIgKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHJlbmRlclRhaWwoKSB7CiAgICBpZiAoIWRlcHMpIHJldHVybjsKICAgIHRyeSB7CiAgICAgICAgY29uc3Qgc3RhdGUgPSBub3JtYWxpemVTdGF0ZShhd2FpdCBkZXBzLmdldFN0YXRlKCkpOwogICAgICAgIGNvbnN0IG1hcCA9IHN0YXRlLnNjZW5lX21vZGUgPT09ICdDTE9TRUQnICYmIHN0YXRlLmN1cnJlbnRfbWFwX2tleQogICAgICAgICAgICA/IGF3YWl0IGxvYWRNYXAoc3RhdGUuY3VycmVudF9tYXBfa2V5KQogICAgICAgICAgICA6IG51bGw7CiAgICAgICAgY29uc3Qgdm0gPSBnZXRWaWV3TW9kZWwoc3RhdGUsIG1hcCk7CiAgICAgICAgY29uc3QgaG9zdCA9IGdldExhc3RDaGFyYWN0ZXJNZXNzYWdlRWxlbWVudCgpOwogICAgICAgIGlmICghaG9zdCkgcmV0dXJuOwoKICAgICAgICAvLyDkuI3nlKggOnNjb3Bl77yI5penIFdlYlZpZXcg5pSv5oyB5LiN5LiA77yJ77yM55u05o6l6YGN5Y6G5a2Q6IqC54K556e76Zmk5pen5bC+5qGGCiAgICAgICAgZm9yIChjb25zdCBjaGlsZCBvZiBBcnJheS5mcm9tKGhvc3QuY2hpbGRyZW4pKSB7CiAgICAgICAgICAgIGlmIChjaGlsZC5jbGFzc0xpc3QgJiYgY2hpbGQuY2xhc3NMaXN0LmNvbnRhaW5zKCd3b2EtdGFpbCcpKSBjaGlsZC5yZW1vdmUoKTsKICAgICAgICB9CiAgICAgICAgY29uc3QgcGFydHMgPSBidWlsZFRhaWxIdG1sKHZtKTsKICAgICAgICBjb25zdCBlbCA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGVsLmNsYXNzTmFtZSA9ICd3b2Etcm9vdCB3b2EtdGFpbCc7CiAgICAgICAgZWwuaW5uZXJIVE1MID0KICAgICAgICAgICAgJzxkaXYgY2xhc3M9IndvYS10YWlsLWhlYWQiPicgKyBwYXJ0cy5oZWFkICsgJzwvZGl2PicgKwogICAgICAgICAgICAocGFydHMuc3VtbWFyeSA/ICc8ZGl2IGNsYXNzPSJ3b2EtdGFpbC1zdW1tYXJ5Ij4nICsgcGFydHMuc3VtbWFyeSArICc8L2Rpdj4nIDogJycpICsKICAgICAgICAgICAgJzxkaXYgY2xhc3M9IndvYS1zaWducyI+JyArIHBhcnRzLnNpZ25zICsgJzwvZGl2PicgKwogICAgICAgICAgICAocGFydHMuZm9vdCA/ICc8ZGl2IGNsYXNzPSJ3b2EtdGFpbC1mb290Ij4nICsgcGFydHMuZm9vdCArICc8L2Rpdj4nIDogJycpOwogICAgICAgIGhvc3QuYXBwZW5kQ2hpbGQoZWwpOwogICAgfSBjYXRjaCAoZSkgewogICAgICAgIGNvbnNvbGUud2FybignW1dPQV1bdWldIOWwvuahhua4suafk+Wksei0pScsIGUpOwogICAgfQp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8g5bCP5Zyw5Zu+IOKGkiDlnLDlm77pobXlt6XkvZzlj7DvvIh2MS4yLjDvvIkKLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgovKioKICog5Zyw5Zu+5pWw5o2u5Y+Y5YyW5ZCO5Yi35paw44CM5Zyw5Zu+6aG15bel5L2c5Y+w44CN44CCCiAqIHYxLjIuMCDotbflsI/lnLDlm77kuI3lho3mmK/ni6znq4vlvLnnqpfvvIzogIzmmK/lj7PkvqfpnaLmnb/jgIzlnLDlm77jgI3pobXnmoTlsIHpl63mgIHop4blm77vvIzkuI7lvIDmlL7mgIHova7nlarmm7/mjaLjgIIKICogQHBhcmFtIHtib29sZWFufSBmb3JjZSDov5vlhaUgLyDlkb3kuK3lrZjmoaPml7bkuLogdHJ1Ze+8mueri+WNs+WcqOWcsOWbvumhteWRiOeOsOWwgemXreWcsOWbvgogKiAgIO+8iHY0LjDjgIzlsIHpl63lnLDlm77ovpPlh7rlkI4gLyDlkb3kuK0gMCBBUEkg5ZCO56uL5Y2z5riy5p+T5Yiw5bCP5Zyw5Zu+55WM6Z2i44CN77yJ77ybCiAqICAg6Z2i5p2/5pyq5omT5byA5pe26Ieq5Yqo5omT5byA5bm25YiH5Yiw5Zyw5Zu+6aG177yM5Luj5pu/5pen5by556qX55qE44CM56uL5Y2z5ZGI546w44CN44CCCiAqIOmdouadv+acquaJk+W8gOS4lCBmb3JjZT1mYWxzZSDml7blj6rpnZnpu5jliLfmlrDnvJPlrZjvvIzkuI3miZPmibDnjqnlrrbjgIIKICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZWZyZXNoTWluaW1hcChmb3JjZSA9IGZhbHNlKSB7CiAgICBpZiAoIWRlcHM/LnJlZnJlc2hXb3JrYmVuY2gpIHJldHVybjsKICAgIHRyeSB7IGF3YWl0IGRlcHMucmVmcmVzaFdvcmtiZW5jaCghIWZvcmNlKTsgfSBjYXRjaCAoZSkgewogICAgICAgIGNvbnNvbGUud2FybignW1dPQV1bdWldIOWcsOWbvumhteWIt+aWsOWksei0pScsIGUpOwogICAgfQp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8g5Lqk5LqSCi8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKZnVuY3Rpb24gb25HbG9iYWxDbGljayhlKSB7CiAgICBjb25zdCBzaWduID0gZS50YXJnZXQ/LmNsb3Nlc3Q/LignLndvYS1zaWduJyk7CiAgICBpZiAoc2lnbikgewogICAgICAgIGNvbnN0IGtpbmQgPSBzaWduLmdldEF0dHJpYnV0ZSgnZGF0YS13b2Eta2luZCcpOwogICAgICAgIGlmIChraW5kID09PSAnZXhpdCcpIHsKICAgICAgICAgICAgZGVwcz8ubGVhdmU/LigpOwogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIGNvbnN0IHRleHQgPSBzaWduLmdldEF0dHJpYnV0ZSgnZGF0YS13b2EtdGV4dCcpIHx8ICcnOwogICAgICAgIGlmICh0ZXh0KSB7CiAgICAgICAgICAgIGNvbnN0IG9rID0gc2VuZFVzZXJNZXNzYWdlKHRleHQpOwogICAgICAgICAgICBpZiAoIW9rKSB0b2FzdCgn5pyq5om+5Yiw6L6T5YWl5qGG77yM6K+35omL5Yqo5Y+R6YCB77yaJyArIHRleHQsICd3YXJuJyk7CiAgICAgICAgfQogICAgICAgIHJldHVybjsKICAgIH0KICAgIGlmIChlLnRhcmdldD8uY2xvc2VzdD8uKCdbZGF0YS13b2EtYWN0aW9uPSJtaW5pbWFwIl0nKSkgewogICAgICAgIGRlcHM/Lm9wZW5Xb3JrYmVuY2g/LigpOwogICAgfQp9CgpleHBvcnQgZGVmYXVsdCB7CiAgICBpbml0VGFpbEFuZE1pbmltYXAsCiAgICByZW5kZXJUYWlsLAogICAgcmVmcmVzaE1pbmltYXAsCn07Cg==
+/**
+ * ui/tail_and_minimap.js — 楼层动态尾框、路牌交互、地图页工作台刷新入口
+ * ============================================================================
+ * 全部数据来自 state_machine.getViewModel()（防剧透视图），本文件不直接读原始地图。
+ *  - 开放场景（v6.0）：地名 + 天气气温 + 氛围描写；路牌来自地点档案（附近地点，带方向）。
+ *  - 未解锁隐藏通路 / 隐藏节点：完全不渲染。
+ *  - 小地图自 v1.2.0 起并入「地图页工作台」（ui/map_page.js），本文件只负责把
+ *    管线的 refreshMinimap() 转发给工作台，不再弹独立窗口。
+ *
+ * 兼容性：
+ *  - 不依赖 CodeMirror / 编辑器内部元素（TT 把编辑器移入 Shadow DOM）。
+ *  - 尾框用 MutationObserver 保底重挂（swipe / 切聊天 / TT 聊天虚拟化）。
+ *  - 事件用 document 级委托，避免重复绑定。
+ *  - 动态文本一律 esc() 转义，防止 AI 输出里的 HTML 注入。
+ */
+
+import { getLastCharacterMessageElement, sendUserMessage } from '../core/st_adapter.js';
+import { loadMap } from '../core/storage_manager.js';
+import { normalizeState, getViewModel, placeNameOf } from '../core/state_machine.js';
+
+let deps = null;
+
+function esc(s) {
+    return String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function toast(msg, type = 'info') { deps?.toast?.(msg, type); }
+
+export function initTailAndMinimap(d) {
+    deps = d;
+    document.addEventListener('click', onGlobalClick);
+}
+
+// ---------------------------------------------------------------------------
+// 尾框
+// ---------------------------------------------------------------------------
+
+function buildTailHtml(vm) {
+    const signs = Array.isArray(vm.signs) ? vm.signs : [];
+    const signHtml = signs.length
+        ? signs.map(s => {
+            const cls = s.kind === 'exit' ? 'woa-sign-exit' : (s.kind === 'facility' ? 'woa-sign-map' : '');
+            return `<button type="button" class="woa-sign ${cls}" data-woa-kind="${esc(s.kind)}" data-woa-target="${esc(s.target ?? '')}" data-woa-text="${esc(s.text)}" title="${esc(s.text)}">${esc(s.label)}</button>`;
+        }).join('')
+        : '<span class="woa-tail-meta">暂无可前往的路牌</span>';
+
+    let head;
+    if (vm.scene_mode === 'OPEN') {
+        const os = vm.open_state ?? {};
+        const name = placeNameOf(vm.full_coordinate) || '尚未定位';
+        head =
+            `<span class="woa-tail-icon">📍</span>` +
+            `<span class="woa-tail-place">${esc(name)}</span>` +
+            `<span class="woa-badge woa-badge-mode">开放区域</span>` +
+            `<span class="woa-tail-meta">${esc(os.weather_and_temp ?? '')}</span>`;
+        return {
+            head,
+            summary: esc(os.atmosphere ?? ''),
+            signs: signHtml,
+            foot: '',
+        };
+    }
+    const cur = (vm.nodes ?? []).filter(n => n.node_id === vm.current_node_id)[0];
+    const alertCls = vm.alert_level === '全面戒备合围' ? 'woa-badge-danger'
+        : (vm.alert_level === '局部骚动' ? 'woa-badge-alert' : '');
+    head =
+        `<span class="woa-tail-icon">🗺</span>` +
+        `<span class="woa-tail-place">${esc(vm.facility_name || '封闭场所')}</span>` +
+        `<span class="woa-badge ${alertCls}">${esc(vm.alert_level)}</span>` +
+        `<span class="woa-tail-meta">当前：${esc(cur?.name ?? vm.current_node_id ?? '未知')}</span>`;
+    return {
+        head,
+        summary: '',
+        signs: signHtml,
+        foot: '<button type="button" class="woa-btn woa-btn-map" data-woa-action="minimap">查看小地图</button>',
+    };
+}
+
+/** 在最后一条 AI 消息底部挂载（或刷新）尾框。 */
+export async function renderTail() {
+    if (!deps) return;
+    try {
+        const state = normalizeState(await deps.getState());
+        const map = state.scene_mode === 'CLOSED' && state.current_map_key
+            ? await loadMap(state.current_map_key)
+            : null;
+        const vm = getViewModel(state, map);
+        const host = getLastCharacterMessageElement();
+        if (!host) return;
+
+        // 不用 :scope（旧 WebView 支持不一），直接遍历子节点移除旧尾框
+        for (const child of Array.from(host.children)) {
+            if (child.classList && child.classList.contains('woa-tail')) child.remove();
+        }
+        const parts = buildTailHtml(vm);
+        const el = document.createElement('div');
+        el.className = 'woa-root woa-tail';
+        el.innerHTML =
+            '<div class="woa-tail-head">' + parts.head + '</div>' +
+            (parts.summary ? '<div class="woa-tail-summary">' + parts.summary + '</div>' : '') +
+            '<div class="woa-signs">' + parts.signs + '</div>' +
+            (parts.foot ? '<div class="woa-tail-foot">' + parts.foot + '</div>' : '');
+        host.appendChild(el);
+    } catch (e) {
+        console.warn('[WOA][ui] 尾框渲染失败', e);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 小地图 → 地图页工作台（v1.2.0）
+// ---------------------------------------------------------------------------
+
+/**
+ * 地图数据变化后刷新「地图页工作台」。
+ * v1.2.0 起小地图不再是独立弹窗，而是右侧面板「地图」页的封闭态视图，与开放态轮番替换。
+ * @param {boolean} force 进入 / 命中存档时为 true：立即在地图页呈现封闭地图
+ *   （v4.0「封闭地图输出后 / 命中 0 API 后立即渲染到小地图界面」）；
+ *   面板未打开时自动打开并切到地图页，代替旧弹窗的「立即呈现」。
+ * 面板未打开且 force=false 时只静默刷新缓存，不打扰玩家。
+ */
+export async function refreshMinimap(force = false) {
+    if (!deps?.refreshWorkbench) return;
+    try { await deps.refreshWorkbench(!!force); } catch (e) {
+        console.warn('[WOA][ui] 地图页刷新失败', e);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 交互
+// ---------------------------------------------------------------------------
+
+function onGlobalClick(e) {
+    const sign = e.target?.closest?.('.woa-sign');
+    if (sign) {
+        const kind = sign.getAttribute('data-woa-kind');
+        if (kind === 'exit') {
+            deps?.leave?.();
+            return;
+        }
+        const text = sign.getAttribute('data-woa-text') || '';
+        if (text) {
+            const ok = sendUserMessage(text);
+            if (!ok) toast('未找到输入框，请手动发送：' + text, 'warn');
+        }
+        return;
+    }
+    if (e.target?.closest?.('[data-woa-action="minimap"]')) {
+        deps?.openWorkbench?.();
+    }
+}
+
+export default {
+    initTailAndMinimap,
+    renderTail,
+    refreshMinimap,
+};

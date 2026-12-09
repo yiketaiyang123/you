@@ -1,1 +1,359 @@
-LyoqCiAqIHVpL3NoZWxsLmpzIOKAlCB2MS4yLjAgVUkg5Li75aOzCiAqID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICog6IGM6LSj77yaCiAqICAtIOWcqOOAjOiBiuWkqeahhuaXgeOAjeaMguW4uOmpu+WFpeWPo++8iOWkmuWAmemAieaOoua1i++8m+aJvuS4jeWIsOmZjee6p+aCrOa1ruaMiemSru+8jOmHjee7mOWQjuiHquWKqOihpeaMgu+8ie+8mwogKiAgLSDnrqHnkIblj7Pkvqfmir3lsYnpnaLmnb8gKyAyIOS4quW4uOmpu+mhtemdou+8iOWcsOWbviAvIOiuvue9ru+8iSsg5byV5a+86aG177ybCiAqICAtIOaPkOS+m+mAmueUqOW8ueeqlyAvIOS6jOasoeehruiupCAvIOmVv+aWh+acrOafpeeci++8jOS+m+iuvue9rumhteS4juWcsOWbvumhteWkjeeUqO+8mwogKiAgLSDlkb3lkI3nqbrpl7Qgd3gtKiDkuI7ml6cgLndvYS0qIOe7hOS7tuWujOWFqOmalOemu+OAggogKgogKiDlhbzlrrnmgKfvvJrkuI3nlKggOnNjb3BlIC8gQ1NTLmVzY2FwZSAvIEFycmF5LmF0IC8gT2JqZWN0Lmhhc093biAvIHN0cnVjdHVyZWRDbG9uZSAvCiAqIGluc2V0IOeugOWGmSAvIDpoYXPvvJvliqjmgIHmlofmnKzkuIDlvosgZXNjKCnvvJvkuovku7bnlKggZG9jdW1lbnQg57qn5aeU5omY44CCCiAqLwppbXBvcnQgeyByZW5kZXJTZXR0aW5ncywgcmVmcmVzaFNldHRpbmdzLCBmb2N1c0dyb3VwIH0gZnJvbSAnLi9zZXR0aW5nc192aWV3LmpzJzsKaW1wb3J0IHsgcmVuZGVyTWFwLCByZWZyZXNoTWFwIH0gZnJvbSAnLi9tYXBfcGFnZS5qcyc7CmltcG9ydCB7IHJlbmRlckNoYXJhY3RlciwgcmVmcmVzaENoYXJhY3Rlciwgc2hvd0NoYXJhY3RlclRhYiwgdGVhcmRvd25DaGFyYWN0ZXIgfSBmcm9tICcuL2NoYXJhY3Rlcl9wYWdlLmpzJzsKaW1wb3J0IHsgcmVuZGVyQ29tYmF0LCBiaW5kQ29tYmF0LCByZWZyZXNoQ29tYmF0LCB0ZWFyZG93bkNvbWJhdCB9IGZyb20gJy4vY29tYmF0X3BhZ2UuanMnOwppbXBvcnQgeyBtb3VudEd1aWRlLCBtYXliZVNob3dHdWlkZSwgZm9yY2VTaG93R3VpZGUsIHRlYXJkb3duR3VpZGUgfSBmcm9tICcuL29uYm9hcmRpbmcuanMnOwoKbGV0IGRlcHMgPSBudWxsOwpsZXQgY3R4ID0gbnVsbDsKbGV0IHJvb3RFbCA9IG51bGw7ICAgICAgLy8g6Z2i5p2/CmxldCBiYWNrZHJvcEVsID0gbnVsbDsKbGV0IGVudHJ5RWwgPSBudWxsOwpsZXQgZW50cnlPYnNlcnZlciA9IG51bGw7CmxldCBlbnRyeVRpbWVyID0gbnVsbDsKbGV0IG1hcEhvc3QgPSBudWxsOwpsZXQgc2V0SG9zdCA9IG51bGw7CmxldCBjaGFySG9zdCA9IG51bGw7CmxldCBjb21iYXRIb3N0ID0gbnVsbDsKbGV0IHVuYmluZENvbWJhdCA9IG51bGw7CmxldCBjdXJyZW50VGFiID0gJ2NoYXJhY3Rlcic7CmNvbnN0IFRBQlMgPSBbJ2NoYXJhY3RlcicsICdjb21iYXQnLCAnbWFwJywgJ3NldHRpbmdzJ107CmxldCBndWlkZUFwaSA9IG51bGw7CmxldCBib290ZWQgPSBmYWxzZTsKCmNvbnN0IFNWR19MT0dPID0gJzxzdmcgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNBNjQ4M0YiIHN0cm9rZS13aWR0aD0iMS43IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0zIDZsNi0yIDYgMiA2LTJ2MTRsLTYgMi02LTItNiAyeiIvPjxwYXRoIGQ9Ik05IDR2MTRNMTUgNnYxNCIvPjwvc3ZnPic7CmNvbnN0IFNWR19FTlRSWSA9ICc8c3ZnIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0zIDZsNi0yIDYgMiA2LTJ2MTRsLTYgMi02LTItNiAyeiIvPjxwYXRoIGQ9Ik05IDR2MTRNMTUgNnYxNCIvPjwvc3ZnPic7CgpleHBvcnQgZnVuY3Rpb24gZXNjKHMpIHsKICAgIHJldHVybiBTdHJpbmcocyA/PyAnJykKICAgICAgICAucmVwbGFjZSgvJi9nLCAnJmFtcDsnKS5yZXBsYWNlKC88L2csICcmbHQ7JykucmVwbGFjZSgvPi9nLCAnJmd0OycpCiAgICAgICAgLnJlcGxhY2UoLyIvZywgJyZxdW90OycpLnJlcGxhY2UoLycvZywgJyYjMzk7Jyk7Cn0KCmZ1bmN0aW9uIHRvYXN0KG1zZywgdHlwZSA9ICdpbmZvJykgewogICAgdHJ5IHsgZGVwcz8udG9hc3Q/Lihtc2csIHR5cGUpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8g6YCa55So5by556qXCi8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKZnVuY3Rpb24gbWFrZU92ZXJsYXkoaW5uZXJIdG1sLCBvbkNsb3NlKSB7CiAgICBjb25zdCBvdiA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgb3YuY2xhc3NOYW1lID0gJ3d4LXJvb3Qgd3gtb3ZlcmxheSBzaG93JzsKICAgIG92LmlubmVySFRNTCA9ICc8ZGl2IGNsYXNzPSJ3eC1tb2RhbCI+JyArIGlubmVySHRtbCArICc8L2Rpdj4nOwogICAgZG9jdW1lbnQuYm9keS5hcHBlbmRDaGlsZChvdik7CiAgICBjb25zdCBjbG9zZSA9ICgpID0+IHsKICAgICAgICBpZiAob3YucGFyZW50Tm9kZSkgb3YucGFyZW50Tm9kZS5yZW1vdmVDaGlsZChvdik7CiAgICAgICAgdHJ5IHsgb25DbG9zZT8uKCk7IH0gY2F0Y2ggKF8pIHsgLyogbm9vcCAqLyB9CiAgICB9OwogICAgb3YuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCBlID0+IHsgaWYgKGUudGFyZ2V0ID09PSBvdikgY2xvc2UoKTsgfSk7CiAgICByZXR1cm4geyBvdiwgY2xvc2UgfTsKfQoKLyoqCiAqIOaJk+W8gOmAmueUqOW8ueeql+OAggogKiBAcGFyYW0ge29iamVjdH0gbyB7dGl0bGUsIGJvZHlIdG1sLCBidXR0b25zOlt7bGFiZWwsIGNscywga2VlcE9wZW4sIG9uQ2xpY2sob3YsIGNsb3NlKX1dLCBvbk9wZW59CiAqLwpleHBvcnQgZnVuY3Rpb24gb3Blbk1vZGFsKG8gPSB7fSkgewogICAgY29uc3QgYnV0dG9ucyA9IEFycmF5LmlzQXJyYXkoby5idXR0b25zKSA/IG8uYnV0dG9ucyA6IFtdOwogICAgY29uc3QgYnRucyA9IGJ1dHRvbnMubGVuZ3RoCiAgICAgICAgPyAnPGRpdiBjbGFzcz0id3gtbW9kYWwtZm9vdCI+JyArIGJ1dHRvbnMubWFwKChiLCBpKSA9PgogICAgICAgICAgICBgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJ3eC1idG4gJHtlc2MoYi5jbHMgPz8gJycpfSIgZGF0YS13eC1tb2RhbC1idG49IiR7aX0iPiR7ZXNjKGIubGFiZWwpfTwvYnV0dG9uPmApLmpvaW4oJycpICsgJzwvZGl2PicKICAgICAgICA6ICcnOwogICAgY29uc3QgaHRtbCA9ICc8aDM+JyArIGVzYyhvLnRpdGxlID8/ICcnKSArICc8L2gzPicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ3eC1tb2RhbC1ib2R5Ij4nICsgU3RyaW5nKG8uYm9keUh0bWwgPz8gJycpICsgJzwvZGl2PicgKyBidG5zOwogICAgY29uc3QgeyBvdiwgY2xvc2UgfSA9IG1ha2VPdmVybGF5KGh0bWwsIG8ub25DbG9zZSk7CiAgICBidXR0b25zLmZvckVhY2goKGIsIGkpID0+IHsKICAgICAgICBjb25zdCBlbCA9IG92LnF1ZXJ5U2VsZWN0b3IoJ1tkYXRhLXd4LW1vZGFsLWJ0bj0iJyArIGkgKyAnIl0nKTsKICAgICAgICBpZiAoIWVsKSByZXR1cm47CiAgICAgICAgZWwuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCBhc3luYyAoKSA9PiB7CiAgICAgICAgICAgIGxldCBrZWVwID0gZmFsc2U7CiAgICAgICAgICAgIHRyeSB7IGtlZXAgPSAhIShhd2FpdCBiLm9uQ2xpY2s/LihvdiwgY2xvc2UpKTsgfSBjYXRjaCAoZSkgewogICAgICAgICAgICAgICAgdG9hc3QoJ+aTjeS9nOWksei0pe+8micgKyBTdHJpbmcoZT8ubWVzc2FnZSA/PyBlKSwgJ2VycicpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIGlmICgha2VlcCAmJiAhYi5rZWVwT3BlbikgY2xvc2UoKTsKICAgICAgICB9KTsKICAgIH0pOwogICAgdHJ5IHsgby5vbk9wZW4/LihvdiwgY2xvc2UpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgcmV0dXJuIHsgb3YsIGNsb3NlIH07Cn0KCi8qKiDkuozmrKHnoa7orqTvvJvnoa7orqTlkI7miafooYwgY2LjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIGNvbmZpcm1Cb3godGV4dCwgY2IpIHsKICAgIHJldHVybiBvcGVuTW9kYWwoewogICAgICAgIHRpdGxlOiAn6K+356Gu6K6kJywKICAgICAgICBib2R5SHRtbDogJzxwPicgKyBlc2ModGV4dCkgKyAnPC9wPicsCiAgICAgICAgYnV0dG9uczogWwogICAgICAgICAgICB7IGxhYmVsOiAn5Y+W5raIJywgY2xzOiAnJyB9LAogICAgICAgICAgICB7IGxhYmVsOiAn56Gu5a6aJywgY2xzOiAncHJpbWFyeScsIG9uQ2xpY2s6IGFzeW5jICgpID0+IHsgYXdhaXQgY2I/LigpOyB9IH0sCiAgICAgICAgXSwKICAgIH0pOwp9CgovKiog6ZW/5paH5pys5p+l55yL77yI5pS25Y+R5YWo5paHIC8g5o+Q56S66K+NIC8g5aSH5Lu977yJ44CCICovCmV4cG9ydCBmdW5jdGlvbiBzaG93VGV4dCh0aXRsZSwgdGV4dCwgb3B0ID0ge30pIHsKICAgIC8vIHYxLjUuMu+8mm9wdC5odG1sPXRydWUg5pe2IHRleHQg5piv5bey57uP6L2s5LmJ5aW955qEIEhUTUzvvIjmlLblj5HlhajmlofnmoTlj6/or7vljJbop4blm77vvInvvIwKICAgIC8vIOWkjeWItuS7jeeEtuWkjeWItuWOn+aWh++8iG9wdC5jb3B5VGV4dO+8ieOAgum7mOiupOS7jeaYr+e6r+aWh+acrO+8jOmBv+WFjeivr+aKiiBIVE1MIOW9k+WGheWuueaYvuekuuOAggogICAgY29uc3QgYm9keSA9IG9wdC5odG1sCiAgICAgICAgPyAnPGRpdiBjbGFzcz0id3gtdHgtd3JhcCIgc3R5bGU9Im1heC1oZWlnaHQ6NTZ2aDtvdmVyZmxvdzphdXRvIj4nICsgU3RyaW5nKHRleHQgPz8gJycpICsgJzwvZGl2PicgKwogICAgICAgICAgKG9wdC5ub3RlID8gJzxwIGNsYXNzPSJ3eC1oaW50bGluZSI+JyArIGVzYyhvcHQubm90ZSkgKyAnPC9wPicgOiAnJykKICAgICAgICA6ICc8ZGl2IGNsYXNzPSJ3eC1jb2RlIiBzdHlsZT0ibWF4LWhlaWdodDo1NnZoIj4nICsgZXNjKFN0cmluZyh0ZXh0ID8/ICcnKSB8fCAn77yI5pqC5peg5YaF5a6577yJJykgKyAnPC9kaXY+JyArCiAgICAgICAgICAob3B0Lm5vdGUgPyAnPHAgY2xhc3M9Ind4LWhpbnRsaW5lIj4nICsgZXNjKG9wdC5ub3RlKSArICc8L3A+JyA6ICcnKTsKICAgIGNvbnN0IGNvcHlWYWx1ZSA9IG9wdC5jb3B5VGV4dCAhPT0gdW5kZWZpbmVkID8gU3RyaW5nKG9wdC5jb3B5VGV4dCA/PyAnJykgOiBTdHJpbmcodGV4dCA/PyAnJyk7CiAgICBjb25zdCBidXR0b25zID0gW3sgbGFiZWw6ICflhbPpl60nLCBjbHM6ICcnIH1dOwogICAgaWYgKG9wdC5jb3B5YWJsZSAhPT0gZmFsc2UpIHsKICAgICAgICBidXR0b25zLnVuc2hpZnQoewogICAgICAgICAgICBsYWJlbDogJ+WkjeWItuWFqOaWhycsIGNsczogJ2dob3N0Jywga2VlcE9wZW46IHRydWUsCiAgICAgICAgICAgIG9uQ2xpY2s6IGFzeW5jICgpID0+IHsKICAgICAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICAgICAgaWYgKG5hdmlnYXRvci5jbGlwYm9hcmQ/LndyaXRlVGV4dCkgYXdhaXQgbmF2aWdhdG9yLmNsaXBib2FyZC53cml0ZVRleHQoY29weVZhbHVlKTsKICAgICAgICAgICAgICAgICAgICB0b2FzdCgn5bey5aSN5Yi25Yiw5Ymq6LS05p2/JywgJ29rJyk7CiAgICAgICAgICAgICAgICB9IGNhdGNoIChfKSB7IHRvYXN0KCfor7fmiYvliqjplb/mjInpgInmi6nmlofmnKzlpI3liLYnLCAnd2FybicpOyB9CiAgICAgICAgICAgIH0sCiAgICAgICAgfSk7CiAgICB9CiAgICByZXR1cm4gb3Blbk1vZGFsKHsgdGl0bGUsIGJvZHlIdG1sOiBib2R5LCBidXR0b25zIH0pOwp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8g5YWl5Y+j5oyJ6ZKu77yI6IGK5aSp5qGG5peB77yJCi8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKY29uc3QgSU5QVVRfU0VMRUNUT1JTID0gWwogICAgJyNzZW5kX3RleHRhcmVhJywgJyNjaGF0X2lucHV0JywgJyNtZXNzYWdlX2lucHV0JywgJyN1c2VyX2lucHV0JywKICAgICd0ZXh0YXJlYVtuYW1lPSJzZW5kX3RleHRhcmVhIl0nLCAnI2NoYXRfZm9ybSB0ZXh0YXJlYScsCiAgICAnI3NlbmRfYnV0JywgJyNzZW5kX2J1dHRvbicsICcjcmlnaHRTZW5kRm9ybScsICcjbGVmdFNlbmRGb3JtJywKXTsKCmZ1bmN0aW9uIGZpbmRJbnB1dEFuY2hvcigpIHsKICAgIGZvciAoY29uc3Qgc2VsIG9mIElOUFVUX1NFTEVDVE9SUykgewogICAgICAgIGxldCBlbCA9IG51bGw7CiAgICAgICAgdHJ5IHsgZWwgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKHNlbCk7IH0gY2F0Y2ggKF8pIHsgY29udGludWU7IH0KICAgICAgICBpZiAoZWwgJiYgZWwucGFyZW50Tm9kZSkgcmV0dXJuIGVsOwogICAgfQogICAgcmV0dXJuIG51bGw7Cn0KCmZ1bmN0aW9uIGJ1aWxkRW50cnkoKSB7CiAgICBjb25zdCBiID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnYnV0dG9uJyk7CiAgICBiLnR5cGUgPSAnYnV0dG9uJzsKICAgIGIuY2xhc3NOYW1lID0gJ3d4LXJvb3Qgd3gtZW50cnknOwogICAgYi5zZXRBdHRyaWJ1dGUoJ3RpdGxlJywgJ+aJk+W8gOS4lueVjOS8mOWMluWKqeaJiycpOwogICAgYi5zZXRBdHRyaWJ1dGUoJ2FyaWEtbGFiZWwnLCAn5omT5byA5LiW55WM5LyY5YyW5Yqp5omLJyk7CiAgICBiLmlubmVySFRNTCA9IFNWR19FTlRSWTsKICAgIGIuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCBlID0+IHsgZS5wcmV2ZW50RGVmYXVsdCgpOyBvcGVuUGFuZWwoY3VycmVudFRhYik7IH0pOwogICAgcmV0dXJuIGI7Cn0KCmZ1bmN0aW9uIGVuc3VyZUVudHJ5KCkgewogICAgaWYgKCFkZXBzKSByZXR1cm47CiAgICBpZiAoZW50cnlFbCAmJiBlbnRyeUVsLmlzQ29ubmVjdGVkKSByZXR1cm47CiAgICBjb25zdCBhbmNob3IgPSBmaW5kSW5wdXRBbmNob3IoKTsKICAgIGNvbnN0IGIgPSBidWlsZEVudHJ5KCk7CiAgICBpZiAoYW5jaG9yICYmIGFuY2hvci5wYXJlbnROb2RlKSB7CiAgICAgICAgYi5jbGFzc0xpc3QucmVtb3ZlKCd3eC1lbnRyeS1mYWxsYmFjaycpOwogICAgICAgIHRyeSB7IGFuY2hvci5wYXJlbnROb2RlLmluc2VydEJlZm9yZShiLCBhbmNob3IpOyB9IGNhdGNoIChfKSB7CiAgICAgICAgICAgIGIuY2xhc3NMaXN0LmFkZCgnd3gtZW50cnktZmFsbGJhY2snKTsgZG9jdW1lbnQuYm9keS5hcHBlbmRDaGlsZChiKTsKICAgICAgICB9CiAgICB9IGVsc2UgewogICAgICAgIGIuY2xhc3NMaXN0LmFkZCgnd3gtZW50cnktZmFsbGJhY2snKTsKICAgICAgICBkb2N1bWVudC5ib2R5LmFwcGVuZENoaWxkKGIpOwogICAgfQogICAgZW50cnlFbCA9IGI7Cn0KCmZ1bmN0aW9uIGluc3RhbGxFbnRyeU9ic2VydmVyKCkgewogICAgaWYgKGVudHJ5T2JzZXJ2ZXIgfHwgdHlwZW9mIE11dGF0aW9uT2JzZXJ2ZXIgPT09ICd1bmRlZmluZWQnKSByZXR1cm47CiAgICB0cnkgewogICAgICAgIGVudHJ5T2JzZXJ2ZXIgPSBuZXcgTXV0YXRpb25PYnNlcnZlcigoKSA9PiB7CiAgICAgICAgICAgIGlmIChlbnRyeVRpbWVyKSBjbGVhclRpbWVvdXQoZW50cnlUaW1lcik7CiAgICAgICAgICAgIGVudHJ5VGltZXIgPSBzZXRUaW1lb3V0KCgpID0+IHsgZW50cnlUaW1lciA9IG51bGw7IGVuc3VyZUVudHJ5KCk7IH0sIDE4MCk7CiAgICAgICAgfSk7CiAgICAgICAgZW50cnlPYnNlcnZlci5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiBmYWxzZSB9KTsKICAgIH0gY2F0Y2ggKF8pIHsgZW50cnlPYnNlcnZlciA9IG51bGw7IH0KfQoKLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi8vIOmdouadvwovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCmZ1bmN0aW9uIGJ1aWxkUGFuZWwoKSB7CiAgICBiYWNrZHJvcEVsID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnZGl2Jyk7CiAgICBiYWNrZHJvcEVsLmNsYXNzTmFtZSA9ICd3eC1wYW5lbC1iYWNrZHJvcCc7CiAgICBiYWNrZHJvcEVsLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgKCkgPT4gY2xvc2VQYW5lbCgpKTsKICAgIGRvY3VtZW50LmJvZHkuYXBwZW5kQ2hpbGQoYmFja2Ryb3BFbCk7CgogICAgcm9vdEVsID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnZGl2Jyk7CiAgICByb290RWwuY2xhc3NOYW1lID0gJ3d4LXJvb3Qgd3gtcGFuZWwnOwogICAgcm9vdEVsLmlubmVySFRNTCA9CiAgICAgICAgJzxkaXYgY2xhc3M9Ind4LXRvcGJhciI+JyArCiAgICAgICAgICAnPGRpdiBjbGFzcz0id3gtbG9nbyI+JyArIFNWR19MT0dPICsgJzwvZGl2PicgKwogICAgICAgICAgJzxkaXY+PGgxPuS4lueVjOS8mOWMluWKqeaJizxzbWFsbD5Xb3JsZCBPcHRpbWl6ZXIgQXNzaXN0YW50PC9zbWFsbD48L2gxPjwvZGl2PicgKwogICAgICAgICAgJzxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzcz0id3gteCIgZGF0YS13eC1hY3Q9ImNsb3NlIiB0aXRsZT0i5YWz6ZetIj4mdGltZXM7PC9idXR0b24+JyArCiAgICAgICAgJzwvZGl2PicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ3eC10YWJzIj4nICsKICAgICAgICAgICc8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9Ind4LXRhYiBvbiIgZGF0YS13eC10YWI9ImNoYXJhY3RlciI+6KeS6ImyPC9idXR0b24+JyArCiAgICAgICAgICAnPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJ3eC10YWIiIGRhdGEtd3gtdGFiPSJjb21iYXQiPuaImOaWlzwvYnV0dG9uPicgKwogICAgICAgICAgJzxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzcz0id3gtdGFiIiBkYXRhLXd4LXRhYj0ibWFwIj7lnLDlm748L2J1dHRvbj4nICsKICAgICAgICAgICc8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9Ind4LXRhYiIgZGF0YS13eC10YWI9InNldHRpbmdzIj7orr7nva48c3BhbiBjbGFzcz0id3gtdGFiZG90Ij48L3NwYW4+PC9idXR0b24+JyArCiAgICAgICAgJzwvZGl2PicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ3eC1zY3JvbGwiIGlkPSJ3eC1zY3JvbGwiPicgKwogICAgICAgICAgJzxkaXYgY2xhc3M9Ind4LXZpZXciIGlkPSJ3eC12aWV3LWNoYXJhY3RlciI+PC9kaXY+JyArCiAgICAgICAgICAnPGRpdiBjbGFzcz0id3gtdmlldyIgaWQ9Ind4LXZpZXctY29tYmF0IiBoaWRkZW4+PC9kaXY+JyArCiAgICAgICAgICAnPGRpdiBjbGFzcz0id3gtdmlldyIgaWQ9Ind4LXZpZXctbWFwIiBoaWRkZW4+PC9kaXY+JyArCiAgICAgICAgICAnPGRpdiBjbGFzcz0id3gtdmlldyIgaWQ9Ind4LXZpZXctc2V0dGluZ3MiIGhpZGRlbj48L2Rpdj4nICsKICAgICAgICAnPC9kaXY+JzsKICAgIGRvY3VtZW50LmJvZHkuYXBwZW5kQ2hpbGQocm9vdEVsKTsKCiAgICBjaGFySG9zdCA9IHJvb3RFbC5xdWVyeVNlbGVjdG9yKCcjd3gtdmlldy1jaGFyYWN0ZXInKTsKICAgIGNvbWJhdEhvc3QgPSByb290RWwucXVlcnlTZWxlY3RvcignI3d4LXZpZXctY29tYmF0Jyk7CiAgICBtYXBIb3N0ID0gcm9vdEVsLnF1ZXJ5U2VsZWN0b3IoJyN3eC12aWV3LW1hcCcpOwogICAgc2V0SG9zdCA9IHJvb3RFbC5xdWVyeVNlbGVjdG9yKCcjd3gtdmlldy1zZXR0aW5ncycpOwoKICAgIC8vIOS6i+S7tuWnlOaJmO+8mnRhYiAvIOWFs+mXrSAvIOmhtemdouWGheeahCBkYXRhLXd4LWFjdCDkuqTnu5nlkITpobXpnaLoh6rlt7HlpITnkIYKICAgIHJvb3RFbC5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsIG9uUGFuZWxDbGljayk7Cn0KCmZ1bmN0aW9uIG9uUGFuZWxDbGljayhlKSB7CiAgICBjb25zdCB0YWIgPSBlLnRhcmdldD8uY2xvc2VzdD8uKCdbZGF0YS13eC10YWJdJyk7CiAgICBpZiAodGFiKSB7IHN3aXRjaFRhYih0YWIuZ2V0QXR0cmlidXRlKCdkYXRhLXd4LXRhYicpKTsgcmV0dXJuOyB9CiAgICBpZiAoZS50YXJnZXQ/LmNsb3Nlc3Q/LignW2RhdGEtd3gtYWN0PSJjbG9zZSJdJykpIHsgY2xvc2VQYW5lbCgpOyByZXR1cm47IH0KfQoKZXhwb3J0IGZ1bmN0aW9uIGlzUGFuZWxPcGVuKCkgeyByZXR1cm4gISFyb290RWw/LmNsYXNzTGlzdC5jb250YWlucygnb3BlbicpOyB9CgpleHBvcnQgZnVuY3Rpb24gc3dpdGNoVGFiKHRhYikgewogICAgY3VycmVudFRhYiA9IFRBQlMuaW5kZXhPZih0YWIpID49IDAgPyB0YWIgOiAnY2hhcmFjdGVyJzsKICAgIGlmICghcm9vdEVsKSByZXR1cm47CiAgICBjb25zdCB0YWJzID0gcm9vdEVsLnF1ZXJ5U2VsZWN0b3JBbGwoJ1tkYXRhLXd4LXRhYl0nKTsKICAgIGZvciAoY29uc3QgdCBvZiB0YWJzKSB0LmNsYXNzTGlzdC50b2dnbGUoJ29uJywgdC5nZXRBdHRyaWJ1dGUoJ2RhdGEtd3gtdGFiJykgPT09IGN1cnJlbnRUYWIpOwogICAgaWYgKGNoYXJIb3N0KSBjaGFySG9zdC5oaWRkZW4gPSBjdXJyZW50VGFiICE9PSAnY2hhcmFjdGVyJzsKICAgIGlmIChjb21iYXRIb3N0KSBjb21iYXRIb3N0LmhpZGRlbiA9IGN1cnJlbnRUYWIgIT09ICdjb21iYXQnOwogICAgaWYgKG1hcEhvc3QpIG1hcEhvc3QuaGlkZGVuID0gY3VycmVudFRhYiAhPT0gJ21hcCc7CiAgICBpZiAoc2V0SG9zdCkgc2V0SG9zdC5oaWRkZW4gPSBjdXJyZW50VGFiICE9PSAnc2V0dGluZ3MnOwogICAgY29uc3Qgc2MgPSByb290RWwucXVlcnlTZWxlY3RvcignI3d4LXNjcm9sbCcpOwogICAgaWYgKHNjKSBzYy5zY3JvbGxUb3AgPSAwOwogICAgaWYgKGN1cnJlbnRUYWIgPT09ICdjaGFyYWN0ZXInKSByZWZyZXNoQ2hhcmFjdGVyKGN0eCk7CiAgICBlbHNlIGlmIChjdXJyZW50VGFiID09PSAnY29tYmF0Jykgc2hvd0NvbWJhdCgpOwogICAgZWxzZSBpZiAoY3VycmVudFRhYiA9PT0gJ21hcCcpIHJlZnJlc2hNYXAoY3R4KTsKICAgIGVsc2UgcmVmcmVzaFNldHRpbmdzKGN0eCk7Cn0KCi8qKiDliIfliLDmiJjmlpfpobXvvJrmr4/mrKHov5vlhaXph43nlLvkuIDmrKHvvIzpgb/lhY3miJjmlpfkuK3pgJTlhbPpnaLmnb/lkI7nirbmgIHov4fmnJ/jgIIgKi8KZnVuY3Rpb24gc2hvd0NvbWJhdCgpIHsKICAgIGlmICghY29tYmF0SG9zdCkgcmV0dXJuOwogICAgdHJ5IHsgcmVuZGVyQ29tYmF0KGN0eCwgY29tYmF0SG9zdCk7IH0gY2F0Y2ggKGUpIHsgY29uc29sZS5lcnJvcignW1dPQV1bdWldIOaImOaWl+mhteWIt+aWsOWksei0pScsIGUpOyB9Cn0KCmV4cG9ydCBmdW5jdGlvbiBvcGVuUGFuZWwodGFiKSB7CiAgICBpZiAodGFiKSBjdXJyZW50VGFiID0gVEFCUy5pbmRleE9mKHRhYikgPj0gMCA/IHRhYiA6IGN1cnJlbnRUYWI7CiAgICBlbnN1cmVFbnRyeSgpOwogICAgcm9vdEVsPy5jbGFzc0xpc3QuYWRkKCdvcGVuJyk7CiAgICBiYWNrZHJvcEVsPy5jbGFzc0xpc3QuYWRkKCdvcGVuJyk7CiAgICBzd2l0Y2hUYWIoY3VycmVudFRhYik7Cn0KCmV4cG9ydCBmdW5jdGlvbiBjbG9zZVBhbmVsKCkgewogICAgcm9vdEVsPy5jbGFzc0xpc3QucmVtb3ZlKCdvcGVuJyk7CiAgICBiYWNrZHJvcEVsPy5jbGFzc0xpc3QucmVtb3ZlKCdvcGVuJyk7Cn0KCi8qKiDkvpvlvJXlr7zpobXot7PovazvvJrmiZPlvIDorr7nva7pobXlubblsZXlvIDmjIflrprliIbnu4TjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIGdvdG9TZXR0aW5nc0dyb3VwKGdyb3VwSWQpIHsKICAgIG9wZW5QYW5lbCgnc2V0dGluZ3MnKTsKICAgIGlmIChncm91cElkKSBzZXRUaW1lb3V0KCgpID0+IHsgdHJ5IHsgZm9jdXNHcm91cChncm91cElkKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0gfSwgNjApOwp9CgpleHBvcnQgZnVuY3Rpb24gcmVmcmVzaEFsbCgpIHsKICAgIC8vIOmdouadv+ayoeW8gOWwseWIq+eUu++8muavj+S4qiB0YWIg55qE5Yi35paw6YO95Lya6K+75LiA6YGNIHN0YXRfZGF0Ye+8jOeZveeDpyBDUFXjgIIKICAgIGlmICghcm9vdEVsIHx8ICFyb290RWwuY2xhc3NMaXN0LmNvbnRhaW5zKCdvcGVuJykpIHJldHVybjsKICAgIGlmIChjdXJyZW50VGFiID09PSAnY2hhcmFjdGVyJykgeyB0cnkgeyByZWZyZXNoQ2hhcmFjdGVyKGN0eCk7IH0gY2F0Y2ggKF8pIHsgLyogbm9vcCAqLyB9IHJldHVybjsgfQogICAgaWYgKGN1cnJlbnRUYWIgPT09ICdjb21iYXQnKSB7IHRyeSB7IGlmIChjb21iYXRIb3N0KSByZW5kZXJDb21iYXQoY3R4LCBjb21iYXRIb3N0KTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0gcmV0dXJuOyB9CiAgICBpZiAoY3VycmVudFRhYiA9PT0gJ21hcCcpIHsgdHJ5IHsgcmVmcmVzaE1hcChjdHgpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfSByZXR1cm47IH0KICAgIHRyeSB7IHJlZnJlc2hTZXR0aW5ncyhjdHgpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8g55Sf5ZG95ZGo5pyfCi8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIG1vdW50U2hlbGwoZCkgewogICAgZGVwcyA9IGQ7CiAgICBpZiAoYm9vdGVkKSByZXR1cm4gY3R4OwogICAgYm9vdGVkID0gdHJ1ZTsKCiAgICBjdHggPSB7CiAgICAgICAgLi4uZCwKICAgICAgICBlc2MsCiAgICAgICAgdG9hc3QsCiAgICAgICAgb3Blbk1vZGFsLCBjb25maXJtQm94LCBzaG93VGV4dCwKICAgICAgICBvcGVuUGFuZWwsIGNsb3NlUGFuZWwsIHN3aXRjaFRhYiwgaXNQYW5lbE9wZW4sCiAgICAgICAgZ290b1NldHRpbmdzR3JvdXAsIHJlZnJlc2hBbGwsCiAgICAgICAgZ290b0NoYXJhY3RlcjogKHN1YikgPT4geyBvcGVuUGFuZWwoJ2NoYXJhY3RlcicpOyBpZiAoc3ViKSBzZXRUaW1lb3V0KCgpID0+IHsgdHJ5IHsgc2hvd0NoYXJhY3RlclRhYihzdWIpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfSB9LCA2MCk7IH0sCiAgICAgICAgcmVvcGVuR3VpZGU6ICgpID0+IGZvcmNlU2hvd0d1aWRlKGN0eCksCiAgICB9OwoKICAgIGJ1aWxkUGFuZWwoKTsKICAgIGVuc3VyZUVudHJ5KCk7CiAgICBpbnN0YWxsRW50cnlPYnNlcnZlcigpOwoKICAgIGd1aWRlQXBpID0gbW91bnRHdWlkZShjdHgpOwogICAgY3R4Lmd1aWRlQXBpID0gZ3VpZGVBcGk7CgogICAgdHJ5IHsgcmVuZGVyU2V0dGluZ3MoY3R4LCBzZXRIb3N0KTsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmVycm9yKCdbV09BXVt1aV0g6K6+572u6aG15riy5p+T5aSx6LSlJywgZSk7IH0KICAgIHRyeSB7IHJlbmRlck1hcChjdHgsIG1hcEhvc3QpOyB9IGNhdGNoIChlKSB7IGNvbnNvbGUuZXJyb3IoJ1tXT0FdW3VpXSDlnLDlm77pobXmuLLmn5PlpLHotKUnLCBlKTsgfQogICAgdHJ5IHsgcmVuZGVyQ2hhcmFjdGVyKGN0eCwgY2hhckhvc3QpOyB9IGNhdGNoIChlKSB7IGNvbnNvbGUuZXJyb3IoJ1tXT0FdW3VpXSDop5LoibLpobXmuLLmn5PlpLHotKUnLCBlKTsgfQogICAgaWYgKGNvbWJhdEhvc3QpIHsKICAgICAgICB0cnkgewogICAgICAgICAgICBpZiAodW5iaW5kQ29tYmF0KSB1bmJpbmRDb21iYXQoKTsKICAgICAgICAgICAgdW5iaW5kQ29tYmF0ID0gYmluZENvbWJhdChjdHgsIGNvbWJhdEhvc3QpOwogICAgICAgICAgICByZW5kZXJDb21iYXQoY3R4LCBjb21iYXRIb3N0KTsKICAgICAgICB9IGNhdGNoIChlKSB7IGNvbnNvbGUuZXJyb3IoJ1tXT0FdW3VpXSDmiJjmlpfpobXmuLLmn5PlpLHotKUnLCBlKTsgfQogICAgfQogICAgc3dpdGNoVGFiKGN1cnJlbnRUYWIpOwoKICAgIC8vIOmmluasoeWuieijheWQjuaJk+W8gOaPkuS7tuaXtuW8ueS4gOasoeW8leWvvOmhte+8iOWIh+iBiuWkqeS4jemHjeWkjeW8ue+8iQogICAgdHJ5IHsgYXdhaXQgbWF5YmVTaG93R3VpZGUoY3R4KTsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLndhcm4oJ1tXT0FdW3VpXSDlvJXlr7zpobXmo4Dmn6XlpLHotKUnLCBlKTsgfQogICAgcmV0dXJuIGN0eDsKfQoKZXhwb3J0IGZ1bmN0aW9uIHRlYXJkb3duU2hlbGwoKSB7CiAgICB0cnkgeyBlbnRyeU9ic2VydmVyPy5kaXNjb25uZWN0Py4oKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgIGVudHJ5T2JzZXJ2ZXIgPSBudWxsOwogICAgaWYgKGVudHJ5VGltZXIpIHsgY2xlYXJUaW1lb3V0KGVudHJ5VGltZXIpOyBlbnRyeVRpbWVyID0gbnVsbDsgfQogICAgdHJ5IHsgdGVhcmRvd25HdWlkZSgpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgdHJ5IHsgdGVhcmRvd25DaGFyYWN0ZXIoKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgIGZvciAoY29uc3QgZWwgb2YgW2VudHJ5RWwsIHJvb3RFbCwgYmFja2Ryb3BFbF0pIHsKICAgICAgICB0cnkgeyBpZiAoZWw/LnBhcmVudE5vZGUpIGVsLnBhcmVudE5vZGUucmVtb3ZlQ2hpbGQoZWwpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgfQogICAgLy8g5riF5o6J5pys5qih5Z2X5Yib5bu655qE5rWu5bGCCiAgICB0cnkgewogICAgICAgIGNvbnN0IG92cyA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3JBbGwoJy53eC1yb290Lnd4LW92ZXJsYXknKTsKICAgICAgICBmb3IgKGNvbnN0IG8gb2Ygb3ZzKSB7IGlmIChvLnBhcmVudE5vZGUpIG8ucGFyZW50Tm9kZS5yZW1vdmVDaGlsZChvKTsgfQogICAgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgIGVudHJ5RWwgPSByb290RWwgPSBiYWNrZHJvcEVsID0gbnVsbDsKICAgIGRlcHMgPSBjdHggPSBndWlkZUFwaSA9IG51bGw7CiAgICBtYXBIb3N0ID0gc2V0SG9zdCA9IGNoYXJIb3N0ID0gY29tYmF0SG9zdCA9IG51bGw7CiAgICBpZiAodW5iaW5kQ29tYmF0KSB7IHRyeSB7IHVuYmluZENvbWJhdCgpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfSB1bmJpbmRDb21iYXQgPSBudWxsOyB9CiAgICB0cnkgeyB0ZWFyZG93bkNvbWJhdCgpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgYm9vdGVkID0gZmFsc2U7Cn0KCmV4cG9ydCBkZWZhdWx0IHsKICAgIG1vdW50U2hlbGwsIHRlYXJkb3duU2hlbGwsIG9wZW5QYW5lbCwgY2xvc2VQYW5lbCwgc3dpdGNoVGFiLAogICAgaXNQYW5lbE9wZW4sIHJlZnJlc2hBbGwsIG9wZW5Nb2RhbCwgY29uZmlybUJveCwgc2hvd1RleHQsCiAgICBnb3RvU2V0dGluZ3NHcm91cCwgZXNjLAp9Owo=
+/**
+ * ui/shell.js — v1.2.0 UI 主壳
+ * ============================================================================
+ * 职责：
+ *  - 在「聊天框旁」挂常驻入口（多候选探测；找不到降级悬浮按钮，重绘后自动补挂）；
+ *  - 管理右侧抽屉面板 + 2 个常驻页面（地图 / 设置）+ 引导页；
+ *  - 提供通用弹窗 / 二次确认 / 长文本查看，供设置页与地图页复用；
+ *  - 命名空间 wx-* 与旧 .woa-* 组件完全隔离。
+ *
+ * 兼容性：不用 :scope / CSS.escape / Array.at / Object.hasOwn / structuredClone /
+ * inset 简写 / :has；动态文本一律 esc()；事件用 document 级委托。
+ */
+import { renderSettings, refreshSettings, focusGroup } from './settings_view.js';
+import { renderMap, refreshMap } from './map_page.js';
+import { renderCharacter, refreshCharacter, showCharacterTab, teardownCharacter } from './character_page.js';
+import { renderCombat, bindCombat, refreshCombat, teardownCombat } from './combat_page.js';
+import { mountGuide, maybeShowGuide, forceShowGuide, teardownGuide } from './onboarding.js';
+
+let deps = null;
+let ctx = null;
+let rootEl = null;      // 面板
+let backdropEl = null;
+let entryEl = null;
+let entryObserver = null;
+let entryTimer = null;
+let mapHost = null;
+let setHost = null;
+let charHost = null;
+let combatHost = null;
+let unbindCombat = null;
+let currentTab = 'character';
+const TABS = ['character', 'combat', 'map', 'settings'];
+let guideApi = null;
+let booted = false;
+
+const SVG_LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+const SVG_ENTRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+
+export function esc(s) {
+    return String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function toast(msg, type = 'info') {
+    try { deps?.toast?.(msg, type); } catch (_) { /* noop */ }
+}
+
+// ---------------------------------------------------------------------------
+// 通用弹窗
+// ---------------------------------------------------------------------------
+
+function makeOverlay(innerHtml, onClose) {
+    const ov = document.createElement('div');
+    ov.className = 'wx-root wx-overlay show';
+    ov.innerHTML = '<div class="wx-modal">' + innerHtml + '</div>';
+    document.body.appendChild(ov);
+    const close = () => {
+        if (ov.parentNode) ov.parentNode.removeChild(ov);
+        try { onClose?.(); } catch (_) { /* noop */ }
+    };
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+    return { ov, close };
+}
+
+/**
+ * 打开通用弹窗。
+ * @param {object} o {title, bodyHtml, buttons:[{label, cls, keepOpen, onClick(ov, close)}], onOpen}
+ */
+export function openModal(o = {}) {
+    const buttons = Array.isArray(o.buttons) ? o.buttons : [];
+    const btns = buttons.length
+        ? '<div class="wx-modal-foot">' + buttons.map((b, i) =>
+            `<button type="button" class="wx-btn ${esc(b.cls ?? '')}" data-wx-modal-btn="${i}">${esc(b.label)}</button>`).join('') + '</div>'
+        : '';
+    const html = '<h3>' + esc(o.title ?? '') + '</h3>' +
+        '<div class="wx-modal-body">' + String(o.bodyHtml ?? '') + '</div>' + btns;
+    const { ov, close } = makeOverlay(html, o.onClose);
+    buttons.forEach((b, i) => {
+        const el = ov.querySelector('[data-wx-modal-btn="' + i + '"]');
+        if (!el) return;
+        el.addEventListener('click', async () => {
+            let keep = false;
+            try { keep = !!(await b.onClick?.(ov, close)); } catch (e) {
+                toast('操作失败：' + String(e?.message ?? e), 'err');
+            }
+            if (!keep && !b.keepOpen) close();
+        });
+    });
+    try { o.onOpen?.(ov, close); } catch (_) { /* noop */ }
+    return { ov, close };
+}
+
+/** 二次确认；确认后执行 cb。 */
+export function confirmBox(text, cb) {
+    return openModal({
+        title: '请确认',
+        bodyHtml: '<p>' + esc(text) + '</p>',
+        buttons: [
+            { label: '取消', cls: '' },
+            { label: '确定', cls: 'primary', onClick: async () => { await cb?.(); } },
+        ],
+    });
+}
+
+/** 长文本查看（收发全文 / 提示词 / 备份）。 */
+export function showText(title, text, opt = {}) {
+    // v1.5.2：opt.html=true 时 text 是已经转义好的 HTML（收发全文的可读化视图），
+    // 复制仍然复制原文（opt.copyText）。默认仍是纯文本，避免误把 HTML 当内容显示。
+    const body = opt.html
+        ? '<div class="wx-tx-wrap" style="max-height:56vh;overflow:auto">' + String(text ?? '') + '</div>' +
+          (opt.note ? '<p class="wx-hintline">' + esc(opt.note) + '</p>' : '')
+        : '<div class="wx-code" style="max-height:56vh">' + esc(String(text ?? '') || '（暂无内容）') + '</div>' +
+          (opt.note ? '<p class="wx-hintline">' + esc(opt.note) + '</p>' : '');
+    const copyValue = opt.copyText !== undefined ? String(opt.copyText ?? '') : String(text ?? '');
+    const buttons = [{ label: '关闭', cls: '' }];
+    if (opt.copyable !== false) {
+        buttons.unshift({
+            label: '复制全文', cls: 'ghost', keepOpen: true,
+            onClick: async () => {
+                try {
+                    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(copyValue);
+                    toast('已复制到剪贴板', 'ok');
+                } catch (_) { toast('请手动长按选择文本复制', 'warn'); }
+            },
+        });
+    }
+    return openModal({ title, bodyHtml: body, buttons });
+}
+
+// ---------------------------------------------------------------------------
+// 入口按钮（聊天框旁）
+// ---------------------------------------------------------------------------
+
+const INPUT_SELECTORS = [
+    '#send_textarea', '#chat_input', '#message_input', '#user_input',
+    'textarea[name="send_textarea"]', '#chat_form textarea',
+    '#send_but', '#send_button', '#rightSendForm', '#leftSendForm',
+];
+
+function findInputAnchor() {
+    for (const sel of INPUT_SELECTORS) {
+        let el = null;
+        try { el = document.querySelector(sel); } catch (_) { continue; }
+        if (el && el.parentNode) return el;
+    }
+    return null;
+}
+
+function buildEntry() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wx-root wx-entry';
+    b.setAttribute('title', '打开世界优化助手');
+    b.setAttribute('aria-label', '打开世界优化助手');
+    b.innerHTML = SVG_ENTRY;
+    b.addEventListener('click', e => { e.preventDefault(); openPanel(currentTab); });
+    return b;
+}
+
+function ensureEntry() {
+    if (!deps) return;
+    if (entryEl && entryEl.isConnected) return;
+    const anchor = findInputAnchor();
+    const b = buildEntry();
+    if (anchor && anchor.parentNode) {
+        b.classList.remove('wx-entry-fallback');
+        try { anchor.parentNode.insertBefore(b, anchor); } catch (_) {
+            b.classList.add('wx-entry-fallback'); document.body.appendChild(b);
+        }
+    } else {
+        b.classList.add('wx-entry-fallback');
+        document.body.appendChild(b);
+    }
+    entryEl = b;
+}
+
+function installEntryObserver() {
+    if (entryObserver || typeof MutationObserver === 'undefined') return;
+    try {
+        entryObserver = new MutationObserver(() => {
+            if (entryTimer) clearTimeout(entryTimer);
+            entryTimer = setTimeout(() => { entryTimer = null; ensureEntry(); }, 180);
+        });
+        entryObserver.observe(document.body, { childList: true, subtree: false });
+    } catch (_) { entryObserver = null; }
+}
+
+// ---------------------------------------------------------------------------
+// 面板
+// ---------------------------------------------------------------------------
+
+function buildPanel() {
+    backdropEl = document.createElement('div');
+    backdropEl.className = 'wx-panel-backdrop';
+    backdropEl.addEventListener('click', () => closePanel());
+    document.body.appendChild(backdropEl);
+
+    rootEl = document.createElement('div');
+    rootEl.className = 'wx-root wx-panel';
+    rootEl.innerHTML =
+        '<div class="wx-topbar">' +
+          '<div class="wx-logo">' + SVG_LOGO + '</div>' +
+          '<div><h1>世界优化助手<small>World Optimizer Assistant</small></h1></div>' +
+          '<button type="button" class="wx-x" data-wx-act="close" title="关闭">&times;</button>' +
+        '</div>' +
+        '<div class="wx-tabs">' +
+          '<button type="button" class="wx-tab on" data-wx-tab="character">角色</button>' +
+          '<button type="button" class="wx-tab" data-wx-tab="combat">战斗</button>' +
+          '<button type="button" class="wx-tab" data-wx-tab="map">地图</button>' +
+          '<button type="button" class="wx-tab" data-wx-tab="settings">设置<span class="wx-tabdot"></span></button>' +
+        '</div>' +
+        '<div class="wx-scroll" id="wx-scroll">' +
+          '<div class="wx-view" id="wx-view-character"></div>' +
+          '<div class="wx-view" id="wx-view-combat" hidden></div>' +
+          '<div class="wx-view" id="wx-view-map" hidden></div>' +
+          '<div class="wx-view" id="wx-view-settings" hidden></div>' +
+        '</div>';
+    document.body.appendChild(rootEl);
+
+    charHost = rootEl.querySelector('#wx-view-character');
+    combatHost = rootEl.querySelector('#wx-view-combat');
+    mapHost = rootEl.querySelector('#wx-view-map');
+    setHost = rootEl.querySelector('#wx-view-settings');
+
+    // 事件委托：tab / 关闭 / 页面内的 data-wx-act 交给各页面自己处理
+    rootEl.addEventListener('click', onPanelClick);
+}
+
+function onPanelClick(e) {
+    const tab = e.target?.closest?.('[data-wx-tab]');
+    if (tab) { switchTab(tab.getAttribute('data-wx-tab')); return; }
+    if (e.target?.closest?.('[data-wx-act="close"]')) { closePanel(); return; }
+}
+
+export function isPanelOpen() { return !!rootEl?.classList.contains('open'); }
+
+export function switchTab(tab) {
+    currentTab = TABS.indexOf(tab) >= 0 ? tab : 'character';
+    if (!rootEl) return;
+    const tabs = rootEl.querySelectorAll('[data-wx-tab]');
+    for (const t of tabs) t.classList.toggle('on', t.getAttribute('data-wx-tab') === currentTab);
+    if (charHost) charHost.hidden = currentTab !== 'character';
+    if (combatHost) combatHost.hidden = currentTab !== 'combat';
+    if (mapHost) mapHost.hidden = currentTab !== 'map';
+    if (setHost) setHost.hidden = currentTab !== 'settings';
+    const sc = rootEl.querySelector('#wx-scroll');
+    if (sc) sc.scrollTop = 0;
+    if (currentTab === 'character') refreshCharacter(ctx);
+    else if (currentTab === 'combat') showCombat();
+    else if (currentTab === 'map') refreshMap(ctx);
+    else refreshSettings(ctx);
+}
+
+/** 切到战斗页：每次进入重画一次，避免战斗中途关面板后状态过期。 */
+function showCombat() {
+    if (!combatHost) return;
+    try { renderCombat(ctx, combatHost); } catch (e) { console.error('[WOA][ui] 战斗页刷新失败', e); }
+}
+
+export function openPanel(tab) {
+    if (tab) currentTab = TABS.indexOf(tab) >= 0 ? tab : currentTab;
+    ensureEntry();
+    rootEl?.classList.add('open');
+    backdropEl?.classList.add('open');
+    switchTab(currentTab);
+}
+
+export function closePanel() {
+    rootEl?.classList.remove('open');
+    backdropEl?.classList.remove('open');
+}
+
+/** 供引导页跳转：打开设置页并展开指定分组。 */
+export function gotoSettingsGroup(groupId) {
+    openPanel('settings');
+    if (groupId) setTimeout(() => { try { focusGroup(groupId); } catch (_) { /* noop */ } }, 60);
+}
+
+export function refreshAll() {
+    // 面板没开就别画：每个 tab 的刷新都会读一遍 stat_data，白烧 CPU。
+    if (!rootEl || !rootEl.classList.contains('open')) return;
+    if (currentTab === 'character') { try { refreshCharacter(ctx); } catch (_) { /* noop */ } return; }
+    if (currentTab === 'combat') { try { if (combatHost) renderCombat(ctx, combatHost); } catch (_) { /* noop */ } return; }
+    if (currentTab === 'map') { try { refreshMap(ctx); } catch (_) { /* noop */ } return; }
+    try { refreshSettings(ctx); } catch (_) { /* noop */ }
+}
+
+// ---------------------------------------------------------------------------
+// 生命周期
+// ---------------------------------------------------------------------------
+
+export async function mountShell(d) {
+    deps = d;
+    if (booted) return ctx;
+    booted = true;
+
+    ctx = {
+        ...d,
+        esc,
+        toast,
+        openModal, confirmBox, showText,
+        openPanel, closePanel, switchTab, isPanelOpen,
+        gotoSettingsGroup, refreshAll,
+        gotoCharacter: (sub) => { openPanel('character'); if (sub) setTimeout(() => { try { showCharacterTab(sub); } catch (_) { /* noop */ } }, 60); },
+        reopenGuide: () => forceShowGuide(ctx),
+    };
+
+    buildPanel();
+    ensureEntry();
+    installEntryObserver();
+
+    guideApi = mountGuide(ctx);
+    ctx.guideApi = guideApi;
+
+    try { renderSettings(ctx, setHost); } catch (e) { console.error('[WOA][ui] 设置页渲染失败', e); }
+    try { renderMap(ctx, mapHost); } catch (e) { console.error('[WOA][ui] 地图页渲染失败', e); }
+    try { renderCharacter(ctx, charHost); } catch (e) { console.error('[WOA][ui] 角色页渲染失败', e); }
+    if (combatHost) {
+        try {
+            if (unbindCombat) unbindCombat();
+            unbindCombat = bindCombat(ctx, combatHost);
+            renderCombat(ctx, combatHost);
+        } catch (e) { console.error('[WOA][ui] 战斗页渲染失败', e); }
+    }
+    switchTab(currentTab);
+
+    // 首次安装后打开插件时弹一次引导页（切聊天不重复弹）
+    try { await maybeShowGuide(ctx); } catch (e) { console.warn('[WOA][ui] 引导页检查失败', e); }
+    return ctx;
+}
+
+export function teardownShell() {
+    try { entryObserver?.disconnect?.(); } catch (_) { /* noop */ }
+    entryObserver = null;
+    if (entryTimer) { clearTimeout(entryTimer); entryTimer = null; }
+    try { teardownGuide(); } catch (_) { /* noop */ }
+    try { teardownCharacter(); } catch (_) { /* noop */ }
+    for (const el of [entryEl, rootEl, backdropEl]) {
+        try { if (el?.parentNode) el.parentNode.removeChild(el); } catch (_) { /* noop */ }
+    }
+    // 清掉本模块创建的浮层
+    try {
+        const ovs = document.querySelectorAll('.wx-root.wx-overlay');
+        for (const o of ovs) { if (o.parentNode) o.parentNode.removeChild(o); }
+    } catch (_) { /* noop */ }
+    entryEl = rootEl = backdropEl = null;
+    deps = ctx = guideApi = null;
+    mapHost = setHost = charHost = combatHost = null;
+    if (unbindCombat) { try { unbindCombat(); } catch (_) { /* noop */ } unbindCombat = null; }
+    try { teardownCombat(); } catch (_) { /* noop */ }
+    booted = false;
+}
+
+export default {
+    mountShell, teardownShell, openPanel, closePanel, switchTab,
+    isPanelOpen, refreshAll, openModal, confirmBox, showText,
+    gotoSettingsGroup, esc,
+};

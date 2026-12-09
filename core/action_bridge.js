@@ -1,1 +1,101 @@
-LyoqCiAqIGNvcmUvYWN0aW9uX2JyaWRnZS5qcyDigJQg55WM6Z2i5Yqo5L2cIOKGkiDmraPmlocgQUkg55qE44CM5LiA5qyh5oCn6ZmE5Yqg44CNCiAqID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICog5Zy65pmv77ya546p5a625Zyo5o+S5Lu2IFVJIOmHjOeCueOAjOijheWkhyAvIOS9v+eUqCAvIOWKoOeCueOAje+8jOi/meS6m+aTjeS9nOW/hemhu+iuqeato+aWhyBBSSDnn6XpgZPvvIwKICog5ZCm5YiZ5a6D5Lya5YaZ5Ye644CM5L2g5omL6YeM6L+Y5o+h552A5pen5YmR44CN6L+Z56eN5YmN5ZCO55+b55u+55qE5Y+Z5LqL44CCCiAqCiAqIHYxLjkg6LW357uf5LiA6LWwIGNvcmUvaW5qZWN0b3IuanPvvIzmjInlip/og73liIblnZfvvIjkuI7nlJ/kuqfjgIHmiJjmlpflkIzkuIDlpZflpJblo7PvvIzlkITluKblkITnmoTmj5DnpLrvvInvvJoKICoKICogICDnjqnlrrboh6rlt7HmlbLnmoTpgqPlj6Xor50KICoKICogICA855So5oi35pys6L2u6L6T5YWlPgogKiAgIHt7dXNlcn19CiAqICAgPC/nlKjmiLfmnKzova7ovpPlhaU+CiAqICAg5Lul5LiL5piv5bel5YW35o+S5Lu26K6h566X57uT5p6E77yM6K+35bCG5YW26KeG5Li65bey57uP5Y+R55Sf55qE5LqL5a6e77yM4oCm4oCmCiAqCiAqICAg5Lul5LiL5piv55So5oi35a+554mp5ZOB55qE5L2/55So5LiO5pON5L2c77yM5rOo5oSP6L+b6KGM55u45YWz5Y+Y6YeP5pu05pawCiAqICAgPOeJqeWTgeiwg+aVtOS4juS9v+eUqD4KICogICDku6XkuIvkuLrnjqnlrrblnKjoo4XlpIfmoI/nmoTnqb/miLTov4fnqIvlkozml6Llrprnu5PmnpzvvJoKICogICDoo4XlpIfjgIzpnJzliIPjgI3vvIjlj7PmiYvvvInvvIzljbjkuIvkuobljp/kvY3nmoTjgIzml6fliZHjgI0KICogICA8L+eJqeWTgeiwg+aVtOS4juS9v+eUqD4KICoKICog5Li65LuA5LmI5LiN5YaN5YaZ5omp5bGV5L2NIC8g5LiN5YaN5pS56L6T5YWl5qGG77yaCiAqICAgLSDovpPlhaXmoYbvvJrnjqnlrrbkvJrnnIvop4HvvIzov5jkvJror6/mlLnvvJsKICogICAtIOaJqeWxleS9je+8mui/m+eahOaYryBwcm9tcHTvvIzkuI3lnKjmtojmga/ph4zvvIzmsqHms5XmjInjgIznjqnlrrblm57lpI3jgI3nu5/kuIDnvo7ljJbvvJsKICogICAtIOi/veWKoOWIsOeOqeWutua2iOaBr+WwvumDqO+8mkFJIOS4gOWumuivu+WIsO+8jOato+WImeS4gOadoeinhOWImeebluS9j++8jOagvOW8j+WFqOWxgOS4gOiHtOOAggogKgogKiDkuInmnaHnoazop4Tnn6nvvJrkuI3lm57mmL7njqnlrrbljp/or53vvIjnlKgge3t1c2VyfX0g5Y2g5L2N77yM55yBIHRva2VuIOS5n+S4jeWll+Wog++8ie+8mwogKiDkuIDlnZflj6rorrLkuIDnsbvkuovvvIhBSSDkuI3kvJrmioroo4XlpIfliqDmiJDot5/nlJ/kuqfmo4DlrprkuLLlkbPvvInvvJvlj6rlhpnlj5HnlJ/kuobku4DkuYjvvIzkuI3lhpnmlbDlgLzjgIIKICovCgppbXBvcnQgeyBxdWV1ZVNlY3Rpb24sIHBlbmRpbmdDb3VudCwgZ2V0SW5qZWN0b3JEaWFnIH0gZnJvbSAnLi9pbmplY3Rvci5qcyc7CgovLyDliqjkvZwg4oaSIOWcuuaJgC7liqjkvZwKY29uc3QgS0lORF9NQVAgPSB7CiAgICBlcXVpcDogJ2VxdWlwLmVxdWlwJywKICAgIHVuZXF1aXA6ICdlcXVpcC51bmVxdWlwJywKICAgIHVzZTogJ2JhZy51c2UnLAogICAgYXR0cjogJ2F0dHIuYXR0cicsCiAgICBjcmFmdDogJ2NyYWZ0JywKICAgIGJhdHRsZTogJ2JhdHRsZS5iYXR0bGUnLAogICAgY3VzdG9tOiAnY3VzdG9tJywKfTsKCmxldCBleGVjdXRvciA9IG51bGw7ICAgICAgICAgLy8gKGFjdCkgPT4gUHJvbWlzZTx7b2ssIHN1bW1hcnksIGRldGFpbH0+CmxldCBpbnN0YWxsZWQgPSBmYWxzZTsKbGV0IGxhc3RFcnJvciA9ICcnOwoKLyoqIOeUsSBpbmRleC5qcyDms6jlhaXvvJrnnJ/mraPmiafooYzliqjkvZznmoTlh73mlbDvvIjmlLkgc3RhdF9kYXRhICsg6L+U5Zue5pGY6KaB77yJ44CCICovCmV4cG9ydCBmdW5jdGlvbiBjb25maWd1cmVBY3Rpb25CcmlkZ2UoZGVwcyA9IHt9KSB7CiAgICBpZiAodHlwZW9mIGRlcHMuZXhlY3V0ZSA9PT0gJ2Z1bmN0aW9uJykgZXhlY3V0b3IgPSBkZXBzLmV4ZWN1dGU7Cn0KCi8qKiDlhbzlrrnogIHmjqXlj6PvvJrov5Tlm57mnKzova7ov5jmsqHotLTlh7rljrvnmoTliqjkvZzmnaHmlbDjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIHBlbmRpbmdBY3Rpb25zKCkgeyByZXR1cm4gcGVuZGluZ0NvdW50KCk7IH0KCi8qKgogKiDmiafooYzlubborrDlvZXkuIDmrKHnlYzpnaLliqjkvZzjgIIKICogQHBhcmFtIHtvYmplY3R9IGFjdCB7IGtpbmQ6J2VxdWlwJ3wndW5lcXVpcCd8J3VzZSd8J2F0dHInfCdjcmFmdCd8J2N1c3RvbScsIG5hbWU/LCBwb3NpdGlvbj8sIHRpbWVzPywgYXR0cj8sIHBvaW50cz8sIHRleHQ/LCBzaXRlPyB9CiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcGVyZm9ybUFjdGlvbihhY3QpIHsKICAgIGlmICghYWN0IHx8IHR5cGVvZiBhY3QgIT09ICdvYmplY3QnKSByZXR1cm4geyBvazogZmFsc2UsIHJlYXNvbjogJ2JhZF9hY3Rpb24nIH07CiAgICBsZXQgcmVzdWx0ID0geyBvazogdHJ1ZSB9OwogICAgaWYgKHR5cGVvZiBleGVjdXRvciA9PT0gJ2Z1bmN0aW9uJyAmJiBhY3Qua2luZCAhPT0gJ2N1c3RvbScgJiYgYWN0LmtpbmQgIT09ICdjcmFmdCcpIHsKICAgICAgICB0cnkgewogICAgICAgICAgICByZXN1bHQgPSBhd2FpdCBleGVjdXRvcihhY3QpIHx8IHsgb2s6IHRydWUgfTsKICAgICAgICB9IGNhdGNoIChlKSB7CiAgICAgICAgICAgIGNvbnNvbGUuZXJyb3IoJ1tXT0FdIOWKqOS9nOaJp+ihjOWksei0pScsIGFjdCwgZSk7CiAgICAgICAgICAgIHJldHVybiB7IG9rOiBmYWxzZSwgcmVhc29uOiAnZXhlY3V0b3JfZXJyb3InLCBlcnJvcjogU3RyaW5nKGUgJiYgZS5tZXNzYWdlIHx8IGUpIH07CiAgICAgICAgfQogICAgICAgIGlmIChyZXN1bHQub2sgPT09IGZhbHNlKSByZXR1cm4gcmVzdWx0OwogICAgfQoKICAgIGNvbnN0IHRleHQgPSByZXN1bHQuc3VtbWFyeSB8fCBhY3QudGV4dCB8fCAnJzsKICAgIGlmICh0ZXh0KSB7CiAgICAgICAgY29uc3Qga2V5ID0gYWN0LnNpdGUgPyBhY3Quc2l0ZSA6IChLSU5EX01BUFthY3Qua2luZF0gfHwgJ2N1c3RvbScpOwogICAgICAgIGNvbnN0IG9rID0gcXVldWVTZWN0aW9uKGtleSwgW3RleHRdKTsKICAgICAgICBpZiAoIW9rKSBsYXN0RXJyb3IgPSAnZW1wdHknOwogICAgfQogICAgcmV0dXJuIHJlc3VsdDsKfQoKLyoqCiAqIOaMguS6i+S7tuOAgnYxLjcg5LmL5ZCO55yf5q2j55qE44CM6LS05Yiw5raI5oGv5bC+6YOo44CN55SxIGNvcmUvaW5qZWN0b3IuanMg6LSf6LSj77yMCiAqIOi/memHjOWPquS/neeVmeS4gOS4quW5guetieWFpeWPo++8jOmBv+WFjeWkmuWkhCBmbHVzaCDpgKDmiJDph43lpI3jgIIKICovCmV4cG9ydCBmdW5jdGlvbiBpbnN0YWxsQWN0aW9uQnJpZGdlKCkgewogICAgaWYgKGluc3RhbGxlZCkgcmV0dXJuOwogICAgaW5zdGFsbGVkID0gdHJ1ZTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGNsZWFyQWN0aW9ucygpIHsKICAgIC8vIOmYn+WIl+eUsSBpbmplY3RvciDnu5/kuIDnrqHnkIbvvJvov5nph4zkv53nlZkgQVBJIOS+m+WklumDqOiwg+eUqAogICAgdHJ5IHsKICAgICAgICBjb25zdCBtb2QgPSBhd2FpdCBpbXBvcnQoJy4vaW5qZWN0b3IuanMnKTsKICAgICAgICBtb2QuY2xlYXJQZW5kaW5nKCk7CiAgICB9IGNhdGNoIChlKSB7IC8qIG5vb3AgKi8gfQp9CgpleHBvcnQgZnVuY3Rpb24gZ2V0QWN0aW9uQnJpZGdlRGlhZygpIHsKICAgIHJldHVybiB7IGluc3RhbGxlZCwgaGFzRXhlY3V0b3I6IHR5cGVvZiBleGVjdXRvciA9PT0gJ2Z1bmN0aW9uJywgaW5qZWN0b3I6IGdldEluamVjdG9yRGlhZygpLCBsYXN0RXJyb3IgfTsKfQo=
+/**
+ * core/action_bridge.js — 界面动作 → 正文 AI 的「一次性附加」
+ * ============================================================================
+ * 场景：玩家在插件 UI 里点「装备 / 使用 / 加点」，这些操作必须让正文 AI 知道，
+ * 否则它会写出「你手里还握着旧剑」这种前后矛盾的叙事。
+ *
+ * v1.9 起统一走 core/injector.js，按功能分块（与生产、战斗同一套外壳，各带各的提示）：
+ *
+ *   玩家自己敲的那句话
+ *
+ *   <用户本轮输入>
+ *   {{user}}
+ *   </用户本轮输入>
+ *   以下是工具插件计算结构，请将其视为已经发生的事实，……
+ *
+ *   以下是用户对物品的使用与操作，注意进行相关变量更新
+ *   <物品调整与使用>
+ *   以下为玩家在装备栏的穿戴过程和既定结果：
+ *   装备「霜刃」（右手），卸下了原位的「旧剑」
+ *   </物品调整与使用>
+ *
+ * 为什么不再写扩展位 / 不再改输入框：
+ *   - 输入框：玩家会看见，还会误改；
+ *   - 扩展位：进的是 prompt，不在消息里，没法按「玩家回复」统一美化；
+ *   - 追加到玩家消息尾部：AI 一定读到，正则一条规则盖住，格式全局一致。
+ *
+ * 三条硬规矩：不回显玩家原话（用 {{user}} 占位，省 token 也不套娃）；
+ * 一块只讲一类事（AI 不会把装备加成跟生产检定串味）；只写发生了什么，不写数值。
+ */
+
+import { queueSection, pendingCount, getInjectorDiag } from './injector.js';
+
+// 动作 → 场所.动作
+const KIND_MAP = {
+    equip: 'equip.equip',
+    unequip: 'equip.unequip',
+    use: 'bag.use',
+    attr: 'attr.attr',
+    craft: 'craft',
+    battle: 'battle.battle',
+    custom: 'custom',
+};
+
+let executor = null;         // (act) => Promise<{ok, summary, detail}>
+let installed = false;
+let lastError = '';
+
+/** 由 index.js 注入：真正执行动作的函数（改 stat_data + 返回摘要）。 */
+export function configureActionBridge(deps = {}) {
+    if (typeof deps.execute === 'function') executor = deps.execute;
+}
+
+/** 兼容老接口：返回本轮还没贴出去的动作条数。 */
+export function pendingActions() { return pendingCount(); }
+
+/**
+ * 执行并记录一次界面动作。
+ * @param {object} act { kind:'equip'|'unequip'|'use'|'attr'|'craft'|'custom', name?, position?, times?, attr?, points?, text?, site? }
+ */
+export async function performAction(act) {
+    if (!act || typeof act !== 'object') return { ok: false, reason: 'bad_action' };
+    let result = { ok: true };
+    if (typeof executor === 'function' && act.kind !== 'custom' && act.kind !== 'craft') {
+        try {
+            result = await executor(act) || { ok: true };
+        } catch (e) {
+            console.error('[WOA] 动作执行失败', act, e);
+            return { ok: false, reason: 'executor_error', error: String(e && e.message || e) };
+        }
+        if (result.ok === false) return result;
+    }
+
+    const text = result.summary || act.text || '';
+    if (text) {
+        const key = act.site ? act.site : (KIND_MAP[act.kind] || 'custom');
+        const ok = queueSection(key, [text]);
+        if (!ok) lastError = 'empty';
+    }
+    return result;
+}
+
+/**
+ * 挂事件。v1.7 之后真正的「贴到消息尾部」由 core/injector.js 负责，
+ * 这里只保留一个幂等入口，避免多处 flush 造成重复。
+ */
+export function installActionBridge() {
+    if (installed) return;
+    installed = true;
+}
+
+export async function clearActions() {
+    // 队列由 injector 统一管理；这里保留 API 供外部调用
+    try {
+        const mod = await import('./injector.js');
+        mod.clearPending();
+    } catch (e) { /* noop */ }
+}
+
+export function getActionBridgeDiag() {
+    return { installed, hasExecutor: typeof executor === 'function', injector: getInjectorDiag(), lastError };
+}

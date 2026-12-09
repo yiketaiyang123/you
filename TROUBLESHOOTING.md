@@ -1,1 +1,233 @@
-IyDliqDovb3lpLHotKXmjpLpmpzvvJpgRmFpbGVkIHRvIGZldGNoIGR5bmFtaWNhbGx5IGltcG9ydGVkIG1vZHVsZWAKCj4g4pqgICoq5pys5paH5LiK5Y2K6YOo5YiG5pivIHYxLjAuMSDpgqPmrKHliqDovb3lpLHotKXvvIjljoblj7Lkuovku7bvvIkqKu+8muaWh+S4reeahOeJiOacrOWPtyBgMS4wLjFg44CB5Y2V5paH5Lu254mI44CM57qmIDE2NCBLaULjgI3jgIHoh6rmo4DjgIw4IOmhuSAvIDE1IOmhueOAjeWdh+S4uuW9k+aXtueahOWPsuWunu+8jOS/neeVmeS4jeaUueOAguW9k+WJjeS6pOS7mOS4uiAqKnYxLjUuMioq77yI5qGl5o6l5o+Q56S66K+NIHY2LjIgLyDlhbbkvZnlv6vpgJ/ku7vliqEgdjYuMe+8ie+8muWNleaWh+S7tiBgaW5kZXguanNgIOe6piAqKjQzMCBLaUIqKu+8jOiHquajgCBgdmVyaWZ5LnB5YCDlhajpg6jpgJrov4cgKyBgc2VsZnRlc3QubWpzYCA3NyDpobkgKyDml6DlpLTmtY/op4jlmajng5/mtYvvvIjlrpjmlrkgU1QgMTg1IOmhueWFqOe7vyAvIFRhdXJpVGF2ZXJuIDE4NiDpobnlhajnu7/vvInjgIIqKuaOkumanOe7k+iuuuS4jiBBL0Ig5pON5L2c5pa55qGI5LuN54S25pyJ5pWIKirvvJvmnIDmlrDniYjmnKzkv6Hmga/op4EgYHdvcmxkLW9wdGltaXplci1hc3Npc3RhbnRf5Lqk5LuY6K+05piOLm1kYCDkuI4gYHdvYS1zaW5nbGVmaWxlL1JFQURNRS5tZGDjgILlv6vpgJ/mqKHlvI/mjpLpmpzop4HmnKzmlofmnKvlsL7jgIznrKzkuozpg6jliIbjgI3jgIIKCj4g5oql6ZSZ77yaYFR5cGVFcnJvcjogRmFpbGVkIHRvIGZldGNoIGR5bmFtaWNhbGx5IGltcG9ydGVkIG1vZHVsZTogaHR0cDovL3RhdXJpLmxvY2FsaG9zdC9zY3JpcHRzL2V4dGVuc2lvbnMvdGhpcmQtcGFydHkveW91L2luZGV4LmpzYAo+IOS7k+W6k++8mmh0dHBzOi8vZ2l0aHViLmNvbS95aWtldGFpeWFuZzEyMy95b3UKCiMjIOe7k+iuugoKKirmmK/kvaDkuIrkvKDmk43kvZznmoTpl67popjvvIzkuI3mmK/ku6PnoIHlsYLpnaLnmoTnvLrpmbfjgIIqKgoK5Luj56CB5pys6Lqr5rKh5pyJ6KKr5pS55Yqo44CB5Lmf5rKh5pyJ6K+t5rOV5oiW6YC76L6R6ZSZ6K+v77yb5pys5Zyw5LuT5bqT55qE6Ieq5qOA77yIOCDpobnvvInkuI7nq6/liLDnq6/pgLvovpHoh6rmtYvvvIgxNSDpobnvvInlhajpg6jpgJrov4fvvIzmiZPljIXlkI7nmoTov5DooYzml7blnKjmqKHmi5/mtY/op4jlmajnjq/looPph4zog73lrozmlbTlkK/liqjjgILpl67popjlh7rlnKjvvJoqKuino+WOi+WQjuS4iuS8oOWIsCBHaXRIdWIg5pe277yM5Y+q5bim5LiK5LqG5qC555uu5b2V55qE5pWj5paH5Lu277yMYGNvcmUvYOOAgWB1aS9g44CBYHByb21wdHMvYCDkuInkuKrlrZDnm67lvZXmsqHmnInov5vku5PlupPjgIIqKgoKIyMg6K+B5o2uCgrmiJHmi4nlj5bkuobku5PlupMgYG1haW5gIOWIhuaUr+eahOmAkuW9kuaWh+S7tuagke+8jOagueebruW9leWPquaciSA3IOS4quaWh+S7tu+8mgoKfCDku5PlupPph4zlrp7pmYXmnInnmoQgfCDku5PlupPph4znvLrlpLHnmoTvvIjlv4XpobvlrZjlnKjvvIkgfAp8IC0tLSB8IC0tLSB8CnwgYC5naXRpZ25vcmVgIHwgYGNvcmUvYCDigJQgNyDkuKrmqKHlnZfvvIjlrr/kuLvpgILphY3jgIHlrZjlgqjjgIFBUEkg5a6i5oi356uv44CB5qCh6aqM5Zmo44CB54q25oCB5py644CB566h57q/44CB5LiW55WM5Lmm77yJIHwKfCBgQ0hBTkdFTE9HLm1kYCB8IGB1aS9gIOKAlCAyIOS4quaooeWdl++8iOiuvue9rumdouadv+OAgeWwvuahhuS4juWwj+WcsOWbvu+8iSB8CnwgYExJQ0VOU0VgIHwgYHByb21wdHMvYCDigJQgNSDkuKrnvJbor5HkuqfniakgKyBgaW5kZXguanNgICsgYHNvdXJjZS8qLnR4dGAgfAp8IGBSRUFETUUubWRgIHwg5ZCI6K6h57qmICoqMjAg5Liq5paH5Lu2IC8gMyDkuKrlrZDnm67lvZUqKiB8CnwgYGluZGV4LmpzYCB8IHwKfCBgbWFuaWZlc3QuanNvbmAgfCB8CnwgYHN0eWxlLmNzc2AgfCB8CgrogIwgYGluZGV4LmpzYCDlvIDlpLTmnIkgOCDmnaHpnZnmgIEgRVNNIOWvvOWFpe+8mgoKYGBganMKaW1wb3J0IHsgLi4uIH0gZnJvbSAnLi9jb3JlL3N0X2FkYXB0ZXIuanMnOwppbXBvcnQgKiBhcyBzdG9yYWdlIGZyb20gJy4vY29yZS9zdG9yYWdlX21hbmFnZXIuanMnOwppbXBvcnQgeyAuLi4gfSBmcm9tICcuL3VpL3RhaWxfYW5kX21pbmltYXAuanMnOwppbXBvcnQgeyBtb3VudFNldHRpbmdzUGFuZWwgfSBmcm9tICcuL3VpL3NldHRpbmdzX3BhbmVsLmpzJzsKLy8gLi4u5YWxIDgg5p2h77yM5pyA57uI5bGV5byA5oiQIDM2IOadoeebuOWvueWvvOWFpQpgYGAKCmBtYW5pZmVzdC5qc29uYCDnmoQgYGpzOiAiaW5kZXguanMiYCDmmK/lr7nnmoTvvIxUVCDkuZ/noa7lrp7mi7zlh7rkuobmraPnoa4gVVJMIOW5tuWwneivleWKoOi9ve+8m+S9huaooeWdl+WbvumHjOesrOS4gOS4qiBgLi9jb3JlL3N0X2FkYXB0ZXIuanNgIOWwsei/lOWbniA0MDTvvIzmlbTkuKrlhaXlj6Poh6rnhLbliqDovb3lpLHotKXjgIIKCioq5Li65LuA5LmI5oql6ZSZ5oyH5ZCRIGBpbmRleC5qc2Ag6ICM5LiN5piv57y65aSx55qE5a2Q5qih5Z2X77yfKiog6L+Z5piv5pyA5a655piT6K+v5Yik55qE5Zyw5pa577yaQ2hyb21pdW0g5Zyo5Yqo5oCBIGBpbXBvcnQoKWAg55qE5qih5Z2X5Zu+6YeM77yM5Lu75LiA5a2Q6LWE5rqQIDQwNCDpg73kvJrmioogUHJvbWlzZSDnmoQgcmVqZWN0IOW9kuWboOWIsCoq5YWl5Y+jIHNwZWNpZmllcioq77yM5omA5Lul5pi+56S655qE5pivIGB5b3UvaW5kZXguanNg77yM55yL6LW35p2l5YOP44CM5YWl5Y+j5paH5Lu25Z2P5LqG44CN77yM5a6e6ZmF5piv5a6D55qE5L6d6LWW5rKh5LiK5Lyg44CCVFQg5a6Y5pa55paH5qGj5Lmf56Gu6K6kIGAvc2NyaXB0cy9leHRlbnNpb25zL3RoaXJkLXBhcnR5LypgIOaUr+aMgSBFU00g55u45a+55a+85YWl44CB5pyq5ZG95Lit6L+U5Zue55yf5q2j55qEIDQwNO+8iOS4jeWbnumAgCBIVE1M77yJ4oCU4oCU5omA5Lul6L+Z5LiN5pivIFRUIOeahOWFvOWuueaAp+mXrumimOOAggoKPiDpobrluKbor7TmmI7vvJpVUkwg6YeM55qEIGB5b3VgIOaYr+S9oOeahOS7k+W6k+WQje+8jFRUIOS7jiBHaXQgVVJMIOWuieijheaXtueUqOWug+S9nOS4uuaJqeWxleebruW9leWQje+8jOWxnuato+W4uO+8jOS4jemcgOimgeaUueWQjeOAggoKIyMg5L+u5aSN5pa55qGI77yI5o6o6I2QIEHvvIkKCiMjIyBBLiDnlKjljZXmlofku7bniYjopobnm5bkuIrkvKDvvIjmnIDnnIHkuovvvIzmjqjojZDvvIkKCuW3sueUn+aIkCBgL3dvcmtzcGFjZS93b2Etc2luZ2xlZmlsZS9g77yM5Y+q5pyJIDMg5Liq5paH5Lu277yaYG1hbmlmZXN0Lmpzb25g44CBYGluZGV4LmpzYO+8iOWFqOmDqOmAu+i+keW3suWGheiBlO+8jOe6piAxNjQgS2lC77yJ44CBYHN0eWxlLmNzc2DjgIIKCjEuIOaKiui/mSAzIOS4quaWh+S7tuimhuebluS4iuS8oOWIsOS7k+W6kyoq5qC555uu5b2VKirvvIjkuI4gYG1hbmlmZXN0Lmpzb25gIOWQjOe6p++8jOS4jeimgeWll+WtkOaWh+S7tuWkue+8ieOAggoyLiDmj5DkuqTlubYgcHVzaOOAggozLiAqKuWcqCBUVCDph4zmiafooYzmianlsZXjgIzmm7TmlrDjgI3miJbliKDpmaTlkI7ph43mlrDlronoo4UqKiDigJTigJQg5bey5a6J6KOF5omp5bGV5piv5a6J6KOF5pe255qE5pys5Zyw5b+r54Wn77yM5Y+q5pS5IEdpdEh1YiDkuI3kvJroh6rliqjnlJ/mlYjjgIIKNC4g6YeN5ZCvIOKGkiDlkK/nlKgg4oaSIOmFjee9riBBUEkg4oaSIOa1i+ivlei/nuaOpeOAggoK5Y2V5paH5Lu254mIKirmsqHmnInku7vkvZXnm7jlr7npnZnmgIEgaW1wb3J0KirvvIzku6XlkI7ml6DorrrnvZHpobXmi5bmi73jgIHlj6rkvKDpg6jliIbmlofku7bov5jmmK/mjaLnlKjlhbbku5bmiZjnrqHvvIzpg73kuI3kvJrlho3op6blj5Hov5nkuKrplJnor6/jgIIKCiMjIyBCLiDkv53nlZnlpJrmqKHlnZfmupDnoIHniYjvvIjmg7PnnIvmupDnoIEgLyDmlLnmj5DnpLror43ml7bpgInov5nkuKrvvIkKCumcgOimgeaKiiBgY29yZS9g44CBYHVpL2DjgIFgcHJvbXB0cy9gIOS4ieS4quWtkOebruW9lSoq6L+e5ZCM55uu5b2V57uT5p6EKirkuIDotbfkvKDkuIrljrvjgILmnIDnqLPnmoTmmK/nlKjlkb3ku6TooYzogIzkuI3mmK/nvZHpobXmi5bmi73vvJoKCmBgYGJhc2gKZ2l0IGNsb25lIGh0dHBzOi8vZ2l0aHViLmNvbS95aWtldGFpeWFuZzEyMy95b3UuZ2l0CmNkIHlvdQojIOaKiuino+WOi+WHuueahCB3b3JsZC1vcHRpbWl6ZXItYXNzaXN0YW50IOmHjOeahOOAjOWFqOmDqOWGheWuueOAjeWkjeWItuWIsOS7k+W6k+ague+8iOazqOaEjyAvLiDkvJrmiorpmpDol4/mlofku7bkuZ/luKbkuIrvvIkKY3AgLXIgL3BhdGgvdG8vd29ybGQtb3B0aW1pemVyLWFzc2lzdGFudC8uIC4KZ2l0IGFkZCAtQQpnaXQgY29tbWl0IC1tICJmaXg6IOihpem9kOaJqeWxleWtkOebruW9lSIKZ2l0IHB1c2gKYGBgCgrkuIrkvKDlkI7lnKggR2l0SHViIOS7k+W6k+mhtemdouehruiupOagueebruW9leiDveeci+WIsCBgY29yZS9g44CBYHVpL2DjgIFgcHJvbXB0cy9gIOS4ieS4quaWh+S7tuWkue+8jOWGjeWbniBUVCDmm7TmlrDmianlsZXjgIIKCj4gR2l0SHViIOe9kemhteerr+S4iuS8oOaXtuiLpeWPqumAieS4reS6huino+WOi+ebruW9lemHjOeahOaWh+S7tuOAgeayoeacieaKiuWtkOaWh+S7tuWkueS4gOi1t+aLlui/m+WOu++8jOWtkOebruW9leWwseS4jeS8mui/m+S7k+W6kyDigJTigJQg6L+Z5qyh5bCx5piv6L+Z5LmI5ryP55qE44CCCgojIyDkv67lpI3lkI7pqozor4HmuIXljZUKCnwg5qOA5p+l6aG5IHwg5pyf5pybIHwKfCAtLS0gfCAtLS0gfAp8IEdpdEh1YiDku5PlupPmoLnnm67lvZUgfCDmlrnmoYggQe+8mmBpbmRleC5qc2Ag4omIIDE2NCBLaULvvJvmlrnmoYggQu+8muiDveeci+WIsCBgY29yZS9g44CBYHVpL2DjgIFgcHJvbXB0cy9gIHwKfCBUVCDmianlsZXnrqHnkIbniYjmnKzlj7cgfCBgMS4wLjFgIHwKfCDlkK/liqjml6Xlv5cgfCDml6AgYEZhaWxlZCB0byBmZXRjaCBkeW5hbWljYWxseSBpbXBvcnRlZCBtb2R1bGVgIHwKfCDmjqfliLblj7AgYFdPQS5kaWFnKClgIHwg6L6T5Ye65a6/5Li757G75Z6L44CB6IO95Yqb5o6i5rWL57uT5p6c44CB5a2Y5YKo5ZCO56uv44CB5b2T5YmN6IGK5aSpIHNjb3BlIHwKCiMjIOacrOasoemhuuW4puWBmueahOS4pOWkhOWKoOWbugoKMS4gKirniYjmnKzlj7fljYfliLAgYDEuMC4xYCoq77ya5pa55L6/5L2g5ZyoIFRUIOmHjOS4gOecvOehruiupOaWsOeJiOW3sueUn+aViO+8iOaXp+W/q+eFp+aYryAxLjAuMO+8ieOAggoyLiAqKuiuvue9rumdouadv+ihqOWNleivu+WGmeWKoOS6huepuuWAvOS/neaKpCoq77ya5YaS54Of5rWL6K+V5pq06Zyy5Ye644CM5Lu75LiAIERPTSDoioLngrnnvLrlpLHkvJrorqnmlbTkuKogYGJvb3QoKWAg5Lit5pat44CN77yM546w5pS55Li66YCQ5a2X5q615a656ZSZ77yM5Y2V5Liq6IqC54K55LiN5a2Y5Zyo5LiN5YaN5b2x5ZON5o+S5Lu25ZCv5Yqo44CC6L+Z5Y+q5o+Q5Y2H5YGl5aOu5oCn77yM5LiN5pS55Y+Y5Yqf6IO944CCCgrmiYDmnInpqozor4Hlt7LlpI3ot5HpgJrov4fvvJrku5PlupPoh6rmo4AgOC8444CB6YC76L6R6Ieq5rWLIDE1LzE144CBYnVuZGxlIOivreazleajgOafpeOAgeaooeaLnyBET00g5LiLIGBib290KClgIOWujOaVtOWQr+WKqO+8iGBXT0EuZGlhZygpYCDkuI4gYHdvYUdlbmVyYXRlSW50ZXJjZXB0b3JgIOWdh+Wwsee7qu+8ieOAggoKLS0tCgojIOesrOS6jOmDqOWIhu+8muW/q+mAn+aooeW8j+aOkumanO+8iHYxLjUuMu+8iQoK5b+r6YCf5qih5byP5oqK6LCD55So6aG65bqP57+75LqG6L+H5p2l77yaKirmraPmlocgQUkg5YWI5YaZIOKGkiDmj5Lku7YgQUkg5LqL5ZCO57u05oqk5Zyw5Zu+IOKGkiDkuIvkuIDova7lvIDlpLTmiornirbmgIHlnZfluKbkuIoqKuOAguaJgOS7peS7peWJjeOAjOeCueWPkemAgeWQjuWNoeS9j+S4jeWKqOOAjeeahOmXrumimOS4jeS8muWGjeWHuueOsO+8jOWPluiAjOS7o+S5i+eahOaYr+S4i+mdouWHoOexu+eOsOixoeOAggoKKirmjpLmn6Xpobrluo/lm7rlrprkuInmraUqKu+8iOiuvue9riDihpIg5pWw5o2u5LiO6K+K5patIOKGkiDov5DooYznirbmgIHvvInvvJoKCjEuIOOAjOWPmeS6i+iKguWlj+OAjeaYr+S4jeaYryoq5b+r6YCfKirvvJsKMi4g44CM5Zyw5Zu+57u05oqk44CN5pyJ5rKh5pyJ6K6w5b2V77yI5oiQ5YqfIC8g5aSx6LSl5Y6f5ZugIC8g5bCa5peg77yJ77ybCjMuIOOAjOWuv+S4u+WGheeKtuaAgeWdl+OAjeWGmeeahOaYryAqKuW3suWGmeWFpSoqIOi/mOaYryAqKuacquaJvuWIsCoq44CCCgrnrKwgMyDooYzmmK8gdjEuNS4xIOaWsOWKoOeahO+8jOebtOaOpeivuyBgZ2V0Q29udGV4dCgpLmV4dGVuc2lvblByb21wdHNbJ1dPQV9TVEFHRSddYO+8jOiDveS4gOWIgOWIh+W8gOS4pOenjeWujOWFqOS4jeWQjOeahOaVhemanO+8mioq5qC55pys5rKh5YaZ6L+b5Y67KiogdnMgKirlhpnkuobkvYbogYrlpKnnlYzpnaLnnIvkuI3op4EqKu+8iOWQjuiAheaYr+W/q+mAn+aooeW8j+eahOato+W4uOihqOeOsO+8ieOAggoKIyMgMS4g54q25oCB5Z2X5a6M5YWo5rKh6L+b5YWl5q2j5paHIEFJCgp8IOeOsOixoSB8IOajgOafpSB8IOWkhOeQhiB8CnwgLS0tIHwgLS0tIHwgLS0tIHwKfCDjgIzlrr/kuLvlhoXnirbmgIHlnZfvvJrmnKrmib7liLDjgI0gfCDor4rmlq3pobXjgIznirbmgIHlnZcg4oaSIOWtl+aVsOOAjeaYr+S4jeaYryAwIHwgMCDor7TmmI7mnKzlnLDov5jmsqHmnInlsIHpl63lnLDlm77jgILnirbmgIHlnZflj6rlnKgqKuWwgemXreWcuuaJgCoq77yIYHNjZW5lX21vZGU9Q0xPU0VEYCDkuJTmnInlnLDlm77vvInml7bnlJ/miJDvvJvph47lpJbotbDlnLDngrnmoaPmoYjvvIzkuI3mi7zlnZcgfAp8IOWtl+aVsOaYryAw77yM5L2G5piO5piO5Zyo5Ymv5pys6YeMIHwg6K+K5pat6aG144CM5Zyw5Zu+6aG144CN5piv5ZCm6IO95riy5p+T5Ye65oi/6Ze0IHwg5riy5p+T5LiN5Ye65p2l6K+05piO5Zyw5Zu+5rKh6JC955uY44CC55yL6L+Q6KGM5pel5b+X5pyJ5rKh5pyJ5bu65Zu+5aSx6LSl77yb5b+F6KaB5pe255So44CQ5Ya35ZCv5Yqo5bu65Zu+44CR6KGlIHwKfCDlrZfmlbDmraPluLjjgIHjgIzlrr/kuLvlhoXjgI3ljbTmnKrmib7liLAgfCDmmK/lkKbliJrmiZPlvIDpobXpnaLov5jmsqHlj5Hov4fmtojmga8gfCBgc2V0RXh0ZW5zaW9uUHJvbXB0YCDlj6rlnKgqKuWPkemAgeaXtioq55Sx5o+S5Lu26YeN5YaZ77yb5rKh5Y+R6L+H5bCx5piv56m655qE44CC5Y+R5LiA5Y+l5YaN55yL77yM5oiW54K544CQ56uL5Y2z6YeN5YaZ54q25oCB5Z2X44CRIHwKfCDjgIzlrr/kuLvlhoXjgI3lt7LlhpnlhaXvvIzmj5DnpLror43ph4zov5jmmK/msqHmnIkgfCDlrr/kuLvmmK/lkKboo4HmjonkuobmianlsZXmj5DnpLrkvY0gfCDlrpjmlrkgU1Qg5LiOIFRUIOmDveaUr+aMgSBgSU5fQ0hBVGDjgILnrKzkuInmlrnliIbmlK/lj6/og73lv73nlaXvvJvmraTml7bliIfmhaLpgJ/pqozor4HvvIjmhaLpgJ/lhpnlm57nlKjmiLfmtojmga/vvIzkuIDlrprog73ov5vvvIkgfAp8IOWPquacieesrOS4gOi9ruacieOAgeWQjumdouayoeS6hu+8iHYxLjUuMCDnmoTlnZHvvIkgfCDpobXohJrmmK/kuI3mmK8gdjEuNS4wIHwgdjEuNS4wIOWPquWcqOaWh+acrOWPmOWMluaXtumHjeWGme+8jOWuv+S4u+mHjeW7uiBgZXh0ZW5zaW9uX3Byb21wdHNgIOWQjuS8mumdmem7mOS4ouWkseOAgioq5Y2H5YiwIHYxLjUuMSoq77yI5q+P6L2u5by65Yi26YeN5YaZ77yJIHwKfCDmg7Pnoa7orqTmraPmlocgQUkg5Yiw5bqV55yL5Yiw5LuA5LmIIHwg4oCUIHwg54K544CQ6aKE6KeI54q25oCB5Z2X44CR77yM5by556qX6YeM5piv5Y6f5paHICsg5a6/5Li75YaFIHBvc2l0aW9uIC8gZGVwdGggLyDlrZfmlbAgfAoKPiDogYrlpKnnlYzpnaLph4wqKueci+S4jeWIsCoq54q25oCB5Z2X5piv5q2j5bi455qE77ya5a6D6LWw5bi46am75o+Q56S65L2N77yM5LiN5YaZIGBjaGF0W2ldLm1lc2DjgILlkIznkIbvvIzjgIzpmpDol4/ms6jlhaXlnZfjgI3lvIDlhbPlnKjlv6vpgJ/mqKHlvI/kuIvml6Dkuovlj6/lgZrvvIzlvr3moIfkvJrmmL7npLrjgIzlv6vpgJ/mqKHlvI/ml6DpnIDjgI3jgIIKCiMjIDIuIOOAjOWcsOWbvue7tOaKpOOAjeS4gOebtOaYvuekuuOAjOacrOi9ruWwmuaXoOiusOW9leOAjQoKdjEuNS4xIOi1t+e7tOaKpOeUsSBgTUVTU0FHRV9SRUNFSVZFRGAg6Kem5Y+R77yI5q2j5paH6JC95qW85b+F5Y+R77yJ44CC5LuN5peg6K6w5b2V5pe25oyJ6aG65bqP5p+l77yaCgoxLiAqKumhteiEmueJiOacrCoq77yadjEuNS4wIOWPquaMgiBgR0VORVJBVElPTl9FTkRFRGDvvIzogIzlroPlnKggYGhpZGVTdG9wQnV0dG9uKClgIOeahOadoeS7tuWIhuaUr+mHjOaJjSBlbWl077yMVFQgLyDpnZ7mtYHlvI/lj6/og73mlbTova7kuI3lj5HjgIIKMi4gKirmmK/kuI3mmK/njqnlrrbooYzliqjop6blj5HnmoTnlJ/miJAqKu+8mmBsYXN0VXNlclR1cm5gIOS4uuepuu+8iOmhtemdouWImuWIt+aWsOOAgeWIh+i/h+iBiuWkqe+8ieaIlui2hei/hyAxMCDliIbpkp/pg73kuI3op6blj5HvvIzpgb/lhY3liqDovb3ljoblj7Llkoznu63lhpnor6/ot5HjgIIKMy4gKirmnIDlkI7kuIDmnaEgQUkg5raI5oGv5piv5ZCm5Li656m6KirvvJrnqbrmraPmlofmsqHmnInlj6/nu7TmiqTnmoTkuovlrp7mnaXmupDvvIzkvJrot7Pov4fjgIIKNC4gKirlip/og73lvIDlhbPmmK/lkKblhajlhbMqKu+8muWFqOWFs+aXtiAwIEFQSSDnn63ot6/jgIIKNS4g5Lul5LiK6YO95q2j5bi45LuN5LiN6LeRIOKGkiDnlKjjgJDmiYvliqjnu7TmiqTjgJHmi7/mnIDlkI7kuIDmnaHmraPmlofmiYvliqjooaXkuIDmrKHvvIzlkIzml7bmioror4rmlq3ov5nkuIDlsY/miKrlm77lj43ppojjgIIKCiMjIDMuIOOAjOWcsOWbvue7tOaKpOOAjeaYvuekuue6ouiJsuWksei0pQoKLSAqKuWksei0peS8muWGmeaYjuWOn+WboCoq77yISFRUUCDnirbmgIHjgIHotoXml7bjgIFKU09OIOino+aekOWksei0pe+8ieOAguWcsOWbvioq5LiN5LyaKirooqvlhpnlnY/vvJrlpLHotKXpgqPkuIDova7kuIDkuKrlrZfmrrXpg73kuI3mlLnvvIzkuIvkuIDova7nlKjml6fnirbmgIHnu6fnu63jgIIKLSDotoXml7bpu5jorqQgNSDliIbpkp/vvIhgYXBpQ2xpZW50LnRpbWVvdXRNc2DvvInjgILnu7TmiqTku7vliqHmr5TliY3nva7ku7vliqHmm7TlkIPmraPmlofplb/luqbvvIzplb/lm57lpI3lrrnmmJPmkp7kuIrpmZAg4oaSIOWcqOOAjOi/nuaOpeS4juaooeWei+OAjeaKiui/meS4qumihOiuvueahOi2heaXtuiwg+Wkp+OAggotIOi/nue7reWksei0peS4ieasoeS7peS4iu+8jOWFiOeCueOAkOa1i+ivlei/nuaOpeOAkeehruiupOWvhumSpeS4juWcsOWdgO+8m+WGjeehruiupOOAjOiwg+eUqOWIhumFjeOAjemHjOWfuuehgOS7u+WKoeaMh+WQkeeahOmihOiuvuayoeiiq+WIoOOAggotIOWksei0peS4jeW9seWTjeato+aWhyBBSe+8jOS5n+S4jeW8ueeql+KAlOKAlOi/meaYr+iuvuiuoeOAguaDs+eri+WIu+eci+WIsOmUmeivr++8jOW8gOedgOiviuaWremhteeci+OAjOWcsOWbvue7tOaKpOOAjemCo+ihjOOAggoKIyMgNC4g6L+e5Y+R5Lik5Y+l77yM56ys5LqM5Y+l5Y2h5L2P5LqGCgrov5nmmK8qKumihOacn+ihjOS4uioq77yM5LiN5pivIGJ1Z++8muaWsOS4gOi9ruW8gOWktOimgeetieS4iuS4gOi9rue7tOaKpOi3keWujO+8jOacgOWkmiBgZmFzdE1vZGUudGltZW91dE1zYO+8iOm7mOiupCAyMDAwMG1z77yJ44CCCgotIOaDs+WujOWFqOS4jeetie+8muaKiui2heaXtuiwg+WIsCAyMDAw77yI6K6+572u6aG56ZKz5Yi25ZyoIDJz4oCTMTIwc++8ieOAgui2heaXtuWQjueUqOaXp+eKtuaAgeaUvuihjO+8jOe7tOaKpOe7k+aenOWIsOm9kOWQjueKtuaAgeWdl+iHquWKqOihpeS4iuOAggotIOiviuaWremhteOAjOWcsOWbvue7tOaKpCDihpIg5o6S6Zif44CN5LiN5Li6IDAg6K+05piO56Gu5a6e5Zyo5o6S6Zif44CC6Zif5YiX5piv5Liy6KGM55qE77yM5LiU5Y+q5L+d55WZ5pyA5paw5LiA5Lu96K+35rGC77yI5pen55qE6Ieq54S25L2c5bqf77yJ44CCCgojIyA1LiDmraPmlocgQUkg5aSN6L+w5LqG54q25oCB5Z2X6YeM55qE57uT5p6ECgrlnZflpLTkuInooYzlt7Lnu4/mmI7noa7lhpnkuobjgIzkuI3opoHlpI3ov7Dov5nkupvmlbDmja7vvIzkuI3opoHovpPlh7rnu5PmnoTjgI3jgILku43lpI3ov7Dml7bvvJoKCjEuIOWFiOaKiiBgZmFzdE1vZGUuc3RhZ2VEZXB0aGAg6LCD5rex5LiA54K577yI5q+U5aaCIDPigJM077yJ77yM6K6p5a6D56a75pys6L2u55So5oi36L6T5YWl6L+c5LiA5Lqb77ybCjIuIOWcqOOAjOaPkOekuuivjeS4juS4iuS4i+aWhyDihpIg6ZmE5Yqg6K6+5a6a44CN6YeM6KGl5LiA5Y+l44CMYDznqbrpl7TnirbmgIHlj4LogIM+YCDmmK/lkI7lj7DmlbDmja7vvIznpoHmraLlnKjmraPmlofph4zlpI3ov7DmiJbliJfngrnjgI3vvJsKMy4g5o2i5pu05by655qE5q2j5paH5qih5Z6L4oCU4oCU5byx5qih5Z6L5pu05a655piT5oqK57uT5p6E5YyW6L6T5YWl5b2T5qih5p2/5oqE44CCCgojIyA2LiDmraPmlocgQUkg5o+Q5YmN5YaZ5LqG6L+Y5rKh6L+b5Y6755qE5oi/6Ze0CgrnirbmgIHlnZfph4wgYOOAkOebuOmCuyDCtyDmnKrov5vlhaXjgJFgIOaVheaEj+e7meS6hioq5YWo6YOo5YWD57SgKirvvIjkuI3nu5nnmoTor53mraPmlofkvJroh6rlt7HnvJbvvIzlnLDlm77lsLHkvJrooqvmsaHmn5PvvInvvIzkvYbmlbTmrrXmoIfkuobjgIzop5LoibLlsJrkuI3nn6Xmg4XvvIzku4XkvZzkvaDnmoTlh4blpIfotYTmlpnjgI3vvIzlubbkuJTlj6rlhYHorrjlnKjmjqjpl6jliY3mj4/lhpnpgqPlj6UgYOmXqOanm+e6v+e0omDjgIIKCuWmguaenOaooeWei+S7jeeEtuaPkOWJjea2iOi0ue+8muajgOafpeivpeaIv+mXtOeahCBgdGhyZXNob2xkX2hpbnRgIOaYr+S4jeaYr+WGmeW+l+WkquWFt+S9k++8iOaPkOekuuivjeimgeaxgiDiiaQzMCDlrZfjgIHlj6rlhpnpl6jlpJbog73mhJ/nn6XnmoTnur/ntKLvvInjgIJgdGhyZXNob2xkX2hpbnRgIOWcqOW7uuWbvuaXtueUn+aIkO+8jOaDs+aUueWPquiDvemHjeW7uui/meW8oOWbvu+8jOaIluWcqOiviuaWremhteOAjOWujOaVtOWcsOWbvue7k+aehOOAjemHjOaJi+aUueWtmOaho+OAggoKIyMgNy4g5q2j5paHIEFJIOWNs+WFtOmAoOS6huaWsOaIv+mXtO+8jOWcsOWbvuayoeacieWugwoK57u05oqk5Lu75Yqh5Lya6L6T5Ye6IGBuZXdfbm9kZXNgIOihpeeZu+iusO+8jOS9huacieS4pOadoeehrOe6puadn++8mioq5Y2V6L2u5pyA5aSaIDEg5LiqKirjgIFgY29ubmVjdGVkX3RvYCDlv4XpobvljIXlkKvlvZPliY3oioLngrnjgILotoXlh7rov5nkuKTkuKrmnaHku7bnmoTpgqPmnaHkvJrooqvkuKLlvIPlubborrDkuIDmnaEgd2FybmluZ++8iOiviuaWremhteWPr+inge+8ieOAggoK5aaC5p6c6ZW/5pyf5Ye6546w44CM6YCg5LqG5L2G5LiN55m76K6w44CN77yM6YCa5bi45piv5q2j5paH5YaZ5b6X5aSq5Y+R5pWj77yI5LiA6L2u6YeM6L+e56m/5LiJ5Zub5Liq5paw5oi/6Ze077yJ4oCU4oCU5o+Q56S66K+N57qm5p2f55qE5piv57u05oqk5Lu75Yqh77yM566h5LiN5L2P5q2j5paH44CC5Y+v5Lul5Zyo6ZmE5Yqg6K6+5a6a6YeM6KaB5rGC5q2j5paH44CM5LiA5qyh5Y+q5o6o6L+b5LiA5Liq56m66Ze05Y2V5L2N44CN44CCCgojIyA4LiDmhaLpgJ8gLyDlv6vpgJ/liIfmjaLlkI7lnLDlm77plJnkubEKCuS4jeivpeWPkeeUn++8muS4pOenjeaooeW8j+WFseeUqOWQjOS4gOS7veWtmOaho+S4juWQjOS4gOS4queKtuaAgeacuu+8jOWIh+aNouWPquW9seWTjeiwg+eUqOaXtuW6j+OAguecn+WHuueOsOmUmeS5se+8jOaMiemhuuW6j+WBmu+8mgoKMS4g6K+K5pat6aG15a+85Ye644CM5a6M5pW05Zyw5Zu+57uT5p6E44CN5aSH5Lu977ybCjIuIGBXT0EudGVhcmRvd24oKWAg5YaN5Yi35paw6aG16Z2i6YeN5paw5oyC6L2977ybCjMuIOS7jeS4jeWvue+8jOeUqOOAkOWGt+WQr+WKqOW7uuWbvuOAkemHjeW7uuW9k+WJjeWcuuaJgOOAggoKIyMgOS4g5oOz5b275bqV5Zue5YiwIHYxLjQuMyDnmoTooYzkuLoKCuiuvue9riDihpIg5pWw5o2u5LiO6K+K5patIOKGkiDlj5nkuovoioLlpY8g4oaSICoq5oWi6YCfKirjgILliY3nva7nroDmiqXpk77ot6/vvIhgR0VORVJBVElPTl9BRlRFUl9DT01NQU5EU2Ag5Li76YCa6YGTICsg5LiJ5p2h5YWc5bqVICsg5YaZ5Zue5Y+R6YCB5qGGICsg6ZqQ6JeP5rOo5YWl5Z2X77yJ5ZyoIHYxLjUuMCDph4zlrozmlbTkv53nlZnvvIzooYzkuLrkuI4gdjEuNC4zIOS4gOiHtOOAggoKIyMgMTAuIOS4gOihjOiviuaWreWRveS7pAoKYGBganMKLy8g5o6n5Yi25Y+w5omn6KGMCldPQS5kaWFnKCkKLy8g5YWz5rOo6L+Z5Yeg5Liq6ZSu77yaCi8vICAgbW9kZSAgICAgICAgJ2Zhc3QnIHwgJ3Nsb3cnCi8vICAgbWFpbnRlbmFuY2UgeyBydW5uaW5nLCBxdWV1ZWQsIGRvbmUsIGxhc3RPaywgbGFzdEVycm9yLCBsYXN0RHVyYXRpb25NcywgbGFzdEF0IH0KLy8gICBzdGFnZSAgICAgICB7IHRleHQsIGF0LCBtYXBLZXkgfSAgIC8vIOW9k+WJjeW4uOmpu+eKtuaAgeWdl+eahOaWh+acrOS4jueUn+aIkOaXtumXtApgYGAKCgojIOesrOS4iemDqOWIhu+8mnYxLjUuMiDnmoTlh6DkuKrmlrDnjrDosaEKCiMjIDExLiDlnLDlm77kuIrlhpnnnYDjgIzmnKrnn6XljLrln5/jgI0KCioqdjEuNS4yIOW3suS/ruagueWboO+8jOS4jeivpeWGjeWHuueOsOOAgioqIOS5i+WJjeS4jeaYr+WdkOagh+mTvuWMuemFjeeul+mUme+8jOiAjOaYryBgY3JlYXRlSW5pdGlhbFN0YXRlKClgIOaKiuepuuWdkOagh+WGmeaIkOS6huWtl+mdoumHjyBg5pyq55+l5Yy65Z+fYO+8jOS5i+WQjuaooeWei+avj+i9rumDvemhuuedgOi/meS4quWNoOS9jeW+gOS4i+WGme+8jOmTvummluawuOi/nOaYr+Wug+OAggoK546w5Zyo55qE6KeE5YiZ77yaYHNhbml0aXplQ29vcmRpbmF0ZSgpYCDmioogYOacquefpSAvIOacquefpeWMuuWfnyAvIOacquWRveWQjSAvIOW+heWumiAvIOS4jea4healmiAvIOS4jeaYjiAvIHVua25vd24gLyBudWxsIC8gdW5kZWZpbmVkIC8gbm9uZSAvIG5pbCAvIOaXoGAg5YWo6YOo562b5o6J77yb562b5a6M5Li656m65bCx5piv56m65Liy77ya5qCH6aKY5LiO5bC+5qGG5pi+56S644CM5bCa5pyq5a6a5L2N44CN77yM6Z2i5YyF5bGR6aaW5qC85pi+56S644CM562J5b6F5ZCv56iL44CN44CCCgrlpoLmnpzkvaDov5jnnIvliLDlroPvvJoKCjEuIOehruiupOmhteiEmuaYryAqKnYxLjUuMioq77yI6ICB5a2Y5qGj6YeM5bey57uP5YaZ6L+b5Y6755qE6YKj5LiA5q615LiN5Lya6Ieq5Yqo5raI5aSx77yJ77ybCjIuIOaJi+WKqOa4heS4gOasoe+8muiviuaWremhteOAjOWujOaVtOWcsOWbvue7k+aehOOAjemHjOaKiiBgZnVsbF9jb29yZGluYXRlYCDmlLnmiJDnnJ/lrp7lnZDmoIfpk77vvIzmiJbnlKjjgJDmiYvliqjmoKHlh4bjgJHlnKjlvIDmlL7lnLrmma/ph43ot5HkuIDmrKHvvJsKMy4g5qih5Z6L5LuN5Zyo5oql44CM5pyq55+l44CN4oaSIOWcqOOAjOmZhOWKoOiuvuWumuOAjemHjOihpeS4gOWPpeOAjOWdkOagh+mTvuW/hemhu+WGmeecn+WunuWcsOWQje+8jOemgeatouS9v+eUqOOAjuacquefpeOAj+OAjuW+heWumuOAj+etieWNoOS9jeOAjeOAggoKIyMgMTIuIOWMuuWfn+WxgiAvIOexu+Wei+aYvuekuuS4jeWvuQoK5bGC57qn5pivIGDlpKfpmYYg4oaSIOWbveWutiDihpIg6KGM55yBIOKGkiDigKYg4oaSIOWMuuWfnyDihpIg5YW35L2T5Zyw54K5IOKGkiDmiL/pl7Rg77yMKirljLrln58qKuaMh+S4gOS4quWfjiAvIOmVhyAvIOadkSAvIOS4gOW6p+WxsSAvIOS4gOeJh+mHjuWkluOAggoK5Yik5a6a6aG65bqP77ya5o+S5Lu2IEFJIOS4iuaKpeeahCBgcmVnaW9uX2tpbmRgIOKGkiDlkI3lrZflkI7nvIDvvIhg4oCm6ZWHYCBg4oCm5p2RYCBg4oCm5bGxYCBg4oCm5rmWYOKApu+8ieKGkiDluKbmlrnkvY3or43ml7bpgIDln7rlkI3vvIhg54Gw5bKp6ZWH6KW/5YyXYCDihpIg44CM54Gw5bKp6ZWH44CN77yJ4oaSIOWxgue6p+WFnOW6leOAggoKfCDnjrDosaEgfCDljp/lm6AgfCDlpITnkIYgfAp8IC0tLSB8IC0tLSB8IC0tLSB8Cnwg6Z2i5YyF5bGR5oqK44CM54Gw5bKp6ZWH6KW/5YyX44CN5b2T5Yy65Z+fIHwg5qih5Z6L5rKh5oqlIGByZWdpb25fa2luZGDvvIzkuJTlkI7nvIDkuI3lnKjor43ooajph4wgfCDorqnmqKHlnovmiqUgYHJlZ2lvbl9raW5kYO+8mumZhOWKoOiuvuWumumHjOWGmeaYjuS4g+exuyBg5Z+O6ZWHL+adkeiQvS/ph47lpJYv5bGx5ZywL+awtOWfny/pgZfov7kv5o2u54K5YCB8Cnwg57G75Z6L5pi+56S644CM5YW25LuW44CNIHwg5ZCO57yA5rKh5ZG95Lit5Lu75L2V6K+N6KGoIHwg5ZCM5LiK77yb5oiW5oqK5Zyw5ZCN5pS55oiQ5bim57G75Z6L5ZCO57yA55qE77yIYOKApumVh2AgLyBg4oCm5bKtYO+8iSB8Cnwg5bqV5Zu+5Zyw6LKM5LiO57G75Z6L5LiN5Yy56YWNIHwg5bqV5Zu+5oyJIGByZWdpb25fa2luZGAg6YCJ77yMYOWFtuS7lmAg6LWw6buY6K6k576K55qu57q4IHwg6KGlIGByZWdpb25fa2luZGAg5Y2z5Y+vIHwKCiMjIDEzLiDln7rnoYDku7vliqHnmoTlj5HpgIHlhajmlofph4zkuIDmnaEgYDxXSV9FTlRSWT5gIOmDveayoeaciQoKKirov5nmmK8gdjEuNS4yIOeahOm7mOiupO+8jOS4jeaYr+aVhemanOOAgioqIOS4lueVjOS5pueOsOWcqOaMieS7u+WKoeWIhu+8muWfuuehgOS7u+WKoem7mOiupCBg5LiN5Yqg6L29YO+8iOWug+WPquWBmue7tOaKpO+8jOS6i+WunueUsSBgPOacrOi9ruato+aWhz5gIOaPkOS+m++8ie+8jOWcsOWbviAvIOi/h+a7pOm7mOiupCBg5YWo6YOoYOOAggoKLSDmg7Porqnln7rnoYDku7vliqHkuZ/or7vmn5DkupvmnaHnm67vvJrorr7nva4g4oaSIOWKn+iDveS4juaVsOaNrui+k+WFpSDihpIg5LiW55WM5LmmIOKGkiDliIfliLDjgIzln7rnoYDku7vliqHjgI3ihpIg5qih5byP5pS544CM6Ieq6YCJ44CN4oaSIOWLvuadoeebruOAggotIOaDs+mqjOivgeayoeivu++8muWQjOmhteOAjOiviuaWreOAjemHjOacieOAjOS4lueVjOS5puWKoOi9veOAjeS4gOihjO+8jOS8muWGmSBg5Z+656GAIOS4jeWKoOi9vSAvIOWcsOWbviDlhajpg6jvvIhOIOadoe+8iS8g6L+H5rukIOWFqOmDqO+8iE4g5p2h77yJYOOAggotIOazqOaEjyBg5LiN5Yqg6L29YCDmmK8qKumbtuivu+WPlioq77ya5LiN5piv6K+75a6M5YaN5Lii77yM5o6n5Yi25Y+w5Lmf5LiN5Lya5Ye6546wIGB3b3JsZEluZm9HZXRgIOiwg+eUqOOAggoKIyMgMTQuIOeKtuaAgeWdl+mHjOaAqueJqeayoeWGmeetiee6pwoKdjEuNS4yIOi1tyBg44CQ5b2T5YmN44CRYCAvIGDjgJDlt7LmjqLntKLjgJFgIC8gYOOAkOebuOmCuyDCtyDmnKrov5vlhaXjgJFgIOS4ieWkhOeahOaVjOWvuemDveW4piBgbGV2ZWxUYWcoKWDvvJoKCi0g5Zyw5Zu+6YeM5pyJIGBsZXZlbF9pbmZvYCDihpIg5Y6f5qC35pi+56S677yIYOOAlEx2MuOAlWDjgIFg44CU562R5Z+65Lit5pyf44CVYO+8ie+8mwotIOayoeaciSDihpIgYOOAlOWunuWKm+acquagh+azqOOAlWDjgIIKCuWmguaenOWFqOmDveaYr+OAjOWunuWKm+acquagh+azqOOAje+8jOivtOaYjuW7uuWbviAvIOe7tOaKpOaXtuaooeWei+ayoeWhqyBgbGV2ZWxfaW5mb2DvvJrlnKjjgIzpmYTliqDorr7lrprjgI3ph4zooaXkuIDlj6XjgIxgcnBnX2VsZW1lbnRzLmhvc3RpbGVzYCDmr4/pobnlv4XpobvluKYgYGxldmVsX2luZm9g77yM5YaZ5riF562J57qn5oiW5aKD55WM44CN44CCCgojIyAxNS4g44CQ5p+l55yL5Y+R6YCB5YWo5paH44CR5pi+56S655qE5piv5o6S54mI5ZCO55qE5qC35a2Q77yM5oiR5oOz55yL5Y6f5aeL5paH5pysCgrlvLnnqpfph4zmjpLniYjlj6rmlLkqKuWRiOeOsCoq77ya5raI5oGv5YiG5Z2X44CB5qCH562+5YiH5q6144CBSlNPTiDnvo7ljJbjgILngrnlj7PkuIrjgJDlpI3liLbjgJHmi7/liLDnmoTmmK8qKuiQveebmOWOn+aWhyoq77yIYGNvcHlUZXh0YO+8ie+8jOS4gOS4quWtl+mDveayoeaUueOAggoK5aaC5p6c5oOz5b275bqV5Zue5Yiw57qv5paH5pys77ya5o6n5Yi25Y+w5omn6KGMIGBhd2FpdCBXT0EudHJhbnNjcmlwdCgnbWFwJylg77yI5oiWIGBkYWlseWAgLyBgZmlsdGVyYO+8ie+8jOi/lOWbniBgeyBzZW5kLCByZWN2LCBzZW5kQXQsIHJlY3ZBdCwgb2ssIG1ldGEgfWDvvIzlsLHmmK/okL3nm5jnmoTljp/mlofjgIIK
+# 加载失败排障：`Failed to fetch dynamically imported module`
+
+> ⚠ **本文上半部分是 v1.0.1 那次加载失败（历史事件）**：文中的版本号 `1.0.1`、单文件版「约 164 KiB」、自检「8 项 / 15 项」均为当时的史实，保留不改。当前交付为 **v1.5.2**（桥接提示词 v6.2 / 其余快速任务 v6.1）：单文件 `index.js` 约 **430 KiB**，自检 `verify.py` 全部通过 + `selftest.mjs` 77 项 + 无头浏览器烟测（官方 ST 185 项全绿 / TauriTavern 186 项全绿）。**排障结论与 A/B 操作方案仍然有效**；最新版本信息见 `world-optimizer-assistant_交付说明.md` 与 `woa-singlefile/README.md`。快速模式排障见本文末尾「第二部分」。
+
+> 报错：`TypeError: Failed to fetch dynamically imported module: http://tauri.localhost/scripts/extensions/third-party/you/index.js`
+> 仓库：https://github.com/yiketaiyang123/you
+
+## 结论
+
+**是你上传操作的问题，不是代码层面的缺陷。**
+
+代码本身没有被改动、也没有语法或逻辑错误；本地仓库的自检（8 项）与端到端逻辑自测（15 项）全部通过，打包后的运行时在模拟浏览器环境里能完整启动。问题出在：**解压后上传到 GitHub 时，只带上了根目录的散文件，`core/`、`ui/`、`prompts/` 三个子目录没有进仓库。**
+
+## 证据
+
+我拉取了仓库 `main` 分支的递归文件树，根目录只有 7 个文件：
+
+| 仓库里实际有的 | 仓库里缺失的（必须存在） |
+| --- | --- |
+| `.gitignore` | `core/` — 7 个模块（宿主适配、存储、API 客户端、校验器、状态机、管线、世界书） |
+| `CHANGELOG.md` | `ui/` — 2 个模块（设置面板、尾框与小地图） |
+| `LICENSE` | `prompts/` — 5 个编译产物 + `index.js` + `source/*.txt` |
+| `README.md` | 合计约 **20 个文件 / 3 个子目录** |
+| `index.js` | |
+| `manifest.json` | |
+| `style.css` | |
+
+而 `index.js` 开头有 8 条静态 ESM 导入：
+
+```js
+import { ... } from './core/st_adapter.js';
+import * as storage from './core/storage_manager.js';
+import { ... } from './ui/tail_and_minimap.js';
+import { mountSettingsPanel } from './ui/settings_panel.js';
+// ...共 8 条，最终展开成 36 条相对导入
+```
+
+`manifest.json` 的 `js: "index.js"` 是对的，TT 也确实拼出了正确 URL 并尝试加载；但模块图里第一个 `./core/st_adapter.js` 就返回 404，整个入口自然加载失败。
+
+**为什么报错指向 `index.js` 而不是缺失的子模块？** 这是最容易误判的地方：Chromium 在动态 `import()` 的模块图里，任一子资源 404 都会把 Promise 的 reject 归因到**入口 specifier**，所以显示的是 `you/index.js`，看起来像「入口文件坏了」，实际是它的依赖没上传。TT 官方文档也确认 `/scripts/extensions/third-party/*` 支持 ESM 相对导入、未命中返回真正的 404（不回退 HTML）——所以这不是 TT 的兼容性问题。
+
+> 顺带说明：URL 里的 `you` 是你的仓库名，TT 从 Git URL 安装时用它作为扩展目录名，属正常，不需要改名。
+
+## 修复方案（推荐 A）
+
+### A. 用单文件版覆盖上传（最省事，推荐）
+
+已生成 `/workspace/woa-singlefile/`，只有 3 个文件：`manifest.json`、`index.js`（全部逻辑已内联，约 164 KiB）、`style.css`。
+
+1. 把这 3 个文件覆盖上传到仓库**根目录**（与 `manifest.json` 同级，不要套子文件夹）。
+2. 提交并 push。
+3. **在 TT 里执行扩展「更新」或删除后重新安装** —— 已安装扩展是安装时的本地快照，只改 GitHub 不会自动生效。
+4. 重启 → 启用 → 配置 API → 测试连接。
+
+单文件版**没有任何相对静态 import**，以后无论网页拖拽、只传部分文件还是换用其他托管，都不会再触发这个错误。
+
+### B. 保留多模块源码版（想看源码 / 改提示词时选这个）
+
+需要把 `core/`、`ui/`、`prompts/` 三个子目录**连同目录结构**一起传上去。最稳的是用命令行而不是网页拖拽：
+
+```bash
+git clone https://github.com/yiketaiyang123/you.git
+cd you
+# 把解压出的 world-optimizer-assistant 里的「全部内容」复制到仓库根（注意 /. 会把隐藏文件也带上）
+cp -r /path/to/world-optimizer-assistant/. .
+git add -A
+git commit -m "fix: 补齐扩展子目录"
+git push
+```
+
+上传后在 GitHub 仓库页面确认根目录能看到 `core/`、`ui/`、`prompts/` 三个文件夹，再回 TT 更新扩展。
+
+> GitHub 网页端上传时若只选中了解压目录里的文件、没有把子文件夹一起拖进去，子目录就不会进仓库 —— 这次就是这么漏的。
+
+## 修复后验证清单
+
+| 检查项 | 期望 |
+| --- | --- |
+| GitHub 仓库根目录 | 方案 A：`index.js` ≈ 164 KiB；方案 B：能看到 `core/`、`ui/`、`prompts/` |
+| TT 扩展管理版本号 | `1.0.1` |
+| 启动日志 | 无 `Failed to fetch dynamically imported module` |
+| 控制台 `WOA.diag()` | 输出宿主类型、能力探测结果、存储后端、当前聊天 scope |
+
+## 本次顺带做的两处加固
+
+1. **版本号升到 `1.0.1`**：方便你在 TT 里一眼确认新版已生效（旧快照是 1.0.0）。
+2. **设置面板表单读写加了空值保护**：冒烟测试暴露出「任一 DOM 节点缺失会让整个 `boot()` 中断」，现改为逐字段容错，单个节点不存在不再影响插件启动。这只提升健壮性，不改变功能。
+
+所有验证已复跑通过：仓库自检 8/8、逻辑自测 15/15、bundle 语法检查、模拟 DOM 下 `boot()` 完整启动（`WOA.diag()` 与 `woaGenerateInterceptor` 均就绪）。
+
+---
+
+# 第二部分：快速模式排障（v1.5.2）
+
+快速模式把调用顺序翻了过来：**正文 AI 先写 → 插件 AI 事后维护地图 → 下一轮开头把状态块带上**。所以以前「点发送后卡住不动」的问题不会再出现，取而代之的是下面几类现象。
+
+**排查顺序固定三步**（设置 → 数据与诊断 → 运行状态）：
+
+1. 「叙事节奏」是不是**快速**；
+2. 「地图维护」有没有记录（成功 / 失败原因 / 尚无）；
+3. 「宿主内状态块」写的是 **已写入** 还是 **未找到**。
+
+第 3 行是 v1.5.1 新加的，直接读 `getContext().extensionPrompts['WOA_STAGE']`，能一刀切开两种完全不同的故障：**根本没写进去** vs **写了但聊天界面看不见**（后者是快速模式的正常表现）。
+
+## 1. 状态块完全没进入正文 AI
+
+| 现象 | 检查 | 处理 |
+| --- | --- | --- |
+| 「宿主内状态块：未找到」 | 诊断页「状态块 → 字数」是不是 0 | 0 说明本地还没有封闭地图。状态块只在**封闭场所**（`scene_mode=CLOSED` 且有地图）时生成；野外走地点档案，不拼块 |
+| 字数是 0，但明明在副本里 | 诊断页「地图页」是否能渲染出房间 | 渲染不出来说明地图没落盘。看运行日志有没有建图失败；必要时用【冷启动建图】补 |
+| 字数正常、「宿主内」却未找到 | 是否刚打开页面还没发过消息 | `setExtensionPrompt` 只在**发送时**由插件重写；没发过就是空的。发一句再看，或点【立即重写状态块】 |
+| 「宿主内」已写入，提示词里还是没有 | 宿主是否裁掉了扩展提示位 | 官方 ST 与 TT 都支持 `IN_CHAT`。第三方分支可能忽略；此时切慢速验证（慢速写回用户消息，一定能进） |
+| 只有第一轮有、后面没了（v1.5.0 的坑） | 页脚是不是 v1.5.0 | v1.5.0 只在文本变化时重写，宿主重建 `extension_prompts` 后会静默丢失。**升到 v1.5.1**（每轮强制重写） |
+| 想确认正文 AI 到底看到什么 | — | 点【预览状态块】，弹窗里是原文 + 宿主内 position / depth / 字数 |
+
+> 聊天界面里**看不到**状态块是正常的：它走常驻提示位，不写 `chat[i].mes`。同理，「隐藏注入块」开关在快速模式下无事可做，徽标会显示「快速模式无需」。
+
+## 2. 「地图维护」一直显示「本轮尚无记录」
+
+v1.5.1 起维护由 `MESSAGE_RECEIVED` 触发（正文落楼必发）。仍无记录时按顺序查：
+
+1. **页脚版本**：v1.5.0 只挂 `GENERATION_ENDED`，而它在 `hideStopButton()` 的条件分支里才 emit，TT / 非流式可能整轮不发。
+2. **是不是玩家行动触发的生成**：`lastUserTurn` 为空（页面刚刷新、切过聊天）或超过 10 分钟都不触发，避免加载历史和续写误跑。
+3. **最后一条 AI 消息是否为空**：空正文没有可维护的事实来源，会跳过。
+4. **功能开关是否全关**：全关时 0 API 短路。
+5. 以上都正常仍不跑 → 用【手动维护】拿最后一条正文手动补一次，同时把诊断这一屏截图反馈。
+
+## 3. 「地图维护」显示红色失败
+
+- **失败会写明原因**（HTTP 状态、超时、JSON 解析失败）。地图**不会**被写坏：失败那一轮一个字段都不改，下一轮用旧状态继续。
+- 超时默认 5 分钟（`apiClient.timeoutMs`）。维护任务比前置任务更吃正文长度，长回复容易撞上限 → 在「连接与模型」把这个预设的超时调大。
+- 连续失败三次以上，先点【测试连接】确认密钥与地址；再确认「调用分配」里基础任务指向的预设没被删。
+- 失败不影响正文 AI，也不弹窗——这是设计。想立刻看到错误，开着诊断页看「地图维护」那行。
+
+## 4. 连发两句，第二句卡住了
+
+这是**预期行为**，不是 bug：新一轮开头要等上一轮维护跑完，最多 `fastMode.timeoutMs`（默认 20000ms）。
+
+- 想完全不等：把超时调到 2000（设置项钳制在 2s–120s）。超时后用旧状态放行，维护结果到齐后状态块自动补上。
+- 诊断页「地图维护 → 排队」不为 0 说明确实在排队。队列是串行的，且只保留最新一份请求（旧的自然作废）。
+
+## 5. 正文 AI 复述了状态块里的结构
+
+块头三行已经明确写了「不要复述这些数据，不要输出结构」。仍复述时：
+
+1. 先把 `fastMode.stageDepth` 调深一点（比如 3–4），让它离本轮用户输入远一些；
+2. 在「提示词与上下文 → 附加设定」里补一句「`<空间状态参考>` 是后台数据，禁止在正文里复述或列点」；
+3. 换更强的正文模型——弱模型更容易把结构化输入当模板抄。
+
+## 6. 正文 AI 提前写了还没进去的房间
+
+状态块里 `【相邻 · 未进入】` 故意给了**全部元素**（不给的话正文会自己编，地图就会被污染），但整段标了「角色尚不知情，仅作你的准备资料」，并且只允许在推门前描写那句 `门槛线索`。
+
+如果模型仍然提前消费：检查该房间的 `threshold_hint` 是不是写得太具体（提示词要求 ≤30 字、只写门外能感知的线索）。`threshold_hint` 在建图时生成，想改只能重建这张图，或在诊断页「完整地图结构」里手改存档。
+
+## 7. 正文 AI 即兴造了新房间，地图没有它
+
+维护任务会输出 `new_nodes` 补登记，但有两条硬约束：**单轮最多 1 个**、`connected_to` 必须包含当前节点。超出这两个条件的那条会被丢弃并记一条 warning（诊断页可见）。
+
+如果长期出现「造了但不登记」，通常是正文写得太发散（一轮里连穿三四个新房间）——提示词约束的是维护任务，管不住正文。可以在附加设定里要求正文「一次只推进一个空间单位」。
+
+## 8. 慢速 / 快速切换后地图错乱
+
+不该发生：两种模式共用同一份存档与同一个状态机，切换只影响调用时序。真出现错乱，按顺序做：
+
+1. 诊断页导出「完整地图结构」备份；
+2. `WOA.teardown()` 再刷新页面重新挂载；
+3. 仍不对，用【冷启动建图】重建当前场所。
+
+## 9. 想彻底回到 v1.4.3 的行为
+
+设置 → 数据与诊断 → 叙事节奏 → **慢速**。前置简报链路（`GENERATION_AFTER_COMMANDS` 主通道 + 三条兜底 + 写回发送框 + 隐藏注入块）在 v1.5.0 里完整保留，行为与 v1.4.3 一致。
+
+## 10. 一行诊断命令
+
+```js
+// 控制台执行
+WOA.diag()
+// 关注这几个键：
+//   mode        'fast' | 'slow'
+//   maintenance { running, queued, done, lastOk, lastError, lastDurationMs, lastAt }
+//   stage       { text, at, mapKey }   // 当前常驻状态块的文本与生成时间
+```
+
+
+# 第三部分：v1.5.2 的几个新现象
+
+## 11. 地图上写着「未知区域」
+
+**v1.5.2 已修根因，不该再出现。** 之前不是坐标链匹配算错，而是 `createInitialState()` 把空坐标写成了字面量 `未知区域`，之后模型每轮都顺着这个占位往下写，链首永远是它。
+
+现在的规则：`sanitizeCoordinate()` 把 `未知 / 未知区域 / 未命名 / 待定 / 不清楚 / 不明 / unknown / null / undefined / none / nil / 无` 全部筛掉；筛完为空就是空串：标题与尾框显示「尚未定位」，面包屑首格显示「等待启程」。
+
+如果你还看到它：
+
+1. 确认页脚是 **v1.5.2**（老存档里已经写进去的那一段不会自动消失）；
+2. 手动清一次：诊断页「完整地图结构」里把 `full_coordinate` 改成真实坐标链，或用【手动校准】在开放场景重跑一次；
+3. 模型仍在报「未知」→ 在「附加设定」里补一句「坐标链必须写真实地名，禁止使用『未知』『待定』等占位」。
+
+## 12. 区域层 / 类型显示不对
+
+层级是 `大陆 → 国家 → 行省 → … → 区域 → 具体地点 → 房间`，**区域**指一个城 / 镇 / 村 / 一座山 / 一片野外。
+
+判定顺序：插件 AI 上报的 `region_kind` → 名字后缀（`…镇` `…村` `…山` `…湖`…）→ 带方位词时退基名（`灰岩镇西北` → 「灰岩镇」）→ 层级兜底。
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 面包屑把「灰岩镇西北」当区域 | 模型没报 `region_kind`，且后缀不在词表里 | 让模型报 `region_kind`：附加设定里写明七类 `城镇/村落/野外/山地/水域/遗迹/据点` |
+| 类型显示「其他」 | 后缀没命中任何词表 | 同上；或把地名改成带类型后缀的（`…镇` / `…岭`） |
+| 底图地貌与类型不匹配 | 底图按 `region_kind` 选，`其他` 走默认羊皮纸 | 补 `region_kind` 即可 |
+
+## 13. 基础任务的发送全文里一条 `<WI_ENTRY>` 都没有
+
+**这是 v1.5.2 的默认，不是故障。** 世界书现在按任务分：基础任务默认 `不加载`（它只做维护，事实由 `<本轮正文>` 提供），地图 / 过滤默认 `全部`。
+
+- 想让基础任务也读某些条目：设置 → 功能与数据输入 → 世界书 → 切到「基础任务」→ 模式改「自选」→ 勾条目。
+- 想验证没读：同页「诊断」里有「世界书加载」一行，会写 `基础 不加载 / 地图 全部（N 条）/ 过滤 全部（N 条）`。
+- 注意 `不加载` 是**零读取**：不是读完再丢，控制台也不会出现 `worldInfoGet` 调用。
+
+## 14. 状态块里怪物没写等级
+
+v1.5.2 起 `【当前】` / `【已探索】` / `【相邻 · 未进入】` 三处的敌对都带 `levelTag()`：
+
+- 地图里有 `level_info` → 原样显示（`〔Lv2〕`、`〔筑基中期〕`）；
+- 没有 → `〔实力未标注〕`。
+
+如果全都是「实力未标注」，说明建图 / 维护时模型没填 `level_info`：在「附加设定」里补一句「`rpg_elements.hostiles` 每项必须带 `level_info`，写清等级或境界」。
+
+## 15. 【查看发送全文】显示的是排版后的样子，我想看原始文本
+
+弹窗里排版只改**呈现**：消息分块、标签切段、JSON 美化。点右上【复制】拿到的是**落盘原文**（`copyText`），一个字都没改。
+
+如果想彻底回到纯文本：控制台执行 `await WOA.transcript('map')`（或 `daily` / `filter`），返回 `{ send, recv, sendAt, recvAt, ok, meta }`，就是落盘的原文。

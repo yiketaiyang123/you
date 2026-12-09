@@ -1,1 +1,272 @@
-LyoqCiAqIGNvcmUvYnJpZGdlX2VudHJ5LmpzIOKAlCDmoaXmjqXljY/orq7nmoTjgIznnJ/lrp7kuJbnlYzkuabmnaHnm67ms6jlhaXjgI0KICogPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQogKiDnlKjmiLfnrKwgMTAg6L2u5piO56Gu5ouN5p2/44CM5oyJ546w5Zyo55qE55yf5a6e5p2h55uu5rOo5YWl44CN77ya5aW95aSE5piv546p5a625Y+v5Lul55u05o6l5Zyo6YWS6aaGCiAqIOS4lueVjOS5pumhtemdouiwg+aVtOOAgeWFvOWuueaAp+abtOWlveOAgnY0LjAg5qGl5o6l5Y2P6K6uIE1FVEEg5YWB6K6444CM6auY5LyY5YWI57qn5bi46am75LiW55WM5LmmCiAqIOadoeebriDmiJYgc2V0RXh0ZW5zaW9uUHJvbXB044CN5LqM6YCJ5LiA77yM5L2N572u55Sx5Luj56CB5L+d6K+B44CCCiAqCiAqIOacrOaooeWdl+WPqioq5paw5aKeIC8g5pu05pawIC8g5Yig6Zmk6Ieq5bex6YKj5LiA5p2hKiogW1dPQV0g5qCH6K6w5p2h55uu77yM57ud5LiN5pS55Lu75L2V5Y6f55Sf5p2h55uu55qECiAqIOW8gOWFs++8iOW7tue7rSB3b3JsZGJvb2suanMg55qE44CM6Zu25rGh5p+T44CN6L6555WM77yJ44CC5a6/5Li75LiN5pSv5oyBIFdJIOWGmeWbnuaXtuiHquWKqOmZjee6p+S4ugogKiBzZXRFeHRlbnNpb25Qcm9tcHTvvIzlip/og73kuI3kuK3mlq3jgIIKICoKICog5rOo5oSP77ya5oiQ5Yqf5YaZ5YWl5LiW55WM5Lmm5ZCO5LyaIGNsZWFyUHJvbXB0KCdXT0FfQlJJREdFJynvvIzpgb/lhY3lkIzkuIDku73ljY/orq7ooqvms6jlhaXkuKTmrKHjgIIKICoKICogdjEuNC4w77ya5YaZ5YWl5pS56LWw5a6/5Li76Ieq5bim55qE5L+d5a2Y5Ye95pWw77yI56uL5Y2z5YaZ55uYICsg5Yi35paw5a6/5Li75YaF5a2Y57yT5a2Y77yJ44CC5q2k5YmN55u05o6l6LCDCiAqIEhUVFAg5o6l5Y+j5Y+q5YaZ5paH5Lu277yM5q2j5paHIEFJIOS4gOebtOWcqOeUqOaXp+e8k+WtmO+8jOaJgOS7peOAjOaPkuS7tumHjOeci+W+l+ingeOAgeato+aWhyBBSSDnnIvkuI3liLDjgI3jgIIKICog5YaZ5a6M5YaN5LuO56OB55uY6K+75Zue5qC45a+55LiA5qyh77yM5a6/5Li75LiN5pSv5oyB5oiW5qC45a+55LiN5Yiw5pe25aaC5a6e6K+05piO6LWw5LqG5ZOq5p2h6YCa6YGT44CCCiAqLwppbXBvcnQgewogICAgZ2V0QWN0aXZlV29ybGRib29rTmFtZSwgd29ybGRJbmZvR2V0LCB3b3JsZEluZm9TYXZlLCB3b3JsZEluZm9MaXN0LAogICAgc2V0UHJvbXB0LCBjbGVhclByb21wdCwgdHJ5T3BlbldvcmxkYm9va1BhbmVsLAogICAgV09BX0JSSURHRV9OQU1FLCBXT0FfQlJJREdFX1VJRCwKfSBmcm9tICcuL3N0X2FkYXB0ZXIuanMnOwppbXBvcnQgeyBidWlsZEJyaWRnZVByb21wdCB9IGZyb20gJy4uL3Byb21wdHMvaW5kZXguanMnOwoKZXhwb3J0IGNvbnN0IEJSSURHRV9OQU1FID0gV09BX0JSSURHRV9OQU1FOwpleHBvcnQgY29uc3QgQlJJREdFX1VJRCA9IFdPQV9CUklER0VfVUlEOwoKZnVuY3Rpb24gaXNCcmlkZ2UoZSwgaykgewogICAgLy8gY29tbWVudCDmmK/kuLvliKTmja7vvJt1aWQg5YW85a65IHYxLjQuMSDlj4rku6XliY3lhpnlhaXnmoTlrZfnrKbkuLIgdWlkIOadoeebrgogICAgcmV0dXJuICEhKGUgJiYgKGUuY29tbWVudCA9PT0gQlJJREdFX05BTUUgfHwgU3RyaW5nKGUudWlkID8/IGspID09PSBCUklER0VfVUlEKSk7Cn0KCi8qKgogKiDkuJbnlYzkuabmnaHnm67nmoQgdWlkIOW/hemhu+aYr+OAkOaVsOWtl+OAkeOAgnYxLjQuMSDkuYvliY3lhpnnmoTmmK/lrZfnrKbkuLIgJ3dvYV9icmlkZ2VfbWFwX2V4cGxvcmUn77yMCiAqIFNpbGx5VGF2ZXJuIOWJjeerr+aMieaVsOWtlyB1aWQg5bu657Si5byV77yM5a2X56ym5Liy5p2h55uu5Lya6KKr6Z2Z6buY5Lii5o6J4oCU4oCU6KGo546w5Li644CM5o+S5Lu26K+05YaZ5oiQ5Yqf5LqG77yMCiAqIOS4lueVjOS5pumHjOWNtOaQnOS4jeWIsOOAjeOAgui/memHjOaUueaIkOWPlueOsOacieacgOWkpyB1aWQgKyAx44CCCiAqLwpmdW5jdGlvbiBuZXh0VWlkKG9iaikgewogICAgbGV0IG1heCA9IDA7CiAgICBmb3IgKGNvbnN0IGsgb2YgT2JqZWN0LmtleXMob2JqID8/IHt9KSkgewogICAgICAgIGNvbnN0IGUgPSBvYmpba107CiAgICAgICAgY29uc3QgbiA9IE51bWJlcihlICYmIHR5cGVvZiBlID09PSAnb2JqZWN0JyA/IGUudWlkIDogayk7CiAgICAgICAgaWYgKE51bWJlci5pc0Zpbml0ZShuKSAmJiBuID4gbWF4KSBtYXggPSBuOwogICAgfQogICAgcmV0dXJuIE1hdGguZmxvb3IobWF4KSArIDE7Cn0KCi8qKiDku47no4Hnm5jor7vlm57vvIzmoLjlr7nmoaXmjqXmnaHnm67mmK/lkKbnnJ/nmoTokL3nm5jvvIjlhoXlrrnliY3nvIDkuIDoh7TmiY3nrpfvvIzpgb/lhY3or7vliLDml6fnvJPlrZjvvInjgIIgKi8KYXN5bmMgZnVuY3Rpb24gdmVyaWZ5V3JpdHRlbihuYW1lLCBleHBlY3RUZXh0KSB7CiAgICBjb25zdCBoZWFkID0gU3RyaW5nKGV4cGVjdFRleHQgPz8gJycpLnNsaWNlKDAsIDgwKTsKICAgIHRyeSB7CiAgICAgICAgY29uc3QgcmF3ID0gYXdhaXQgd29ybGRJbmZvR2V0KG5hbWUpOwogICAgICAgIGZvciAoY29uc3QgayBvZiBPYmplY3Qua2V5cyhyYXcgPz8ge30pKSB7CiAgICAgICAgICAgIGNvbnN0IGUgPSByYXdba107CiAgICAgICAgICAgIGlmICghaXNCcmlkZ2UoZSwgaykpIGNvbnRpbnVlOwogICAgICAgICAgICBpZiAoIWhlYWQgfHwgU3RyaW5nKGUuY29udGVudCA/PyAnJykuc2xpY2UoMCwgODApID09PSBoZWFkKSByZXR1cm4gdHJ1ZTsKICAgICAgICB9CiAgICB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgcmV0dXJuIGZhbHNlOwp9CgovKioKICog5rOo5YWl5qih5byP77yI5qih5Z2X57qnICsg55Sx5YWl5Y+j5LuOIHNldHRpbmdzLmJyaWRnZU1vZGUg5oGi5aSN77yJ77yaCiAqICAtICdwcm9tcHQnICAgICDvvJrmianlsZXmj5DnpLrkvY3jgILms6jmhI/or6XkvY3nva7lrp7pmYXlnKjjgJDkuLvmj5DnpLror43kuYvlkI7jgIHogYrlpKnorrDlvZXkuYvliY3jgJHvvIzmt7Hluqblj4LmlbDlr7nlroPml6DmlYjvvJsKICogIC0gJ3dvcmxkYm9vaycgIO+8muinkuiJsuWNoeS4lueVjOS5puW4uOmpu+adoeebru+8iHBvc2l0aW9uIDAgLyBkZXB0aCAw77yJ77yM57uP5a6/5Li7IGN0eC5zYXZlV29ybGRJbmZvCiAqICAgIOWGmeWFpe+8jOWGmeebmOeahOWQjOaXtuWIt+aWsCB3b3JsZEluZm9DYWNoZe+8m+euoee6vyBjbGVhclByb21wdCDpgb/lhY3ph43lpI3ms6jlhaXjgIIKICog5o2i5LqG6KeS6Imy5Y2h6ICM5paw5LiW55WM5Lmm5rKh5pyJ6K+l5p2h55uu5pe26Ieq5Yqo5Zue6JC95omp5bGV5o+Q56S65L2N44CCCiAqLwpsZXQgYnJpZGdlTW9kZSA9ICd3b3JsZGJvb2snOwpsZXQgbGFzdEVmZmVjdGl2ZSA9IG51bGw7ICAgLy8g5pyA6L+R5LiA5qyhIGtlZXBCcmlkZ2Ug55qE5a6e6ZmF55Sf5pWI5qih5byP77yIVUkg5bGV56S655So77yJCmxldCBsYXN0V3JpdHRlbk5hbWUgPSBudWxsOyAvLyDmnIDov5HkuIDmrKHmiJDlip/lhpnlhaXnmoTkuJbnlYzkuablkI3vvIjor4rmlq3lsZXnpLrnlKjvvIkKY29uc3QgaGFzQnJpZGdlQ2FjaGUgPSB7fTsgLy8geyDkuJbnlYzkuablkI06IHRydWV8ZmFsc2Ugfe+8jOmBv+WFjeavj+i9rueUn+aIkOmDveafpeS4gOasoeS4lueVjOS5pgoKLyoqIOacgOi/keS4gOasoeWunumZheeUn+aViOeahOazqOWFpeaooeW8j++8iOiuvue9rumhteWxleekuueUqO+8ieOAgiAqLwpleHBvcnQgZnVuY3Rpb24gZ2V0QnJpZGdlTW9kZSgpIHsgcmV0dXJuIGxhc3RFZmZlY3RpdmUgPz8gYnJpZGdlTW9kZTsgfQovKiog6K+K5pat55So77ya5YGP5aW9IC8g5a6e6ZmF55Sf5pWIIC8g5pyA6L+R5YaZ5YWl55qE5LiW55WM5Lmm44CCICovCmV4cG9ydCBmdW5jdGlvbiBnZXRCcmlkZ2VJbmZvKCkgewogICAgcmV0dXJuIHsgcHJlZjogYnJpZGdlTW9kZSwgZWZmZWN0aXZlOiBsYXN0RWZmZWN0aXZlID8/IGJyaWRnZU1vZGUsIHdvcmxkYm9vazogbGFzdFdyaXR0ZW5OYW1lIH07Cn0KLyoqIOmFjee9rueahOazqOWFpeWBj+Wlve+8m+eUseWFpeWPo+S7jiBzZXR0aW5ncy5icmlkZ2VNb2RlIOaBouWkje+8jOaIlueUseiuvue9rumhteWKqOS9nOWIh+aNouOAgiAqLwpleHBvcnQgZnVuY3Rpb24gZ2V0QnJpZGdlUHJlZigpIHsgcmV0dXJuIGJyaWRnZU1vZGU7IH0KZXhwb3J0IGZ1bmN0aW9uIHNldEJyaWRnZU1vZGUobSkgewogICAgYnJpZGdlTW9kZSA9IChtID09PSAnd29ybGRib29rJykgPyAnd29ybGRib29rJyA6ICdwcm9tcHQnOwogICAgbGFzdEVmZmVjdGl2ZSA9IG51bGw7Cn0KCi8qKiDliIfmjaLogYrlpKkgLyDop5LoibLlkI7osIPnlKjvvJrmuIXmjonjgIzmn5DkuJbnlYzkuabmmK/lkKblkKvmoaXmjqXmnaHnm67jgI3nmoTnvJPlrZjjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIGludmFsaWRhdGVCcmlkZ2VDYWNoZSgpIHsKICAgIGZvciAoY29uc3QgayBvZiBPYmplY3Qua2V5cyhoYXNCcmlkZ2VDYWNoZSkpIGRlbGV0ZSBoYXNCcmlkZ2VDYWNoZVtrXTsKfQoKLyoqIOW9k+WJjeinkuiJsue7keWumueahOS4lueVjOS5pumHjOaYr+WQpuW3sue7j+acieahpeaOpeadoeebruOAguivu+WPluWksei0peaXtuayv+eUqOmFjee9ruWBj+Wlve+8iOS4jeivr+WIpO+8ieOAgiAqLwphc3luYyBmdW5jdGlvbiBhY3RpdmVXb3JsZGJvb2tIYXNCcmlkZ2UoKSB7CiAgICBjb25zdCBuYW1lID0gYXdhaXQgcmVzb2x2ZU5hbWUoKTsKICAgIGlmICghbmFtZSkgcmV0dXJuIGZhbHNlOwogICAgaWYgKGhhc0JyaWRnZUNhY2hlW25hbWVdICE9PSB1bmRlZmluZWQpIHJldHVybiBoYXNCcmlkZ2VDYWNoZVtuYW1lXTsKICAgIGxldCBmb3VuZCA9IGZhbHNlOwogICAgdHJ5IHsKICAgICAgICBjb25zdCByYXcgPSBhd2FpdCB3b3JsZEluZm9HZXQobmFtZSk7CiAgICAgICAgZm9yIChjb25zdCBrIG9mIE9iamVjdC5rZXlzKHJhdyA/PyB7fSkpIHsKICAgICAgICAgICAgaWYgKGlzQnJpZGdlKHJhd1trXSwgaykpIHsgZm91bmQgPSB0cnVlOyBicmVhazsgfQogICAgICAgIH0KICAgICAgICBoYXNCcmlkZ2VDYWNoZVtuYW1lXSA9IGZvdW5kOwogICAgICAgIGlmIChmb3VuZCkgbGFzdFdyaXR0ZW5OYW1lID0gbmFtZTsgICAvLyDliLfmlrDpobXpnaLlkI7or4rmlq3ku43og73mmL7npLrmnaHnm67lnKjlk6rmnKzkuJbnlYzkuaYKICAgICAgICByZXR1cm4gZm91bmQ7CiAgICB9IGNhdGNoIChfKSB7CiAgICAgICAgcmV0dXJuIGJyaWRnZU1vZGUgPT09ICd3b3JsZGJvb2snOwogICAgfQp9CgovKioKICog566h57q/57uf5LiA6LCD55So77ya5oyJ5b2T5YmN5qih5byP5bi46am75qGl5o6l5Y2P6K6u77yM57ud5LiN5Y+M5Lu95rOo5YWl44CCCiAqIOS4lueVjOS5puaooeW8j+S4i+iLpeW9k+WJjeinkuiJsueahOS4lueVjOS5pumHjOayoeacieadoeebru+8iOWImuWNh+e6p+S4iuadpSAvIOaNouS6huinkuiJsuWNoSAvIOadoeebruiiq+aJi+WKqAogKiDliKDpmaTvvInvvIwqKuiHquWKqOihpeWGmeS4gOasoSoq77yM5LiN6ZyA6KaB546p5a625YaN5Y6754K544CM6YeN5paw5rOo5YWl44CN77yb6KGl5YaZ6L+e57ut5aSx6LSl5YiZ6YCA6YG/IDUg5YiG6ZKf77yMCiAqIOacn+mXtOWbnuiQveaJqeWxleaPkOekuuS9je+8jOS/neivgeato+aWhyBBSSDlp4vnu4jmi7/lvpfliLDljY/orq7jgIIKICovCmxldCBlbnN1cmVGYWlsVW50aWwgPSAwOwoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGtlZXBCcmlkZ2Uoc2V0dGluZ3MpIHsKICAgIGxldCBlZmZlY3RpdmUgPSAncHJvbXB0JzsKICAgIGlmIChicmlkZ2VNb2RlID09PSAnd29ybGRib29rJykgewogICAgICAgIGlmICghKGF3YWl0IGFjdGl2ZVdvcmxkYm9va0hhc0JyaWRnZSgpKSAmJiBEYXRlLm5vdygpID4gZW5zdXJlRmFpbFVudGlsKSB7CiAgICAgICAgICAgIGNvbnN0IHByZWYgPSBicmlkZ2VNb2RlOwogICAgICAgICAgICBsZXQgciA9IG51bGw7CiAgICAgICAgICAgIHRyeSB7IHIgPSBhd2FpdCBpbmplY3RCcmlkZ2Uoc2V0dGluZ3MpOyB9IGNhdGNoIChlKSB7IHIgPSB7IG9rOiBmYWxzZSwgcmVhc29uOiBTdHJpbmcoZT8ubWVzc2FnZSA/PyBlKSB9OyB9CiAgICAgICAgICAgIGJyaWRnZU1vZGUgPSBwcmVmOyAgICAgICAgICAgICAgICAgICAgICAgLy8g6Ieq5Yqo6KGl5YaZ5LiN5pS55Y+Y546p5a626YCJ55qE5YGP5aW9CiAgICAgICAgICAgIGlmIChyPy5vayAmJiByLm1vZGUgPT09ICd3b3JsZGJvb2snKSB7CiAgICAgICAgICAgICAgICBjb25zb2xlLmluZm8oJ1tXT0FdIOahpeaOpeadoeebruW3suiHquWKqOihpeWGmeWIsOS4lueVjOS5puOAjCcgKyByLm5hbWUgKyAn44CNJyk7CiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBlbnN1cmVGYWlsVW50aWwgPSBEYXRlLm5vdygpICsgNSAqIDYwICogMTAwMDsKICAgICAgICAgICAgICAgIGNvbnNvbGUud2FybignW1dPQV0g5qGl5o6l5p2h55uu6Ieq5Yqo6KGl5YaZ5aSx6LSl77yMNSDliIbpkp/lhoXlm57okL3mianlsZXmj5DnpLrkvY3vvJonICsgKHI/LnJlYXNvbiA/PyAn5pyq55+lJykpOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIGlmIChhd2FpdCBhY3RpdmVXb3JsZGJvb2tIYXNCcmlkZ2UoKSkgewogICAgICAgICAgICBlZmZlY3RpdmUgPSAnd29ybGRib29rJzsKICAgICAgICAgICAgdHJ5IHsgYXdhaXQgY2xlYXJQcm9tcHQoJ1dPQV9CUklER0UnKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgICAgICB9IGVsc2UgewogICAgICAgICAgICB0cnkgeyBhd2FpdCBzZXRQcm9tcHQoJ1dPQV9CUklER0UnLCBidWlsZEJyaWRnZVByb21wdCh7IHNldHRpbmdzIH0pKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgICAgICB9CiAgICB9IGVsc2UgewogICAgICAgIHRyeSB7IGF3YWl0IHNldFByb21wdCgnV09BX0JSSURHRScsIGJ1aWxkQnJpZGdlUHJvbXB0KHsgc2V0dGluZ3MgfSkpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgfQogICAgbGFzdEVmZmVjdGl2ZSA9IGVmZmVjdGl2ZTsKICAgIHJldHVybiBlZmZlY3RpdmU7Cn0KCmFzeW5jIGZ1bmN0aW9uIHJlc29sdmVOYW1lKCkgewogICAgbGV0IG5hbWUgPSBnZXRBY3RpdmVXb3JsZGJvb2tOYW1lKCk7CiAgICBpZiAobmFtZSkgcmV0dXJuIG5hbWU7CiAgICB0cnkgewogICAgICAgIGNvbnN0IGxpc3QgPSBhd2FpdCB3b3JsZEluZm9MaXN0KCk7CiAgICAgICAgaWYgKGxpc3QubGVuZ3RoKSByZXR1cm4gbGlzdFswXTsKICAgIH0gY2F0Y2ggKF8pIHsgLyogbm9vcCAqLyB9CiAgICByZXR1cm4gbnVsbDsKfQoKZnVuY3Rpb24gbmV4dEtleShvYmopIHsKICAgIGxldCBtYXggPSAtMTsKICAgIGZvciAoY29uc3QgayBvZiBPYmplY3Qua2V5cyhvYmopKSB7CiAgICAgICAgaWYgKC9eXGQrJC8udGVzdChrKSkgbWF4ID0gTWF0aC5tYXgobWF4LCBOdW1iZXIoaykpOwogICAgfQogICAgcmV0dXJuIFN0cmluZyhtYXggKyAxKTsKfQoKLyoqIOW9k+WJjeeUn+aViOeahOWNj+iuruato+aWh++8mueOqeWutue8lui+kei/h+WImeeUqOe8lui+keeov++8jOWQpuWImeeUqOWGhee9rueov++8m+S4pOiAhemDveihpeegtOmZkOWktOmDqOS4jumZhOWKoOiuvuWumuOAgiAqLwpleHBvcnQgZnVuY3Rpb24gZ2V0QnJpZGdlVGV4dChzZXR0aW5ncykgewogICAgcmV0dXJuIGJ1aWxkQnJpZGdlUHJvbXB0KHsgc2V0dGluZ3MgfSk7Cn0KCi8qKiDlhpnlhaXvvIjmiJbopobnm5bvvInmoaXmjqXljY/orq7mnaHnm67vvJvlpLHotKXpmY3nuqfkuLrmianlsZXmj5DnpLrkvY3jgIIgKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGluamVjdEJyaWRnZShzZXR0aW5ncykgewogICAgY29uc3QgdGV4dCA9IGdldEJyaWRnZVRleHQoc2V0dGluZ3MpOwogICAgdHJ5IHsKICAgICAgICBjb25zdCBuYW1lID0gYXdhaXQgcmVzb2x2ZU5hbWUoKTsKICAgICAgICBpZiAoIW5hbWUpIHRocm93IG5ldyBFcnJvcign5pyq5om+5Yiw5b2T5YmN6KeS6Imy57uR5a6a55qE5LiW55WM5LmmJyk7CiAgICAgICAgY29uc3QgcmF3ID0gYXdhaXQgd29ybGRJbmZvR2V0KG5hbWUpOwogICAgICAgIGNvbnN0IG9iaiA9IHt9OwogICAgICAgIGZvciAoY29uc3QgayBvZiBPYmplY3Qua2V5cyhyYXcgPz8ge30pKSBvYmpba10gPSByYXdba107CiAgICAgICAgbGV0IGtleSA9IG51bGw7CiAgICAgICAgZm9yIChjb25zdCBrIG9mIE9iamVjdC5rZXlzKG9iaikpIHsKICAgICAgICAgICAgaWYgKGlzQnJpZGdlKG9ialtrXSwgaykpIHsga2V5ID0gazsgYnJlYWs7IH0KICAgICAgICB9CiAgICAgICAgY29uc3QgcHJldiA9IChrZXkgJiYgb2JqW2tleV0gJiYgdHlwZW9mIG9ialtrZXldID09PSAnb2JqZWN0JykgPyBvYmpba2V5XSA6IG51bGw7CiAgICAgICAgaWYgKCFrZXkpIGtleSA9IG5leHRLZXkob2JqKTsKICAgICAgICBjb25zdCB1aWQgPSAocHJldiAmJiBOdW1iZXIuaXNGaW5pdGUoTnVtYmVyKHByZXYudWlkKSkpID8gTnVtYmVyKHByZXYudWlkKSA6IG5leHRVaWQob2JqKTsKICAgICAgICBvYmpba2V5XSA9IHsKICAgICAgICAgICAgLi4uKHByZXYgPz8ge30pLAogICAgICAgICAgICB1aWQsCiAgICAgICAgICAgIC8vIGtleSDnlZnkuKTkuKrljaDkvY3or43vvJrkuJbnlYzkuabpnaLmnb/nmoTmkJzntKLmoYbmjInop6blj5Hor43ljLnphY3vvIxrZXkg5Li656m655qE5p2h55uu5pCc5LiN5Ye65p2l44CCCiAgICAgICAgICAgIC8vIGNvbnN0YW50PXRydWUg55qE5bi46am75p2h55uu5LiN5Y+XIGtleSDlvbHlk43vvIzov5nkuKTkuKror43lj6rmmK/kuLrkuoborqnnjqnlrrbog73lnKjpnaLmnb/ph4zmib7liLDlroPjgIIKICAgICAgICAgICAga2V5OiBbJ1dPQScsICfmoaXmjqUnXSwKICAgICAgICAgICAga2V5c2Vjb25kYXJ5OiBbXSwKICAgICAgICAgICAgY29tbWVudDogQlJJREdFX05BTUUsCiAgICAgICAgICAgIGNvbnRlbnQ6IHRleHQsCiAgICAgICAgICAgIGNvbnN0YW50OiB0cnVlLCAgICAgICAgLy8g57u/54Gv5bi46am777yM5q+P6L2u6YO95ZyoCiAgICAgICAgICAgIHNlbGVjdGl2ZTogZmFsc2UsCiAgICAgICAgICAgIGRpc2FibGU6IGZhbHNlLAogICAgICAgICAgICAvLyDkvY3nva4gMCA9IOaOkuWcqOinkuiJsuaPj+i/sOS5i+WJje+8iOWuv+S4u+W/veeVpemdnuOAjEBEIOa3seW6puOAjeS9jee9rueahCBkZXB0aO+8ieOAggogICAgICAgICAgICAvLyDljY/orq7lj6rnuqbmnZ/jgIzlhaXlj6PlgZznrJQgKyBNQVBfU0lHTkFMICsg57qv5YeA5Y+Z5LqL44CN77yM5piv5bi46am76KeE5YiZ77yM5pS+6L+Z6YeM5aSf55So77ybCiAgICAgICAgICAgIC8vIOavj+i9rueahOWcsOWbvueugOaKpeWPpui1sOOAjOacrOi9rueUqOaIt+a2iOaBr+S5i+WQjuOAjeeahOmAmumBk++8jOS4jeS+nei1lui/meS4quS9jee9ruOAggogICAgICAgICAgICBwb3NpdGlvbjogMCwKICAgICAgICAgICAgZGVwdGg6IDAsCiAgICAgICAgICAgIG9yZGVyOiAxMDAsCiAgICAgICAgICAgIHByb2JhYmlsaXR5OiAxMDAsCiAgICAgICAgICAgIHVzZVByb2JhYmlsaXR5OiBmYWxzZSwKICAgICAgICB9OwogICAgICAgIGNvbnN0IGNoYW5uZWwgPSBhd2FpdCB3b3JsZEluZm9TYXZlKG5hbWUsIG9iaik7CiAgICAgICAgY29uc3QgdmVyaWZpZWQgPSBhd2FpdCB2ZXJpZnlXcml0dGVuKG5hbWUsIHRleHQpOwogICAgICAgIGF3YWl0IGNsZWFyUHJvbXB0KCdXT0FfQlJJREdFJyk7CiAgICAgICAgaGFzQnJpZGdlQ2FjaGVbbmFtZV0gPSB0cnVlOwogICAgICAgIGxhc3RXcml0dGVuTmFtZSA9IG5hbWU7CiAgICAgICAgYnJpZGdlTW9kZSA9ICd3b3JsZGJvb2snOwogICAgICAgIGxhc3RFZmZlY3RpdmUgPSAnd29ybGRib29rJzsKICAgICAgICByZXR1cm4gewogICAgICAgICAgICBvazogdHJ1ZSwgbW9kZTogJ3dvcmxkYm9vaycsIG5hbWUsIGtleSwgdGV4dCwgZGVncmFkZWQ6IGZhbHNlLAogICAgICAgICAgICBjaGFubmVsLCBjYWNoZVJlZnJlc2hlZDogY2hhbm5lbCA9PT0gJ2hvc3QtY2FjaGUnLCB2ZXJpZmllZCwKICAgICAgICAgICAgLy8gaHR0cC1vbmx577ya5a6/5Li75rKh5pyJ5o+Q5L6b5L+d5a2Y5Ye95pWw77yM5paH5Lu25bey5YaZ5L2G5a6/5Li757yT5a2Y5pyq5Yi35pawCiAgICAgICAgICAgIG5vdGU6IGNoYW5uZWwgPT09ICdob3N0LWNhY2hlJwogICAgICAgICAgICAgICAgPyAodmVyaWZpZWQgPyAnJyA6ICflrr/kuLvkv53lrZjlh73mlbDlt7Lov5Tlm57vvIzkvYbku47no4Hnm5jor7vlm57ml7bmsqHmib7liLDor6XmnaHnm67vvIzliLfmlrDpobXpnaLlkI7lho3noa7orqTkuIDmrKEnKQogICAgICAgICAgICAgICAgOiAn5a6/5Li75pyq5o+Q5L6b57yT5a2Y5Yi35paw5o6l5Y+j77ya5p2h55uu5bey5YaZ5YWl5paH5Lu277yM5Yi35paw6aG16Z2i5ZCO5q2j5paHIEFJIOaJjeiDveivu+WIsCcsCiAgICAgICAgfTsKICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgICAvLyDlrr/kuLvkuI3mlK/mjIEgV0kg5YaZ5Zue77yIVFQg5bi46KeB77yJ4oaSIOmAgOWbnuaJqeWxleaPkOekuuS9je+8jOS9jee9ruS7jeeUseS7o+eggeS/neivgQogICAgICAgIHRyeSB7IGF3YWl0IHNldFByb21wdCgnV09BX0JSSURHRScsIHRleHQpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgICAgIGJyaWRnZU1vZGUgPSAncHJvbXB0JzsKICAgICAgICByZXR1cm4gewogICAgICAgICAgICBvazogdHJ1ZSwgbW9kZTogJ3Byb21wdCcsIG5hbWU6IG51bGwsIGtleTogbnVsbCwgdGV4dCwgZGVncmFkZWQ6IHRydWUsCiAgICAgICAgICAgIHJlYXNvbjogU3RyaW5nKGU/Lm1lc3NhZ2UgPz8gZSksCiAgICAgICAgfTsKICAgIH0KfQoKLyoqIOWIoOmZpOazqOWFpeeahOahpeaOpeWNj+iuruadoeebru+8iOS4lueVjOS5piArIOaJqeWxleaPkOekuuS9jemDvea4he+8ieOAgiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcmVtb3ZlQnJpZGdlKCkgewogICAgbGV0IHJlbW92ZWQgPSBmYWxzZTsKICAgIHRyeSB7CiAgICAgICAgY29uc3QgbmFtZSA9IGF3YWl0IHJlc29sdmVOYW1lKCk7CiAgICAgICAgaWYgKG5hbWUpIHsKICAgICAgICAgICAgY29uc3QgcmF3ID0gYXdhaXQgd29ybGRJbmZvR2V0KG5hbWUpOwogICAgICAgICAgICBjb25zdCBvYmogPSB7fTsKICAgICAgICAgICAgbGV0IGhpdCA9IGZhbHNlOwogICAgICAgICAgICBmb3IgKGNvbnN0IGsgb2YgT2JqZWN0LmtleXMocmF3ID8/IHt9KSkgewogICAgICAgICAgICAgICAgaWYgKGlzQnJpZGdlKHJhd1trXSwgaykpIHsgaGl0ID0gdHJ1ZTsgY29udGludWU7IH0KICAgICAgICAgICAgICAgIG9ialtrXSA9IHJhd1trXTsKICAgICAgICAgICAgfQogICAgICAgICAgICBpZiAoaGl0KSB7IGF3YWl0IHdvcmxkSW5mb1NhdmUobmFtZSwgb2JqKTsgcmVtb3ZlZCA9IHRydWU7IH0KICAgICAgICAgICAgaGFzQnJpZGdlQ2FjaGVbbmFtZV0gPSBmYWxzZTsKICAgICAgICB9CiAgICB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgdHJ5IHsgYXdhaXQgY2xlYXJQcm9tcHQoJ1dPQV9CUklER0UnKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgIGJyaWRnZU1vZGUgPSAncHJvbXB0JzsKICAgIGxhc3RFZmZlY3RpdmUgPSAncHJvbXB0JzsKICAgIHJldHVybiB7IG9rOiB0cnVlLCByZW1vdmVkIH07Cn0KCi8qKiDlnKjkuJbnlYzkuabkuK3lrprkvY3vvJrlsJ3or5XmiZPlvIDlrr/kuLvkuJbnlYzkuabpnaLmnb/vvIzov5Tlm57mmK/lkKbmiJDlip/jgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIGxvY2F0ZUJyaWRnZSgpIHsKICAgIHJldHVybiB0cnlPcGVuV29ybGRib29rUGFuZWwoKTsKfQoKLyoqIOaBouWkjem7mOiupO+8mua4heepuueOqeWutue8lui+keeov+W5tumHjeaWsOazqOWFpeOAgiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcmVzZXRCcmlkZ2Uoc2V0dGluZ3MpIHsKICAgIGNvbnN0IG5leHQgPSB7IC4uLihzZXR0aW5ncyA/PyB7fSksIGJyaWRnZVRleHQ6ICcnIH07CiAgICBjb25zdCByID0gYXdhaXQgaW5qZWN0QnJpZGdlKG5leHQpOwogICAgcmV0dXJuIHsgLi4uciwgc2V0dGluZ3M6IG5leHQgfTsKfQoKZXhwb3J0IGRlZmF1bHQgewogICAgQlJJREdFX05BTUUsIEJSSURHRV9VSUQsCiAgICBnZXRCcmlkZ2VNb2RlLCBnZXRCcmlkZ2VQcmVmLCBzZXRCcmlkZ2VNb2RlLCBnZXRCcmlkZ2VJbmZvLCBpbnZhbGlkYXRlQnJpZGdlQ2FjaGUsIGtlZXBCcmlkZ2UsCiAgICBnZXRCcmlkZ2VUZXh0LCBpbmplY3RCcmlkZ2UsIHJlbW92ZUJyaWRnZSwgbG9jYXRlQnJpZGdlLCByZXNldEJyaWRnZSwKfTsK
+/**
+ * core/bridge_entry.js — 桥接协议的「真实世界书条目注入」
+ * ============================================================================
+ * 用户第 10 轮明确拍板「按现在的真实条目注入」：好处是玩家可以直接在酒馆
+ * 世界书页面调整、兼容性更好。v4.0 桥接协议 META 允许「高优先级常驻世界书
+ * 条目 或 setExtensionPrompt」二选一，位置由代码保证。
+ *
+ * 本模块只**新增 / 更新 / 删除自己那一条** [WOA] 标记条目，绝不改任何原生条目的
+ * 开关（延续 worldbook.js 的「零污染」边界）。宿主不支持 WI 写回时自动降级为
+ * setExtensionPrompt，功能不中断。
+ *
+ * 注意：成功写入世界书后会 clearPrompt('WOA_BRIDGE')，避免同一份协议被注入两次。
+ *
+ * v1.4.0：写入改走宿主自带的保存函数（立即写盘 + 刷新宿主内存缓存）。此前直接调
+ * HTTP 接口只写文件，正文 AI 一直在用旧缓存，所以「插件里看得见、正文 AI 看不到」。
+ * 写完再从磁盘读回核对一次，宿主不支持或核对不到时如实说明走了哪条通道。
+ */
+import {
+    getActiveWorldbookName, worldInfoGet, worldInfoSave, worldInfoList,
+    setPrompt, clearPrompt, tryOpenWorldbookPanel,
+    WOA_BRIDGE_NAME, WOA_BRIDGE_UID,
+} from './st_adapter.js';
+import { buildBridgePrompt } from '../prompts/index.js';
+
+export const BRIDGE_NAME = WOA_BRIDGE_NAME;
+export const BRIDGE_UID = WOA_BRIDGE_UID;
+
+function isBridge(e, k) {
+    // comment 是主判据；uid 兼容 v1.4.1 及以前写入的字符串 uid 条目
+    return !!(e && (e.comment === BRIDGE_NAME || String(e.uid ?? k) === BRIDGE_UID));
+}
+
+/**
+ * 世界书条目的 uid 必须是【数字】。v1.4.1 之前写的是字符串 'woa_bridge_map_explore'，
+ * SillyTavern 前端按数字 uid 建索引，字符串条目会被静默丢掉——表现为「插件说写成功了，
+ * 世界书里却搜不到」。这里改成取现有最大 uid + 1。
+ */
+function nextUid(obj) {
+    let max = 0;
+    for (const k of Object.keys(obj ?? {})) {
+        const e = obj[k];
+        const n = Number(e && typeof e === 'object' ? e.uid : k);
+        if (Number.isFinite(n) && n > max) max = n;
+    }
+    return Math.floor(max) + 1;
+}
+
+/** 从磁盘读回，核对桥接条目是否真的落盘（内容前缀一致才算，避免读到旧缓存）。 */
+async function verifyWritten(name, expectText) {
+    const head = String(expectText ?? '').slice(0, 80);
+    try {
+        const raw = await worldInfoGet(name);
+        for (const k of Object.keys(raw ?? {})) {
+            const e = raw[k];
+            if (!isBridge(e, k)) continue;
+            if (!head || String(e.content ?? '').slice(0, 80) === head) return true;
+        }
+    } catch (_) { /* noop */ }
+    return false;
+}
+
+/**
+ * 注入模式（模块级 + 由入口从 settings.bridgeMode 恢复）：
+ *  - 'prompt'     ：扩展提示位。注意该位置实际在【主提示词之后、聊天记录之前】，深度参数对它无效；
+ *  - 'worldbook'  ：角色卡世界书常驻条目（position 0 / depth 0），经宿主 ctx.saveWorldInfo
+ *    写入，写盘的同时刷新 worldInfoCache；管线 clearPrompt 避免重复注入。
+ * 换了角色卡而新世界书没有该条目时自动回落扩展提示位。
+ */
+let bridgeMode = 'worldbook';
+let lastEffective = null;   // 最近一次 keepBridge 的实际生效模式（UI 展示用）
+let lastWrittenName = null; // 最近一次成功写入的世界书名（诊断展示用）
+const hasBridgeCache = {}; // { 世界书名: true|false }，避免每轮生成都查一次世界书
+
+/** 最近一次实际生效的注入模式（设置页展示用）。 */
+export function getBridgeMode() { return lastEffective ?? bridgeMode; }
+/** 诊断用：偏好 / 实际生效 / 最近写入的世界书。 */
+export function getBridgeInfo() {
+    return { pref: bridgeMode, effective: lastEffective ?? bridgeMode, worldbook: lastWrittenName };
+}
+/** 配置的注入偏好；由入口从 settings.bridgeMode 恢复，或由设置页动作切换。 */
+export function getBridgePref() { return bridgeMode; }
+export function setBridgeMode(m) {
+    bridgeMode = (m === 'worldbook') ? 'worldbook' : 'prompt';
+    lastEffective = null;
+}
+
+/** 切换聊天 / 角色后调用：清掉「某世界书是否含桥接条目」的缓存。 */
+export function invalidateBridgeCache() {
+    for (const k of Object.keys(hasBridgeCache)) delete hasBridgeCache[k];
+}
+
+/** 当前角色绑定的世界书里是否已经有桥接条目。读取失败时沿用配置偏好（不误判）。 */
+async function activeWorldbookHasBridge() {
+    const name = await resolveName();
+    if (!name) return false;
+    if (hasBridgeCache[name] !== undefined) return hasBridgeCache[name];
+    let found = false;
+    try {
+        const raw = await worldInfoGet(name);
+        for (const k of Object.keys(raw ?? {})) {
+            if (isBridge(raw[k], k)) { found = true; break; }
+        }
+        hasBridgeCache[name] = found;
+        if (found) lastWrittenName = name;   // 刷新页面后诊断仍能显示条目在哪本世界书
+        return found;
+    } catch (_) {
+        return bridgeMode === 'worldbook';
+    }
+}
+
+/**
+ * 管线统一调用：按当前模式常驻桥接协议，绝不双份注入。
+ * 世界书模式下若当前角色的世界书里没有条目（刚升级上来 / 换了角色卡 / 条目被手动
+ * 删除），**自动补写一次**，不需要玩家再去点「重新注入」；补写连续失败则退避 5 分钟，
+ * 期间回落扩展提示位，保证正文 AI 始终拿得到协议。
+ */
+let ensureFailUntil = 0;
+
+export async function keepBridge(settings) {
+    let effective = 'prompt';
+    if (bridgeMode === 'worldbook') {
+        if (!(await activeWorldbookHasBridge()) && Date.now() > ensureFailUntil) {
+            const pref = bridgeMode;
+            let r = null;
+            try { r = await injectBridge(settings); } catch (e) { r = { ok: false, reason: String(e?.message ?? e) }; }
+            bridgeMode = pref;                       // 自动补写不改变玩家选的偏好
+            if (r?.ok && r.mode === 'worldbook') {
+                console.info('[WOA] 桥接条目已自动补写到世界书「' + r.name + '」');
+            } else {
+                ensureFailUntil = Date.now() + 5 * 60 * 1000;
+                console.warn('[WOA] 桥接条目自动补写失败，5 分钟内回落扩展提示位：' + (r?.reason ?? '未知'));
+            }
+        }
+        if (await activeWorldbookHasBridge()) {
+            effective = 'worldbook';
+            try { await clearPrompt('WOA_BRIDGE'); } catch (_) { /* noop */ }
+        } else {
+            try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
+        }
+    } else {
+        try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
+    }
+    lastEffective = effective;
+    return effective;
+}
+
+async function resolveName() {
+    let name = getActiveWorldbookName();
+    if (name) return name;
+    try {
+        const list = await worldInfoList();
+        if (list.length) return list[0];
+    } catch (_) { /* noop */ }
+    return null;
+}
+
+function nextKey(obj) {
+    let max = -1;
+    for (const k of Object.keys(obj)) {
+        if (/^\d+$/.test(k)) max = Math.max(max, Number(k));
+    }
+    return String(max + 1);
+}
+
+/** 当前生效的协议正文：玩家编辑过则用编辑稿，否则用内置稿；两者都补破限头部与附加设定。 */
+export function getBridgeText(settings) {
+    return buildBridgePrompt({ settings });
+}
+
+/** 写入（或覆盖）桥接协议条目；失败降级为扩展提示位。 */
+export async function injectBridge(settings) {
+    const text = getBridgeText(settings);
+    try {
+        const name = await resolveName();
+        if (!name) throw new Error('未找到当前角色绑定的世界书');
+        const raw = await worldInfoGet(name);
+        const obj = {};
+        for (const k of Object.keys(raw ?? {})) obj[k] = raw[k];
+        let key = null;
+        for (const k of Object.keys(obj)) {
+            if (isBridge(obj[k], k)) { key = k; break; }
+        }
+        const prev = (key && obj[key] && typeof obj[key] === 'object') ? obj[key] : null;
+        if (!key) key = nextKey(obj);
+        const uid = (prev && Number.isFinite(Number(prev.uid))) ? Number(prev.uid) : nextUid(obj);
+        obj[key] = {
+            ...(prev ?? {}),
+            uid,
+            // key 留两个占位词：世界书面板的搜索框按触发词匹配，key 为空的条目搜不出来。
+            // constant=true 的常驻条目不受 key 影响，这两个词只是为了让玩家能在面板里找到它。
+            key: ['WOA', '桥接'],
+            keysecondary: [],
+            comment: BRIDGE_NAME,
+            content: text,
+            constant: true,        // 绿灯常驻，每轮都在
+            selective: false,
+            disable: false,
+            // 位置 0 = 排在角色描述之前（宿主忽略非「@D 深度」位置的 depth）。
+            // 协议只约束「入口停笔 + MAP_SIGNAL + 纯净叙事」，是常驻规则，放这里够用；
+            // 每轮的地图简报另走「本轮用户消息之后」的通道，不依赖这个位置。
+            position: 0,
+            depth: 0,
+            order: 100,
+            probability: 100,
+            useProbability: false,
+        };
+        const channel = await worldInfoSave(name, obj);
+        const verified = await verifyWritten(name, text);
+        await clearPrompt('WOA_BRIDGE');
+        hasBridgeCache[name] = true;
+        lastWrittenName = name;
+        bridgeMode = 'worldbook';
+        lastEffective = 'worldbook';
+        return {
+            ok: true, mode: 'worldbook', name, key, text, degraded: false,
+            channel, cacheRefreshed: channel === 'host-cache', verified,
+            // http-only：宿主没有提供保存函数，文件已写但宿主缓存未刷新
+            note: channel === 'host-cache'
+                ? (verified ? '' : '宿主保存函数已返回，但从磁盘读回时没找到该条目，刷新页面后再确认一次')
+                : '宿主未提供缓存刷新接口：条目已写入文件，刷新页面后正文 AI 才能读到',
+        };
+    } catch (e) {
+        // 宿主不支持 WI 写回（TT 常见）→ 退回扩展提示位，位置仍由代码保证
+        try { await setPrompt('WOA_BRIDGE', text); } catch (_) { /* noop */ }
+        bridgeMode = 'prompt';
+        return {
+            ok: true, mode: 'prompt', name: null, key: null, text, degraded: true,
+            reason: String(e?.message ?? e),
+        };
+    }
+}
+
+/** 删除注入的桥接协议条目（世界书 + 扩展提示位都清）。 */
+export async function removeBridge() {
+    let removed = false;
+    try {
+        const name = await resolveName();
+        if (name) {
+            const raw = await worldInfoGet(name);
+            const obj = {};
+            let hit = false;
+            for (const k of Object.keys(raw ?? {})) {
+                if (isBridge(raw[k], k)) { hit = true; continue; }
+                obj[k] = raw[k];
+            }
+            if (hit) { await worldInfoSave(name, obj); removed = true; }
+            hasBridgeCache[name] = false;
+        }
+    } catch (_) { /* noop */ }
+    try { await clearPrompt('WOA_BRIDGE'); } catch (_) { /* noop */ }
+    bridgeMode = 'prompt';
+    lastEffective = 'prompt';
+    return { ok: true, removed };
+}
+
+/** 在世界书中定位：尝试打开宿主世界书面板，返回是否成功。 */
+export function locateBridge() {
+    return tryOpenWorldbookPanel();
+}
+
+/** 恢复默认：清空玩家编辑稿并重新注入。 */
+export async function resetBridge(settings) {
+    const next = { ...(settings ?? {}), bridgeText: '' };
+    const r = await injectBridge(next);
+    return { ...r, settings: next };
+}
+
+export default {
+    BRIDGE_NAME, BRIDGE_UID,
+    getBridgeMode, getBridgePref, setBridgeMode, getBridgeInfo, invalidateBridgeCache, keepBridge,
+    getBridgeText, injectBridge, removeBridge, locateBridge, resetBridge,
+};

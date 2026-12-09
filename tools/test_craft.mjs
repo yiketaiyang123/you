@@ -1,1 +1,349 @@
-LyoqCiAqIHRvb2xzL3Rlc3RfY3JhZnQubWpzIOKAlCDnlJ/kuqflhoXmoLjljZXlhYPmtYvor5UKICog5YWo6YOo5a+5552A44CK55Sf5Lqn5Yi25L2c5Y2P6K6u44CL44CK5ZOB6LSo5pWI5p6c6ZmQ5a6a6KeE5YiZ44CL44CK5qC45b+D5pWw5YC85oC76KGo44CL55qE5Y6f5paH5pWw5a2X5pat6KiA44CCCiAqLwppbXBvcnQgQ3JhZnQgZnJvbSAnLi4vc3JjL2NyYWZ0LWtlZXBlci5qcyc7CmltcG9ydCBJdGVtS2VlcGVyIGZyb20gJy4uL3NyYy9pdGVtLWtlZXBlci5qcyc7CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCBvayA9IChjb25kLCBtc2cpID0+IHsKICAgIGlmIChjb25kKSB7IHBhc3MrKzsgfQogICAgZWxzZSB7IGZhaWwrKzsgY29uc29sZS5lcnJvcignICDinJcgJyArIG1zZyk7IH0KfTsKY29uc3QgZXEgPSAoYSwgYiwgbXNnKSA9PiBvayhKU09OLnN0cmluZ2lmeShhKSA9PT0gSlNPTi5zdHJpbmdpZnkoYiksIG1zZyArIGAgICjlvpfliLAgJHtKU09OLnN0cmluZ2lmeShhKX3vvIzmnJ/mnJsgJHtKU09OLnN0cmluZ2lmeShiKX0pYCk7CmNvbnN0IGdyb3VwID0gKHQpID0+IGNvbnNvbGUubG9nKCdcbicgKyB0KTsKCi8qIOWbuuWumuW6j+WIl+maj+acuua6kO+8muWAvOWfnyBbMCwxKSAqLwpmdW5jdGlvbiBzZXEodmFsdWVzKSB7CiAgICBsZXQgaSA9IDA7CiAgICByZXR1cm4gKCkgPT4gdmFsdWVzW2krKyAlIHZhbHVlcy5sZW5ndGhdOwp9CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIDEuIERDICovCgpncm91cCgnMS4gREMg5Z+65YeG77yI44CK55Sf5Lqn5Yi25L2c5Y2P6K6u44CL56ys5LqM6Zi25q61wrcx77yJJyk7CmVxKENyYWZ0LkJBU0VfRENbJ+aZrumAmiddLCA2LCAn5pmu6YCaIERDPTYnKTsKZXEoQ3JhZnQuQkFTRV9EQ1sn5LyY6ImvJ10sIDEwLCAn5LyY6ImvIERDPTEwJyk7CmVxKENyYWZ0LkJBU0VfRENbJ+eogOaciSddLCAxNiwgJ+eogOaciSBEQz0xNicpOwplcShDcmFmdC5CQVNFX0RDWyflj7Lor5cnXSwgMjIsICflj7Lor5cgREM9MjInKTsKZXEoQ3JhZnQuQkFTRV9EQ1sn5Lyg6K+0J10sIDMwLCAn5Lyg6K+0IERDPTMwJyk7CmVxKENyYWZ0LkJBU0VfRENbJ+elnuivnSddLCA0MCwgJ+elnuivnSBEQz00MCcpOwoKZ3JvdXAoJzIuIOadkOaWmSBEQyDkv67mraPvvIjjgIrlk4HotKjmlYjmnpzpmZDlrprop4TliJnjgIvvvIknKTsKY29uc3QgYmFuZE9mID0gKHEpID0+IENyYWZ0Lk1BVF9EQ1txXTsKZXEoYmFuZE9mKCfmma7pgJonKSwgWzAsIDBdLCAn5pmu6YCa5p2Q5paZICswJyk7CmVxKGJhbmRPZign56iA5pyJJyksIFszLCA1XSwgJ+eogOacieadkOaWmSArM341Jyk7CmVxKGJhbmRPZign5Lyg6K+0JyksIFsxMCwgMTVdLCAn5Lyg6K+05p2Q5paZICsxMH4xNScpOwplcShiYW5kT2YoJ+elnuivnScpLCBbMTYsIDI1XSwgJ+elnuivneadkOaWmSArMTZ+MjUnKTsKCmNvbnN0IG0xID0geyBuYW1lOiAn6Zyc6ZOB6ZStJywgcXVhbGl0eTogJ+eogOaciScgfTsKY29uc3QgZDEgPSBDcmFmdC5tYXREY09mKHsgLi4ubTEsIGRjOiBudWxsIH0pOwpjb25zdCBkMiA9IENyYWZ0Lm1hdERjT2YoeyAuLi5tMSwgZGM6IG51bGwgfSk7CmVxKGQxLCBkMiwgJ+WQjOWQjeWQjOWTgei0qOadkOaWmSBEQyDmgZLlrprvvIjkuI3pmo/ph43lvIDpnaLmnb/mvILnp7vvvIknKTsKb2soZDEgPj0gMyAmJiBkMSA8PSA1LCBg56iA5pyJ5p2Q5paZIERDIOiQveWcqCAzLTXvvIjlvpfliLAgJHtkMX3vvIlgKTsKCmVxKENyYWZ0Lm1hdERjT2YoeyBuYW1lOiAn5pmu6YCa55+zJywgcXVhbGl0eTogJ+aZrumAmicsIGRjOiBudWxsIH0pLCAwLCAn5pmu6YCa5p2Q5paZIERDIOS4uiAwJyk7CmVxKENyYWZ0Lm1hdERjT2YoeyBuYW1lOiAnWCcsIHF1YWxpdHk6ICfnqIDmnIknLCBkYzogNyB9KSwgNywgJ+adkOaWmeiHquW4piBkYyDml7bkvJjlhYjnlKjlroMnKTsKCmdyb3VwKCczLiDmnIDnu4ggREMgPSDln7rnoYAgKyDOo+adkOaWmSDiiJIgzqPlt6XlhbcnKTsKY29uc3Qgc3BlY1N3b3JkID0gewogICAgdHlwZTogJ+aIkOWTgScsIG5hbWU6ICfpnJzpk4Hplb/liZEnLCBpbmR1c3RyeTogJ+mUu+mAoCcsIHF1YWxpdHk6ICfnqIDmnIknLAogICAgbWF0ZXJpYWxzOiBbCiAgICAgICAgeyBuYW1lOiAn6Zyc6ZOB6ZStJywgcXVhbGl0eTogJ+eogOaciScsIGNvdW50OiAyLCBkYzogNCB9LAogICAgICAgIHsgbmFtZTogJ+WGsOmrkycsIHF1YWxpdHk6ICfnqIDmnIknLCBjb3VudDogMSwgZGM6IDMgfSwKICAgIF0sCiAgICB0b29sczogW3sgbmFtZTogJ+mUu+mAoOWbvue6uCcsIGRjOiAyIH1dLAp9Owpjb25zdCBkY0luZm8gPSBDcmFmdC5jb21wdXRlREMoc3BlY1N3b3JkKTsKZXEoZGNJbmZvLnBhcnRzLm1hcChwID0+IHAubGFiZWwpLmpvaW4oJywnKSwgJ+WfuuehgERDLOmcnOmTgemUrSzlhrDpq5Ms6ZS76YCg5Zu+57q4JywgJ0RDIOaYjue7humhuuW6jycpOwplcShkY0luZm8udG90YWwsIDE2ICsgNCArIDMgLSAyLCAn5pyA57uIIERDID0gMTYrNCszLTIgPSAyMScpOwoKZ3JvdXAoJzQuIOWTgei0qOimgeaxgu+8mumcgOS4pOenjeWQjOWTgei0qOaKleWFpeeJqScpOwpjb25zdCBvbmVNYXQgPSBDcmFmdC5jb21wdXRlREMoewogICAgdHlwZTogJ+aIkOWTgScsIHF1YWxpdHk6ICfnqIDmnIknLCBuYW1lOiAn6K+V5L2c5ZOBJywKICAgIG1hdGVyaWFsczogW3sgbmFtZTogJ+mcnOmTgemUrScsIHF1YWxpdHk6ICfnqIDmnIknLCBjb3VudDogMywgZGM6IDQgfV0sCn0pOwpvayhvbmVNYXQuZG93bmdyYWRlZCA9PT0gdHJ1ZSwgJ+WPquacieS4gOenjeWQjOWTgei0qOadkOaWmSDihpIg6ZmN57qnJyk7CmVxKG9uZU1hdC5xdWFsaXR5LCAn5LyY6ImvJywgJ+eogOaciemZjeS4gOahoyA9IOS8mOiJrycpOwoKY29uc3QgdHdvTWF0ID0gQ3JhZnQuY29tcHV0ZURDKHNwZWNTd29yZCk7Cm9rKHR3b01hdC5kb3duZ3JhZGVkID09PSBmYWxzZSwgJ+S4pOenjeWQjOWTgei0qOadkOaWmSDihpIg5LiN6ZmN57qnJyk7CmVxKHR3b01hdC5xdWFsaXR5LCAn56iA5pyJJywgJ+WTgei0qOS/neaMgeeogOaciScpOwoKY29uc3QgYmFzaWMgPSBDcmFmdC5jb21wdXRlREMoewogICAgdHlwZTogJ+WfuuehgOWKoOW3pScsIHF1YWxpdHk6ICfmma7pgJonLCBtYXRlcmlhbHM6IFt7IG5hbWU6ICfpk4Hnn7/nn7MnLCBxdWFsaXR5OiAn5pmu6YCaJywgY291bnQ6IDIgfV0sCn0pOwpvayhiYXNpYy5kb3duZ3JhZGVkID09PSBmYWxzZSwgJ+WfuuehgOWKoOW3peS4jeWBmuWTgei0qOimgeaxgicpOwoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSAyLiDpqrDmsaAgKi8KCmdyb3VwKCc1LiDpqrDmsaDvvJrlsYLnuqcgdnMg5ZOB6LSo5bGC57qnJyk7CmVxKENyYWZ0LnBvb2xNb2RlKDQsICfnqIDmnIknKSwgJ2FkdicsICflm5vlsYLop5LoibLlgZrnqIDmnIko5LiJ5bGCKSDihpIg5LyY5Yq/Jyk7CmVxKENyYWZ0LnBvb2xNb2RlKDIsICfnqIDmnIknKSwgJ2RpcycsICfkuozlsYLop5LoibLlgZrnqIDmnIko5LiJ5bGCKSDihpIg5Yqj5Yq/Jyk7CmVxKENyYWZ0LnBvb2xNb2RlKDMsICfnqIDmnIknKSwgJ25vcm1hbCcsICfkuInlsYLop5LoibLlgZrnqIDmnIko5LiJ5bGCKSDihpIgMWQyMCcpOwplcShDcmFmdC5wb29sTW9kZSg3LCAn56We6K+dJyksICdhZHYnLCAn5LiD5bGC5YGa56We6K+dKOWFreWxgikg4oaSIOS8mOWKvycpOwoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSAzLiDliKTlrpogKi8KCmdyb3VwKCc2LiDliKTlrprvvJrmiJDlip8nKTsKY29uc3Qgc3VjYyA9IENyYWZ0Lmp1ZGdlKHsKICAgIHNwZWM6IHNwZWNTd29yZCwKICAgIGN0eDogeyBhdHRyczogeyDlipvph486IDE0IH0sIHRpZXI6IDQsIGl0ZW1zOiB7fSB9LAogICAgcm5nOiBzZXEoWzAuOTAsIDAuMTBdKSwgIC8vIOS8mOWKv+WPlumrmO+8mmQyMCA9IDE5Cn0pOwplcShzdWNjLmQyMCwgMTksICfkvJjlir/lj5bkuKTmrKHpq5jkvY0nKTsKZXEoc3VjYy50b3RhbCwgMTQgKyAxOSwgJ+ajgOWumuaAu+WAvCA9IOWxnuaApyArIGQyMCcpOwplcShzdWNjLmdyYWRlLCAn5oiQ5YqfJywgJzMzIOKJpSAyMSDkuJQgPCA0MSDihpIg5oiQ5YqfJyk7Cgpncm91cCgnNy4g5Yik5a6a77ya57K+55uK5rGC57K+Jyk7CmNvbnN0IHJlZiA9IENyYWZ0Lmp1ZGdlKHsKICAgIHNwZWM6IHNwZWNTd29yZCwKICAgIGN0eDogeyBhdHRyczogeyDlipvph486IDI4IH0sIHRpZXI6IDQsIGl0ZW1zOiB7fSB9LAogICAgcm5nOiBzZXEoWzAuOTAsIDAuMTBdKSwKfSk7CmVxKHJlZi5ncmFkZSwgJ+eyvuebiuaxgueyvicsIGA0NyDiiaUgMjErMjA9NDEg4oaSIOeyvuebiuaxgueyvmApOwoKZ3JvdXAoJzguIOWIpOWumu+8muWksei0peS4juWkp+Wksei0pScpOwpjb25zdCBmYWlsSnVkZ2UgPSBDcmFmdC5qdWRnZSh7CiAgICBzcGVjOiBzcGVjU3dvcmQsCiAgICBjdHg6IHsgYXR0cnM6IHsg5Yqb6YePOiAyIH0sIHRpZXI6IDIsIGl0ZW1zOiB7fSB9LAogICAgcm5nOiBzZXEoWzAuMDFdKSwgICAvLyDliqPlir/lj5bkvY7vvJpkMjA9MQp9KTsKb2soZmFpbEp1ZGdlLmdyYWRlID09PSAn5aSx6LSlJyB8fCBmYWlsSnVkZ2UuZ3JhZGUgPT09ICflpKflpLHotKUnLCBg5L2O5bGe5oCnK+S9jumqsCDihpIg5pyq5oiQ5Yqf77yI5b6X5YiwICR7ZmFpbEp1ZGdlLmdyYWRlfe+8iWApOwplcShmYWlsSnVkZ2UuZ3JhZGUsICflpKflpLHotKUnLCAnZDIwPTEg5LiU5piv5oiQ5ZOBIOKGkiDlpKflpLHotKXvvIjkvJjlhYjkuo7lpLHotKXvvIknKTsKCmNvbnN0IGZhaWxOb25GaW5hbCA9IENyYWZ0Lmp1ZGdlKHsKICAgIHNwZWM6IHsgLi4uc3BlY1N3b3JkLCB0eXBlOiAn5Y2K5oiQ5ZOBJyB9LAogICAgY3R4OiB7IGF0dHJzOiB7IOWKm+mHjzogMiB9LCB0aWVyOiAyLCBpdGVtczoge30gfSwKICAgIHJuZzogc2VxKFswLjAxXSksCn0pOwplcShmYWlsTm9uRmluYWwuZ3JhZGUsICflpLHotKUnLCAn5Y2K5oiQ5ZOBIGQyMD0xIOS4jeWIpOWkp+Wksei0pScpOwoKZ3JvdXAoJzkuIOWfuuehgOWKoOW3peaXoOmcgOajgOWumicpOwpjb25zdCBiaiA9IENyYWZ0Lmp1ZGdlKHsKICAgIHNwZWM6IHsgdHlwZTogJ+WfuuehgOWKoOW3pScsIHF1YWxpdHk6ICfmma7pgJonLCBtYXRlcmlhbHM6IFt7IG5hbWU6ICfpk4Hnn7/nn7MnLCBxdWFsaXR5OiAn5pmu6YCaJywgY291bnQ6IDIgfV0gfSwKICAgIGN0eDogeyBhdHRyczogeyDlipvph486IDEgfSwgdGllcjogMSwgaXRlbXM6IHt9IH0sCn0pOwplcShiai5ncmFkZSwgJ+aIkOWKnycsICfln7rnoYDliqDlt6XmgZLmiJDlip8nKTsKb2soYmouYXV0byA9PT0gdHJ1ZSwgJ+agh+iusOS4uuiHquWKqOaIkOWKnycpOwoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSA0LiDmjZ/ogJfkuI7mtojogJcgKi8KCmdyb3VwKCcxMC4g5oqV5YWl54mp5o2f6ICXJyk7CmNvbnN0IGNPayA9IENyYWZ0LmNvbnN1bWVQbGFuKHNwZWNTd29yZCwgJ+aIkOWKnycsIDEpOwplcShjT2subWFwKGMgPT4gYy5sb3N0KSwgWzAsIDBdLCAn5oiQ5Yqf5LiN5o2f6ICXJyk7CmNvbnN0IGNGYWlsID0gQ3JhZnQuY29uc3VtZVBsYW4oc3BlY1N3b3JkLCAn5aSx6LSlJywgMSk7CmVxKGNGYWlsLm1hcChjID0+IGMubG9zdCksIFsxLCAxXSwgJ+Wksei0peaNn+iAlyA1MCXvvIgyIOS7tuaJoyAx44CBMSDku7bmiaMgMe+8iScpOwpjb25zdCBjQ3JpdCA9IENyYWZ0LmNvbnN1bWVQbGFuKHNwZWNTd29yZCwgJ+Wkp+Wksei0pScsIDEpOwplcShjQ3JpdC5tYXAoYyA9PiBjLmxvc3QpLCBbMiwgMV0sICflpKflpLHotKUgMTAwJSDmjZ/mr4EnKTsKY29uc3QgY0JhdGNoID0gQ3JhZnQuY29uc3VtZVBsYW4oc3BlY1N3b3JkLCAn5oiQ5YqfJywgMyk7CmVxKGNCYXRjaC5tYXAoYyA9PiBjLmNvdW50KSwgWzYsIDNdLCAn5om56YePIDMg5Lu25oyJ5Y2V5Lu2w5czIOaJo+adkOaWmScpOwoKZ3JvdXAoJzExLiDotYTmupDmtojogJfvvIjjgIrmoLjlv4PmlbDlgLzmgLvooajjgIvvvIknKTsKY29uc3QgcnMgPSBDcmFmdC5yZXNvdXJjZUNvc3Qoc3BlY1N3b3JkLCAxKTsKZXEocnMudG90YWwsIDcwMCwgJ+eogOacieWItuS9nOa2iOiAl+WPluWMuumXtOS4reS9jSA0MDAtMTAwMCDihpIgNzAwJyk7Cm9rKHJzLmhwICsgcnMubXAgKyBycy5zcCA9PT0gcnMudG90YWwsICdIUC9NUC9TUCDliIbphY3lkI7mgLvlkoznrYnkuo7mgLvph48nKTsKZXEoQ3JhZnQucmVzb3VyY2VDb3N0KHsgdHlwZTogJ+WfuuehgOWKoOW3pScsIHF1YWxpdHk6ICfmma7pgJonIH0sIDEpLnRvdGFsLCAwLCAn5Z+656GA5Yqg5bel5LiN5raI6ICX6LWE5rqQJyk7CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIDUuIOmFjeaWuSAqLwoKZ3JvdXAoJzEyLiDphY3mlrnmjIfnurknKTsKY29uc3QgazEgPSBDcmFmdC5yZWNpcGVLZXkoc3BlY1N3b3JkKTsKY29uc3QgazIgPSBDcmFmdC5yZWNpcGVLZXkoewogICAgLi4uc3BlY1N3b3JkLAogICAgbWF0ZXJpYWxzOiBbCiAgICAgICAgeyBuYW1lOiAn5Yaw6auTJywgcXVhbGl0eTogJ+eogOaciScsIGNvdW50OiAxLCBkYzogMyB9LAogICAgICAgIHsgbmFtZTogJ+mcnOmTgemUrScsIHF1YWxpdHk6ICfnqIDmnIknLCBjb3VudDogMiwgZGM6IDQgfSwKICAgIF0sCn0pOwplcShrMSwgazIsICfmnZDmlpnpobrluo/kuI3lvbHlk43phY3mlrnmjIfnurknKTsKY29uc3QgazMgPSBDcmFmdC5yZWNpcGVLZXkoeyAuLi5zcGVjU3dvcmQsIHF1YWxpdHk6ICflj7Lor5cnIH0pOwpvayhrMSAhPT0gazMsICflk4HotKjkuI3lkIwg4oaSIOS4jeWQjOmFjeaWuScpOwpjb25zdCBrNCA9IENyYWZ0LnJlY2lwZUtleSh7IC4uLnNwZWNTd29yZCwgbWF0ZXJpYWxzOiBbeyBuYW1lOiAn6Zyc6ZOB6ZStJywgcXVhbGl0eTogJ+eogOaciScsIGNvdW50OiAzIH1dIH0pOwpvayhrMSAhPT0gazQsICfmnZDmlpnmlbDph4/kuI3lkIwg4oaSIOS4jeWQjOmFjeaWuScpOwoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSA2LiDlhajmtYHnqIsgKi8KCmdyb3VwKCcxMy4g5YWo5rWB56iL77ya5paw6YWN5pa56ZyA6KaB6ZS76YCgJyk7CmNvbnN0IG5ld1J1biA9IENyYWZ0LmNyYWZ0KHsKICAgIHNwZWM6IHNwZWNTd29yZCwKICAgIGN0eDogeyBhdHRyczogeyDlipvph486IDIwIH0sIHRpZXI6IDQsIGl0ZW1zOiB7fSB9LAogICAga25vd246IHt9LAogICAgcm5nOiBzZXEoWzAuOTAsIDAuMTBdKSwKfSk7Cm9rKG5ld1J1bi5vaywgJ+aIkOWKnycpOwplcShuZXdSdW4ubmVlZHNGb3JnZSwgdHJ1ZSwgJ+aXoOmFjeaWueaXtuimgeaxgiBpdGVtLWtlZXBlciDnlJ/miJDljp/lnosnKTsKb2sobmV3UnVuLnJhdGlvID49IDAuNDAgJiYgbmV3UnVuLnJhdGlvIDw9IDAuNjAsIGDmiJDlip/kuqflh7rmr5TkvovokL3lnKggNDAtNjAl77yI5b6X5YiwICR7bmV3UnVuLnJhdGlvLnRvRml4ZWQoMyl977yJYCk7Cgpncm91cCgnMTQuIOWFqOa1geeoi++8muW3suaciemFjeaWueebtOaOpeWkjeeUqOW/q+eFpycpOwpjb25zdCBzbmFwc2hvdCA9IHsgbmFtZTogJ+mcnOmTgemVv+WJkScsIHF1YWxpdHk6ICfnqIDmnIknLCBzbG90OiAnd2VhcG9uJywgYmFzZTogeyBhdGs6IDE2NSB9LCBtb2RzOiBbXSwgZWZmZWN0czogW10gfTsKY29uc3QgcmV1c2UgPSBDcmFmdC5jcmFmdCh7CiAgICBzcGVjOiBzcGVjU3dvcmQsCiAgICBjdHg6IHsgYXR0cnM6IHsg5Yqb6YePOiAyMCB9LCB0aWVyOiA0LCBpdGVtczoge30gfSwKICAgIGtub3duOiB7IFtrMV06IHsga2V5OiBrMSwgb3V0cHV0OiBzbmFwc2hvdCwgdXNlczogMSB9IH0sCiAgICBybmc6IHNlcShbMC45MCwgMC4xMF0pLAp9KTsKZXEocmV1c2UubmVlZHNGb3JnZSwgZmFsc2UsICfmnInphY3mlrkg4oaSIOS4jeWGjemUu+mAoCcpOwplcShyZXVzZS5vdXRwdXQuYmFzZS5hdGssIDE2NSwgJ+WkjeeUqOmFjeaWueW/q+eFp+eahOaVsOWAvO+8iOS4gOaooeS4gOagt++8iScpOwplcShyZXVzZS5yZXVzZWQsIHRydWUsICfmoIforrAgcmV1c2VkJyk7Cgpncm91cCgnMTUuIOWFqOa1geeoi++8muWksei0peaXoOS6p+eJqScpOwpjb25zdCBmYWlsUnVuID0gQ3JhZnQuY3JhZnQoewogICAgc3BlYzogc3BlY1N3b3JkLAogICAgY3R4OiB7IGF0dHJzOiB7IOWKm+mHjzogMSB9LCB0aWVyOiAyLCBpdGVtczoge30gfSwKICAgIGtub3duOiB7fSwKICAgIHJuZzogc2VxKFswLjAxXSksCn0pOwplcShmYWlsUnVuLm9rLCBmYWxzZSwgJ+Wksei0pSBvaz1mYWxzZScpOwplcShmYWlsUnVuLm91dHB1dCwgbnVsbCwgJ+Wksei0peaXoOS6p+eJqScpOwpvayhmYWlsUnVuLmNvbnN1bWUuc29tZShjID0+IGMubG9zdCA+IDApLCAn5aSx6LSl6KaB5omj5o6J5o2f6ICX55qE5p2Q5paZJyk7CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIDcuIOihqOi+viAqLwoKZ3JvdXAoJzE3LiDkv67mraPlgLzvvJrmnaXoh6roo4XlpIcgLyDog4zljIXlpYfniakgLyDmioDog70nKTsKY29uc3QgbW9kcyA9IENyYWZ0LmNvbGxlY3RNb2RzKFsKICAgIHsgbmFtZTogJ+W3peWMoOaJi+WllycsIGJ1Y2tldDogJ2VxdWlwJywgaXRlbTogeyDnsbvlnos6ICfppbDlk4EnLCDmoIfnrb46IFsn55Sf5Lqn5qOA5a6aOiArMyddIH0gfSwKICAgIHsgbmFtZTogJ+aXp+WJkScsIGJ1Y2tldDogJ2VxdWlwJywgaXRlbTogeyDnsbvlnos6ICfmrablmagnLCDmoIfnrb46IFsn5pS75Ye7OiA1MjAnXSB9IH0sCiAgICB7IG5hbWU6ICfpqrDlrZAnLCBidWNrZXQ6ICdiYWcnLCBpdGVtOiB7IOexu+WeizogJ+Wlh+eJqScsIOagh+etvjogWyfmmbrlipsrMiddIH0gfSwKXSwgeyBhdHRyczogWyflipvph48nLCAn5pWP5o23JywgJ+S9k+i0qCcsICfmmbrlipsnLCAn57K+56WeJ10gfSk7CmVxKG1vZHMuY3JhZnQsIDMsICfnlJ/kuqfmo4DlrpogKzMg6KKr6YeH6ZuGJyk7CmVxKG1vZHMuYXR0clsn5pm65YqbJ10sIDIsICfog4zljIXph4znmoTpqrDlrZDvvIjkuI3nqb/miLTkuZ/nlJ/mlYjvvInorqHlhaXmmbrlipvmo4DlrponKTsKb2sobW9kcy5hdHRyWyflipvph48nXSA9PT0gdW5kZWZpbmVkLCAn44CM5pS75Ye7OiA1MjDjgI3kuI3kvJrooqvor6/or7vmiJDlsZ7mgKfkv67mraMnKTsKCmNvbnN0IG1vZHMyID0gQ3JhZnQuY29sbGVjdE1vZHMoWwogICAgeyBuYW1lOiAn5Yyg5Lq656ymJywgYnVja2V0OiAnZXF1aXAnLCBpdGVtOiB7fSwgcmVjOiB7IG5hbWU6ICfljKDkurrnrKYnLCBtb2RzOiBbeyBpZDogJ2NoZWNrLmNyYWZ0JywgdGV4dDogJ+eUn+S6p+ajgOWumicsIHZhbHVlOiA0LCBzY29wZTogJ2NyYWZ0JyB9XSB9IH0sCl0sIHt9KTsKZXEobW9kczIuY3JhZnQsIDQsICfmj5Lku7bplLvpgKDlh7rnmoTjgIznlJ/kuqfmo4DlrprjgI3or43mnaHooqvph4fpm4YnKTsKCmNvbnN0IGF0dHJNb2RzID0gQ3JhZnQuY29sbGVjdE1vZHMoWwogICAgeyBuYW1lOiAn5Yqb5oiSJywgYnVja2V0OiAnZXF1aXAnLCBpdGVtOiB7IOagh+etvjogWyflipvph4/mo4Dlrpo6ICsyJ10gfSB9LApdLCB7IGF0dHJzOiBbJ+WKm+mHjyddIH0pOwplcShhdHRyTW9kcy5hdHRyWyflipvph48nXSwgMiwgJ+OAjOWKm+mHj+ajgOWumjogKzLjgI3op6PmnpDmraPnoa4nKTsKCi8qIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gOC4g5LiOIGl0ZW0ta2VlcGVyIOeahOihlOaOpSAqLwoKZ3JvdXAoJzE4LiBmb3JnZSDnmoQgcmF0aW8g5Y+C5pWwJyk7CmNvbnN0IHBhY2sgPSBJdGVtS2VlcGVyLmRlZmF1bHRQYWNrKCk7CmNvbnN0IGZvcmdlZExvdyA9IEl0ZW1LZWVwZXIuY3JlYXRlS2VlcGVyKHsgc3RvcmU6IHsgZ2V0OiAoKSA9PiAoe30pLCBzZXQ6ICgpID0+IHt9IH0gfSkuZm9yZ2UoCiAgICB7IOWQjeensDogJ+mcnOmTgemVv+WJkScsIOWTgei0qDogJ+eogOaciScsIOexu+WeizogJ+atpuWZqCcgfSwgJ2JhZycsICd3b3JsZCcsIHBhY2ssIHsgcmF0aW86IDAuNDAsIHNsb3Q6ICd3ZWFwb24nIH0KKTsKY29uc3QgZm9yZ2VkSGlnaCA9IEl0ZW1LZWVwZXIuY3JlYXRlS2VlcGVyKHsgc3RvcmU6IHsgZ2V0OiAoKSA9PiAoe30pLCBzZXQ6ICgpID0+IHt9IH0gfSkuZm9yZ2UoCiAgICB7IOWQjeensDogJ+mcnOmTgemVv+WJkScsIOWTgei0qDogJ+eogOaciScsIOexu+WeizogJ+atpuWZqCcgfSwgJ2JhZycsICd3b3JsZCcsIHBhY2ssIHsgcmF0aW86IDAuOTUsIHNsb3Q6ICd3ZWFwb24nIH0KKTsKb2soZm9yZ2VkTG93LmJhc2UuYXRrID49IDEyMCAmJiBmb3JnZWRMb3cuYmFzZS5hdGsgPD0gMTgwLCBgNDAlIOavlOS+i+iQveWcqOeogOacieWMuumXtOS4i+aute+8iOW+l+WIsCAke2ZvcmdlZExvdy5iYXNlLmF0a33vvIlgKTsKb2soZm9yZ2VkSGlnaC5iYXNlLmF0ayA+PSAxMjAgJiYgZm9yZ2VkSGlnaC5iYXNlLmF0ayA8PSAxODAsIGA5NSUg5q+U5L6L6JC95Zyo56iA5pyJ5Yy66Ze05LiK5q6177yI5b6X5YiwICR7Zm9yZ2VkSGlnaC5iYXNlLmF0a33vvIlgKTsKb2soZm9yZ2VkSGlnaC5iYXNlLmF0ayA+IGZvcmdlZExvdy5iYXNlLmF0aywgJ+eyvuebiuaxgueyvuaVsOWAvOmrmOS6juaZrumAmuaIkOWKnycpOwplcShmb3JnZWRMb3cuc2xvdCwgJ3dlYXBvbicsICdzbG90IOimhueblueUn+aViCcpOwoKZ3JvdXAoJzE5LiDnsr7nm4rmsYLnsr7kuqflh7rmr5TkvosnKTsKY29uc3QgcmVmaW5lUnVuID0gQ3JhZnQuY3JhZnQoewogICAgc3BlYzogeyB0eXBlOiAn5oiQ5ZOBJywgbmFtZTogJ+mTgeWMlScsIGluZHVzdHJ5OiAn6ZS76YCgJywgcXVhbGl0eTogJ+aZrumAmicsIHNsb3Q6ICd3ZWFwb24nLAogICAgICAgIG1hdGVyaWFsczogW3sgbmFtZTogJ+mTgemUrScsIHF1YWxpdHk6ICfmma7pgJonLCBjb3VudDogMSwgZGM6IDAgfV0gfSwKICAgIGN0eDogeyBhdHRyczogeyDlipvph486IDIwIH0sIHRpZXI6IDIsIGl0ZW1zOiB7fSB9LAogICAga25vd246IHt9LAogICAgcm5nOiBzZXEoWzAuOTUsIDAuOTUsIDAuOTVdKSwKfSk7CmVxKHJlZmluZVJ1bi5ncmFkZSwgJ+eyvuebiuaxgueyvicsICcyMCsyMD00MCDiiaUgNisyMD0yNiDihpIg57K+55uK5rGC57K+Jyk7Cm9rKHJlZmluZVJ1bi5yYXRpbyA+PSAwLjkwICYmIHJlZmluZVJ1bi5yYXRpbyA8PSAxLjAsIGDnsr7nm4rmsYLnsr7mr5Tkvosg4omlOTAl77yI5b6X5YiwICR7cmVmaW5lUnVuLnJhdGlvfe+8iWApOwoKZ3JvdXAoJzIwLiDnpZ7or53moaPvvJrkuI3mmK/kuI3lj6/ovr7vvIzogIzmmK/jgIzmsqHoo4XlpIfmsqHmioDog73ml7bkuI3lj6/ovr7jgI0nKTsKY29uc3QgbXl0aFNwZWMgPSB7CiAgICB0eXBlOiAn5oiQ5ZOBJywgcXVhbGl0eTogJ+elnuivnScsIG5hbWU6ICfnpZ7pk7gnLAogICAgbWF0ZXJpYWxzOiBbeyBuYW1lOiAn56We6ZOBJywgcXVhbGl0eTogJ+elnuivnScsIGNvdW50OiAxLCBkYzogMTYgfSwgeyBuYW1lOiAn56We6auTJywgcXVhbGl0eTogJ+elnuivnScsIGNvdW50OiAxLCBkYzogMTYgfV0sCn07CmNvbnN0IG15dGhEYyA9IENyYWZ0LmNvbXB1dGVEQyhteXRoU3BlYyk7CmVxKG15dGhEYy50b3RhbCwgNzIsICfnpZ7or50gREMgPSA0MCArIDE2ICsgMTYgPSA3MicpOwoKY29uc3QgYmFyZUp1ZGdlID0gQ3JhZnQuanVkZ2UoewogICAgc3BlYzogbXl0aFNwZWMsCiAgICBjdHg6IHsgYXR0cnM6IHsg5Yqb6YePOiAzNiB9LCB0aWVyOiA3LCBtb2RzOiBDcmFmdC5lbXB0eU1vZHMoKSB9LAogICAgcm5nOiBzZXEoWzAuOTksIDAuOTldKSwKfSk7CmVxKGJhcmVKdWRnZS50b3RhbCwgNTYsICfoo7joo4XvvJrkupTnu7QgMzYgKyDmu6HpqrAgMjAgPSA1NicpOwplcShiYXJlSnVkZ2UuZ3JhZGUsICflpLHotKUnLCAnNTYgPCA3MiDihpIg5Y+q6Z2g5bGe5oCn5pCT5LiN5Ye656We6K+d77yI56ym5ZCI5Y2h6K6+5a6a77yJJyk7Cgpjb25zdCBteXRoTW9kcyA9IENyYWZ0LmNvbGxlY3RNb2RzKFsKICAgIHsgbmFtZTogJ+elnuWMoOaKpOiFlScsIGJ1Y2tldDogJ2VxdWlwJywgaXRlbTogeyDmoIfnrb46IFsn55Sf5Lqn5qOA5a6aOiArMTUnXSB9IH0sCiAgICB7IG5hbWU6ICfnpZ7lt6XplKQnLCBidWNrZXQ6ICdlcXVpcCcsIGl0ZW06IHsg5qCH562+OiBbJ+eUn+S6p0RDLTgnLCAn57K+55uK5rGC57K+6ZiI5YC86ZmN5L2OWzYtMTBdJ10gfSB9LApdLCB7fSk7CmVxKG15dGhNb2RzLmNyYWZ0LCAxNSwgJ+eUn+S6p+ajgOWumiArMTUnKTsKZXEobXl0aE1vZHMuZGMsIDgsICfnlJ/kuqfliqDmiJAgREMtOCcpOwplcShteXRoTW9kcy5yZWZpbmUsIDYsICfnsr7nm4rmsYLnsr7pmIjlgLzpmY3kvY4gNicpOwoKY29uc3QgZ2VhckRjID0gQ3JhZnQuY29tcHV0ZURDKG15dGhTcGVjLCB7IGRjUmVkdWNlOiBteXRoTW9kcy5kYyB9KTsKZXEoZ2VhckRjLnRvdGFsLCA2NCwgJ0RDIDcyIC0gOCA9IDY0Jyk7Cgpjb25zdCBnZWFySnVkZ2UgPSBDcmFmdC5qdWRnZSh7CiAgICBzcGVjOiBteXRoU3BlYywKICAgIGN0eDogeyBhdHRyczogeyDlipvph486IDM2IH0sIHRpZXI6IDcsIG1vZHM6IG15dGhNb2RzIH0sCiAgICBkYzogZ2VhckRjLAogICAgcm5nOiBzZXEoWzAuOTksIDAuOTldKSwKfSk7CmVxKGdlYXJKdWRnZS50b3RhbCwgNzEsICczNiArIOeUn+S6p+ajgOWumiAxNSArIGQyMCAyMCA9IDcxJyk7CmVxKGdlYXJKdWRnZS5ncmFkZSwgJ+aIkOWKnycsICc3MSDiiaUgNjQg4oaSIOepv+S4iuWvueW6lOijheWkh+WwseiDveaQk+WHuuelnuivnScpOwoKZ3JvdXAoJzIxLiDmioDog73mtojogJfop6PmnpDvvIjljaHph4zlhpnjgIwzMDAgTVDjgI3vvIknKTsKZXEoQ3JhZnQucGFyc2VDb3N0KCczMDAgTVAnKSwgeyBocDogMCwgbXA6IDMwMCwgc3A6IDAgfSwgJzMwMCBNUCcpOwplcShDcmFmdC5wYXJzZUNvc3QoJzEyMDAgTVAnKSwgeyBocDogMCwgbXA6IDEyMDAsIHNwOiAwIH0sICcxMjAwIE1QJyk7CmVxKENyYWZ0LnBhcnNlQ29zdCgn5pegJyksIHsgaHA6IDAsIG1wOiAwLCBzcDogMCB9LCAn44CM5peg44CNPSDkuI3mtojogJcnKTsKZXEoQ3JhZnQucGFyc2VDb3N0KCczMCBIUCcpLCB7IGhwOiAzMCwgbXA6IDAsIHNwOiAwIH0sICczMCBIUCcpOwoKZ3JvdXAoJzIyLiDmioDog73osIPluqbvvJrooqvliqjluLjpqbvvvIzkuLvliqjopoHmiYvliqjli74nKTsKY29uc3Qgc2tpbGxzID0gewogICAgJ+mTgeWMoOS5i+mtgic6IHsg57G75Z6LOiAn6KKr5YqoJywg5raI6ICXOiAn5pegJywg5qCH562+OiBbJ+eUn+S6p+ajgOWumjogKzQnXSB9LAogICAgJ+eDiOeEsOmUpCc6IHsg57G75Z6LOiAn5Li75YqoJywg5raI6ICXOiAnMzAwIE1QJywg5qCH562+OiBbJ+WKm+mHj+ajgOWumjogKzMnXSB9LAogICAgJ+aYgui0teeahOS7quW8jyc6IHsg57G75Z6LOiAn5Li75YqoJywg5raI6ICXOiAnOTk5OSBNUCcsIOagh+etvjogWyfnlJ/kuqfmo4Dlrpo6ICsxMCddIH0sCn07CmNvbnN0IHBsYW4wID0gQ3JhZnQucGxhblNraWxscyhza2lsbHMsIFtdLCB7IGhwOiAxMDAsIG1wOiAxMDAwLCBzcDogMTAwIH0pOwplcShwbGFuMC51c2VkLm1hcCh1ID0+IHUubmFtZSksIFsn6ZOB5Yyg5LmL6a2CJ10sICfmsqHli77pgInml7blj6rnrpfooqvliqgnKTsKb2socGxhbjAuc2tpcHBlZC5pbmRleE9mKCfng4jnhLDplKQnKSA+PSAwLCAn5Li75Yqo5oqA6IO95pyq5Yu+6YCJIOKGkiDot7Pov4cnKTsKCmNvbnN0IHBsYW4xID0gQ3JhZnQucGxhblNraWxscyhza2lsbHMsIFsn54OI54Sw6ZSkJywgJ+aYgui0teeahOS7quW8jyddLCB7IGhwOiAxMDAsIG1wOiAxMDAwLCBzcDogMTAwIH0pOwplcShwbGFuMS51c2VkLm1hcCh1ID0+IHUubmFtZSkuc29ydCgpLCBbJ+eDiOeEsOmUpCcsICfpk4HljKDkuYvprYInXS5zb3J0KCksICfli77pgInlkI7kuLvliqjmioDog73orqHlhaUnKTsKZXEocGxhbjEuY29zdC5tcCwgMzAwLCAn5oqA6IO95raI6ICX57Sv5Yqg77yI5rOV5YqbIDMwMO+8iScpOwplcShwbGFuMS5ibG9ja2VkLmxlbmd0aCwgMSwgJ+azleWKm+S4jei2s+eahOaKgOiDveiiq+aLpuS4iycpOwplcShwbGFuMS5ibG9ja2VkWzBdLm5hbWUsICfmmILotLXnmoTku6rlvI8nLCAn5oum5LiL55qE5piv6ICX6JOdIDk5OTkg55qE6YKj5LiqJyk7Cgpjb25zdCBwbGFuTW9kcyA9IENyYWZ0LmNvbGxlY3RNb2RzKHBsYW4xLnNvdXJjZXMsIHsgYXR0cnM6IFsn5Yqb6YePJ10gfSk7CmVxKHBsYW5Nb2RzLmNyYWZ0LCA0LCAn6KKr5Yqo5oqA6IO955qE55Sf5Lqn5qOA5a6a6K6h5YWlJyk7CmVxKHBsYW5Nb2RzLmF0dHJbJ+WKm+mHjyddLCAzLCAn5Li75Yqo5oqA6IO955qE5Yqb6YeP5qOA5a6a6K6h5YWlJyk7Cgpncm91cCgnMjMuIOijheWkh+WKoOaIkOeahOi1hOa6kOWHj+WFjeS4juWksei0peS/neaKpCcpOwpjb25zdCBwcm90TW9kcyA9IENyYWZ0LmNvbGxlY3RNb2RzKFsKICAgIHsgbmFtZTogJ+WMoOelnuWbtOijmScsIGJ1Y2tldDogJ2VxdWlwJywgaXRlbTogeyDmoIfnrb46IFsn6LWE5rqQ5raI6ICXIC0yNSUnLCAn5o2f5q+B6ZmN5Li6MTUlJ10gfSB9LApdLCB7fSk7Cm9rKE1hdGguYWJzKHByb3RNb2RzLmNvc3RSZWR1Y2UgLSAwLjI1KSA8IDFlLTksICfotYTmupDmtojogJcgLTI1JScpOwpvayhNYXRoLmFicyhwcm90TW9kcy5sb3NzQ2FwIC0gMC4xNSkgPCAxZS05LCAn5aSx6LSl5o2f5q+B6ZmN5Li6IDE1JScpOwpjb25zdCBjaGVhcCA9IENyYWZ0LnJlc291cmNlQ29zdChzcGVjU3dvcmQsIDEsIHsgY29zdFJlZHVjZTogcHJvdE1vZHMuY29zdFJlZHVjZSB9KTsKZXEoY2hlYXAudG90YWwsIDUyNSwgJzcwMCDDlyA3NSUgPSA1MjUnKTsKY29uc3QgcHJvdGVjdENvbnN1bWUgPSBDcmFmdC5jb25zdW1lUGxhbihzcGVjU3dvcmQsICflpLHotKUnLCAxLCB7IGxvc3NDYXA6IHByb3RNb2RzLmxvc3NDYXAgfSk7CmVxKHByb3RlY3RDb25zdW1lLm1hcChjID0+IGMubG9zdCksIFsxLCAxXSwgJ+aNn+avgeeOh+iiq+WOi+WIsCAxNSUg4oaSIOS7jeWPquavgSAxIOS7tu+8iOWQkeS4iuWPluaVtO+8iScpOwoKZ3JvdXAoJzI0LiDms6jlhaXmlofmnKzvvJrlhoXlrrnvvIjlpJblo7PnlLEgaW5qZWN0b3Ig57uf5LiA5Yqg77yJJyk7CmNvbnN0IGJvZHlMaW5lID0gQ3JhZnQucHJvbXB0TGluZShuZXdSdW4pOwpvayhib2R5TGluZS5pbmRleE9mKCfpnJzpk4Hplb/liZEnKSA+PSAwLCAn5rOo5YWl5paH5pys5YyF5ZCr5Lqn54mp5ZCNJyk7Cm9rKGJvZHlMaW5lLmluZGV4T2YoJ+WItuS9nOajgOWumicpID49IDAsICfms6jlhaXmlofmnKzljIXlkKvmo4DlrprlgLzvvIjlloLnu5nmraPmlocgQUkg5b2T5pei5a6a5LqL5a6e77yJJyk7Cm9rKGJvZHlMaW5lLmluZGV4T2YoJ0RDJykgPj0gMCwgJ+azqOWFpeaWh+acrOWMheWQqyBEQycpOwpvayhib2R5TGluZS5pbmRleE9mKCflipvph48nKSA+PSAwLCAn5rOo5YWl5paH5pys5bim5L+u5q2j5YC85piO57uGJyk7CmNvbnN0IGZhaWxMaW5lID0gQ3JhZnQucHJvbXB0TGluZShmYWlsUnVuKTsKb2soZmFpbExpbmUuaW5kZXhPZign5aSx6LSlJykgPj0gMCB8fCBmYWlsTGluZS5pbmRleE9mKCflsL3mr4EnKSA+PSAwLCAn5aSx6LSl5paH5pys5q2j56GuJyk7Cgpncm91cCgnMjUuIOWItuS9nOS6p+eJqei3qOanveS9jeS4gOiHtO+8iOWBmuaIkOaUuyAxNzbvvIzoo4XkuIrljrvkuI3og73lj5ggMTUw77yJJyk7Ckl0ZW1LZWVwZXIuZm9yZ2V0Q3JhZnRlZCgpOwpjb25zdCBtYWRlID0gSXRlbUtlZXBlci5mb3JnZSh7IOWQjeensDogJ+ivleS9nOWJkScsIOWTgei0qDogJ+eogOaciScgfSwgJ2JhZycsICd3JywgSXRlbUtlZXBlci5kZWZhdWx0UGFjaygpLCB7IHJhdGlvOiAwLjk1LCBzbG90OiAnd2VhcG9uJyB9KTsKY29uc3QgbWFkZUF0ayA9IG1hZGUuYmFzZS5hdGs7Ckl0ZW1LZWVwZXIucmVnaXN0ZXJDcmFmdGVkKG1hZGUpOwpjb25zdCBtb3ZlZCA9IEl0ZW1LZWVwZXIuZm9yZ2UoeyDlkI3np7A6ICfor5XkvZzliZEnLCDlk4HotKg6ICfnqIDmnIknIH0sICdlcXVpcCcsICd3JywgSXRlbUtlZXBlci5kZWZhdWx0UGFjaygpKTsKZXEobW92ZWQuYmFzZS5hdGssIG1hZGVBdGssICfku47og4zljIXmjKrliLDoo4XlpIfmoI/vvIzmlbDlgLzkuI3lj5gnKTsKZXEobW92ZWQuZnJvbUNyYWZ0LCB0cnVlLCAn5qCH6K6w5Li65Yi25L2c5Lqn54mpJyk7CgpJdGVtS2VlcGVyLmZvcmdldENyYWZ0ZWQoKTsKY29uc3QgYTEgPSBJdGVtS2VlcGVyLmZvcmdlKHsg5ZCN56ewOiAn5pmu6YCa5YmRJywg5ZOB6LSoOiAn56iA5pyJJyB9LCAnYmFnJywgJ3cnLCBJdGVtS2VlcGVyLmRlZmF1bHRQYWNrKCkpOwpjb25zdCBhMiA9IEl0ZW1LZWVwZXIuZm9yZ2UoeyDlkI3np7A6ICfmma7pgJrliZEnLCDlk4HotKg6ICfnqIDmnIknIH0sICdlcXVpcCcsICd3JywgSXRlbUtlZXBlci5kZWZhdWx0UGFjaygpKTsKZXEoYTEuYmFzZS5hdGssIGEyLmJhc2UuYXRrLCAn5rKh5Yi25L2c6L+H55qE54mp5ZOB5pys5p2l5bCx6LWw5ZCN5a2X5ZOI5biM77yM6Leo5qe95L2N5Lmf5LiA6Ie0Jyk7CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIOaxh+aAuyAqLwoKY29uc29sZS5sb2coYFxuJHsn4pSAJy5yZXBlYXQoNTIpfWApOwpjb25zb2xlLmxvZyhg55Sf5Lqn5YaF5qC477yaJHtwYXNzfSDpgJrov4cgLyAke2ZhaWx9IOWksei0pWApOwppZiAoZmFpbCA+IDApIHByb2Nlc3MuZXhpdENvZGUgPSAxOwo=
+/**
+ * tools/test_craft.mjs — 生产内核单元测试
+ * 全部对着《生产制作协议》《品质效果限定规则》《核心数值总表》的原文数字断言。
+ */
+import Craft from '../src/craft-keeper.js';
+import ItemKeeper from '../src/item-keeper.js';
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => {
+    if (cond) { pass++; }
+    else { fail++; console.error('  ✗ ' + msg); }
+};
+const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), msg + `  (得到 ${JSON.stringify(a)}，期望 ${JSON.stringify(b)})`);
+const group = (t) => console.log('\n' + t);
+
+/* 固定序列随机源：值域 [0,1) */
+function seq(values) {
+    let i = 0;
+    return () => values[i++ % values.length];
+}
+
+/* ---------------------------------------------------------------- 1. DC */
+
+group('1. DC 基准（《生产制作协议》第二阶段·1）');
+eq(Craft.BASE_DC['普通'], 6, '普通 DC=6');
+eq(Craft.BASE_DC['优良'], 10, '优良 DC=10');
+eq(Craft.BASE_DC['稀有'], 16, '稀有 DC=16');
+eq(Craft.BASE_DC['史诗'], 22, '史诗 DC=22');
+eq(Craft.BASE_DC['传说'], 30, '传说 DC=30');
+eq(Craft.BASE_DC['神话'], 40, '神话 DC=40');
+
+group('2. 材料 DC 修正（《品质效果限定规则》）');
+const bandOf = (q) => Craft.MAT_DC[q];
+eq(bandOf('普通'), [0, 0], '普通材料 +0');
+eq(bandOf('稀有'), [3, 5], '稀有材料 +3~5');
+eq(bandOf('传说'), [10, 15], '传说材料 +10~15');
+eq(bandOf('神话'), [16, 25], '神话材料 +16~25');
+
+const m1 = { name: '霜铁锭', quality: '稀有' };
+const d1 = Craft.matDcOf({ ...m1, dc: null });
+const d2 = Craft.matDcOf({ ...m1, dc: null });
+eq(d1, d2, '同名同品质材料 DC 恒定（不随重开面板漂移）');
+ok(d1 >= 3 && d1 <= 5, `稀有材料 DC 落在 3-5（得到 ${d1}）`);
+
+eq(Craft.matDcOf({ name: '普通石', quality: '普通', dc: null }), 0, '普通材料 DC 为 0');
+eq(Craft.matDcOf({ name: 'X', quality: '稀有', dc: 7 }), 7, '材料自带 dc 时优先用它');
+
+group('3. 最终 DC = 基础 + Σ材料 − Σ工具');
+const specSword = {
+    type: '成品', name: '霜铁长剑', industry: '锻造', quality: '稀有',
+    materials: [
+        { name: '霜铁锭', quality: '稀有', count: 2, dc: 4 },
+        { name: '冰髓', quality: '稀有', count: 1, dc: 3 },
+    ],
+    tools: [{ name: '锻造图纸', dc: 2 }],
+};
+const dcInfo = Craft.computeDC(specSword);
+eq(dcInfo.parts.map(p => p.label).join(','), '基础DC,霜铁锭,冰髓,锻造图纸', 'DC 明细顺序');
+eq(dcInfo.total, 16 + 4 + 3 - 2, '最终 DC = 16+4+3-2 = 21');
+
+group('4. 品质要求：需两种同品质投入物');
+const oneMat = Craft.computeDC({
+    type: '成品', quality: '稀有', name: '试作品',
+    materials: [{ name: '霜铁锭', quality: '稀有', count: 3, dc: 4 }],
+});
+ok(oneMat.downgraded === true, '只有一种同品质材料 → 降级');
+eq(oneMat.quality, '优良', '稀有降一档 = 优良');
+
+const twoMat = Craft.computeDC(specSword);
+ok(twoMat.downgraded === false, '两种同品质材料 → 不降级');
+eq(twoMat.quality, '稀有', '品质保持稀有');
+
+const basic = Craft.computeDC({
+    type: '基础加工', quality: '普通', materials: [{ name: '铁矿石', quality: '普通', count: 2 }],
+});
+ok(basic.downgraded === false, '基础加工不做品质要求');
+
+/* ---------------------------------------------------------------- 2. 骰池 */
+
+group('5. 骰池：层级 vs 品质层级');
+eq(Craft.poolMode(4, '稀有'), 'adv', '四层角色做稀有(三层) → 优势');
+eq(Craft.poolMode(2, '稀有'), 'dis', '二层角色做稀有(三层) → 劣势');
+eq(Craft.poolMode(3, '稀有'), 'normal', '三层角色做稀有(三层) → 1d20');
+eq(Craft.poolMode(7, '神话'), 'adv', '七层做神话(六层) → 优势');
+
+/* ---------------------------------------------------------------- 3. 判定 */
+
+group('6. 判定：成功');
+const succ = Craft.judge({
+    spec: specSword,
+    ctx: { attrs: { 力量: 14 }, tier: 4, items: {} },
+    rng: seq([0.90, 0.10]),  // 优势取高：d20 = 19
+});
+eq(succ.d20, 19, '优势取两次高位');
+eq(succ.total, 14 + 19, '检定总值 = 属性 + d20');
+eq(succ.grade, '成功', '33 ≥ 21 且 < 41 → 成功');
+
+group('7. 判定：精益求精');
+const ref = Craft.judge({
+    spec: specSword,
+    ctx: { attrs: { 力量: 28 }, tier: 4, items: {} },
+    rng: seq([0.90, 0.10]),
+});
+eq(ref.grade, '精益求精', `47 ≥ 21+20=41 → 精益求精`);
+
+group('8. 判定：失败与大失败');
+const failJudge = Craft.judge({
+    spec: specSword,
+    ctx: { attrs: { 力量: 2 }, tier: 2, items: {} },
+    rng: seq([0.01]),   // 劣势取低：d20=1
+});
+ok(failJudge.grade === '失败' || failJudge.grade === '大失败', `低属性+低骰 → 未成功（得到 ${failJudge.grade}）`);
+eq(failJudge.grade, '大失败', 'd20=1 且是成品 → 大失败（优先于失败）');
+
+const failNonFinal = Craft.judge({
+    spec: { ...specSword, type: '半成品' },
+    ctx: { attrs: { 力量: 2 }, tier: 2, items: {} },
+    rng: seq([0.01]),
+});
+eq(failNonFinal.grade, '失败', '半成品 d20=1 不判大失败');
+
+group('9. 基础加工无需检定');
+const bj = Craft.judge({
+    spec: { type: '基础加工', quality: '普通', materials: [{ name: '铁矿石', quality: '普通', count: 2 }] },
+    ctx: { attrs: { 力量: 1 }, tier: 1, items: {} },
+});
+eq(bj.grade, '成功', '基础加工恒成功');
+ok(bj.auto === true, '标记为自动成功');
+
+/* ---------------------------------------------------------------- 4. 损耗与消耗 */
+
+group('10. 投入物损耗');
+const cOk = Craft.consumePlan(specSword, '成功', 1);
+eq(cOk.map(c => c.lost), [0, 0], '成功不损耗');
+const cFail = Craft.consumePlan(specSword, '失败', 1);
+eq(cFail.map(c => c.lost), [1, 1], '失败损耗 50%（2 件扣 1、1 件扣 1）');
+const cCrit = Craft.consumePlan(specSword, '大失败', 1);
+eq(cCrit.map(c => c.lost), [2, 1], '大失败 100% 损毁');
+const cBatch = Craft.consumePlan(specSword, '成功', 3);
+eq(cBatch.map(c => c.count), [6, 3], '批量 3 件按单件×3 扣材料');
+
+group('11. 资源消耗（《核心数值总表》）');
+const rs = Craft.resourceCost(specSword, 1);
+eq(rs.total, 700, '稀有制作消耗取区间中位 400-1000 → 700');
+ok(rs.hp + rs.mp + rs.sp === rs.total, 'HP/MP/SP 分配后总和等于总量');
+eq(Craft.resourceCost({ type: '基础加工', quality: '普通' }, 1).total, 0, '基础加工不消耗资源');
+
+/* ---------------------------------------------------------------- 5. 配方 */
+
+group('12. 配方指纹');
+const k1 = Craft.recipeKey(specSword);
+const k2 = Craft.recipeKey({
+    ...specSword,
+    materials: [
+        { name: '冰髓', quality: '稀有', count: 1, dc: 3 },
+        { name: '霜铁锭', quality: '稀有', count: 2, dc: 4 },
+    ],
+});
+eq(k1, k2, '材料顺序不影响配方指纹');
+const k3 = Craft.recipeKey({ ...specSword, quality: '史诗' });
+ok(k1 !== k3, '品质不同 → 不同配方');
+const k4 = Craft.recipeKey({ ...specSword, materials: [{ name: '霜铁锭', quality: '稀有', count: 3 }] });
+ok(k1 !== k4, '材料数量不同 → 不同配方');
+
+/* ---------------------------------------------------------------- 6. 全流程 */
+
+group('13. 全流程：新配方需要锻造');
+const newRun = Craft.craft({
+    spec: specSword,
+    ctx: { attrs: { 力量: 20 }, tier: 4, items: {} },
+    known: {},
+    rng: seq([0.90, 0.10]),
+});
+ok(newRun.ok, '成功');
+eq(newRun.needsForge, true, '无配方时要求 item-keeper 生成原型');
+ok(newRun.ratio >= 0.40 && newRun.ratio <= 0.60, `成功产出比例落在 40-60%（得到 ${newRun.ratio.toFixed(3)}）`);
+
+group('14. 全流程：已有配方直接复用快照');
+const snapshot = { name: '霜铁长剑', quality: '稀有', slot: 'weapon', base: { atk: 165 }, mods: [], effects: [] };
+const reuse = Craft.craft({
+    spec: specSword,
+    ctx: { attrs: { 力量: 20 }, tier: 4, items: {} },
+    known: { [k1]: { key: k1, output: snapshot, uses: 1 } },
+    rng: seq([0.90, 0.10]),
+});
+eq(reuse.needsForge, false, '有配方 → 不再锻造');
+eq(reuse.output.base.atk, 165, '复用配方快照的数值（一模一样）');
+eq(reuse.reused, true, '标记 reused');
+
+group('15. 全流程：失败无产物');
+const failRun = Craft.craft({
+    spec: specSword,
+    ctx: { attrs: { 力量: 1 }, tier: 2, items: {} },
+    known: {},
+    rng: seq([0.01]),
+});
+eq(failRun.ok, false, '失败 ok=false');
+eq(failRun.output, null, '失败无产物');
+ok(failRun.consume.some(c => c.lost > 0), '失败要扣掉损耗的材料');
+
+/* ---------------------------------------------------------------- 7. 表达 */
+
+group('17. 修正值：来自装备 / 背包奇物 / 技能');
+const mods = Craft.collectMods([
+    { name: '工匠手套', bucket: 'equip', item: { 类型: '饰品', 标签: ['生产检定: +3'] } },
+    { name: '旧剑', bucket: 'equip', item: { 类型: '武器', 标签: ['攻击: 520'] } },
+    { name: '骰子', bucket: 'bag', item: { 类型: '奇物', 标签: ['智力+2'] } },
+], { attrs: ['力量', '敏捷', '体质', '智力', '精神'] });
+eq(mods.craft, 3, '生产检定 +3 被采集');
+eq(mods.attr['智力'], 2, '背包里的骰子（不穿戴也生效）计入智力检定');
+ok(mods.attr['力量'] === undefined, '「攻击: 520」不会被误读成属性修正');
+
+const mods2 = Craft.collectMods([
+    { name: '匠人符', bucket: 'equip', item: {}, rec: { name: '匠人符', mods: [{ id: 'check.craft', text: '生产检定', value: 4, scope: 'craft' }] } },
+], {});
+eq(mods2.craft, 4, '插件锻造出的「生产检定」词条被采集');
+
+const attrMods = Craft.collectMods([
+    { name: '力戒', bucket: 'equip', item: { 标签: ['力量检定: +2'] } },
+], { attrs: ['力量'] });
+eq(attrMods.attr['力量'], 2, '「力量检定: +2」解析正确');
+
+/* ---------------------------------------------------------------- 8. 与 item-keeper 的衔接 */
+
+group('18. forge 的 ratio 参数');
+const pack = ItemKeeper.defaultPack();
+const forgedLow = ItemKeeper.createKeeper({ store: { get: () => ({}), set: () => {} } }).forge(
+    { 名称: '霜铁长剑', 品质: '稀有', 类型: '武器' }, 'bag', 'world', pack, { ratio: 0.40, slot: 'weapon' }
+);
+const forgedHigh = ItemKeeper.createKeeper({ store: { get: () => ({}), set: () => {} } }).forge(
+    { 名称: '霜铁长剑', 品质: '稀有', 类型: '武器' }, 'bag', 'world', pack, { ratio: 0.95, slot: 'weapon' }
+);
+ok(forgedLow.base.atk >= 120 && forgedLow.base.atk <= 180, `40% 比例落在稀有区间下段（得到 ${forgedLow.base.atk}）`);
+ok(forgedHigh.base.atk >= 120 && forgedHigh.base.atk <= 180, `95% 比例落在稀有区间上段（得到 ${forgedHigh.base.atk}）`);
+ok(forgedHigh.base.atk > forgedLow.base.atk, '精益求精数值高于普通成功');
+eq(forgedLow.slot, 'weapon', 'slot 覆盖生效');
+
+group('19. 精益求精产出比例');
+const refineRun = Craft.craft({
+    spec: { type: '成品', name: '铁匕', industry: '锻造', quality: '普通', slot: 'weapon',
+        materials: [{ name: '铁锭', quality: '普通', count: 1, dc: 0 }] },
+    ctx: { attrs: { 力量: 20 }, tier: 2, items: {} },
+    known: {},
+    rng: seq([0.95, 0.95, 0.95]),
+});
+eq(refineRun.grade, '精益求精', '20+20=40 ≥ 6+20=26 → 精益求精');
+ok(refineRun.ratio >= 0.90 && refineRun.ratio <= 1.0, `精益求精比例 ≥90%（得到 ${refineRun.ratio}）`);
+
+group('20. 神话档：不是不可达，而是「没装备没技能时不可达」');
+const mythSpec = {
+    type: '成品', quality: '神话', name: '神铸',
+    materials: [{ name: '神铁', quality: '神话', count: 1, dc: 16 }, { name: '神髓', quality: '神话', count: 1, dc: 16 }],
+};
+const mythDc = Craft.computeDC(mythSpec);
+eq(mythDc.total, 72, '神话 DC = 40 + 16 + 16 = 72');
+
+const bareJudge = Craft.judge({
+    spec: mythSpec,
+    ctx: { attrs: { 力量: 36 }, tier: 7, mods: Craft.emptyMods() },
+    rng: seq([0.99, 0.99]),
+});
+eq(bareJudge.total, 56, '裸装：五维 36 + 满骰 20 = 56');
+eq(bareJudge.grade, '失败', '56 < 72 → 只靠属性搓不出神话（符合卡设定）');
+
+const mythMods = Craft.collectMods([
+    { name: '神匠护腕', bucket: 'equip', item: { 标签: ['生产检定: +15'] } },
+    { name: '神工锤', bucket: 'equip', item: { 标签: ['生产DC-8', '精益求精阈值降低[6-10]'] } },
+], {});
+eq(mythMods.craft, 15, '生产检定 +15');
+eq(mythMods.dc, 8, '生产加成 DC-8');
+eq(mythMods.refine, 6, '精益求精阈值降低 6');
+
+const gearDc = Craft.computeDC(mythSpec, { dcReduce: mythMods.dc });
+eq(gearDc.total, 64, 'DC 72 - 8 = 64');
+
+const gearJudge = Craft.judge({
+    spec: mythSpec,
+    ctx: { attrs: { 力量: 36 }, tier: 7, mods: mythMods },
+    dc: gearDc,
+    rng: seq([0.99, 0.99]),
+});
+eq(gearJudge.total, 71, '36 + 生产检定 15 + d20 20 = 71');
+eq(gearJudge.grade, '成功', '71 ≥ 64 → 穿上对应装备就能搓出神话');
+
+group('21. 技能消耗解析（卡里写「300 MP」）');
+eq(Craft.parseCost('300 MP'), { hp: 0, mp: 300, sp: 0 }, '300 MP');
+eq(Craft.parseCost('1200 MP'), { hp: 0, mp: 1200, sp: 0 }, '1200 MP');
+eq(Craft.parseCost('无'), { hp: 0, mp: 0, sp: 0 }, '「无」= 不消耗');
+eq(Craft.parseCost('30 HP'), { hp: 30, mp: 0, sp: 0 }, '30 HP');
+
+group('22. 技能调度：被动常驻，主动要手动勾');
+const skills = {
+    '铁匠之魂': { 类型: '被动', 消耗: '无', 标签: ['生产检定: +4'] },
+    '烈焰锤': { 类型: '主动', 消耗: '300 MP', 标签: ['力量检定: +3'] },
+    '昂贵的仪式': { 类型: '主动', 消耗: '9999 MP', 标签: ['生产检定: +10'] },
+};
+const plan0 = Craft.planSkills(skills, [], { hp: 100, mp: 1000, sp: 100 });
+eq(plan0.used.map(u => u.name), ['铁匠之魂'], '没勾选时只算被动');
+ok(plan0.skipped.indexOf('烈焰锤') >= 0, '主动技能未勾选 → 跳过');
+
+const plan1 = Craft.planSkills(skills, ['烈焰锤', '昂贵的仪式'], { hp: 100, mp: 1000, sp: 100 });
+eq(plan1.used.map(u => u.name).sort(), ['烈焰锤', '铁匠之魂'].sort(), '勾选后主动技能计入');
+eq(plan1.cost.mp, 300, '技能消耗累加（法力 300）');
+eq(plan1.blocked.length, 1, '法力不足的技能被拦下');
+eq(plan1.blocked[0].name, '昂贵的仪式', '拦下的是耗蓝 9999 的那个');
+
+const planMods = Craft.collectMods(plan1.sources, { attrs: ['力量'] });
+eq(planMods.craft, 4, '被动技能的生产检定计入');
+eq(planMods.attr['力量'], 3, '主动技能的力量检定计入');
+
+group('23. 装备加成的资源减免与失败保护');
+const protMods = Craft.collectMods([
+    { name: '匠神围裙', bucket: 'equip', item: { 标签: ['资源消耗 -25%', '损毁降为15%'] } },
+], {});
+ok(Math.abs(protMods.costReduce - 0.25) < 1e-9, '资源消耗 -25%');
+ok(Math.abs(protMods.lossCap - 0.15) < 1e-9, '失败损毁降为 15%');
+const cheap = Craft.resourceCost(specSword, 1, { costReduce: protMods.costReduce });
+eq(cheap.total, 525, '700 × 75% = 525');
+const protectConsume = Craft.consumePlan(specSword, '失败', 1, { lossCap: protMods.lossCap });
+eq(protectConsume.map(c => c.lost), [1, 1], '损毁率被压到 15% → 仍只毁 1 件（向上取整）');
+
+group('24. 注入文本：内容（外壳由 injector 统一加）');
+const bodyLine = Craft.promptLine(newRun);
+ok(bodyLine.indexOf('霜铁长剑') >= 0, '注入文本包含产物名');
+ok(bodyLine.indexOf('制作检定') >= 0, '注入文本包含检定值（喂给正文 AI 当既定事实）');
+ok(bodyLine.indexOf('DC') >= 0, '注入文本包含 DC');
+ok(bodyLine.indexOf('力量') >= 0, '注入文本带修正值明细');
+const failLine = Craft.promptLine(failRun);
+ok(failLine.indexOf('失败') >= 0 || failLine.indexOf('尽毁') >= 0, '失败文本正确');
+
+group('25. 制作产物跨槽位一致（做成攻 176，装上去不能变 150）');
+ItemKeeper.forgetCrafted();
+const made = ItemKeeper.forge({ 名称: '试作剑', 品质: '稀有' }, 'bag', 'w', ItemKeeper.defaultPack(), { ratio: 0.95, slot: 'weapon' });
+const madeAtk = made.base.atk;
+ItemKeeper.registerCrafted(made);
+const moved = ItemKeeper.forge({ 名称: '试作剑', 品质: '稀有' }, 'equip', 'w', ItemKeeper.defaultPack());
+eq(moved.base.atk, madeAtk, '从背包挪到装备栏，数值不变');
+eq(moved.fromCraft, true, '标记为制作产物');
+
+ItemKeeper.forgetCrafted();
+const a1 = ItemKeeper.forge({ 名称: '普通剑', 品质: '稀有' }, 'bag', 'w', ItemKeeper.defaultPack());
+const a2 = ItemKeeper.forge({ 名称: '普通剑', 品质: '稀有' }, 'equip', 'w', ItemKeeper.defaultPack());
+eq(a1.base.atk, a2.base.atk, '没制作过的物品本来就走名字哈希，跨槽位也一致');
+
+/* ---------------------------------------------------------------- 汇总 */
+
+console.log(`\n${'─'.repeat(52)}`);
+console.log(`生产内核：${pass} 通过 / ${fail} 失败`);
+if (fail > 0) process.exitCode = 1;

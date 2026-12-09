@@ -1,1 +1,127 @@
-LyoqCiAqIHRvb2xzL3ByZXZpZXdfY2hhcmFjdGVyLm1qcyDigJQg55Sf5oiQ6KeS6Imy6aG156a757q/6aKE6KeICiAqICAgbm9kZSB0b29scy9wcmV2aWV3X2NoYXJhY3Rlci5tanMKICog6L6T5Ye6IGRvY3MvcHJldmlld19jaGFyYWN0ZXIuaHRtbO+8iOWbm+mhteW5tuaOku+8jOWPr+ebtOaOpeWcqOa1j+iniOWZqC/miYvmnLrmiZPlvIDnnIvmlYjmnpzvvInjgIIKICog55SoIG1vY2sg5pWw5o2u77yM5LiN6L+e6YWS6aaG77yb5qC35byP55u05o6l5YaF6IGUIHN0eWxlLmNzc++8jOS/neivgeS4juaPkuS7tuWGheS4gOiHtOOAggogKi8KaW1wb3J0IGZzIGZyb20gJ25vZGU6ZnMnOwppbXBvcnQgcGF0aCBmcm9tICdub2RlOnBhdGgnOwppbXBvcnQgeyBmaWxlVVJMVG9QYXRoIH0gZnJvbSAnbm9kZTp1cmwnOwppbXBvcnQgeyByZW5kZXJUb0hUTUwgfSBmcm9tICcuLi91aS9jaGFyYWN0ZXJfcGFnZS5qcyc7Cgpjb25zdCBST09UID0gcGF0aC5yZXNvbHZlKHBhdGguZGlybmFtZShmaWxlVVJMVG9QYXRoKGltcG9ydC5tZXRhLnVybCkpLCAnLi4nKTsKCmNvbnN0IFNOQVAgPSB7CiAgICBoZXJvOiB7CiAgICAgICAgbGV2ZWw6IDEwLCB0aWVyOiAn56ys5LiJ5bGC57qnJywgdGllckNvZWY6IDQsCiAgICAgICAgYXR0cnM6IHsg5Yqb6YePOiAyMCwg5pWP5o23OiAxMiwg5L2T6LSoOiAxNSwg5pm65YqbOiAxMCwg57K+56WeOiA4IH0sCiAgICAgICAgYXR0clBvaW50czogMiwgZXF1aXBBdGs6IDE3NiwgZXF1aXBEZWY6IDQwLCBlcXVpcENoZWNrOiAzLAogICAgfSwKICAgIHBvb2xzOiB7CiAgICAgICAgaHA6IHsgbGFiZWw6ICdIUCcsIGN1cjogMTI4MCwgbWF4OiAxNDAwLCBleHRyYTogMCB9LAogICAgICAgIG1wOiB7IGxhYmVsOiAnTVAnLCBjdXI6IDMwMCwgbWF4OiA2MDAsIGV4dHJhOiAwIH0sCiAgICAgICAgc3A6IHsgbGFiZWw6ICdTUCcsIGN1cjogNDIwLCBtYXg6IDUyMCwgZXh0cmE6IDAgfSwKICAgIH0sCiAgICBlcXVpcDogWwogICAgICAgIHsgbmFtZTogJ+mcnOWIgycsIHNsb3Q6ICd3ZWFwb24nLCBxdWFsaXR5OiAn56iA5pyJJywgY291bnQ6IDEsIGJhc2U6IHsgYXRrOiAxNzYgfSwgbW9kczogW3sgdGV4dDogJ+WbuuWumuS8pOWusycsIHZhbHVlOiAxNjMgfSwgeyB0ZXh0OiAn5Yqb6YeP5qOA5a6aJywgdmFsdWU6IDEgfV0sIGVmZmVjdHM6IFt7IG5hbWU6ICfngbzng6cnIH1dLCBwYXJzZWQ6IHRydWUgfSwKICAgICAgICB7IG5hbWU6ICfml6fnmq7nlLInLCBzbG90OiAnYXJtb3InLCBxdWFsaXR5OiAn5LyY6ImvJywgY291bnQ6IDEsIGJhc2U6IHsgZGVmOiA2MCB9LCBtb2RzOiBbXSwgZWZmZWN0czogW10sIHBhcnNlZDogdHJ1ZSB9LAogICAgICAgIHsgbmFtZTogJ+eMjuaJi+aKpOespicsIHNsb3Q6ICd0cmlua2V0JywgcXVhbGl0eTogJ+eogOaciScsIGNvdW50OiAxLCBiYXNlOiB7IGNoZWNrOiAyIH0sIG1vZHM6IFt7IHRleHQ6ICflkb3kuK3mo4DlrponLCB2YWx1ZTogMiB9XSwgZWZmZWN0czogW10sIHBhcnNlZDogdHJ1ZSB9LAogICAgXSwKICAgIGJhZzogWwogICAgICAgIHsgbmFtZTogJ+Wkh+eUqOmVv+WJkScsIHNsb3Q6ICd3ZWFwb24nLCBxdWFsaXR5OiAn5pmu6YCaJywgY291bnQ6IDEsIGJhc2U6IHsgYXRrOiAyMiB9LCBtb2RzOiBbXSwgZWZmZWN0czogW10sIHBhcnNlZDogdHJ1ZSB9LAogICAgICAgIHsgbmFtZTogJ+ayu+eWl+iNr+awtCcsIHNsb3Q6ICdjb25zdW1hYmxlJywgcXVhbGl0eTogJ+S8mOiJrycsIGNvdW50OiAzLCBiYXNlOiBudWxsLCBtb2RzOiBbXSwgZWZmZWN0czogW10sIHBhcnNlZDogdHJ1ZSB9LAogICAgICAgIHsgbmFtZTogJ+mcnOmTgemUrScsIHNsb3Q6ICdtYXRlcmlhbCcsIHF1YWxpdHk6ICfnqIDmnIknLCBjb3VudDogNCwgYmFzZTogbnVsbCwgbW9kczogW10sIGVmZmVjdHM6IFtdLCBwYXJzZWQ6IHRydWUgfSwKICAgICAgICB7IG5hbWU6ICflhrDpq5MnLCBzbG90OiAnbWF0ZXJpYWwnLCBxdWFsaXR5OiAn56iA5pyJJywgY291bnQ6IDIsIGJhc2U6IG51bGwsIG1vZHM6IFtdLCBlZmZlY3RzOiBbXSwgcGFyc2VkOiB0cnVlIH0sCiAgICAgICAgeyBuYW1lOiAn5Y+k5oCq6Z2i5YW3Jywgc2xvdDogJycsIHF1YWxpdHk6ICfllK/kuIAnLCBjb3VudDogMSwgYmFzZTogbnVsbCwgbW9kczogW10sIGVmZmVjdHM6IFtdLCBwYXJzZWQ6IGZhbHNlIH0sCiAgICBdLAogICAgc2tpbGxzOiBbCiAgICAgICAgeyBuYW1lOiAn54OI54Sw6ZSkJywgc2xvdDogJ3NraWxsJywgcXVhbGl0eTogJ+eogOaciScsIGJhc2U6IHsgcG93ZXI6IDQyMCwgY29zdDogMzAwIH0sIG1vZHM6IFtdLCBlZmZlY3RzOiBbXSwgcGFyc2VkOiB0cnVlIH0sCiAgICBdLAogICAgZGlzY292ZXJlZDogeyBiYWc6ICfog4zljIUnLCBlcXVpcDogJ+ijheWkhycsIHNraWxsOiAn5oqA6IO9JywgcXVhbGl0eUtleTogJ+WTgei0qCcgfSwKfTsKCmNvbnN0IFNLSUxMUyA9IFsKICAgIHsgbmFtZTogJ+eDiOeEsOmUpCcsIHR5cGU6ICfkuLvliqgnLCBwYXNzaXZlOiBmYWxzZSwgY29zdFRleHQ6ICczMDAgTVAnLCBhZmZvcmRhYmxlOiB0cnVlLCBib251czogeyBsYWJlbHM6IFsn5Yqb6YeP5qOA5a6aICsyJ10gfSB9LAogICAgeyBuYW1lOiAn6ZOB5Yyg5LmL6a2CJywgdHlwZTogJ+iiq+WKqCcsIHBhc3NpdmU6IHRydWUsIGNvc3RUZXh0OiAn5pegJywgYWZmb3JkYWJsZTogdHJ1ZSwgYm9udXM6IHsgbGFiZWxzOiBbJ+eUn+S6p+ajgOWumiArNCddIH0gfSwKXTsKCmNvbnN0IFJFQ0lQRVMgPSB7CiAgICAncjEnOiB7IG5hbWU6ICfpnJzpk4Hplb/liZEnLCB0eXBlOiAn5oiQ5ZOBJywgaW5kdXN0cnk6ICfplLvpgKAnLCBxdWFsaXR5OiAn56iA5pyJJywgbWF0ZXJpYWxzOiBbeyBuYW1lOiAn6Zyc6ZOB6ZStJywgY291bnQ6IDIgfSwgeyBuYW1lOiAn5Yaw6auTJywgY291bnQ6IDEgfV0gfSwKICAgICdyMic6IHsgbmFtZTogJ+ayu+eWl+iNr+iGjycsIHR5cGU6ICfljYrmiJDlk4EnLCBpbmR1c3RyeTogJ+eCvOmHkScsIHF1YWxpdHk6ICfkvJjoia8nLCBtYXRlcmlhbHM6IFt7IG5hbWU6ICfojYnoja8nLCBjb3VudDogMyB9XSB9LAp9OwoKY29uc3QgUFJFID0gewogICAgb2s6IHRydWUsIG5lZWREQzogMjEsCiAgICBkYzogeyB0b3RhbDogMjEsIHBhcnRzOiBbeyBsYWJlbDogJ+WfuuehgCcsIHZhbHVlOiAxNiB9LCB7IGxhYmVsOiAn5p2Q5paZJywgdmFsdWU6IDUgfV0gfSwKICAgIGJvbnVzOiB7CiAgICAgICAgZml4ZWQ6IDI2LCBhdHRyOiAn5Yqb6YePJywgYXR0clZhbDogMjAsIGF0dHJNb2Q6IDIsIGNyYWZ0TW9kOiA0LAogICAgICAgIHBhcnRzOiBbeyBsYWJlbDogJ+WKm+mHjycsIHZhbHVlOiAyMCB9LCB7IGxhYmVsOiAn5Yqb6YeP5qOA5a6aJywgdmFsdWU6IDIgfSwgeyBsYWJlbDogJ+eUn+S6p+ajgOWumicsIHZhbHVlOiA0IH1dLAogICAgfSwKICAgIHJlYWNoYWJsZTogdHJ1ZSwKICAgIG1pc3Npbmc6IFtdLCBzaG9ydDogW10sIGxvd1F1YWxpdHk6IFtdLAogICAgcmVzb3VyY2VzOiB7IG5lZWQ6IHsgaHA6IDIxMCwgbXA6IDMwMCwgc3A6IDQ5MCB9LCBoYXZlOiB7IGhwOiAxMjgwLCBtcDogMzAwLCBzcDogNDIwIH0sIG9rOiBmYWxzZSwgbGFjazogWydTUCddLCBibG9ja2VkOiBbXSB9LAp9OwoKY29uc3QgY3R4ID0gewogICAgZXNjOiBzID0+IFN0cmluZyhzID8/ICcnKS5yZXBsYWNlKC9bJjw+IiddL2csIGMgPT4gKHsgJyYnOiAnJmFtcDsnLCAnPCc6ICcmbHQ7JywgJz4nOiAnJmd0OycsICciJzogJyZxdW90OycsICInIjogJyYjMzk7JyB9W2NdKSksCiAgICB0b2FzdDogKCkgPT4ge30sCiAgICBpdGVtczogeyBzbmFwc2hvdDogKCkgPT4gU05BUCwgYWN0OiBhc3luYyAoKSA9PiAoeyBvazogdHJ1ZSwgc3VtbWFyeTogJycgfSkgfSwKICAgIGNyYWZ0OiB7CiAgICAgICAgc2tpbGxzOiAoKSA9PiBTS0lMTFMsCiAgICAgICAgcmVjaXBlczogKCkgPT4gUkVDSVBFUywKICAgICAgICByZWNpcGU6IGsgPT4gUkVDSVBFU1trXSB8fCBudWxsLAogICAgICAgIGRyb3A6ICgpID0+IHRydWUsCiAgICAgICAgcHJlY2hlY2s6ICgpID0+IFBSRSwKICAgICAgICBtYWtlOiBhc3luYyAoKSA9PiAoeyBvazogdHJ1ZSwgZ3JhZGU6ICfnsr7nm4rmsYLnsr4nLCBzdW1tYXJ5OiAn5oiR55So6Zyc6ZOB6ZStw5cy44CB5Yaw6auTw5cx5YGa5oiQ5LqG44CQ6Zyc6ZOB6ZW/5YmR44CR77yI56iA5pyJ77yJ77yM5oiQ6Imy5p6B5L2z77yM5Yeg5peg55GV55a144CCJyB9KSwKICAgIH0sCn07Cgpjb25zdCBjc3MgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzdHlsZS5jc3MnKSwgJ3V0ZjgnKTsKCmNvbnN0IHBhbmVscyA9IFsKICAgIFsn6KOF5aSHJywgcmVuZGVyVG9IVE1MKGN0eCwgJ2VxdWlwJyldLAogICAgWyfog4zljIUnLCByZW5kZXJUb0hUTUwoY3R4LCAnYmFnJyldLAogICAgWyfnlJ/kuqflj7AnLCByZW5kZXJUb0hUTUwoY3R4LCAnY3JhZnQnLCB7IHByZTogUFJFLCBsYXN0UmVzOiB7IG9rOiB0cnVlLCBncmFkZTogJ+eyvuebiuaxgueyvicsIHN1bW1hcnk6ICfmiJHnlKjpnJzpk4HplK3DlzLjgIHlhrDpq5PDlzHlgZrmiJDkuobjgJDpnJzpk4Hplb/liZHjgJHvvIjnqIDmnInvvInvvIzmiJDoibLmnoHkvbPvvIzlh6Dml6DnkZXnlrXjgIInIH0gfSldLAogICAgWyfphY3mlrknLCByZW5kZXJUb0hUTUwoY3R4LCAncmVjaXBlcycpXSwKXTsKCmNvbnN0IGh0bWwgPSBgPCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InpoLUNOIj4KPGhlYWQ+CjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij4KPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCxpbml0aWFsLXNjYWxlPTEiPgo8dGl0bGU+6KeS6Imy6aG16aKE6KeIIMK3IOS4lueVjOS8mOWMluWKqeaJiyB2MS44PC90aXRsZT4KPHN0eWxlPgoke2Nzc30KYm9keS5wcmV2aWV3IHsgbWFyZ2luOiAwOyBwYWRkaW5nOiAxOHB4IDE0cHggNDBweDsgYmFja2dyb3VuZDogI0VGRUNFODsgfQpib2R5LnByZXZpZXcuZGFyayB7IGJhY2tncm91bmQ6ICMyMDFEMUI7IH0KLnB2LXdyYXAgeyBtYXgtd2lkdGg6IDExODBweDsgbWFyZ2luOiAwIGF1dG87IH0KLnB2LWggeyBmb250OiA3MDAgMTVweC8xLjQgdWktc2Fucy1zZXJpZiwgc3lzdGVtLXVpLCBzYW5zLXNlcmlmOyBjb2xvcjogIzJCMjcyNDsgbWFyZ2luOiAwIDAgNHB4OyB9Ci5wdi1zdWIgeyBmb250OiA0MDAgMTEuNXB4LzEuNiB1aS1zYW5zLXNlcmlmLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWY7IGNvbG9yOiAjOEE4MjdCOyBtYXJnaW46IDAgMCAxNnB4OyB9Ci5wdi1ncmlkIHsgZGlzcGxheTogZ3JpZDsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiByZXBlYXQoYXV0by1maXQsIG1pbm1heCgzMDBweCwgMWZyKSk7IGdhcDogMTRweDsgfQoucHYtY2VsbCB7IGJhY2tncm91bmQ6ICNmZmY7IGJvcmRlcjogMXB4IHNvbGlkICNFOUUzREQ7IGJvcmRlci1yYWRpdXM6IDE0cHg7IHBhZGRpbmc6IDEycHg7CiAgICAgICAgICAgYm94LXNoYWRvdzogMCA4cHggMjZweCByZ2JhKDcwLDQ4LDM2LC4xMCk7IH0KLnB2LXQgeyBmb250OiA3MDAgMTFweC8xIHVpLXNhbnMtc2VyaWYsIHN5c3RlbS11aSwgc2Fucy1zZXJpZjsgY29sb3I6ICNBNjQ4M0Y7IGxldHRlci1zcGFjaW5nOiAuOHB4OwogICAgICAgIHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7IG1hcmdpbjogMCAwIDlweDsgcGFkZGluZy1sZWZ0OiAycHg7IH0KYm9keS5kYXJrIC5wdi1jZWxsIHsgYmFja2dyb3VuZDogIzJDMjgyNTsgYm9yZGVyLWNvbG9yOiAjNDUzRTM4OyB9CmJvZHkuZGFyayAucHYtaCB7IGNvbG9yOiAjRjJFREU4OyB9CmJvZHkuZGFyayAucHYtc3ViIHsgY29sb3I6ICNBODlFOTY7IH0KPC9zdHlsZT4KPC9oZWFkPgo8Ym9keSBjbGFzcz0icHJldmlldyI+CjxkaXYgY2xhc3M9InB2LXdyYXAiPgogIDxoMSBjbGFzcz0icHYtaCI+6KeS6Imy6aG1IMK3IOemu+e6v+mihOiniDwvaDE+CiAgPHAgY2xhc3M9InB2LXN1YiI+5Zub5Liq5a2Q6aG15bm25o6S5bGV56S644CC5qC35byP5LiO5o+S5Lu25YaF5a6M5YWo5LiA6Ie077yI5ZCM5LiA5Lu9IHN0eWxlLmNzc++8ieOAguaVsOaNruS4uuekuuS+i++8jOS4jei/numFkummhuOAgjwvcD4KICA8ZGl2IGNsYXNzPSJwdi1ncmlkIj4KJHtwYW5lbHMubWFwKChbbGFiZWwsIGhdKSA9PiBgICAgIDxkaXYgY2xhc3M9InB2LWNlbGwiPjxkaXYgY2xhc3M9InB2LXQiPiR7bGFiZWx9PC9kaXY+PGRpdiBjbGFzcz0id3gtcm9vdCI+JHtofTwvZGl2PjwvZGl2PmApLmpvaW4oJ1xuJyl9CiAgPC9kaXY+CjwvZGl2Pgo8c2NyaXB0PgogIC8vIOaDs+eci+S4gOecvOaal+iJsu+8muaOp+WItuWPsOaJp+ihjCBkb2N1bWVudC5ib2R5LmNsYXNzTGlzdC50b2dnbGUoJ2RhcmsnKQo8L3NjcmlwdD4KPC9ib2R5Pgo8L2h0bWw+CmA7Cgpmcy53cml0ZUZpbGVTeW5jKHBhdGguam9pbihST09ULCAnZG9jcy9wcmV2aWV3X2NoYXJhY3Rlci5odG1sJyksIGh0bWwsICd1dGY4Jyk7CmNvbnNvbGUubG9nKCflt7LnlJ/miJAgZG9jcy9wcmV2aWV3X2NoYXJhY3Rlci5odG1s77yIJyArIE1hdGgucm91bmQoaHRtbC5sZW5ndGggLyAxMDI0KSArICcgS0LvvIknKTsK
+/**
+ * tools/preview_character.mjs — 生成角色页离线预览
+ *   node tools/preview_character.mjs
+ * 输出 docs/preview_character.html（四页并排，可直接在浏览器/手机打开看效果）。
+ * 用 mock 数据，不连酒馆；样式直接内联 style.css，保证与插件内一致。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { renderToHTML } from '../ui/character_page.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const SNAP = {
+    hero: {
+        level: 10, tier: '第三层级', tierCoef: 4,
+        attrs: { 力量: 20, 敏捷: 12, 体质: 15, 智力: 10, 精神: 8 },
+        attrPoints: 2, equipAtk: 176, equipDef: 40, equipCheck: 3,
+    },
+    pools: {
+        hp: { label: 'HP', cur: 1280, max: 1400, extra: 0 },
+        mp: { label: 'MP', cur: 300, max: 600, extra: 0 },
+        sp: { label: 'SP', cur: 420, max: 520, extra: 0 },
+    },
+    equip: [
+        { name: '霜刃', slot: 'weapon', quality: '稀有', count: 1, base: { atk: 176 }, mods: [{ text: '固定伤害', value: 163 }, { text: '力量检定', value: 1 }], effects: [{ name: '灼烧' }], parsed: true },
+        { name: '旧皮甲', slot: 'armor', quality: '优良', count: 1, base: { def: 60 }, mods: [], effects: [], parsed: true },
+        { name: '猎手护符', slot: 'trinket', quality: '稀有', count: 1, base: { check: 2 }, mods: [{ text: '命中检定', value: 2 }], effects: [], parsed: true },
+    ],
+    bag: [
+        { name: '备用长剑', slot: 'weapon', quality: '普通', count: 1, base: { atk: 22 }, mods: [], effects: [], parsed: true },
+        { name: '治疗药水', slot: 'consumable', quality: '优良', count: 3, base: null, mods: [], effects: [], parsed: true },
+        { name: '霜铁锭', slot: 'material', quality: '稀有', count: 4, base: null, mods: [], effects: [], parsed: true },
+        { name: '冰髓', slot: 'material', quality: '稀有', count: 2, base: null, mods: [], effects: [], parsed: true },
+        { name: '古怪面具', slot: '', quality: '唯一', count: 1, base: null, mods: [], effects: [], parsed: false },
+    ],
+    skills: [
+        { name: '烈焰锤', slot: 'skill', quality: '稀有', base: { power: 420, cost: 300 }, mods: [], effects: [], parsed: true },
+    ],
+    discovered: { bag: '背包', equip: '装备', skill: '技能', qualityKey: '品质' },
+};
+
+const SKILLS = [
+    { name: '烈焰锤', type: '主动', passive: false, costText: '300 MP', affordable: true, bonus: { labels: ['力量检定 +2'] } },
+    { name: '铁匠之魂', type: '被动', passive: true, costText: '无', affordable: true, bonus: { labels: ['生产检定 +4'] } },
+];
+
+const RECIPES = {
+    'r1': { name: '霜铁长剑', type: '成品', industry: '锻造', quality: '稀有', materials: [{ name: '霜铁锭', count: 2 }, { name: '冰髓', count: 1 }] },
+    'r2': { name: '治疗药膏', type: '半成品', industry: '炼金', quality: '优良', materials: [{ name: '草药', count: 3 }] },
+};
+
+const PRE = {
+    ok: true, needDC: 21,
+    dc: { total: 21, parts: [{ label: '基础', value: 16 }, { label: '材料', value: 5 }] },
+    bonus: {
+        fixed: 26, attr: '力量', attrVal: 20, attrMod: 2, craftMod: 4,
+        parts: [{ label: '力量', value: 20 }, { label: '力量检定', value: 2 }, { label: '生产检定', value: 4 }],
+    },
+    reachable: true,
+    missing: [], short: [], lowQuality: [],
+    resources: { need: { hp: 210, mp: 300, sp: 490 }, have: { hp: 1280, mp: 300, sp: 420 }, ok: false, lack: ['SP'], blocked: [] },
+};
+
+const ctx = {
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    toast: () => {},
+    items: { snapshot: () => SNAP, act: async () => ({ ok: true, summary: '' }) },
+    craft: {
+        skills: () => SKILLS,
+        recipes: () => RECIPES,
+        recipe: k => RECIPES[k] || null,
+        drop: () => true,
+        precheck: () => PRE,
+        make: async () => ({ ok: true, grade: '精益求精', summary: '我用霜铁锭×2、冰髓×1做成了【霜铁长剑】（稀有），成色极佳，几无瑕疵。' }),
+    },
+};
+
+const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+
+const panels = [
+    ['装备', renderToHTML(ctx, 'equip')],
+    ['背包', renderToHTML(ctx, 'bag')],
+    ['生产台', renderToHTML(ctx, 'craft', { pre: PRE, lastRes: { ok: true, grade: '精益求精', summary: '我用霜铁锭×2、冰髓×1做成了【霜铁长剑】（稀有），成色极佳，几无瑕疵。' } })],
+    ['配方', renderToHTML(ctx, 'recipes')],
+];
+
+const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色页预览 · 世界优化助手 v1.8</title>
+<style>
+${css}
+body.preview { margin: 0; padding: 18px 14px 40px; background: #EFECE8; }
+body.preview.dark { background: #201D1B; }
+.pv-wrap { max-width: 1180px; margin: 0 auto; }
+.pv-h { font: 700 15px/1.4 ui-sans-serif, system-ui, sans-serif; color: #2B2724; margin: 0 0 4px; }
+.pv-sub { font: 400 11.5px/1.6 ui-sans-serif, system-ui, sans-serif; color: #8A827B; margin: 0 0 16px; }
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.pv-cell { background: #fff; border: 1px solid #E9E3DD; border-radius: 14px; padding: 12px;
+           box-shadow: 0 8px 26px rgba(70,48,36,.10); }
+.pv-t { font: 700 11px/1 ui-sans-serif, system-ui, sans-serif; color: #A6483F; letter-spacing: .8px;
+        text-transform: uppercase; margin: 0 0 9px; padding-left: 2px; }
+body.dark .pv-cell { background: #2C2825; border-color: #453E38; }
+body.dark .pv-h { color: #F2EDE8; }
+body.dark .pv-sub { color: #A89E96; }
+</style>
+</head>
+<body class="preview">
+<div class="pv-wrap">
+  <h1 class="pv-h">角色页 · 离线预览</h1>
+  <p class="pv-sub">四个子页并排展示。样式与插件内完全一致（同一份 style.css）。数据为示例，不连酒馆。</p>
+  <div class="pv-grid">
+${panels.map(([label, h]) => `    <div class="pv-cell"><div class="pv-t">${label}</div><div class="wx-root">${h}</div></div>`).join('\n')}
+  </div>
+</div>
+<script>
+  // 想看一眼暗色：控制台执行 document.body.classList.toggle('dark')
+</script>
+</body>
+</html>
+`;
+
+fs.writeFileSync(path.join(ROOT, 'docs/preview_character.html'), html, 'utf8');
+console.log('已生成 docs/preview_character.html（' + Math.round(html.length / 1024) + ' KB）');

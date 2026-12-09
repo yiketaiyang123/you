@@ -1,1 +1,125 @@
-LyoqCiAqIHRvb2xzL3ByZXZpZXdfY29tYmF0Lm1qcyDigJQg55Sf5oiQ5oiY5paX6aG156a757q/6aKE6KeICiAqICAgbm9kZSB0b29scy9wcmV2aWV3X2NvbWJhdC5tanMKICog6L6T5Ye6IGRvY3MvcHJldmlld19jb21iYXQuaHRtbO+8iOS4ieWxj+W5tuaOku+8muWHhuWkhyAvIOWbnuWQiCAvIOe7k+eul++8iQogKi8KaW1wb3J0IGZzIGZyb20gJ25vZGU6ZnMnOwppbXBvcnQgcGF0aCBmcm9tICdub2RlOnBhdGgnOwppbXBvcnQgeyBmaWxlVVJMVG9QYXRoIH0gZnJvbSAnbm9kZTp1cmwnOwppbXBvcnQgeyByZW5kZXJDb21iYXQsIHRlYXJkb3duQ29tYmF0IH0gZnJvbSAnLi4vdWkvY29tYmF0X3BhZ2UuanMnOwppbXBvcnQgewogICAgaW5zdGFsbENvbWJhdExpbmssIHN0YXJ0QmF0dGxlLCBhY3QsIGdldEJhdHRsZVN0YXRlLCBmaW5pc2hCYXR0bGUsIGFib3J0QmF0dGxlLCBiYXR0bGVSZXBvcnQsCn0gZnJvbSAnLi4vY29yZS9jb21iYXRfbGluay5qcyc7Cgpjb25zdCBST09UID0gcGF0aC5yZXNvbHZlKHBhdGguZGlybmFtZShmaWxlVVJMVG9QYXRoKGltcG9ydC5tZXRhLnVybCkpLCAnLi4nKTsKCmluc3RhbGxDb21iYXRMaW5rKHsKICAgIGxvYWQ6ICgpID0+IG51bGwsCiAgICBzYXZlOiAoKSA9PiB7fSwKICAgIHNuYXBzaG90OiAoKSA9PiAoewogICAgICAgIGhlcm86IHsKICAgICAgICAgICAgbGV2ZWw6IDEwLCB0aWVyOiAn5LiJJywKICAgICAgICAgICAgYXR0cnM6IHsg5Yqb6YePOiAyMCwg5pWP5o23OiAyMCwg5L2T6LSoOiAxNSwg5pm65YqbOiAxMCwg57K+56WeOiA4IH0sCiAgICAgICAgICAgIGVxdWlwQXRrOiAxNzYsIGVxdWlwRGVmOiA0MjAsIGVxdWlwQ2hlY2s6IDMwLAogICAgICAgIH0sCiAgICAgICAgcG9vbHM6IHsKICAgICAgICAgICAgaHA6IHsgbGFiZWw6ICdIUCcsIGN1cjogMTQwMCwgbWF4OiAxNDAwIH0sCiAgICAgICAgICAgIG1wOiB7IGxhYmVsOiAnTVAnLCBjdXI6IDMwMCwgbWF4OiA2MDAgfSwKICAgICAgICAgICAgc3A6IHsgbGFiZWw6ICdTUCcsIGN1cjogNDIwLCBtYXg6IDUyMCB9LAogICAgICAgIH0sCiAgICB9KSwKICAgIGNvbW1pdDogKCkgPT4ge30sCn0pOwoKY29uc3QgUk9PTSA9IHsKICAgIG5hbWU6ICflj6Tnn7PlhqIgwrcg5YiX5p+x6Zmq6JGs5buKJywKICAgIGhvc3RpbGVzOiBbCiAgICAgICAgeyBuYW1lOiAn54Gw6aqo5a6I5Y2rJywgbGV2ZWxfaW5mbzogJ0x2MicsIGNvdW50OiAyIH0sCiAgICAgICAgeyBuYW1lOiAn6Zyc54u8JywgbGV2ZWxfaW5mbzogJ0x2OScsIGNvdW50OiAxIH0sCiAgICBdLAp9OwoKY29uc3QgY3R4ID0gewogICAgZXNjOiAoeCkgPT4gU3RyaW5nKHggPT0gbnVsbCA/ICcnIDogeCkKICAgICAgICAucmVwbGFjZSgvJi9nLCAnJmFtcDsnKS5yZXBsYWNlKC88L2csICcmbHQ7JykucmVwbGFjZSgvPi9nLCAnJmd0OycpLAogICAgY29tYmF0OiB7CiAgICAgICAgc3RhdGU6ICgpID0+IGdldEJhdHRsZVN0YXRlKCksCiAgICAgICAgc3RhcnQ6IChvKSA9PiBzdGFydEJhdHRsZShvKSwKICAgICAgICBhY3Q6IChvKSA9PiBhY3QobyksCiAgICAgICAgZmluaXNoOiAobykgPT4gZmluaXNoQmF0dGxlKG8pLAogICAgICAgIGFib3J0OiAoKSA9PiBhYm9ydEJhdHRsZSgpLAogICAgICAgIHByZXZpZXc6ICgpID0+IGJhdHRsZVJlcG9ydCgpLAogICAgICAgIGhlcm86ICgpID0+ICh7CiAgICAgICAgICAgIG5hbWU6ICfljaHmgaknLCBsZXZlbDogMTAsCiAgICAgICAgICAgIGhwOiB7IGN1cjogMTQwMCwgbWF4OiAxNDAwIH0sCiAgICAgICAgICAgIG1wOiB7IGN1cjogMzAwLCBtYXg6IDYwMCB9LAogICAgICAgICAgICBzcDogeyBjdXI6IDQyMCwgbWF4OiA1MjAgfSwKICAgICAgICAgICAgYXRrOiAxNzYsIGRlZjogNDIwLCBoaXQ6IDMwLAogICAgICAgIH0pLAogICAgICAgIHJvb206ICgpID0+IFJPT00sCiAgICB9LAp9OwoKY29uc3Qgc2hvdHMgPSBbXTsKCi8vIDEpIOWHhuWkh+Wxjwp0ZWFyZG93bkNvbWJhdCgpOwpzaG90cy5wdXNoKHsgdGl0bGU6ICflh4blpIcgwrcg5pWM5pa56Zi15YiX5LiO5byA5oiYJywgbm90ZTogJ+aVjOS6uuebtOaOpeWPluiHquWcsOWbvuW9k+WJjeaIv+mXtO+8jOS5n+WPr+aJi+WKqOihpeOAguWPs+S+p+ivu+WNoemHjOeahCBIUC9NUC9TUOOAgicsIGh0bWw6IHJlbmRlckNvbWJhdChjdHgsIHsgaW5uZXJIVE1MOiAnJyB9KSB9KTsKCi8vIDIpIOaImOaWl+S4re+8iOS4gOWHu+S5i+WQjui/mOayoee7k+adn++8jOWxleekuuihgOadoeS4juaImOaKpea1ge+8iQphYm9ydEJhdHRsZSgpOwpzdGFydEJhdHRsZSh7IGVuZW1pZXM6IFt7IG5hbWU6ICfpnJzni7wnLCBsZXZlbDogOSB9LCB7IG5hbWU6ICfngbDpqqjlrojljasnLCBsZXZlbDogMiB9XSwgbmFtZTogJ+WIl+afsemZquiRrOW7iiDCtyDpga3pgYcnIH0pOwphY3QoW3sgYWN0b3JJZDogJ2hlcm8nLCB0YXJnZXRJZDogJycsIGtpbmQ6ICdhdHRhY2snIH1dKTsKaWYgKGdldEJhdHRsZVN0YXRlKCkgJiYgIWdldEJhdHRsZVN0YXRlKCkub3ZlcikgewogICAgc2hvdHMucHVzaCh7CiAgICAgICAgdGl0bGU6ICflm57lkIggwrcg5Y+M5pa56Zi15YiX5LiO5oiY5oql5rWBJywKICAgICAgICBub3RlOiAn6KGA5p2h5a6e5pe25o6J77yM5oiY5oql6YCQ6KGM57Sv56ev77yb55uu5qCH5Y+v5YiH5o2i77yM5Lmf5Y+v5Lul44CM6Ieq5Yqo5omT5a6M44CN44CCJywKICAgICAgICBodG1sOiByZW5kZXJDb21iYXQoY3R4LCB7IGlubmVySFRNTDogJycgfSksCiAgICB9KTsKfQoKLy8gMykg57uT566X5bGPCmxldCBndWFyZCA9IDA7CndoaWxlIChnZXRCYXR0bGVTdGF0ZSgpICYmICFnZXRCYXR0bGVTdGF0ZSgpLm92ZXIgJiYgZ3VhcmQrKyA8IDQwKSB7CiAgICBhY3QoW3sgYWN0b3JJZDogJ2hlcm8nLCB0YXJnZXRJZDogJycsIGtpbmQ6ICdhdHRhY2snIH1dKTsKfQpzaG90cy5wdXNoKHsgdGl0bGU6ICfnu5Pnrpcgwrcg5oiY5oql5LiO5YaZ5YWl5q2j5paHJywgbm90ZTogJ+eCueOAjOWGmeWFpeato+aWh+OAjeaKiuaImOaKpeWhnui/m+azqOWFpemYn+WIl++8jOS4i+S4gOadoea2iOaBr+WPkeWHuuaXtui0tOWcqOS9oOmCo+WPpeivneWQjumdouOAgicsIGh0bWw6IHJlbmRlckNvbWJhdChjdHgsIHsgaW5uZXJIVE1MOiAnJyB9KSB9KTsKCmNvbnN0IGNzcyA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3N0eWxlLmNzcycpLCAndXRmOCcpOwoKY29uc3QgYm9keSA9IHNob3RzLm1hcCgocywgaSkgPT4gYAogIDxzZWN0aW9uIGNsYXNzPSJzaG90Ij4KICAgIDxoZWFkZXI+PHNwYW4gY2xhc3M9ImlkeCI+JHtTdHJpbmcoaSArIDEpLnBhZFN0YXJ0KDIsICcwJyl9PC9zcGFuPjxoMj4ke3MudGl0bGV9PC9oMj48L2hlYWRlcj4KICAgIDxwIGNsYXNzPSJub3RlIj4ke3Mubm90ZX08L3A+CiAgICA8ZGl2IGNsYXNzPSJ3eC1yb290IGZyYW1lIj4ke3MuaHRtbH08L2Rpdj4KICA8L3NlY3Rpb24+YCkuam9pbignJyk7Cgpjb25zdCBodG1sID0gYDwhZG9jdHlwZSBodG1sPgo8aHRtbCBsYW5nPSJ6aC1DTiI+PGhlYWQ+CjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij48bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLGluaXRpYWwtc2NhbGU9MSI+Cjx0aXRsZT7kuJbnlYzkvJjljJbliqnmiYsgwrcg5oiY5paX6aG16aKE6KeI77yIdjIuMC4w77yJPC90aXRsZT4KPHN0eWxlPgoke2Nzc30KYm9keXttYXJnaW46MDtwYWRkaW5nOjI2cHggMThweCA2MHB4O2JhY2tncm91bmQ6I0VGRUNFODtmb250OjE1cHgvMS43IC1hcHBsZS1zeXN0ZW0sIlBpbmdGYW5nIFNDIiwiTWljcm9zb2Z0IFlhSGVpIixzYW5zLXNlcmlmO2NvbG9yOiMyQjI3MjR9Ci53cmFwe21heC13aWR0aDo5NjBweDttYXJnaW46MCBhdXRvfQpoMXtmb250LXNpemU6MTlweDttYXJnaW46MCAwIDRweDtmb250LXdlaWdodDo2MDB9Ci5zdWJ7Y29sb3I6IzhBODI3Qjtmb250LXNpemU6MTIuNXB4O21hcmdpbjowIDAgMjRweH0KLnNob3R7bWFyZ2luLWJvdHRvbToyNnB4fQouc2hvdCBoZWFkZXJ7ZGlzcGxheTpmbGV4O2dhcDo5cHg7YWxpZ24taXRlbXM6YmFzZWxpbmU7bWFyZ2luLWJvdHRvbTo0cHh9Ci5pZHh7Zm9udDo2MDAgMTFweC8xIHVpLW1vbm9zcGFjZSxtb25vc3BhY2U7Y29sb3I6I0JEQjVBRX0KLnNob3QgaDJ7Zm9udC1zaXplOjE0cHg7bWFyZ2luOjA7Zm9udC13ZWlnaHQ6NjAwfQoubm90ZXtjb2xvcjojOEE4MjdCO2ZvbnQtc2l6ZToxMnB4O21hcmdpbjowIDAgMTBweH0KLmZyYW1le2JhY2tncm91bmQ6dmFyKC0td3gtYmcpO2JvcmRlcjoxcHggc29saWQgI0UwRDlEMjtib3JkZXItcmFkaXVzOjEycHg7cGFkZGluZzoxNnB4OwogICAgICAgYm94LXNoYWRvdzowIDhweCAyNnB4IHJnYmEoNzAsNDgsMzYsLjA4KX0KZm9vdGVye2NvbG9yOiM4QTgyN0I7Zm9udC1zaXplOjEycHg7Ym9yZGVyLXRvcDoxcHggc29saWQgI0U5RTNERDtwYWRkaW5nLXRvcDoxMnB4O21hcmdpbi10b3A6MzBweH0KPC9zdHlsZT48L2hlYWQ+Cjxib2R5PjxkaXYgY2xhc3M9IndyYXAiPgo8aDE+5oiY5paX6aG1IMK3IHYyLjAuMDwvaDE+CjxwIGNsYXNzPSJzdWIiPuaVsOWAvOWFqOmDqOeUsSBjb3JlL2NvbWJhdC1rZWVwZXIuanMg5a6e5pe2566X5Ye677yb6L+Z6YeM5Y+q5piv5oqK5LiJ5bGP5riy5p+T5Ye65p2l55yL5biD5bGA44CCPC9wPgoke2JvZHl9Cjxmb290ZXI+55Sf5oiQ6IeqIDxjb2RlPnRvb2xzL3ByZXZpZXdfY29tYmF0Lm1qczwvY29kZT4gwrcg5LiO5o+S5Lu25YaFIDxjb2RlPnVpL2NvbWJhdF9wYWdlLmpzPC9jb2RlPiDlkIzkuIDku73muLLmn5Pku6PnoIE8L2Zvb3Rlcj4KPC9kaXY+PC9ib2R5PjwvaHRtbD5gOwoKZnMud3JpdGVGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ2RvY3MnLCAncHJldmlld19jb21iYXQuaHRtbCcpLCBodG1sLCAndXRmOCcpOwpjb25zb2xlLmxvZygn5bey55Sf5oiQIGRvY3MvcHJldmlld19jb21iYXQuaHRtbCcpOwpjb25zb2xlLmxvZygn57uT566X5oiY5oql77yaXG4nICsgKGZpbmlzaEJhdHRsZSh7IHNpbGVudDogdHJ1ZSB9KS5yZXBvcnQgfHwgJycpKTsK
+/**
+ * tools/preview_combat.mjs — 生成战斗页离线预览
+ *   node tools/preview_combat.mjs
+ * 输出 docs/preview_combat.html（三屏并排：准备 / 回合 / 结算）
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { renderCombat, teardownCombat } from '../ui/combat_page.js';
+import {
+    installCombatLink, startBattle, act, getBattleState, finishBattle, abortBattle, battleReport,
+} from '../core/combat_link.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+installCombatLink({
+    load: () => null,
+    save: () => {},
+    snapshot: () => ({
+        hero: {
+            level: 10, tier: '三',
+            attrs: { 力量: 20, 敏捷: 20, 体质: 15, 智力: 10, 精神: 8 },
+            equipAtk: 176, equipDef: 420, equipCheck: 30,
+        },
+        pools: {
+            hp: { label: 'HP', cur: 1400, max: 1400 },
+            mp: { label: 'MP', cur: 300, max: 600 },
+            sp: { label: 'SP', cur: 420, max: 520 },
+        },
+    }),
+    commit: () => {},
+});
+
+const ROOM = {
+    name: '古石冢 · 列柱陪葬廊',
+    hostiles: [
+        { name: '灰骨守卫', level_info: 'Lv2', count: 2 },
+        { name: '霜狼', level_info: 'Lv9', count: 1 },
+    ],
+};
+
+const ctx = {
+    esc: (x) => String(x == null ? '' : x)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    combat: {
+        state: () => getBattleState(),
+        start: (o) => startBattle(o),
+        act: (o) => act(o),
+        finish: (o) => finishBattle(o),
+        abort: () => abortBattle(),
+        preview: () => battleReport(),
+        hero: () => ({
+            name: '卡恩', level: 10,
+            hp: { cur: 1400, max: 1400 },
+            mp: { cur: 300, max: 600 },
+            sp: { cur: 420, max: 520 },
+            atk: 176, def: 420, hit: 30,
+        }),
+        room: () => ROOM,
+    },
+};
+
+const shots = [];
+
+// 1) 准备屏
+teardownCombat();
+shots.push({ title: '准备 · 敌方阵列与开战', note: '敌人直接取自地图当前房间，也可手动补。右侧读卡里的 HP/MP/SP。', html: renderCombat(ctx, { innerHTML: '' }) });
+
+// 2) 战斗中（一击之后还没结束，展示血条与战报流）
+abortBattle();
+startBattle({ enemies: [{ name: '霜狼', level: 9 }, { name: '灰骨守卫', level: 2 }], name: '列柱陪葬廊 · 遭遇' });
+act([{ actorId: 'hero', targetId: '', kind: 'attack' }]);
+if (getBattleState() && !getBattleState().over) {
+    shots.push({
+        title: '回合 · 双方阵列与战报流',
+        note: '血条实时掉，战报逐行累积；目标可切换，也可以「自动打完」。',
+        html: renderCombat(ctx, { innerHTML: '' }),
+    });
+}
+
+// 3) 结算屏
+let guard = 0;
+while (getBattleState() && !getBattleState().over && guard++ < 40) {
+    act([{ actorId: 'hero', targetId: '', kind: 'attack' }]);
+}
+shots.push({ title: '结算 · 战报与写入正文', note: '点「写入正文」把战报塞进注入队列，下一条消息发出时贴在你那句话后面。', html: renderCombat(ctx, { innerHTML: '' }) });
+
+const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+
+const body = shots.map((s, i) => `
+  <section class="shot">
+    <header><span class="idx">${String(i + 1).padStart(2, '0')}</span><h2>${s.title}</h2></header>
+    <p class="note">${s.note}</p>
+    <div class="wx-root frame">${s.html}</div>
+  </section>`).join('');
+
+const html = `<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>世界优化助手 · 战斗页预览（v2.0.0）</title>
+<style>
+${css}
+body{margin:0;padding:26px 18px 60px;background:#EFECE8;font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#2B2724}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:19px;margin:0 0 4px;font-weight:600}
+.sub{color:#8A827B;font-size:12.5px;margin:0 0 24px}
+.shot{margin-bottom:26px}
+.shot header{display:flex;gap:9px;align-items:baseline;margin-bottom:4px}
+.idx{font:600 11px/1 ui-monospace,monospace;color:#BDB5AE}
+.shot h2{font-size:14px;margin:0;font-weight:600}
+.note{color:#8A827B;font-size:12px;margin:0 0 10px}
+.frame{background:var(--wx-bg);border:1px solid #E0D9D2;border-radius:12px;padding:16px;
+       box-shadow:0 8px 26px rgba(70,48,36,.08)}
+footer{color:#8A827B;font-size:12px;border-top:1px solid #E9E3DD;padding-top:12px;margin-top:30px}
+</style></head>
+<body><div class="wrap">
+<h1>战斗页 · v2.0.0</h1>
+<p class="sub">数值全部由 core/combat-keeper.js 实时算出；这里只是把三屏渲染出来看布局。</p>
+${body}
+<footer>生成自 <code>tools/preview_combat.mjs</code> · 与插件内 <code>ui/combat_page.js</code> 同一份渲染代码</footer>
+</div></body></html>`;
+
+fs.writeFileSync(path.join(ROOT, 'docs', 'preview_combat.html'), html, 'utf8');
+console.log('已生成 docs/preview_combat.html');
+console.log('结算战报：\n' + (finishBattle({ silent: true }).report || ''));

@@ -1,1 +1,492 @@
-IyDmiJjmlpfmlbDmja7muIXljZUgdjIuMAoKPiDlr7npvZDlr7nosaHvvJrjgIrlkb3lrprkuYvor5fkuI7pu4TmmI/kuYvmrYwgdjQuM+OAiysg5LiT5bGe6aKE6K6+IFByaW1lLTEuMTgKPiDml6XmnJ/vvJoyMDI2LTEyLTA5Cj4g5Y6f5YiZ77yaKirlhazlvI/nhafmioTvvIzlrZfmrrXpgJrnlKjvvJvlkI3lrZflj6/lj5jvvIzljLrpl7Tlj6/lj5jvvIznrpfms5XkuI3lj5jjgIIqKgoKLS0tCgojIyAwLiB2MSDihpIgdjIg5L+u5q2j5LqG5ZOq5LqbCgp8ICMgfCB2MSDnmoTlhpnms5UgfCB2MiDnmoTkv67mraMgfCDkvp3mja4gfAp8IC0tLSB8IC0tLSB8IC0tLSB8IC0tLSB8CnwgMSB8IOWfuuehgOWAvOaUr+aMgemqsOWtkOS4jueCueS8pCB8ICoq5Y+q5pyJ54K55LykKirjgILjgIzlipvph4/mo4DlrpogKzHjgI3lsZ7kuo7lsZ7mgKfvvIzkuI3lsZ7ln7rnoYDlgLwgfCDnlKjmiLfnoa7orqQgfAp8IDIgfCDlha3nu7TvvIjlipvmlY/kvZPmmbrmhJ/prYXvvIkgfCAqKuS6lOe7tCoq77ya5YqbIC8g5pWPIC8g5L2TIC8g5pm6IC8g57K+IHwg5Y2h55qE6Z2i5p2/77ya5Yqb5pWP5L2T5pm657K+IHwKfCAzIHwg6K+N5p2h5pWwIDB+NiDpgJDmoaPpgJLlop4gfCDnhafljaHvvJoqKjEvMi8yLzMvMy8zKirvvIzkuJQqKueogOaciei1t+aJjeaciemZhOWKoOaViOaenCoqIHwg5ZOB6LSo5pWw5YC85oC76KGoIHwKfCA0IHwg54m55pWI5Y+q5pyJIEkvSUkvSUlJIOW8uuW6piB8IOWKoCAqKmdyYWRlIDB+NSoq77yI5b6u5byxL+agh+WHhi/lvLrlipsv5o6n5Yi2L+eOr+Wigy/mpoLlv7XvvInvvIzkuI7ljaHkuIDkuIDlr7nlupQgfCDpmYTliqDmlYjmnpzooaggfAp8IDUgfCBgY2hlY2suZGNgIOmZjemavuW6piB8ICoq6LSf5ZCR6K+N5p2h5L2c55So5LqO5pWM5pa55qOA5a6aKirvvIjlpoLjgIzmlYzmlrnlkb3kuK0g4oiSMeOAje+8ie+8jOS4jeaYr+mZjSBEQyB8IOeUqOaIt+e6oOatoyB8CnwgNiB8IOWTgei0qCA2IOahoyB8IDYg5qGjICsgKirjgIzllK/kuIDjgI3mmK/mraPkuqTmoIforrAqKu+8jOS4jeaYr+esrCA3IOaho++8jOS4lOS4jeWPguS4jumaj+acuuaKveWPliB8IOWUr+S4gOWTgei0qOinhOWImSB8CnwgNyB8IOaVsOWAvOmdoCLlvZLkuIDljJYi6Ziy5bSpIHwg5Y2h5pys6Lqr5bey5pyJ6YeP57qy77yI5bGC57qn57O75pWwIMOXIOWTgei0qOWMuumXtCDDlyDpmLLlvqHluLjmlbAgMjAwMO+8ie+8jCoq54Wn55So5Y2z5Y+vKiogfCDmoLjlv4PmlbDlgLzmgLvooaggfAoKKirmj5Lku7blr7nmiJjmlpfop4TliJnlj6rliqDkuIDmoLfkuJzopb/vvJrlm57lkIjlhrfljbTvvIhDRO+8ieOAgioqIOWNoeaKiuWGt+WNtOi9rOWGmeaIkOOAjFgg5qyhL+aImOaWl+OAje+8jOaPkuS7tuWcqOatpOWfuuehgOS4iuihpeOAjE4g5Zue5ZCI5ZCO5Y+v5YaN55So44CN77yM5YW25L2Z5YWo6YOo54Wn5oqE44CCCgotLS0KCiMjIDEuIOi+ueeVjO+8muS4pOWxguWbm+WIhgoKfCDpnaIgfCDosIHnlJ/kuqcgfCDlrZjlk6ogfCDov5vmiJjmlpcgfCDov5vmraPmlocgfAp8IC0tLSB8IC0tLSB8IC0tLSB8IC0tLSB8IC0tLSB8Cnwg5oiY5paX5pWw5o2uIHwg5o+S5Lu2IHwg5o+S5Lu26IOM5YyFIHwg5pivIHwgKirlkKYqKiB8Cnwg5oOF5pmv5pWI5p6cICsg5o+P6L+wIHwg5q2j5paHIEFJIHwg5Y2h5Y+Y6YePIC8gYHNjZW5lYCBgZGVzY2AgfCAqKuWQpioqIHwg5pivIHwKCmBgYArnu5PnrpcgPSAoIOWfuuehgOWAvCDDlyDlsZ7mgKfns7vmlbAgKyDlm7rkvKQgKSDDlyDor4Tnuqcgw5cg5YeP5YWNIOKGkiDop6blj5HnibnmlYgKICAgICAgICAgIOKGkWJhc2UgICAgICAgICAg4oaRbW9kICAgICAgICAgICAgICAgICAgICAgICAg4oaRZWZmZWN0CmBgYAoKLS0tCgojIyAyLiDmiJjmlpfln7rnoYDlgLwgYGJhc2VgCgojIyMgMi4xIOWPluWAvOWMuumXtO+8iOeFp+aKhOaguOW/g+aVsOWAvOaAu+ihqO+8iQoKfCDlk4HotKggfCDljZXku7bmlLsv6ZiyIHwg5pS75Ye75oqA5aiB5YqbIHwg5oqA6IO95raI6ICXIE1QL1NQIHwg5a+55bqU5bGC57qnIHwg5a+55bqU562J57qnIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IOaZrumAmiB8IDXigJMyNSB8IDUw4oCTMTAwIHwgMTDigJMxMDAgfCDkuIDlsYIgfCBMdjHigJM0IHwKfCDkvJjoia8gfCA0NeKAkzg1IHwgMTIw4oCTMjAwIHwgNTDigJM1MDAgfCDkuozlsYIgfCBMdjXigJM4IHwKfCDnqIDmnIkgfCAxMjDigJMxODAgfCAyNTDigJM2MDAgfCAyMDDigJMxMDAwIHwg5LiJ5bGCIHwgTHY54oCTMTIgfAp8IOWPsuivlyB8IDIyMOKAkzQ1MCB8IDgwMOKAkzE1MDAgfCA4MDDigJM0MDAwIHwg5Zub5bGCIHwgTHYxM+KAkzE2IHwKfCDkvKDor7QgfCA2MDDigJMxMTAwIHwgMjAwMOKAkzQwMDAgfCAyNDAw4oCTMTAwMDAgfCDkupTlsYIgfCBMdjE34oCTMjAgfAp8IOelnuivnSB8IDE0MDDigJMyNTAwIHwgNTAwMOKAkzgwMDAgfCA3MjAw4oCTMjUwMDAgfCDlha3lsYIgfCBMdjIx4oCTMjQgfAoK5bGC57qn57O75pWw77yaYOS4gDIuMCB8IOS6jDIuOCB8IOS4iTQuMCB8IOWbmzguMCB8IOS6lDE1LjAgfCDlha0zNS4wIHwg5LiDODAuMGAKSFAg5LmY5pWw77yaYDEgLyAyIC8gNCAvIDEwIC8gMjAgLyA0MCAvIDEwMGAKTVDCt1NQIOS5mOaVsO+8mmAxIC8gMi41IC8gNiAvIDE1IC8gMzUgLyA4MCAvIDE2MGAKCj4g5LiD5bGC77yITHYyNe+8ieaYr+elnuWbvS/npZ7kvY3ljLrpl7TvvIzmma7pgJrnianlk4HkuI3op6blj4rjgIIKCiMjIyAyLjIg5q2m5ZmoIGB3ZWFwb25gCgp8IOWtl+autSB8IOWQq+S5iSB8IOivtOaYjiB8CnwgLS0tIHwgLS0tIHwgLS0tIHwKfCBgYXRrYCB8IOatpuWZqOaUu+WHu+WKm++8iOeCueS8pO+8iSB8IOebtOaOpeWKoOi/m+WIneWni+S8pOWus+WFrOW8j++8jCoq5LiN5piv6aqw5a2QKiogfAp8IGBoaXRgIHwg5ZG95Lit5Yqg5YC8IHwg5aSa5p2l5rqQ5Y+W5pyA6auY77yM5LiN5Y+g5YqgIHwKfCBgZG1nVHlwZWAgfCDkvKTlrrPnsbvlnovljaDmr5QgfCBge+eJqeeQhjoxLjB9YCDmiJYgYHvniannkIY6MC42LCDog73ph486MC40fWDvvIzmt7flkIjlv4XpobvmoIfljaDmr5QgfAp8IGByYW5nZWAgfCDojIPlm7QgfCBgMWAg5oiWIGB4YO+8iOebruagh+aVsO+8ie+8jOS4jeWGmeexsyB8CnwgYHRhZ3NgIHwg5qCH562+IHwg5aSa5q61L+i/nuWHuy/mjIHnu60v5Y+s5ZSk4oCmIHwKfCBgY2RgIHwg5Ya35Y20IHwg5o+S5Lu25paw5aKe5a2X5q6177yM5Y2h6YeM5YaZ5L2c44CMWCDmrKEv5oiY5paX44CNIHwKCiMjIyAyLjMg6Ziy5YW3IGBhcm1vcmAKCnwg5a2X5q61IHwg5ZCr5LmJIHwKfCAtLS0gfCAtLS0gfAp8IGBkZWZgIHwg6YOo5L2N6Ziy5b6h5YC877yI6L+b5YWlIGBkZWYvKGRlZisyMDAwKWAg5YeP5YWN5YWs5byP77yJIHwKfCBgZXZhYCB8IOmXqumBv+WKoOWAvO+8iOWkmuadpea6kOWPluacgOmrmO+8iSB8CnwgYGhwYCAvIGBtcGAgLyBgc3BgIHwg6LWE5rqQ5LiK6ZmQ5Yqg5oiQ77yI5YaZ5YWl44CM5LiK6ZmQLumineWkluOAje+8iSB8CgojIyMgMi40IOmlsOWTgSBgdHJpbmtldGAKCuWPr+WQq+S7u+aEjyBgbW9kYO+8jOWPr+WQqyBgaHAvbXAvc3BgIOS4jiBgZXZhYO+8jCoq5LiN5ZCrIGBhdGtgKirjgIIKCiMjIyAyLjUg5oqA6IO9IGBza2lsbGAKCuaKgOiDveOAgeadg+iDveOAgeazleWImee7n+S4gOatpOanve+8jOeUqCBga2luZGDvvJpgdGVjaG5pcXVlIC8gc3BlbGwgLyBtYXJ0aWFsIC8gYXV0aG9yaXR5IC8gbGF3YOOAggoKfCDlrZfmrrUgfCDlkKvkuYkgfCDlpIfms6ggfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgYHBvd2VyYCB8IOWogeWKmyB8IOaUu+WHu+aKgOW/heWhq++8jOWKqOS9nOaKgOemgeeUqCB8CnwgYGNvc3RgIHwg5raI6ICXIHwgYHttcCwgc3B9YCDmiJbjgIwyMCUg5pyA5aSnIE1QK1NQ44CN77yI5p2D6IO9L+azleWIme+8iSB8CnwgYHNsb3RDb3N0YCB8IOihjOWKqOanvea2iOiAlyB8IGBhdHRhY2tgIC8gYGFjdGlvbmAgLyBgYm90aGAgfAp8IGBjZGAgfCDlhrfljbTlm57lkIggfCDmj5Lku7bmlrDlop4gfAp8IGB1c2VzUGVyQmF0dGxlYCB8IOavj+WcuuasoeaVsCB8IOWNoeeahOWOn+eUn+WGmeazle+8jOazleWImT0xIHwKfCBgcmFuZ2VgIHwg6IyD5Zu0IHggfCDnm67moIfmlbAgfAp8IGBkdXJhdGlvbmAgfCDmjIHnu63lm57lkIggfCB8CnwgYGNoZWNrYCB8IOmcgOimgeeahOajgOWumiB8IGB7YXR0ciwgZGN9YCB8CgrnmbvnpZ7plb/pmLbmtojogJfvvIjnhafmioTvvInvvJropoHntKDooqvliqjml6DmtojogJfvvJvmnYPog70gMjAlIOacgOWkpyBNUCtTUCArIOa2iOiAl1vmlLvlh7td5LiOW+WKqOS9nF3vvJvms5XliJkgMzAlICsg5q+P5Zy6IDEg5qyh44CCCgojIyMgMi42IOadkOaWmSBgbWF0ZXJpYWxgCgrml6DmiJjmlpflrZfmrrXvvIzlj6rmnIkgYHF1YWxpdHlgIOS4jiBEQyDkv67mraPjgIIKCi0tLQoKIyMgMy4g5oiY5paX5bGe5oCnIGBtb2RgCgrnu5PmnoTvvJpgeyAiayI6ICJjaGVjay5zdHIiLCAidiI6IDIsICJzdGFjayI6ICJtYXgiIH1gCgojIyMgMy4xIOS6lOe7tCBgc3RhdC4qYAoKYHN0YXQuc3RyYCDlipsgLyBgc3RhdC5hZ2lgIOaVjyAvIGBzdGF0LmNvbmAg5L2TIC8gYHN0YXQuaW50YCDmmbogLyBgc3RhdC5zcGlgIOeyvgoKPiAqKumTgeW+i++8iOadpeiHquWNoe+8iSoq77ya5Lil56aB55u05o6l5aKe5YeP5LqU57u044CC6KOF5aSH5ZKM5oqA6IO95Y+q6IO95YaZ44CMW+WxnuaAp13mo4Dlrpo6IMKxTuOAje+8jOiQveWIsCBgY2hlY2suKmDjgIIKCiMjIyAzLjIg5qOA5a6a5Yqg5YC8IGBjaGVjay4qYO+8iOaguOW/g++8iQoKfCDplK4gfCDlr7nlupTnmoTljaHpnaLor43mnaEgfCDlj6DliqDop4TliJkgfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgYGNoZWNrLmhpdGAgfCDlkb3kuK0gfCAqKuWkmuadpea6kOWPluacgOmrmCoqIHwKfCBgY2hlY2suZXZhYCB8IOmXqumBvyB8ICoq5aSa5p2l5rqQ5Y+W5pyA6auYKiogfAp8IGBjaGVjay5zdHIvYWdpL2Nvbi9pbnQvc3BpYCB8IOWKm+mHjy/mlY/mjbcv5L2T6LSoL+aZuuWKmy/nsr7npZ7mo4DlrpogfCDnm7jliqDvvIjmraPotJ/lkIjorqHkuLrlsZ7mgKfkv67mraPvvIkgfAp8IGBjaGVjay5pbml0YCB8IOWFiOaUuyB8IOebuOWKoCB8CnwgYGNoZWNrLnJlc2lzdGAgfCDnirbmgIHmirXmipcgfCDnm7jliqAgfAp8IGBjaGVjay5mbGVlYCB8IOmAg+i3kSB8IOebuOWKoCB8CnwgYGNoZWNrLmNyYWZ0YCB8IOeUn+S6p+ajgOWumiB8IOebuOWKoCB8CnwgYGNoZWNrLmRjYCB8IOaVjOaWueWvueS9oOaWveWKoOaViOaenOaXtueahCBEQyDkv67mraMgfCDnm7jliqAgfAp8IGBjaGVjay5zYXZlYCB8IOatu+S6oeixgeWFjeasoeaVsCB8IOWPluacgOmrmCB8CgojIyMgMy4zIOWbuuS8pCAvIOeZvuWIhuavlCAvIOi1hOa6kAoKfCDplK4gfCDlkKvkuYkgfCDljLrpl7TmnaXmupAgfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgYGZsYXQuYWRkYCB8IOmineWkluWbuuWumuS8pOWusyB8IOWTgei0qOWbuuS8pOWMuumXtCB8CnwgYGZsYXQucmVkdWNlYCB8IOmineWkluWbuuWumuWHj+S8pCB8IOWQjOS4iiB8CnwgYHBjdC5kbWdPdXRgIHwg5Lyk5a6z5aKe5bmFIHwg5ZOB6LSo55m+5YiG5q+U5Yy66Ze0IHwKfCBgcGN0LmRtZ0luYCB8IOWPl+S8pOWHj+WFjSB8IOWQjOS4iiB8CnwgYHBjdC5jb3N0YCB8IOa2iOiAl+WHj+WFjSB8IOWQjOS4iiB8CnwgYHJlcy5ocC9tcC9zcGAgfCDotYTmupDlj5jliqggfCDlk4HotKjotYTmupDljLrpl7QgfAp8IGByZXMubWF4LmhwL21wL3NwYCB8IOS4iumZkOmineWkliB8IOS4iumZkOWinuWHj+WUr+S4gOWQiOazleWGmeazlSB8CgojIyMgMy40IOWPoOWKoOinhOWIme+8iOeFp+aKhOWNoeeahOWIpOWumu+8iQoKfCDnsbvlnosgfCDop4TliJkgfAp8IC0tLSB8IC0tLSB8Cnwg5ZG95Lit44CB6Zeq6YG/IHwg5aSa5p2l5rqQKirlj5bmnIDpq5gqKu+8jOS4jeWPoOWKoCB8Cnwg5YWI5pS7IHwg5aSa5p2l5rqQ5Y+W5pyA6auYIHwKfCDkupTnu7Tmo4DlrpogfCDlkITpobnnm7jliqDvvIzmraPotJ/lkIjorqEgfAp8IOWbuuS8pOOAgeeZvuWIhuavlCB8IOebuOWKoOWQjuS4gOasoee7k+eul++8jOS4jei/nuS5mCB8Cnwg5ZCM5ZCN6ZmE5Yqg5pWI5p6cIHwg5pWw5YC85Y+v5Y+g5Yqg77yM5L2G5Y+XIGdyYWRlIOS4iumZkOe6puadnyB8CgotLS0KCiMjIDQuIOaImOaWl+eJueaViCBgZWZmZWN0YAoKIyMjIDQuMSDlvLrluqblsYLnuqcgYGdyYWRlYO+8iOeUqOaIt+imgeeahCLnqIDmnInluqYi77yJCgp8IGdyYWRlIHwg5ZCN56ewIHwg5pyA5pep5Ye6546wIHwg5Y2h55qE5a+55bqU5o+P6L+wIHwg5YW45Z6LIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IDAgfCDlvq7lvLEgfCDkvJjoia8gfCDlvq7lvLHlh4/nm4ov5aKe55uKIDEg5Zue5ZCIIHwg6L275b6u5rWB6KGA44CB55+t5L+D6L+f57yTIHwKfCAxIHwg5qCH5YeGIHwg56iA5pyJIHwg5qCH5YeG5YeP55uKL+WinuebiiAx4oCTMyDlm57lkIggfCDngbzng6fjgIHnoLTnlLLjgIHlmLLorr0gfAp8IDIgfCDlvLrlipsgfCDlj7Lor5cgfCDlvLrlipvlh4/nm4ov5aKe55uKIDPigJM1IOWbnuWQiOOAgeadoeS7tuinpuWPkSB8IOecqeaZleOAgeayiem7mOOAgeiDjOawtCB8CnwgMyB8IOaOp+WItiB8IOS8oOivtCB8IOW8uuWKm+aOp+WItuOAgeWwj+iMg+WbtOaMgee7reWFieeOryB8IOemgemUouOAgeaUr+mFjeOAgeatu+S6oeixgeWFjSB8CnwgNCB8IOeOr+WigyB8IOelnuivnSB8IOaUueWPmOeOr+Wig+OAgeWJpeWkuuiDveWKmyB8IOWcsOW9ouaUueWGmeOAgeemgeeUqOafkOexu+aKgOiDvSB8CnwgNSB8IOamguW/tSB8IOWUr+S4gCAvIOazleWImSB8IOamguW/teWFjeeWq+OAgeinhOWImeaJreabsiB8IOazleWImcK35Yeb5Yas44CB5p2D6IO9wrfmlLnlhpnjgIHmsLjmgZIgfAoKKirmir3lj5bop4TliJkqKu+8mueJqeWTgeWTgei0qOWGs+WumiBgbWF4R3JhZGVg44CC5pmu6YCaL+S8mOiJr+WPquaciSBgZ3JhZGUgMGAg5LiU5pWw6YeP5Li6IDB+Me+8m+eogOaciSAx77yb5Y+y6K+XL+S8oOivtC/npZ7or53mjIkgwqc144CCCgojIyMgNC4yIOinpuWPkeaXtuacuu+8iOWbuuWumiAxNyDkuKrvvIkKCmBhbHdheXMgLyBvblR1cm5TdGFydCAvIG9uVHVybkVuZCAvIGJlZm9yZUF0dGFjayAvIG9uSGl0IC8gb25Dcml0IC8gb25NaXNzIC8gb25IdXJ0IC8gb25Eb2RnZSAvIG9uQmxvY2sgLyBvbktpbGwgLyBvbkRvd24gLyBvbkFsbHlEb3duIC8gb25DaGVja0ZhaWwgLyBvbkNoZWNrV2luIC8gb25GaWVsZE9wZW4gLyBvbkZpZWxkRW5kYAoKIyMjIDQuMyDnibnmlYjmgLvooagKCuWPguaVsO+8mmBwYCDmpoLnjofvvIjovawgZDIwIOmYiOWAvO+8ieOAgWB2YCDlvLrluqbjgIFgdGAg5Zue5ZCI44CBYGNkYCDlhrfljbTjgIIKCiMjIyMgZ3JhZGUgMCDCtyDlvq7lvLHvvIjkvJjoia/otbfvvIkKCnwgaWQgfCDlkI3np7AgfCDop6blj5EgfCDmnLrliLYgfCDlj4LmlbAgfAp8IC0tLSB8IC0tLSB8IC0tLSB8IC0tLSB8IC0tLSB8CnwgYGJsZWVkX3dlYWtgIHwg6L275b6u5rWB6KGAIHwgYG9uSGl0YCB8IOavj+WbnuWQiOWbuuWumuS8pOWusyB8IGB2PTIsIHQ9MmAgfAp8IGBzbG93X3dlYWtgIHwg55+t5L+D6L+f57yTIHwgYG9uSGl0YCB8IOWFiOaUu+mZjeS9jiB8IGB2PTEsIHQ9MWAgfAp8IGBzaGllbGRfd2Vha2AgfCDoloTnm74gfCBgb25UdXJuU3RhcnRgIHwg5ZC45pS25Lyk5a6zIHwgYHY9NDXigJM3NWAgfAp8IGByZWdlbl93ZWFrYCB8IOW+ruaEiCB8IGBvblR1cm5TdGFydGAgfCDmr4/lm57lkIjlm57lpI0gfCBgdj0yLCB0PTJgIHwKfCBgYmxpbmRfd2Vha2AgfCDlvq7nnKkgfCBgb25IaXRgIHwg5ZG95Lit6ZmN5L2OIHwgYHY9MSwgdD0xYCB8CgojIyMjIGdyYWRlIDEgwrcg5qCH5YeG77yI56iA5pyJ6LW377yJCgp8IGlkIHwg5ZCN56ewIHwg6Kem5Y+RIHwg5py65Yi2IHwg5Y+C5pWwIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGBidXJuYCB8IOeBvOeDpyB8IGBvbkhpdGAgfCDmr4/lm57lkIjkvKTlrrMgfCBgdj0zJSwgdD0zYCB8CnwgYGJsZWVkYCB8IOa1geihgCB8IGBvbkhpdGAgfCDooYzliqjlkI7kvKTlrrMgfCBgdj00LCB0PTNgIHwKfCBgcG9pc29uYCB8IOS4reavkiB8IGBvbkhpdGAgfCDmr4/lm57lkIjkvKTlrrMgfCBgdj0zLCB0PTRgIHwKfCBgZnJvc3RiaXRlYCB8IOmcnOiagCB8IGBvbkhpdGAgfCDlh4/pgJ8gKyDkvKTlrrMgfCBgdj0yLCB0PTNgIHwKfCBgc3VuZGVyYCB8IOegtOeUsiB8IGBvbkhpdGAgfCDpmLLlvqHpmY3kvY4gfCBgdj01JSwgdD0zYCB8CnwgYGNvdW50ZXJgIHwg5Y+N5Ye7IHwgYG9uSHVydGAgfCDmpoLnjoflj43lh7sgfCBgcD0uMjVgIHwKfCBgbXVsdGlfc3RyaWtlYCB8IOi/nuWHuyB8IGBvbkhpdGAgfCDov73liqDljYrkvKQgfCBgcD0uMzAsIHY9LjVgIHwKfCBgdGF1bnRgIHwg5Ziy6K69IHwgYG9uVHVyblN0YXJ0YCB8IOagh+iusOebruaghyB8IGB0PTJgIHwKfCBgc21va2VgIHwg54Of5bmVIHwgYG9uVHVyblN0YXJ0YCB8IOeOr+Wig++8muaVjOaWueWRveS4rSDiiJIyIHwgYHQ9MmAgfAp8IGBsaWZlc3RlYWxgIHwg5ZC46KGAIHwgYG9uSGl0YCB8IOS8pOWus+i9rOayu+eWlyB8IGB2PS4xMmAgfAoKIyMjIyBncmFkZSAyIMK3IOW8uuWKm++8iOWPsuivl+i1t++8iQoKfCBpZCB8IOWQjeensCB8IOinpuWPkSB8IOacuuWItiB8IOWPguaVsCB8CnwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwKfCBgc3R1bmAgfCDnnKnmmZUgfCBgb25Dcml0YCB8IOi3s+i/h+S4i+asoeihjOWKqCB8IGB0PTFgIHwKfCBgc2lsZW5jZWAgfCDmsonpu5ggfCBgb25IaXRgIHwg56aB55So5oqA6IO9IHwgYHQ9MmAgfAp8IGBkaXNhcm1gIHwg57y05qKwIHwgYG9uQ3JpdGAgfCDmrablmajlpLHmlYggfCBgdD0yYCB8CnwgYHJvb3RgIHwg5a6a6LqrIHwgYG9uSGl0YCB8IOaXoOazleenu+WKqCB8IGB0PTJgIHwKfCBgZmVhcmAgfCDmgZDmg6cgfCBgb25IaXRgIHwg5pS75Ye75qOA5a6aIOKIkjMgfCBgdD0yYCB8CnwgYHRob3Juc2AgfCDojYbmo5ggfCBgb25IdXJ0YCB8IOWPjeW8uei/keaImCB8IGB2PS4yNWAgfAp8IGBsYXN0X3N0YW5kYCB8IOiDjOawtCB8IGBhbHdheXNgIHwgSFA8MzAlIOWinuS8pCB8IGB2PSsuMzBgIHwKfCBgY2hhcmdlYCB8IOiThOWKvyB8IGBvblR1cm5TdGFydGAgfCDot7Pov4flm57lkIjvvIzkuIvmrKEgw5cyIHwgYHY9Mi4wYCB8CnwgYGNyaXRfYW1wYCB8IOiHtOWRvSB8IGBhbHdheXNgIHwg5pq05Ye757O75pWwICswLjEgfCDnibnmrormnLrliLYgfAp8IGBleGVjdXRlYCB8IOWkhOWGsyB8IGBiZWZvcmVBdHRhY2tgIHwg5L2O6KGA5b+F5pq0IHwg6ZiI5YC8IC4yMCB8CnwgYGd1YXJkaWFuYCB8IOWuiOaKpCB8IGBvbkFsbHlEb3duYCB8IOabv+WPi+aWueaJv+S8pCB8IGB2PS41YCB8CgojIyMjIGdyYWRlIDMgwrcg5o6n5Yi277yI5Lyg6K+06LW377yJCgp8IGlkIHwg5ZCN56ewIHwg6Kem5Y+RIHwg5py65Yi2IHwg5Y+C5pWwIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGBpbXByaXNvbmAgfCDnpoHplKIgfCBgb25IaXRgIHwg5a6M5YWo5peg5rOV6KGM5YqoIHwgYHQ9MWAgfAp8IGBkb21pbmF0ZWAgfCDmlK/phY0gfCBgb25UdXJuU3RhcnRgIHwg5by65Yi255uu5qCH5pS75Ye75YW25ZCM5Ly0IHwgYHQ9MWAgfAp8IGBkZWF0aF93YXJkYCB8IOatu+S6oeixgeWFjSB8IGBvbkRvd25gIHwg5LulIDEgSFAg5a2Y5rS7IHwgMSDmrKEv5oiY5paXIHwKfCBgYXVyYV93ZWFrYCB8IOW8seWFieeOryB8IGBhbHdheXNgIHwg5bCP6IyD5Zu05Y+L5pa5ICsxIOajgOWumiB8IOWNiuW+hCAxIHwKfCBgZG9tYWluX3NtYWxsYCB8IOWwj+mihuWfnyB8IGBvblR1cm5TdGFydGAgfCDlsZXlvIDlnLrln58gfCBgdD0zLCB4PTRgIHwKfCBgdGltZV9yaWZ0YCB8IOaXtuW6j+ijgumamSB8IGBvblR1cm5FbmRgIHwg5q+PIDMg5Zue5ZCI6aKd5aSW6KGM5YqoIHwgYGNkPTNgIHwKfCBgZWNob2AgfCDlm57lk40gfCBgb25UdXJuRW5kYCB8IOmHjeWkjeS4iuasoeaKgOiDvSA2MCUgfCDigJQgfAoKIyMjIyBncmFkZSA0IMK3IOeOr+Wig++8iOelnuivnei1t++8iQoKfCBpZCB8IOWQjeensCB8IOinpuWPkSB8IOacuuWItiB8IOWPguaVsCB8CnwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwKfCBgdGVycmFpbl9zaGlmdGAgfCDlnLDlvaLmlLnlhpkgfCBgb25GaWVsZE9wZW5gIHwg5YWo5Zy6546v5aKD5Y+Y5Li65oyH5a6a5Zyw5b2iIHwgYHQ9NWAgfAp8IGBkZXByaXZlYCB8IOWJpeWkuiB8IGBvbkZpZWxkT3BlbmAgfCDnpoHnlKjmn5DkuIDnsbvmioDog70v6KOF5aSHIHwgYHQ9M2AgfAp8IGBjb25jZXB0X2ltbXVuZWAgfCDmpoLlv7XlhY3nlqsgfCBgYWx3YXlzYCB8IOWFjeeWq+S4gOS4quaMh+Wumui0n+mdouamguW/tSB8IDEg5qyhL+aImOaWlyB8CnwgYGRtZ19jb252ZXJ0YCB8IOS8pOWus+i9rOWMliB8IGBvbkh1cnRgIHwgMTAwJSDovazljJbkuLrlj6bkuIDnsbvlnosgfCDigJQgfAp8IGByZXNvdXJjZV9yZXNldGAgfCDotYTmupDph43nva4gfCBgb25UdXJuU3RhcnRgIHwg5oGi5aSNW+aUu+WHu11b5Yqo5L2cXSB8IDEg5qyhL+aImOaWlyB8CnwgYHJ1bGVfYmVuZGAgfCDop4TliJnmia3mm7IgfCBgYWx3YXlzYCB8IOefreaXtuaUueWGmeS4gOadoeWfuuehgOinhOWImSB8IDEg5qyhL+aImOaWlyB8CgojIyMjIGdyYWRlIDUgwrcg5qaC5b+177yI5ZSv5LiAIC8g5rOV5YiZ77yJCgp8IGlkIHwg5ZCN56ewIHwg6Kem5Y+RIHwg5py65Yi2IHwg5Y+C5pWwIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGBsYXdfZnJvc3RgIHwg5rOV5YiZwrflh5vlhqwgfCBgb25GaWVsZE9wZW5gIHwg5pWM5pa55Yqo5L2c6ZyA5pWP5o235a+55oqX77yM5aSx6LSl5Ya757uTICsg5Zu65a6a5Lyk5a6zIHwgYGRjKzUsIHY9MjAsIHQ9NWAgfAp8IGBsYXdfZW50cm9weWAgfCDms5XliJnCt+eGtSB8IGBvblR1cm5TdGFydGAgfCDlhajlnLrpgJLlop7kvKTlrrMgfCBgMi80LzbigKZgIHwKfCBgbGF3X2dyYXZpdHlgIHwg5rOV5YiZwrfph43ljosgfCBgb25GaWVsZE9wZW5gIHwg5YWI5pS7IOKIkjbvvIzpo57ooYzokL3lnLAgfCBgdD01YCB8CnwgYGxhd19zaWxlbmNlYCB8IOazleWImcK35a+C54GtIHwgYG9uRmllbGRPcGVuYCB8IOemgeeUqCAzIOmYtuS7peS4iuaKgOiDvSB8IGB0PTNgIHwKfCBgYXV0aG9yaXR5X3Jld3JpdGVgIHwg5p2D6IO9wrfmlLnlhpkgfCBgb25UdXJuU3RhcnRgIHwg5Y+W5raI5pWM5pa55LiA5Liq54m55pWIIHwgMSDmrKEgfAp8IGBrYXJtYWAgfCDlm6Dmnpzlm57lk40gfCBgb25IdXJ0YCB8IOS8pOWus+W7tui/n+i/lOi/mCB8IGB2PS41LCB0PTJgIHwKfCBgZXRlcm5pdHlgIHwg5rC45oGSIHwgYGFsd2F5c2AgfCDlop7nm4rkuI3pmo/lm57lkIjmtojlpLEgfCDigJQgfAp8IGBkZWZ5X2ZhdGVgIHwg6YCG5ZG9IHwgYG9uRG93bmAgfCAxIEhQIOWtmOa0uyB8IDEg5qyhL+aImOaWlyB8CgojIyMgNC40IOWUr+S4gOWTgei0qO+8muS4jeaKveWPlu+8jOWPquino+aekAoKYHF1YWxpdHk6ICLllK/kuIAiYCDnmoTnianlk4EqKui3s+i/h+aJgOaciemaj+acuuihqCoq77yM5rWB56iL5pS55Li677yaCgoxLiDmraPmlocgQUkg57uZ5Ye65a6M5pW06K+N5p2h5paH5pys77yI5a6D5pys5p2l5bCx5YaZ5Zyo5Y2h55qEIGl0ZW1TaGVldCDph4zvvIkKMi4g5o+S5Lu255SoIGBwYXJzZUVmZmVjdCh0ZXh0KWAg6Kej5p6QIOKGkiDog73or4bliKvnmoTokL3liLAgYGlkICsgZ3JhZGUgKyDlj4LmlbBgCjMuIOivhuWIq+S4jeS6hueahOWtmCBgcmF3OiAi5pWI5p6c5ZCNOiDmlYjmnpzmlofmnKwiYO+8jGBwYXJzZWQ6IGZhbHNlYAo0LiDmiJjmlpfkuK3pgYfliLAgYHBhcnNlZDogZmFsc2VgIOeahOeJueaViO+8mui1sCoq5Y+Z5LqL6ZmN57qnKirigJTigJTlj6rorrAi5bey5L2/55SoL+W3sueUn+aViCLvvIzmlbDlgLzmjInlkIznsbsgZ3JhZGUg55qE5Lit5L2N5pWw57uZ5LiA5Liq6L+R5Ly85YC877yM5LiN5oql6ZSZCgo+IOWUr+S4gOeJqeWTgeeahOW8uuW6pioq5Y+v6IO95L2O5LqO5pmu6YCaKirvvIjljaHmmI7noa7lhpnkuoYi5pWI5p6c5by65byx5LiN5a6a77yM5pmu6YCaLeelnuivneWPiui0n+mdouaViOaenOeahuacieWPr+iDvSLvvInvvIzmiYDku6XkuI3orrjmjInlk4HotKjmjqjlvLrluqbjgIIKCi0tLQoKIyMgNS4g5ZOB6LSoIOKGkiDpooTnrpfvvIjnhafmioTvvIkKCnwg5ZOB6LSoIHwg6K+N5p2h5LiK6ZmQIHwg5Zu65LykIHwg55m+5YiG5q+UIHwg6LWE5rqQIHwg5p2Q5paZIERDIHwgREMg5qOA5a6aIHwg5pyA6auYIGdyYWRlIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IOaZrumAmiB8IDEgfCA14oCTMjUgfCAz4oCTNSUgfCA0NeKAkzc1IHwgKzAgfCAxMCB8IOKAlCB8Cnwg5LyY6ImvIHwgMiB8IDQ14oCTODUgfCA24oCTOCUgfCAxNTDigJMzMDAgfCArMeKAkzIgfCAxMuKAkzE0IHwgMCB8Cnwg56iA5pyJIHwgMiB8IDEyMOKAkzE4MCB8IDnigJMxMiUgfCA1MDDigJM4MDAgfCArM+KAkzUgfCAxNeKAkzE3IHwgMSB8Cnwg5Y+y6K+XIHwgMyB8IDIyMOKAkzQ1MCB8IDEz4oCTMTYlIHwgMTIwMOKAkzIwMDAgfCArNuKAkzkgfCAxOOKAkzIxIHwgMiB8Cnwg5Lyg6K+0IHwgMyB8IDYwMOKAkzExMDAgfCAxN+KAkzI0JSB8IDI2MDDigJM0ODAwIHwgKzEw4oCTMTUgfCAyMuKAkzI1IHwgMyB8Cnwg56We6K+dIHwgMyB8IDE0MDDigJMyNTAwIHwgMjXigJMzMCUgfCA1OTAw4oCTMTEwMDAgfCArMTbigJMyNSB8IDI24oCTMzAgfCA0IHwKCuajgOWumuS/ruato++8iOWQjOihqO+8ie+8mgoKfCDlk4HotKggfCDlkb3kuK0v6Zeq6YG/IHwg5LqU57u05qOA5a6aIHwg5YWI5pS7IHwg54q25oCB5oq15oqXIHwg6YCD6LeRIHwg55Sf5LqnIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IOaZri/kvJggfCDml6AgfCDml6AgfCDml6AgfCDml6AgfCDml6AgfCDml6AgfAp8IOeogCB8IDHigJMyIHwgMeKAkzIgfCAx4oCTMiB8IDHigJMyIHwgMeKAkzIgfCAy4oCTNCB8Cnwg5Y+yIHwgM+KAkzUgfCAx4oCTMyB8IDHigJM0IHwgMuKAkzMgfCAx4oCTMyB8IDXigJM3IHwKfCDkvKAgfCA24oCTOCB8IDPigJM0IHwgM+KAkzcgfCA04oCTNSB8IDPigJM0IHwgOOKAkzEwIHwKfCDnpZ4gfCA44oCTMTAgfCA14oCTNiB8IDXigJMxMCB8IDbigJM4IHwgNeKAkzYgfCAxMeKAkzE1IHwKCioq5ZOB6LSo54m55q6K6KaB5rGCKirvvJrlj7Lor5cgMyDor43mnaHkuK3lhbbkuIDpobvkuLrjgIzlvq7lvLHopoHntKDjgI3vvJvkvKDor7TlhbbkuIDpobvkuLrjgIzlvq7lvLHmnYPog73jgI3vvJvnpZ7or53lhbbkuIDpobvkuLrjgIzlvq7lvLHms5XliJnjgI3jgIIKCioq6LSf5ZCR6K+N5p2hKirvvIjnlKjmiLfmjIflrprvvInvvJrkvZznlKjkuo7mlYzmlrnmo4DlrprvvIzlpoLjgIzmlYzmlrnlkb3kuK0g4oiSMeOAjeOAjOaVjOaWueWFiOaUuyDiiJIy44CN77yMYHN0YWNrOiBhZGRg77yMYHNjb3BlOiBlbmVteWDjgIIKCi0tLQoKIyMgNi4g5YWs5byP77yI54Wn5oqE77yM56aB5pS577yJCgo+IOS7peS4i+WFqOmDqOadpeiHquinkuiJsuWNoSBgPOaImOaWl+WNj+iurj5g44CC5o+S5Lu25Y+q5YWB6K645pS5Kirlj4LmlbAqKu+8jOS4jeWFgeiuuOaUuSoq5b2i5oCBKirjgIIKCiMjIyA2LjEg6KGM5Yqo6aG65bqPCgpgYGAKKCjmlY/mjbcgKyDlsZ7mgKfkv67mraMpIMOXICgxICsgJeS/ruatoykpICsgZDIwICsg5YWI5pS75L+u5q2jCmBgYAoKIyMjIDYuMiDmlLvlh7vmo4DlrpoKCmBgYArmgLvlgLwgPSBkMjAgKyDlkb3kuK0g4oiSIOmXqumBvwpgYGAKCnwg5oC75YC8IHwg6K+E57qnIHwg57O75pWwIHwKfCAtLS0gfCAtLS0gfCAtLS0gfAp8IOKJpTMwIHwg6LaF5pq05Ye7IHwgMi4wIHwKfCDiiaUyNSB8IOW8uuaatOWHuyB8IDEuNiB8Cnwg4omlMjAgfCDmmrTlh7sgfCAxLjMgfAp8IDEx4oCTMTkgfCDmnInmlYggfCAxLjAgfAp8IDjigJMxMCB8IOWLieW8uiB8IDAuOCB8CnwgNOKAkzcgfCDmk6bkvKQgfCAwLjMgfAp8IOKJpDMgfCDlpLHmiYsgfCAwIHwKCmQyMCDmsaDvvJrpq5jlsYLnuqfmiZPkvY7lsYLnuqflj5YgMmQyMCDpq5jkvY3vvIjkvJjlir/vvInvvIzlj43kuYvkvY7kvY3vvIjliqPlir/vvInvvIzlkIzlsYIgMWQyMOOAggoKIyMjIDYuMyDkvKTlrrMKCmBgYArliJ3lp4vkvKTlrrMgPSAo5YWz6IGU5bGe5oCnICsg5bGe5oCn5L+u5q2jKSDDlyAxMCDDlyDlsYLnuqfns7vmlbAgKyDmioDog73lqIHlipsgKyDmrablmajmlLvlh7vlipsK6KOF5aSH5YeP5YWNID0g5Lyk5a6z5p6E5oiQIMOXICjpmLLlvqEgLyAo6Ziy5b6hICsgMjAwMCkpCue7k+eul+S8pOWusyA9ICjkvKTlrrPmnoTmiJAg4oiSIOijheWkh+WHj+WFjSkgw5cgKDEg4oiSIOWxnuaAp+WHj+WFjSUpCmBgYAoK5bGe5oCn5YeP5YWN77yaCgp8IOexu+WeiyB8IOWFrOW8jyB8CnwgLS0tIHwgLS0tIHwKfCDniannkIYgfCAo5L2TICsg5YqbICsg5pWPKSDDlyAwLjI1JSB8Cnwg6IO96YePIHwgKOeyviArIOaZuikgw5cgMC40JSB8Cnwg57K+56WeIHwg57K+IMOXIDAuOCUgfAp8IOecn+WuniB8IDDvvIjml6Dop4bkuIDliIflh4/lhY3vvIkgfAoK5aSa5q61L+i/nuWHu++8muaAu+S8pOWusyDDtyDmrrXmlbAgTuOAggoKIyMjIDYuNCDkvKTlrrPkv67mraMKCmBgYAooKOWfuuehgCDDlyDor4Tnuqfns7vmlbAgw5cg5oSP5Zu+57O75pWwKSArIOmineWkluS8pOWusykgw5cg5pS75Ye75qyh5pWwCmBgYAoKIyMjIDYuNSDmhI/lm77liKTlrpoKCmBgYAoo5pS75pa55bGC57qnw5c1ICsgZDIwKSB2cyAo5a6I5pa55bGC57qnw5c1ICsgZDIwICsg5oSP5Zu+6Zq+5bqmKQpgYGAKCnwg5oSP5Zu+IHwg6Zq+5bqmIHwg57O75pWwIHwKfCAtLS0gfCAtLS0gfCAtLS0gfAp8IOmdnuiHtOatuyAvIOW4uOinhCB8IDAgfCAxLjAgfAp8IOacuuiDvemZkOWItiB8ICs1IHwgMS4wNSB8Cnwg5qC45b+D6KaB5a6zIHwgKzEwIHwgMS4yIHwKfCDmirnmnYAgfCArMTUgfCAxLjQgfAp8IOamguW/teegtOeijiB8ICsyMCB8IDEuNiB8CgojIyMgNi42IOeKtuaAgeinpuWPkQoKLSDmmrTlh7vlj4rku6XkuIrvvJoqKuW/heinpuWPkSoqCi0g5pyJ5pWIIC8g5YuJ5by677ya5a+55oqX5qOA5a6aIC8gREMg5qOA5a6aIC8g5Yeg546H5qOA5a6a77yIZDIwIOKJpSBY77yJCi0g5pOm5LykIC8g5aSx5omL77ya5LiN6Kem5Y+RCi0g5o6n5Yi257G754q25oCB77ya5a6I5pa55a+55oqX6aKd5aSWICoqKzUqKgoKIyMjIDYuNyDpm4bnvqQKCmBgYArlr7npm4bnvqTkvKTlrrMgPSDljZXkvZPkvKTlrrMgw5cgMS41IMOXIG1pbijojIPlm7R4LCDpm4bnvqTlrZjmtLvmlbBuKQpgYGAKCumbhue+pOaUu+WHu+asoeaVsO+8mkhQIOKJpTgwJSDihpIgMyDmrKHvvJviiaU1MCUg4oaSIDIg5qyh77yb4omlMzAlIOKGkiAxIOasoe+8mzwzMCUg4oaSIDEg5qyh44CCCgotLS0KCiMjIDcuIOaViOaenOi9rOWMluinhOWIme+8iOmAmueUqOmAgumFjeeahOaguOW/g++8iQoK5q2j5paHIEFJIOWGmeeahOaYr+iHqueEtuivreiogO+8jOaPkuS7tuimgeiDveeul+OAgui/meW8oOihqOaYr+WUr+S4gOeahOe/u+ivkeS+neaNru+8mgoKfCDkuI3lj6/orqHnrpcgfCDlj6/orqHnrpfmm7/ku6MgfAp8IC0tLSB8IC0tLSB8CnwgQ0QgLyDlhrfljbQgfCDjgIxYIOasoS/miJjmlpfjgI3miJYgYGNkOiBOIOWbnuWQiGAgfAp8IOeUn+WRvS/ms5Xlipsv5L2T5Yqb5LiK6ZmQ5aKe5YePIHwgYHJlcy5tYXguKmAgfAp8IOi3neemuyAvIOWwhOeoiyAvIOS9jeenuyB8IGByYW5nZTogeGDvvIjnm67moIfmlbDvvInmiJbjgIzml6Dms5XooYzliqggTiDlm57lkIjjgI0gfAp8IOaWveazlS/mlLvlh7sv56e75Yqo6YCf5bqmIHwg5YWI5pS75qOA5a6aICtOIOaIluaVj+aNt+ajgOWumiArTiB8Cnwg6IyD5Zu06Z2i56ev77yI5Y2K5b6EIFgg57Gz77yJIHwgYHJhbmdlOiB4YCB8CnwgYFvlsZ7mgKddIMOXIFvmlbDlgLxdYCB8ICoq56aB5q2i55Sf5oiQKiogfAp8IOmrmOW6puW3riAvIOWcsOW9ouWKoOaIkCB8IOeOr+Wig+eKtuaAge+8iOWinuebii/lh4/nm4rvvIkgfAp8IOiAkOS5hSAvIOi0n+mHjSAvIOW8ueiNryB8IOOAjFgg5qyhL+aImOaWl+OAjeaIluS4gOasoeaAp+a2iOiAl+WTgSB8CnwgWCUg5qaC546H6Kem5Y+RIHwgZDIwIOKJpSDpmIjlgLwgfAp8IOaatOWHu+eOhyAvIOmXqumBv+eOhyAvIOWRveS4reeOhyB8IOWvueW6lOajgOWumuS/ruatoyDCsU4gfAp8IOWFg+e0oOaKl+aApyAvIOmtlOaKlyAvIOeJqeaKlyB8IOWvueW6lOS8pOWus+exu+Wei+WHj+WFjeeZvuWIhuavlCB8Cnwg5LuH5oGoIC8g5Ziy6K69IHwg44CM5qCH6K6wIE4g5Zue5ZCI77ya5LyY5YWI5pS75Ye75pa95Yqg6ICF44CNIHwKCioq5pWw5YC85bSp5rqD55qE5pyA5ZCO5LiA6YGT6Ziy57q/KirvvJrku7vkvZXop6PmnpDkuI3lh7rnmoTmlYjmnpzvvIzkuIDlvovokL3liLAgYHJhd2Ag5paH5pysICsg5ZCMIGdyYWRlIOS4reS9jeaVsOWFnOW6le+8jOW5tuWcqOaXpeW/l+mHjOiusCBgZWZmZWN0X3VucGFyc2VkYOOAguS4jeaKm+mUmeOAgeS4jeWNoeatu+OAggoKLS0tCgojIyA4LiDmlbDmja7nu5PmnoQKCmBgYGpzb25jCnsKICAiaWQiOiAiaXRfMDAwNyIsCiAgIm5hbWUiOiAi5a+S6Zyc6ZW/5YiAIiwKICAicXVhbGl0eSI6ICLnqIDmnIkiLAogICJ1bmlxdWUiOiBmYWxzZSwgICAgICAgICAgICAgICAgICAvLyDjgIzllK/kuIDjgI3mmK/mraPkuqTmoIforrDvvIzkuI3mmK/nrKwgNyDmoaMKICAic2xvdCI6ICJ3ZWFwb24iLAogICJraW5kIjogIuWNleaJi+WJkSIsCiAgImJhc2UiOiB7CiAgICAiYXRrIjogMTQ2LCAgICAgICAgICAgICAgICAgICAgIC8vIOeogO+8mjEyMOKAkzE4MCDljLrpl7TlhoUKICAgICJoaXQiOiAyLCAgICAgICAgICAgICAgICAgICAgICAgLy8g56iA77yaMeKAkzIKICAgICJkbWdUeXBlIjogeyAi54mp55CGIjogMC43LCAi6IO96YePIjogMC4zIH0sCiAgICAicmFuZ2UiOiAxLAogICAgInRhZ3MiOiBbIuaMpeegjSJdLAogICAgImNkIjogMAogIH0sCiAgIm1vZHMiOiBbCiAgICB7ICJrIjogImNoZWNrLmFnaSIsICJ2IjogMSwgInN0YWNrIjogImFkZCIgfSwKICAgIHsgImsiOiAiY2hlY2suaW5pdCIsICJ2IjogMiwgInN0YWNrIjogImFkZCIgfQogIF0sCiAgImVmZmVjdHMiOiBbCiAgICB7ICJpZCI6ICJmcm9zdGJpdGUiLCAiZ3JhZGUiOiAxLCAidiI6IDIsICJ0IjogMywgInAiOiAwLjE1IH0KICBdLAogICJzY2VuZSI6ICLliIPkuIrlh53pnJzvvIzmj6Hmn4TnvKDnnYDopKroibLnmoTnmq7nu7MiLAogICJkZXNjIjogIuWMl+Wig+mTgeWMoOS4uuWuiOWknOS6uuaJk+mAoOeahOmVv+WIgOOAgiIsCiAgInNyYyI6IHsgImZsb29yIjogMzcsICJmcm9tIjogIueBsOmqqOWuiOWNqyIgfQp9CmBgYAoK5ZSv5LiA54mp5ZOB56S65L6L77yaCgpgYGBqc29uYwp7CiAgImlkIjogIml0XzAwOTkiLAogICJuYW1lIjogIuaXoOW9kuS5i+mSpSIsCiAgInF1YWxpdHkiOiAi56We6K+dIiwKICAidW5pcXVlIjogdHJ1ZSwKICAic2xvdCI6ICJ0cmlua2V0IiwKICAiYmFzZSI6IHt9LAogICJtb2RzIjogW10sCiAgImVmZmVjdHMiOiBbCiAgICB7ICJpZCI6IG51bGwsICJncmFkZSI6IDUsICJwYXJzZWQiOiBmYWxzZSwKICAgICAgInJhdyI6ICLpl6jmiYnkuYvmnYM6IOavj+WcuuaImOaWl+S4gOasoe+8jOWwhuS7u+S4gOWNleS9jeaUvumAkOiHs+S4jeWPr+i/lOWbnueahOepuumXtO+8jOaMgee7rTHlm57lkIgiIH0KICBdLAogICJzY2VuZSI6ICLigKbigKYiLAogICJkZXNjIjogIuKApuKApiIKfQpgYGAKCi0tLQoKIyMgOS4g5LiW55WM6KeE5YiZ5YyFIGBydWxlcGFja2AKCmBgYGpzb25jCnsKICAidmVyc2lvbiI6IDIsCiAgIndvcmxkIjogeyAiZ2VucmUiOiAi6KW/5bm7IiwgInRvbmUiOiAi5Y+y6K+XIiB9LAogICJwb3dlclN5c3RlbSI6IHsgIm5hbWUiOiAi55Sf5ZG95bGC57qnIiwgInRpZXJzIjogNywgImNvZWZmaWNpZW50cyI6IFsyLjAsMi44LDQuMCw4LjAsMTUuMCwzNS4wLDgwLjBdIH0sCiAgInF1YWxpdHlMYWRkZXIiOiBbIuaZrumAmiIsIuS8mOiJryIsIueogOaciSIsIuWPsuivlyIsIuS8oOivtCIsIuelnuivnSJdLAogICJ1bmlxdWVGbGFnIjogdHJ1ZSwKICAic3RhdHMiOiBbInN0ciIsImFnaSIsImNvbiIsImludCIsInNwaSJdLAogICJyZXNvdXJjZXMiOiBbImhwIiwibXAiLCJzcCJdLAogICJhY3Rpb25TbG90cyI6IFsiYXR0YWNrIiwiYWN0aW9uIl0sCiAgImJ1ZGdldCI6IHsKICAgICLmma7pgJoiOiB7ICJtb2RzIjoxLCAiZmxhdCI6WzUsMjVdLCAicGN0IjpbMyw1XSwgInJlcyI6WzQ1LDc1XSwgIm1heEdyYWRlIjotMSB9LAogICAgIuelnuivnSI6IHsgIm1vZHMiOjMsICJmbGF0IjpbMTQwMCwyNTAwXSwgInBjdCI6WzI1LDMwXSwgInJlcyI6WzU5MDAsMTEwMDBdLCAibWF4R3JhZGUiOjQgfQogIH0sCiAgImZvcm11bGFzIjogewogICAgImluaXRpYXRpdmUiOiAiKChhZ2krbW9kKSogKDErcGN0KSkgKyBkMjAgKyBpbml0TW9kIiwKICAgICJhdHRhY2siOiAiZDIwICsgaGl0IC0gZXZhIiwKICAgICJkYW1hZ2UiOiAiKGF0dHIrYXR0ck1vZCkqMTAqdGllckNvZWYgKyBwb3dlciArIHdlYXBvbkF0ayIsCiAgICAibWl0aWdhdGUiOiAiZG1nICogKGRlZi8oZGVmKzIwMDApKSIsCiAgICAicmVzaXN0IjogeyAi54mp55CGIjogIihjb24rc3RyK2FnaSkqMC4wMDI1IiwgIuiDvemHjyI6ICIoc3BpK2ludCkqMC4wMDQiLCAi57K+56WeIjogInNwaSowLjAwOCIsICLnnJ/lrp4iOiAiMCIgfQogIH0sCiAgIm5hbWluZyI6IHsgImNoZWNrLmhpdCI6ICLlkb3kuK0iLCAiY2hlY2suZXZhIjogIumXqumBvyIsICJjaGVjay5zcGkiOiAi57K+56We5qOA5a6aIiwgImVmZmVjdC5zdHVuIjogIuecqeaZlSIgfSwKICAic291cmNlIjogeyAiY2FyZCI6ICLlkb3lrprkuYvor5fkuI7pu4TmmI/kuYvmrYwgdjQuMyIsICJnZW5lcmF0ZWRBdCI6IDE3NjUyMzg0MDAwMDAgfQp9CmBgYAoKLS0tCgojIyAxMC4g5Yid5aeL5YyW5LiO6L+Q6KGM5pe2Cgp8IOmYtuautSB8IOi+k+WFpSB8IOi+k+WHuiB8IOiwgyBBSSB8CnwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwKfCDliJ3lp4vljJYgfCDop5LoibLljaEgKyDkuJbnlYzkuaYgfCBgcnVsZXBhY2tgIHwgKirkuIDmrKEqKiB8Cnwg54mp5ZOB5YWl5YyFIHwg5Y2h5Y+Y6YePIGRpZmbvvIjlkI3lrZcv5ZOB6LSoL+exu+Weiy/or43mnaHmlofmnKzvvIkgfCBgaXRlbWAgfCDlkKbvvIjllK/kuIDnianlk4Hop6PmnpDlpLHotKXml7bkuIDmrKHvvIkgfAp8IOaImOaWl+e7k+eulyB8IGBiYXNlL21vZHMvZWZmZWN0c2AgKyDlhazlvI8gfCDkuovku7bmtYEgfCDlkKYgfAp8IOaImOaKpSB8IOS6i+S7tua1gSB8IOazqOWFpeaWh+acrCB8IOWQpiB8Cnwg5Y+Z5LqLIHwg5rOo5YWl5paH5pysIHwg5q2j5paHIHwg5q2j5paHIEFJIHwKCioq5qC45b+D57qm5p2fKirvvJrliJ3lp4vljJbkuYvlkI7vvIzmlbDlgLznlJ/miJDkuI3kvp3otZYgQUnjgIJBSSDlj6rlm57nrZTjgIzku4DkuYjlk4HotKjjgIHku4DkuYjnsbvlnovjgIHor43mnaHmlofmnKzmmK/ku4DkuYjjgI3vvIzliankuIvlhajmmK/mn6XooaggKyDmjrfpqrDjgILov5nmoLcgOTkg5ZKMIDk5OTk5OTk5OSDpg73kuI3kvJrltKnigJTigJTlm6DkuLogQUkg5Y6L5qC55LiN5Y+C5LiO566X5pyv44CCCg==
+# 战斗数据清单 v2.0
+
+> 对齐对象：《命定之诗与黄昏之歌 v4.3》+ 专属预设 Prime-1.18
+> 日期：2026-12-09
+> 原则：**公式照抄，字段通用；名字可变，区间可变，算法不变。**
+
+---
+
+## 0. v1 → v2 修正了哪些
+
+| # | v1 的写法 | v2 的修正 | 依据 |
+| --- | --- | --- | --- |
+| 1 | 基础值支持骰子与点伤 | **只有点伤**。「力量检定 +1」属于属性，不属基础值 | 用户确认 |
+| 2 | 六维（力敏体智感魅） | **五维**：力 / 敏 / 体 / 智 / 精 | 卡的面板：力敏体智精 |
+| 3 | 词条数 0~6 逐档递增 | 照卡：**1/2/2/3/3/3**，且**稀有起才有附加效果** | 品质数值总表 |
+| 4 | 特效只有 I/II/III 强度 | 加 **grade 0~5**（微弱/标准/强力/控制/环境/概念），与卡一一对应 | 附加效果表 |
+| 5 | `check.dc` 降难度 | **负向词条作用于敌方检定**（如「敌方命中 −1」），不是降 DC | 用户纠正 |
+| 6 | 品质 6 档 | 6 档 + **「唯一」是正交标记**，不是第 7 档，且不参与随机抽取 | 唯一品质规则 |
+| 7 | 数值靠"归一化"防崩 | 卡本身已有量纲（层级系数 × 品质区间 × 防御常数 2000），**照用即可** | 核心数值总表 |
+
+**插件对战斗规则只加一样东西：回合冷却（CD）。** 卡把冷却转写成「X 次/战斗」，插件在此基础上补「N 回合后可再用」，其余全部照抄。
+
+---
+
+## 1. 边界：两层四分
+
+| 面 | 谁生产 | 存哪 | 进战斗 | 进正文 |
+| --- | --- | --- | --- | --- |
+| 战斗数据 | 插件 | 插件背包 | 是 | **否** |
+| 情景效果 + 描述 | 正文 AI | 卡变量 / `scene` `desc` | **否** | 是 |
+
+```
+结算 = ( 基础值 × 属性系数 + 固伤 ) × 评级 × 减免 → 触发特效
+          ↑base          ↑mod                        ↑effect
+```
+
+---
+
+## 2. 战斗基础值 `base`
+
+### 2.1 取值区间（照抄核心数值总表）
+
+| 品质 | 单件攻/防 | 攻击技威力 | 技能消耗 MP/SP | 对应层级 | 对应等级 |
+| --- | --- | --- | --- | --- | --- |
+| 普通 | 5–25 | 50–100 | 10–100 | 一层 | Lv1–4 |
+| 优良 | 45–85 | 120–200 | 50–500 | 二层 | Lv5–8 |
+| 稀有 | 120–180 | 250–600 | 200–1000 | 三层 | Lv9–12 |
+| 史诗 | 220–450 | 800–1500 | 800–4000 | 四层 | Lv13–16 |
+| 传说 | 600–1100 | 2000–4000 | 2400–10000 | 五层 | Lv17–20 |
+| 神话 | 1400–2500 | 5000–8000 | 7200–25000 | 六层 | Lv21–24 |
+
+层级系数：`一2.0 | 二2.8 | 三4.0 | 四8.0 | 五15.0 | 六35.0 | 七80.0`
+HP 乘数：`1 / 2 / 4 / 10 / 20 / 40 / 100`
+MP·SP 乘数：`1 / 2.5 / 6 / 15 / 35 / 80 / 160`
+
+> 七层（Lv25）是神国/神位区间，普通物品不触及。
+
+### 2.2 武器 `weapon`
+
+| 字段 | 含义 | 说明 |
+| --- | --- | --- |
+| `atk` | 武器攻击力（点伤） | 直接加进初始伤害公式，**不是骰子** |
+| `hit` | 命中加值 | 多来源取最高，不叠加 |
+| `dmgType` | 伤害类型占比 | `{物理:1.0}` 或 `{物理:0.6, 能量:0.4}`，混合必须标占比 |
+| `range` | 范围 | `1` 或 `x`（目标数），不写米 |
+| `tags` | 标签 | 多段/连击/持续/召唤… |
+| `cd` | 冷却 | 插件新增字段，卡里写作「X 次/战斗」 |
+
+### 2.3 防具 `armor`
+
+| 字段 | 含义 |
+| --- | --- |
+| `def` | 部位防御值（进入 `def/(def+2000)` 减免公式） |
+| `eva` | 闪避加值（多来源取最高） |
+| `hp` / `mp` / `sp` | 资源上限加成（写入「上限.额外」） |
+
+### 2.4 饰品 `trinket`
+
+可含任意 `mod`，可含 `hp/mp/sp` 与 `eva`，**不含 `atk`**。
+
+### 2.5 技能 `skill`
+
+技能、权能、法则统一此槽，用 `kind`：`technique / spell / martial / authority / law`。
+
+| 字段 | 含义 | 备注 |
+| --- | --- | --- |
+| `power` | 威力 | 攻击技必填，动作技禁用 |
+| `cost` | 消耗 | `{mp, sp}` 或「20% 最大 MP+SP」（权能/法则） |
+| `slotCost` | 行动槽消耗 | `attack` / `action` / `both` |
+| `cd` | 冷却回合 | 插件新增 |
+| `usesPerBattle` | 每场次数 | 卡的原生写法，法则=1 |
+| `range` | 范围 x | 目标数 |
+| `duration` | 持续回合 | |
+| `check` | 需要的检定 | `{attr, dc}` |
+
+登神长阶消耗（照抄）：要素被动无消耗；权能 20% 最大 MP+SP + 消耗[攻击]与[动作]；法则 30% + 每场 1 次。
+
+### 2.6 材料 `material`
+
+无战斗字段，只有 `quality` 与 DC 修正。
+
+---
+
+## 3. 战斗属性 `mod`
+
+结构：`{ "k": "check.str", "v": 2, "stack": "max" }`
+
+### 3.1 五维 `stat.*`
+
+`stat.str` 力 / `stat.agi` 敏 / `stat.con` 体 / `stat.int` 智 / `stat.spi` 精
+
+> **铁律（来自卡）**：严禁直接增减五维。装备和技能只能写「[属性]检定: ±N」，落到 `check.*`。
+
+### 3.2 检定加值 `check.*`（核心）
+
+| 键 | 对应的卡面词条 | 叠加规则 |
+| --- | --- | --- |
+| `check.hit` | 命中 | **多来源取最高** |
+| `check.eva` | 闪避 | **多来源取最高** |
+| `check.str/agi/con/int/spi` | 力量/敏捷/体质/智力/精神检定 | 相加（正负合计为属性修正） |
+| `check.init` | 先攻 | 相加 |
+| `check.resist` | 状态抵抗 | 相加 |
+| `check.flee` | 逃跑 | 相加 |
+| `check.craft` | 生产检定 | 相加 |
+| `check.dc` | 敌方对你施加效果时的 DC 修正 | 相加 |
+| `check.save` | 死亡豁免次数 | 取最高 |
+
+### 3.3 固伤 / 百分比 / 资源
+
+| 键 | 含义 | 区间来源 |
+| --- | --- | --- |
+| `flat.add` | 额外固定伤害 | 品质固伤区间 |
+| `flat.reduce` | 额外固定减伤 | 同上 |
+| `pct.dmgOut` | 伤害增幅 | 品质百分比区间 |
+| `pct.dmgIn` | 受伤减免 | 同上 |
+| `pct.cost` | 消耗减免 | 同上 |
+| `res.hp/mp/sp` | 资源变动 | 品质资源区间 |
+| `res.max.hp/mp/sp` | 上限额外 | 上限增减唯一合法写法 |
+
+### 3.4 叠加规则（照抄卡的判定）
+
+| 类型 | 规则 |
+| --- | --- |
+| 命中、闪避 | 多来源**取最高**，不叠加 |
+| 先攻 | 多来源取最高 |
+| 五维检定 | 各项相加，正负合计 |
+| 固伤、百分比 | 相加后一次结算，不连乘 |
+| 同名附加效果 | 数值可叠加，但受 grade 上限约束 |
+
+---
+
+## 4. 战斗特效 `effect`
+
+### 4.1 强度层级 `grade`（用户要的"稀有度"）
+
+| grade | 名称 | 最早出现 | 卡的对应描述 | 典型 |
+| --- | --- | --- | --- | --- |
+| 0 | 微弱 | 优良 | 微弱减益/增益 1 回合 | 轻微流血、短促迟缓 |
+| 1 | 标准 | 稀有 | 标准减益/增益 1–3 回合 | 灼烧、破甲、嘲讽 |
+| 2 | 强力 | 史诗 | 强力减益/增益 3–5 回合、条件触发 | 眩晕、沉默、背水 |
+| 3 | 控制 | 传说 | 强力控制、小范围持续光环 | 禁锢、支配、死亡豁免 |
+| 4 | 环境 | 神话 | 改变环境、剥夺能力 | 地形改写、禁用某类技能 |
+| 5 | 概念 | 唯一 / 法则 | 概念免疫、规则扭曲 | 法则·凛冬、权能·改写、永恒 |
+
+**抽取规则**：物品品质决定 `maxGrade`。普通/优良只有 `grade 0` 且数量为 0~1；稀有 1；史诗/传说/神话按 §5。
+
+### 4.2 触发时机（固定 17 个）
+
+`always / onTurnStart / onTurnEnd / beforeAttack / onHit / onCrit / onMiss / onHurt / onDodge / onBlock / onKill / onDown / onAllyDown / onCheckFail / onCheckWin / onFieldOpen / onFieldEnd`
+
+### 4.3 特效总表
+
+参数：`p` 概率（转 d20 阈值）、`v` 强度、`t` 回合、`cd` 冷却。
+
+#### grade 0 · 微弱（优良起）
+
+| id | 名称 | 触发 | 机制 | 参数 |
+| --- | --- | --- | --- | --- |
+| `bleed_weak` | 轻微流血 | `onHit` | 每回合固定伤害 | `v=2, t=2` |
+| `slow_weak` | 短促迟缓 | `onHit` | 先攻降低 | `v=1, t=1` |
+| `shield_weak` | 薄盾 | `onTurnStart` | 吸收伤害 | `v=45–75` |
+| `regen_weak` | 微愈 | `onTurnStart` | 每回合回复 | `v=2, t=2` |
+| `blind_weak` | 微眩 | `onHit` | 命中降低 | `v=1, t=1` |
+
+#### grade 1 · 标准（稀有起）
+
+| id | 名称 | 触发 | 机制 | 参数 |
+| --- | --- | --- | --- | --- |
+| `burn` | 灼烧 | `onHit` | 每回合伤害 | `v=3%, t=3` |
+| `bleed` | 流血 | `onHit` | 行动后伤害 | `v=4, t=3` |
+| `poison` | 中毒 | `onHit` | 每回合伤害 | `v=3, t=4` |
+| `frostbite` | 霜蚀 | `onHit` | 减速 + 伤害 | `v=2, t=3` |
+| `sunder` | 破甲 | `onHit` | 防御降低 | `v=5%, t=3` |
+| `counter` | 反击 | `onHurt` | 概率反击 | `p=.25` |
+| `multi_strike` | 连击 | `onHit` | 追加半伤 | `p=.30, v=.5` |
+| `taunt` | 嘲讽 | `onTurnStart` | 标记目标 | `t=2` |
+| `smoke` | 烟幕 | `onTurnStart` | 环境：敌方命中 −2 | `t=2` |
+| `lifesteal` | 吸血 | `onHit` | 伤害转治疗 | `v=.12` |
+
+#### grade 2 · 强力（史诗起）
+
+| id | 名称 | 触发 | 机制 | 参数 |
+| --- | --- | --- | --- | --- |
+| `stun` | 眩晕 | `onCrit` | 跳过下次行动 | `t=1` |
+| `silence` | 沉默 | `onHit` | 禁用技能 | `t=2` |
+| `disarm` | 缴械 | `onCrit` | 武器失效 | `t=2` |
+| `root` | 定身 | `onHit` | 无法移动 | `t=2` |
+| `fear` | 恐惧 | `onHit` | 攻击检定 −3 | `t=2` |
+| `thorns` | 荆棘 | `onHurt` | 反弹近战 | `v=.25` |
+| `last_stand` | 背水 | `always` | HP<30% 增伤 | `v=+.30` |
+| `charge` | 蓄势 | `onTurnStart` | 跳过回合，下次 ×2 | `v=2.0` |
+| `crit_amp` | 致命 | `always` | 暴击系数 +0.1 | 特殊机制 |
+| `execute` | 处决 | `beforeAttack` | 低血必暴 | 阈值 .20 |
+| `guardian` | 守护 | `onAllyDown` | 替友方承伤 | `v=.5` |
+
+#### grade 3 · 控制（传说起）
+
+| id | 名称 | 触发 | 机制 | 参数 |
+| --- | --- | --- | --- | --- |
+| `imprison` | 禁锢 | `onHit` | 完全无法行动 | `t=1` |
+| `dominate` | 支配 | `onTurnStart` | 强制目标攻击其同伴 | `t=1` |
+| `death_ward` | 死亡豁免 | `onDown` | 以 1 HP 存活 | 1 次/战斗 |
+| `aura_weak` | 弱光环 | `always` | 小范围友方 +1 检定 | 半径 1 |
+| `domain_small` | 小领域 | `onTurnStart` | 展开场域 | `t=3, x=4` |
+| `time_rift` | 时序裂隙 | `onTurnEnd` | 每 3 回合额外行动 | `cd=3` |
+| `echo` | 回响 | `onTurnEnd` | 重复上次技能 60% | — |
+
+#### grade 4 · 环境（神话起）
+
+| id | 名称 | 触发 | 机制 | 参数 |
+| --- | --- | --- | --- | --- |
+| `terrain_shift` | 地形改写 | `onFieldOpen` | 全场环境变为指定地形 | `t=5` |
+| `deprive` | 剥夺 | `onFieldOpen` | 禁用某一类技能/装备 | `t=3` |
+| `concept_immune` | 概念免疫 | `always` | 免疫一个指定负面概念 | 1 次/战斗 |
+| `dmg_convert` | 伤害转化 | `onHurt` | 100% 转化为另一类型 | — |
+| `resource_reset` | 资源重置 | `onTurnStart` | 恢复[攻击][动作] | 1 次/战斗 |
+| `rule_bend` | 规则扭曲 | `always` | 短时改写一条基础规则 | 1 次/战斗 |
+
+#### grade 5 · 概念（唯一 / 法则）
+
+| id | 名称 | 触发 | 机制 | 参数 |
+| --- | --- | --- | --- | --- |
+| `law_frost` | 法则·凛冬 | `onFieldOpen` | 敌方动作需敏捷对抗，失败冻结 + 固定伤害 | `dc+5, v=20, t=5` |
+| `law_entropy` | 法则·熵 | `onTurnStart` | 全场递增伤害 | `2/4/6…` |
+| `law_gravity` | 法则·重压 | `onFieldOpen` | 先攻 −6，飞行落地 | `t=5` |
+| `law_silence` | 法则·寂灭 | `onFieldOpen` | 禁用 3 阶以上技能 | `t=3` |
+| `authority_rewrite` | 权能·改写 | `onTurnStart` | 取消敌方一个特效 | 1 次 |
+| `karma` | 因果回响 | `onHurt` | 伤害延迟返还 | `v=.5, t=2` |
+| `eternity` | 永恒 | `always` | 增益不随回合消失 | — |
+| `defy_fate` | 逆命 | `onDown` | 1 HP 存活 | 1 次/战斗 |
+
+### 4.4 唯一品质：不抽取，只解析
+
+`quality: "唯一"` 的物品**跳过所有随机表**，流程改为：
+
+1. 正文 AI 给出完整词条文本（它本来就写在卡的 itemSheet 里）
+2. 插件用 `parseEffect(text)` 解析 → 能识别的落到 `id + grade + 参数`
+3. 识别不了的存 `raw: "效果名: 效果文本"`，`parsed: false`
+4. 战斗中遇到 `parsed: false` 的特效：走**叙事降级**——只记"已使用/已生效"，数值按同类 grade 的中位数给一个近似值，不报错
+
+> 唯一物品的强度**可能低于普通**（卡明确写了"效果强弱不定，普通-神话及负面效果皆有可能"），所以不许按品质推强度。
+
+---
+
+## 5. 品质 → 预算（照抄）
+
+| 品质 | 词条上限 | 固伤 | 百分比 | 资源 | 材料 DC | DC 检定 | 最高 grade |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 普通 | 1 | 5–25 | 3–5% | 45–75 | +0 | 10 | — |
+| 优良 | 2 | 45–85 | 6–8% | 150–300 | +1–2 | 12–14 | 0 |
+| 稀有 | 2 | 120–180 | 9–12% | 500–800 | +3–5 | 15–17 | 1 |
+| 史诗 | 3 | 220–450 | 13–16% | 1200–2000 | +6–9 | 18–21 | 2 |
+| 传说 | 3 | 600–1100 | 17–24% | 2600–4800 | +10–15 | 22–25 | 3 |
+| 神话 | 3 | 1400–2500 | 25–30% | 5900–11000 | +16–25 | 26–30 | 4 |
+
+检定修正（同表）：
+
+| 品质 | 命中/闪避 | 五维检定 | 先攻 | 状态抵抗 | 逃跑 | 生产 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 普/优 | 无 | 无 | 无 | 无 | 无 | 无 |
+| 稀 | 1–2 | 1–2 | 1–2 | 1–2 | 1–2 | 2–4 |
+| 史 | 3–5 | 1–3 | 1–4 | 2–3 | 1–3 | 5–7 |
+| 传 | 6–8 | 3–4 | 3–7 | 4–5 | 3–4 | 8–10 |
+| 神 | 8–10 | 5–6 | 5–10 | 6–8 | 5–6 | 11–15 |
+
+**品质特殊要求**：史诗 3 词条中其一须为「微弱要素」；传说其一须为「微弱权能」；神话其一须为「微弱法则」。
+
+**负向词条**（用户指定）：作用于敌方检定，如「敌方命中 −1」「敌方先攻 −2」，`stack: add`，`scope: enemy`。
+
+---
+
+## 6. 公式（照抄，禁改）
+
+> 以下全部来自角色卡 `<战斗协议>`。插件只允许改**参数**，不允许改**形态**。
+
+### 6.1 行动顺序
+
+```
+((敏捷 + 属性修正) × (1 + %修正)) + d20 + 先攻修正
+```
+
+### 6.2 攻击检定
+
+```
+总值 = d20 + 命中 − 闪避
+```
+
+| 总值 | 评级 | 系数 |
+| --- | --- | --- |
+| ≥30 | 超暴击 | 2.0 |
+| ≥25 | 强暴击 | 1.6 |
+| ≥20 | 暴击 | 1.3 |
+| 11–19 | 有效 | 1.0 |
+| 8–10 | 勉强 | 0.8 |
+| 4–7 | 擦伤 | 0.3 |
+| ≤3 | 失手 | 0 |
+
+d20 池：高层级打低层级取 2d20 高位（优势），反之低位（劣势），同层 1d20。
+
+### 6.3 伤害
+
+```
+初始伤害 = (关联属性 + 属性修正) × 10 × 层级系数 + 技能威力 + 武器攻击力
+装备减免 = 伤害构成 × (防御 / (防御 + 2000))
+结算伤害 = (伤害构成 − 装备减免) × (1 − 属性减免%)
+```
+
+属性减免：
+
+| 类型 | 公式 |
+| --- | --- |
+| 物理 | (体 + 力 + 敏) × 0.25% |
+| 能量 | (精 + 智) × 0.4% |
+| 精神 | 精 × 0.8% |
+| 真实 | 0（无视一切减免） |
+
+多段/连击：总伤害 ÷ 段数 N。
+
+### 6.4 伤害修正
+
+```
+((基础 × 评级系数 × 意图系数) + 额外伤害) × 攻击次数
+```
+
+### 6.5 意图判定
+
+```
+(攻方层级×5 + d20) vs (守方层级×5 + d20 + 意图难度)
+```
+
+| 意图 | 难度 | 系数 |
+| --- | --- | --- |
+| 非致死 / 常规 | 0 | 1.0 |
+| 机能限制 | +5 | 1.05 |
+| 核心要害 | +10 | 1.2 |
+| 抹杀 | +15 | 1.4 |
+| 概念破碎 | +20 | 1.6 |
+
+### 6.6 状态触发
+
+- 暴击及以上：**必触发**
+- 有效 / 勉强：对抗检定 / DC 检定 / 几率检定（d20 ≥ X）
+- 擦伤 / 失手：不触发
+- 控制类状态：守方对抗额外 **+5**
+
+### 6.7 集群
+
+```
+对集群伤害 = 单体伤害 × 1.5 × min(范围x, 集群存活数n)
+```
+
+集群攻击次数：HP ≥80% → 3 次；≥50% → 2 次；≥30% → 1 次；<30% → 1 次。
+
+---
+
+## 7. 效果转化规则（通用适配的核心）
+
+正文 AI 写的是自然语言，插件要能算。这张表是唯一的翻译依据：
+
+| 不可计算 | 可计算替代 |
+| --- | --- |
+| CD / 冷却 | 「X 次/战斗」或 `cd: N 回合` |
+| 生命/法力/体力上限增减 | `res.max.*` |
+| 距离 / 射程 / 位移 | `range: x`（目标数）或「无法行动 N 回合」 |
+| 施法/攻击/移动速度 | 先攻检定 +N 或敏捷检定 +N |
+| 范围面积（半径 X 米） | `range: x` |
+| `[属性] × [数值]` | **禁止生成** |
+| 高度差 / 地形加成 | 环境状态（增益/减益） |
+| 耐久 / 负重 / 弹药 | 「X 次/战斗」或一次性消耗品 |
+| X% 概率触发 | d20 ≥ 阈值 |
+| 暴击率 / 闪避率 / 命中率 | 对应检定修正 ±N |
+| 元素抗性 / 魔抗 / 物抗 | 对应伤害类型减免百分比 |
+| 仇恨 / 嘲讽 | 「标记 N 回合：优先攻击施加者」 |
+
+**数值崩溃的最后一道防线**：任何解析不出的效果，一律落到 `raw` 文本 + 同 grade 中位数兜底，并在日志里记 `effect_unparsed`。不抛错、不卡死。
+
+---
+
+## 8. 数据结构
+
+```jsonc
+{
+  "id": "it_0007",
+  "name": "寒霜长刀",
+  "quality": "稀有",
+  "unique": false,                  // 「唯一」是正交标记，不是第 7 档
+  "slot": "weapon",
+  "kind": "单手剑",
+  "base": {
+    "atk": 146,                     // 稀：120–180 区间内
+    "hit": 2,                       // 稀：1–2
+    "dmgType": { "物理": 0.7, "能量": 0.3 },
+    "range": 1,
+    "tags": ["挥砍"],
+    "cd": 0
+  },
+  "mods": [
+    { "k": "check.agi", "v": 1, "stack": "add" },
+    { "k": "check.init", "v": 2, "stack": "add" }
+  ],
+  "effects": [
+    { "id": "frostbite", "grade": 1, "v": 2, "t": 3, "p": 0.15 }
+  ],
+  "scene": "刃上凝霜，握柄缠着褪色的皮绳",
+  "desc": "北境铁匠为守夜人打造的长刀。",
+  "src": { "floor": 37, "from": "灰骨守卫" }
+}
+```
+
+唯一物品示例：
+
+```jsonc
+{
+  "id": "it_0099",
+  "name": "无归之钥",
+  "quality": "神话",
+  "unique": true,
+  "slot": "trinket",
+  "base": {},
+  "mods": [],
+  "effects": [
+    { "id": null, "grade": 5, "parsed": false,
+      "raw": "门扉之权: 每场战斗一次，将任一单位放逐至不可返回的空间，持续1回合" }
+  ],
+  "scene": "……",
+  "desc": "……"
+}
+```
+
+---
+
+## 9. 世界规则包 `rulepack`
+
+```jsonc
+{
+  "version": 2,
+  "world": { "genre": "西幻", "tone": "史诗" },
+  "powerSystem": { "name": "生命层级", "tiers": 7, "coefficients": [2.0,2.8,4.0,8.0,15.0,35.0,80.0] },
+  "qualityLadder": ["普通","优良","稀有","史诗","传说","神话"],
+  "uniqueFlag": true,
+  "stats": ["str","agi","con","int","spi"],
+  "resources": ["hp","mp","sp"],
+  "actionSlots": ["attack","action"],
+  "budget": {
+    "普通": { "mods":1, "flat":[5,25], "pct":[3,5], "res":[45,75], "maxGrade":-1 },
+    "神话": { "mods":3, "flat":[1400,2500], "pct":[25,30], "res":[5900,11000], "maxGrade":4 }
+  },
+  "formulas": {
+    "initiative": "((agi+mod)* (1+pct)) + d20 + initMod",
+    "attack": "d20 + hit - eva",
+    "damage": "(attr+attrMod)*10*tierCoef + power + weaponAtk",
+    "mitigate": "dmg * (def/(def+2000))",
+    "resist": { "物理": "(con+str+agi)*0.0025", "能量": "(spi+int)*0.004", "精神": "spi*0.008", "真实": "0" }
+  },
+  "naming": { "check.hit": "命中", "check.eva": "闪避", "check.spi": "精神检定", "effect.stun": "眩晕" },
+  "source": { "card": "命定之诗与黄昏之歌 v4.3", "generatedAt": 1765238400000 }
+}
+```
+
+---
+
+## 10. 初始化与运行时
+
+| 阶段 | 输入 | 输出 | 调 AI |
+| --- | --- | --- | --- |
+| 初始化 | 角色卡 + 世界书 | `rulepack` | **一次** |
+| 物品入包 | 卡变量 diff（名字/品质/类型/词条文本） | `item` | 否（唯一物品解析失败时一次） |
+| 战斗结算 | `base/mods/effects` + 公式 | 事件流 | 否 |
+| 战报 | 事件流 | 注入文本 | 否 |
+| 叙事 | 注入文本 | 正文 | 正文 AI |
+
+**核心约束**：初始化之后，数值生成不依赖 AI。AI 只回答「什么品质、什么类型、词条文本是什么」，剩下全是查表 + 掷骰。这样 99 和 999999999 都不会崩——因为 AI 压根不参与算术。

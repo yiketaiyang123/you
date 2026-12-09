@@ -1,1 +1,222 @@
-LyoqCiAqIHVpL29uYm9hcmRpbmcuanMg4oCUIOmmluasoeW8leWvvOmhte+8iOecn+WunuiQveWcsOeJiO+8iQogKiA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiAqIOinpuWPkeaXtuacuu+8iOeUqOaIt+aYjuehrue6oOato+i/h++8ie+8mioq6aaW5qyh5a6J6KOF5omp5bGV5ZCO5omT5byA5o+S5Lu25pe25by55LiA5qyhKirvvIwKICog5YiH5o2i6IGK5aSp5LiN6YeN5aSN5by577yb5Y+q5pyJ44CM57u05oqkIOKGkiDph43mlrDmiZPlvIDlvJXlr7zjgI3miJbjgIzlrozlhajph43nva7jgI3og73lho3mrKHop6blj5HjgIIKICoKICog55yf5a6e5Yqo5L2c77yI5Y6f5Z6L6YeM55qE5YGH5pWw5o2u5bey5YWo6YOo5pu/5o2i77yJ77yaCiAqICAtIOWLvumAieOAjOWcsOWbvuS4juepuumXtOaOoue0ouOAjeKGkiDlhpkgc2V0dGluZ3MubW9kdWxlcy5NQVBfRVhQTE9SRe+8mwogKiAgLSDkuKTnp43liJ3lp4vljJbpg73kvJrms6jlhaXmoaXmjqXljY/orq7vvIhzZXRQcm9tcHQoJ1dPQV9CUklER0UnKe+8jOS9jee9rueUseS7o+eggeS/neivge+8ie+8jAogKiAgICDlubblhpkgc2V0dGluZ3MuaW5pdGlhbGl6ZWQgPSB0cnVl77ybCiAqICAtIOiHquWKqOWIneWni+WMliDihpIg5omT5byA6K6+572u6aG15bm25bGV5byA44CM6L+e5o6l5LiO5qih5Z6L44CN77ybCiAqICAgIOaJi+WKqOWIneWni+WMliDihpIg5omT5byA6K6+572u6aG15bm25bGV5byA44CM5Yqf6IO95LiO5pWw5o2u6L6T5YWl44CN55qE5LiW55WM5Lmm6YCJ5oup77ybCiAqICAtIOOAjOeojeWQjuWGjeivtOOAjeWQjOagt+agh+iusOW3suWIneWni+WMlu+8jOmBv+WFjeavj+asoeaJk+W8gOmDveW8ueOAggogKgogKiDkuI3osIPnlKjku7vkvZXmj5Lku7YgQUnvvIjmraTml7YgQVBJIOW+gOW+gOi/mOayoemFje+8ie+8jDAgVG9rZW7jgIIKICovCmltcG9ydCB7IGtlZXBCcmlkZ2UgfSBmcm9tICcuLi9jb3JlL2JyaWRnZV9lbnRyeS5qcyc7CgpsZXQgY3R4ID0gbnVsbDsKbGV0IGVsID0gbnVsbDsKbGV0IG1hcENoZWNrZWQgPSBmYWxzZTsKCmNvbnN0IFNWR19NQVAgPSAnPHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E2NDgzRiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmw2LTIgNiAyIDYtMnYxNGwtNiAyLTYtMi02IDJ6Ii8+PHBhdGggZD0iTTkgNHYxNE0xNSA2djE0Ii8+PC9zdmc+JzsKY29uc3QgU1ZHX0JPTFQgPSAnPHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E2NDgzRiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEzIDJMNCAxNGg3bC0xIDggOS0xMmgtN3oiLz48L3N2Zz4nOwpjb25zdCBTVkdfQk9PSyA9ICc8c3ZnIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOEE4MjdCIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA1YTIgMiAwIDAxMi0yaDEydjE4SDZhMiAyIDAgMDEtMi0yeiIvPjxwYXRoIGQ9Ik04IDdoN004IDExaDciLz48L3N2Zz4nOwpjb25zdCBTVkdfQ0hFQ0sgPSAnPHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik01IDEzbDQgNEwxOSA3Ii8+PC9zdmc+JzsKY29uc3QgUExBTl9JQ09OUyA9IHsKICAgIGJhdHRsZTogJzxzdmcgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM4QTgyN0IiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0xNCA0bDYgNi05IDlINXYtNnoiLz48cGF0aCBkPSJNMyAyMWgxOCIvPjwvc3ZnPicsCiAgICBjcmFmdDogJzxzdmcgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM4QTgyN0IiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0zIDlsOS02IDkgNnYxMUgzeiIvPjxwYXRoIGQ9Ik05IDIwdi02aDZ2NiIvPjwvc3ZnPicsCiAgICBxdWVzdDogJzxzdmcgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM4QTgyN0IiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjgiLz48cGF0aCBkPSJNMTIgN3Y1bDMgMiIvPjwvc3ZnPicsCn07CgpmdW5jdGlvbiBlc2MocykgeyByZXR1cm4gY3R4Py5lc2M/LihzKSA/PyBTdHJpbmcocyA/PyAnJyk7IH0KZnVuY3Rpb24gdG9hc3QobSwgdCkgeyBjdHg/LnRvYXN0Py4obSwgdCk7IH0KCmZ1bmN0aW9uIHBsYW5uZWQobmFtZSwgZGVzYywgaWNvbikgewogICAgcmV0dXJuICc8ZGl2IGNsYXNzPSJ3eC1tb2Qgb2ZmIj4nICsKICAgICAgICAnPHNwYW4gY2xhc3M9Ind4LWxvY2siPiYjeDIyOTg7PC9zcGFuPicgKwogICAgICAgICc8c3BhbiBjbGFzcz0id3gtbW9kLWljIj4nICsgaWNvbiArICc8L3NwYW4+JyArCiAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1tb2QtYm9keSI+PHN0cm9uZz4nICsgZXNjKG5hbWUpICsgJzwvc3Ryb25nPjxzbWFsbD4nICsgZXNjKGRlc2MpICsgJzwvc21hbGw+PC9zcGFuPicgKwogICAgICAgICc8c3BhbiBjbGFzcz0id3gtYmFkZ2UgcGxhbiI+6KeE5YiS5LitPC9zcGFuPjwvZGl2Pic7Cn0KCmZ1bmN0aW9uIGh0bWwoKSB7CiAgICByZXR1cm4gJzxkaXYgY2xhc3M9Ind4LWd1aWRlLWlubmVyIj4nICsKICAgICAgJzxkaXYgY2xhc3M9Ind4LWhlcm8iPicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ3eC1sb2dvIj4nICsgU1ZHX01BUCArICc8L2Rpdj4nICsKICAgICAgICAnPGRpdj48aDI+5LiW55WM5LyY5YyW5Yqp5omLPC9oMj48cD5Xb3JsZCBPcHRpbWl6ZXIgQXNzaXN0YW50PC9wPjwvZGl2PicgKwogICAgICAgICc8c3BhbiBjbGFzcz0id3gtdmVyIj52MS4yLjA8L3NwYW4+JyArCiAgICAgICc8L2Rpdj4nICsKCiAgICAgICc8c2VjdGlvbiBjbGFzcz0id3gtd2VsY29tZSI+JyArCiAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1leWVicm93Ij7liJ3mrKHop4HpnaIgwrcg57qmIDEg5YiG6ZKfPC9zcGFuPicgKwogICAgICAgICc8aDM+5qyi6L+O5p2l5Yiw77yMPGJyPueUseS9oOWumuS5ieeahOS4lueVjDwvaDM+JyArCiAgICAgICAgJzxwPuS4uyBBSSDlj6rnrqHmiormlYXkuovlhpnlpb3vvJs8Yj7lnLDlm77jgIHlnLrmiYDkuI7op4TliJk8L2I+5Lqk57uZ5o+S5Lu2IEFJIOWcqOWQjuWPsOe7tOaKpOKAlOKAlOS4jeaJk+aWreiBiuWkqeOAgeS4jeWNoOeUqOS9oOeahOato+aWh+OAguaOpeS4i+adpeWPqumcgOS4pOatpe+8muWLvumAieimgeWQr+eUqOeahOWKn+iDve+8jOWGjemAieaLqeWIneWni+WMluaWueW8j+OAgjwvcD4nICsKICAgICAgICAnPGRpdiBjbGFzcz0id3gtdGlwcyI+JyArCiAgICAgICAgICAnPHNwYW4gY2xhc3M9Ind4LXRpcCI+PGk+4pyTPC9pPuS4jeaxoeafk+iBiuWkqeato+aWhzwvc3Bhbj4nICsKICAgICAgICAgICc8c3BhbiBjbGFzcz0id3gtdGlwIj48aT7inJM8L2k+5qGl5o6l5Y2P6K6u5Y+v6KeB5Y+v57yW6L6RPC9zcGFuPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC10aXAiPjxpPuKckzwvaT7lip/og73mqKHlnZflj6/mj5Lmi5Q8L3NwYW4+JyArCiAgICAgICAgJzwvZGl2PicgKwogICAgICAnPC9zZWN0aW9uPicgKwoKICAgICAgJzxkaXYgY2xhc3M9Ind4LWd1aWRlLWhpbnQiIGlkPSJ3eC1ndWlkZS1oaW50IiBoaWRkZW4+5YWI5Yu+6YCJ5LiL5pa56Iez5bCR5LiA5Liq5Yqf6IO95qih5Z2X77yM5oiR5Lus5Lya5Li65a6D5YaZ5YWl5qGl5o6l5Y2P6K6u77yM5YaN5bim5L2g5Y675a6M5oiQ6YWN572u44CCPC9kaXY+JyArCgogICAgICAnPHNlY3Rpb24gY2xhc3M9Ind4LXNlYyIgaWQ9Ind4LWd1aWRlLWluaXQiPicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ3eC1zZWMtaGVhZCI+PGg0PjAxIMK3IOmAieaLqeWIneWni+WMluaWueW8jzwvaDQ+PHNwYW4+54K55Ye75ZCO6Ieq5Yqo6Lez6L2sPC9zcGFuPjwvZGl2PicgKwogICAgICAgICc8cCBjbGFzcz0id3gtc2VjLXN1YiI+5Lik56eN5pa55byP6YO95Lya5oqK5bey5Yu+6YCJ5qih5Z2X55qE5qGl5o6l5Y2P6K6u5YaZ5YWl5q2j5paHIEFJ44CCPC9wPicgKwogICAgICAgICc8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9Ind4LWluaXQgcHJpbWFyeSIgZGF0YS13eC1pbml0PSJhcGkiPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1pbml0LWljIj4nICsgU1ZHX0JPTFQgKyAnPC9zcGFuPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1pbml0LWJvZHkiPjxzdHJvbmc+6Ieq5Yqo5Yid5aeL5YyWPGVtPuaOqOiNkDwvZW0+PC9zdHJvbmc+JyArCiAgICAgICAgICAgICc8c21hbGw+5byV5a+85L2g6YWN572u54us56uLIEFQSe+8jOi/nuaOpeaIkOWKn+WNs+WPr+W8gOWni+S9v+eUqDwvc21hbGw+JyArCiAgICAgICAgICAgICc8c3BhbiBjbGFzcz0id3gtcm91dGUtdGFnIj7ihpIg6K6+572uIMK3IOi/nuaOpeS4juaooeWeizwvc3Bhbj48L3NwYW4+JyArCiAgICAgICAgICAnPHNwYW4gY2xhc3M9Ind4LWFycm93Ij7igLo8L3NwYW4+JyArCiAgICAgICAgJzwvYnV0dG9uPicgKwogICAgICAgICc8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9Ind4LWluaXQiIGRhdGEtd3gtaW5pdD0id2kiPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1pbml0LWljIj4nICsgU1ZHX0JPT0sgKyAnPC9zcGFuPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1pbml0LWJvZHkiPjxzdHJvbmc+5omL5Yqo5Yid5aeL5YyWPC9zdHJvbmc+JyArCiAgICAgICAgICAgICc8c21hbGw+5LuO5LiW55WM5Lmm5byA5aeL77yM6Ieq5bex5oyR6YCJ6KaB5Lqk57uZ5o+S5Lu2IEFJIOeahOadoeebrjwvc21hbGw+JyArCiAgICAgICAgICAgICc8c3BhbiBjbGFzcz0id3gtcm91dGUtdGFnIj7ihpIg6K6+572uIMK3IOWKn+iDveS4juaVsOaNrui+k+WFpTwvc3Bhbj48L3NwYW4+JyArCiAgICAgICAgICAnPHNwYW4gY2xhc3M9Ind4LWFycm93Ij7igLo8L3NwYW4+JyArCiAgICAgICAgJzwvYnV0dG9uPicgKwogICAgICAgICc8cCBjbGFzcz0id3gtZ3VpZGUtbm90ZSI+5peg6K666YCJ5ZOq56eN77yM6YO95Lya55Sf5oiQ5LiA5p2h5Y+v57yW6L6R5p2h55uuIDxiPuOAkFdPQeOAkeWcsOWbvuS4juepuumXtOaOoue0oiDCtyDmoaXmjqXljY/orq48L2I+77yM6buY6K6kIDxiPuezu+e7n+S9jee9riAvIOa3seW6piAzPC9iPu+8jOS9oOmaj+aXtuiDveWcqOiuvue9rumhtemHjOaJvuWIsOW5tuS/ruaUueOAgjwvcD4nICsKICAgICAgJzwvc2VjdGlvbj4nICsKCiAgICAgICc8c2VjdGlvbiBjbGFzcz0id3gtc2VjIiBpZD0id3gtZ3VpZGUtbW9kcyI+JyArCiAgICAgICAgJzxkaXYgY2xhc3M9Ind4LXNlYy1oZWFkIj48aDQ+MDIgwrcg5ZCv55So5Yqf6IO95qih5Z2XPC9oND48c3Bhbj7pnIDmiYvliqjli77pgIk8L3NwYW4+PC9kaXY+JyArCiAgICAgICAgJzxwIGNsYXNzPSJ3eC1zZWMtc3ViIj7mnrbmnoTpooTnlZnni6znq4vlip/og73mj5Lmp73vvIzpppbmnJ/lvIDmlL4gMSDkuKrvvIzlkI7nu63lj6/ml6DnvJ3mianlsZXjgII8L3A+JyArCiAgICAgICAgJzxsYWJlbCBjbGFzcz0id3gtbW9kIG9uIiBpZD0id3gtZ3VpZGUtbW9kbWFwIj4nICsKICAgICAgICAgICc8aW5wdXQgdHlwZT0iY2hlY2tib3giIGlkPSJ3eC1ndWlkZS1jaGttYXAiPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1jaGVjayI+JyArIFNWR19DSEVDSyArICc8L3NwYW4+JyArCiAgICAgICAgICAnPHNwYW4gY2xhc3M9Ind4LW1vZC1pYyI+JyArIFNWR19NQVAgKyAnPC9zcGFuPicgKwogICAgICAgICAgJzxzcGFuIGNsYXNzPSJ3eC1tb2QtYm9keSI+PHN0cm9uZz7lnLDlm77kuI7nqbrpl7TmjqLntKI8L3N0cm9uZz48c21hbGw+5bCB6Zet5Zyw5Zu+55Sf5oiQIC8g5o6i57SiIC8g5pel5bi457u05oqkIC8g6Lev54mMIC8g5bCP5Zyw5Zu+PC9zbWFsbD48L3NwYW4+JyArCiAgICAgICAgICAnPHNwYW4gY2xhc3M9Ind4LWJhZGdlIj7pppbmnJ/lt7LlvIDmlL48L3NwYW4+JyArCiAgICAgICAgJzwvbGFiZWw+JyArCiAgICAgICAgcGxhbm5lZCgn5oiY5paX57uT566XJywgJ+mihOeVmeaPkuanvSDCtyDlkI7nu63niYjmnKzlvIDmlL4nLCBQTEFOX0lDT05TLmJhdHRsZSkgKwogICAgICAgIHBsYW5uZWQoJ+eUn+S6p+WItumAoCcsICfpooTnlZnmj5Lmp70gwrcg5ZCO57ut54mI5pys5byA5pS+JywgUExBTl9JQ09OUy5jcmFmdCkgKwogICAgICAgIHBsYW5uZWQoJ+S7u+WKoee7j+a1jicsICfpooTnlZnmj5Lmp70gwrcg5ZCO57ut54mI5pys5byA5pS+JywgUExBTl9JQ09OUy5xdWVzdCkgKwogICAgICAnPC9zZWN0aW9uPicgKwoKICAgICAgJzxkaXYgY2xhc3M9Ind4LWd1aWRlLWZvb3QiPicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ3eC1wcm9ncmVzcyI+PHNwYW4+5bey5ZCv55So5qih5Z2XPC9zcGFuPjxzcGFuPjxiIGlkPSJ3eC1ndWlkZS1jbnQiPjA8L2I+IC8gMTwvc3Bhbj48L2Rpdj4nICsKICAgICAgICAnPGRpdiBjbGFzcz0id3gtYmFyIj48aSBpZD0id3gtZ3VpZGUtYmFyIj48L2k+PC9kaXY+JyArCiAgICAgICAgJzxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzcz0id3gtc2tpcCIgZGF0YS13eC1pbml0PSJza2lwIj7nqI3lkI7lho3or7TvvIznm7TmjqXov5vlhaXmj5Lku7Y8L2J1dHRvbj4nICsKICAgICAgICAnPHAgY2xhc3M9Ind4LWZpbmUiPuS7heWcqOmmluasoeWuieijheWQjuaJk+W8gOaPkuS7tuaXtuWHuueOsCDCtyDliIfmjaLogYrlpKnkuI3kvJrph43lpI3lvLnlh7ogwrcg5Y+v5Zyo57u05oqk5Lit6YeN5paw5omT5byAPC9wPicgKwogICAgICAnPC9kaXY+JyArCiAgICAnPC9kaXY+JzsKfQoKZnVuY3Rpb24gYnVpbGQoKSB7CiAgICBlbCA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgZWwuY2xhc3NOYW1lID0gJ3d4LXJvb3Qgd3gtZ3VpZGUnOwogICAgZWwuaW5uZXJIVE1MID0gaHRtbCgpOwogICAgZG9jdW1lbnQuYm9keS5hcHBlbmRDaGlsZChlbCk7CiAgICBlbC5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsIG9uQ2xpY2spOwogICAgZWwuYWRkRXZlbnRMaXN0ZW5lcignY2hhbmdlJywgb25DaGFuZ2UpOwp9CgpmdW5jdGlvbiBvbkNoYW5nZShlKSB7CiAgICBpZiAoZS50YXJnZXQ/LmlkICE9PSAnd3gtZ3VpZGUtY2hrbWFwJykgcmV0dXJuOwogICAgbWFwQ2hlY2tlZCA9ICEhZS50YXJnZXQuY2hlY2tlZDsKICAgIGNvbnN0IG1vZCA9IGVsLnF1ZXJ5U2VsZWN0b3IoJyN3eC1ndWlkZS1tb2RtYXAnKTsKICAgIG1vZD8uY2xhc3NMaXN0LnRvZ2dsZSgnY2hlY2tlZCcsIG1hcENoZWNrZWQpOwogICAgY29uc3QgY250ID0gZWwucXVlcnlTZWxlY3RvcignI3d4LWd1aWRlLWNudCcpOwogICAgY29uc3QgYmFyID0gZWwucXVlcnlTZWxlY3RvcignI3d4LWd1aWRlLWJhcicpOwogICAgaWYgKGNudCkgY250LnRleHRDb250ZW50ID0gbWFwQ2hlY2tlZCA/ICcxJyA6ICcwJzsKICAgIGlmIChiYXIpIGJhci5zdHlsZS53aWR0aCA9IG1hcENoZWNrZWQgPyAnMTAwJScgOiAnMCc7CiAgICBjb25zdCBoaW50ID0gZWwucXVlcnlTZWxlY3RvcignI3d4LWd1aWRlLWhpbnQnKTsKICAgIGlmIChoaW50KSBoaW50LmhpZGRlbiA9IHRydWU7CiAgICBpZiAobWFwQ2hlY2tlZCkgdG9hc3QoJ+W3suWQr+eUqOOAjOWcsOWbvuS4juepuumXtOaOoue0ouOAjScpOwp9CgpmdW5jdGlvbiByZXF1aXJlQ2hlY2tlZCgpIHsKICAgIGlmIChtYXBDaGVja2VkKSByZXR1cm4gdHJ1ZTsKICAgIGNvbnN0IGhpbnQgPSBlbC5xdWVyeVNlbGVjdG9yKCcjd3gtZ3VpZGUtaGludCcpOwogICAgaWYgKGhpbnQpIGhpbnQuaGlkZGVuID0gZmFsc2U7CiAgICBjb25zdCBzZWMgPSBlbC5xdWVyeVNlbGVjdG9yKCcjd3gtZ3VpZGUtbW9kcycpOwogICAgdHJ5IHsgc2VjPy5zY3JvbGxJbnRvVmlldz8uKHsgYmVoYXZpb3I6ICdzbW9vdGgnLCBibG9jazogJ2NlbnRlcicgfSk7IH0gY2F0Y2ggKF8pIHsgLyogbm9vcCAqLyB9CiAgICByZXR1cm4gZmFsc2U7Cn0KCmFzeW5jIGZ1bmN0aW9uIGluaXQoa2luZCkgewogICAgaWYgKGtpbmQgIT09ICdza2lwJyAmJiAhcmVxdWlyZUNoZWNrZWQoKSkgcmV0dXJuOwogICAgbGV0IHMgPSB7fTsKICAgIHRyeSB7IHMgPSB7IC4uLihhd2FpdCBjdHguZ2V0U2V0dGluZ3MoKSkgfTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgIHMubW9kdWxlcyA9IHsgLi4uKHMubW9kdWxlcyA/PyB7fSksIE1BUF9FWFBMT1JFOiBraW5kID09PSAnc2tpcCcgPyAhIXMubW9kdWxlcz8uTUFQX0VYUExPUkUgOiB0cnVlIH07CiAgICBzLmluaXRpYWxpemVkID0gdHJ1ZTsKICAgIGlmIChraW5kICE9PSAnc2tpcCcpIHsKICAgICAgICB0cnkgewogICAgICAgICAgICBhd2FpdCBrZWVwQnJpZGdlKHMpOwogICAgICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgICAgICAgdG9hc3QoJ+ahpeaOpeWNj+iuruazqOWFpeWksei0pe+8micgKyBTdHJpbmcoZT8ubWVzc2FnZSA/PyBlKSwgJ2VycicpOwogICAgICAgIH0KICAgIH0KICAgIHRyeSB7IGF3YWl0IGN0eC5zYXZlU2V0dGluZ3Mocyk7IH0gY2F0Y2ggKGUpIHsKICAgICAgICB0b2FzdCgn5Yid5aeL5YyW54q25oCB5L+d5a2Y5aSx6LSl77yaJyArIFN0cmluZyhlPy5tZXNzYWdlID8/IGUpLCAnZXJyJyk7CiAgICB9CiAgICBoaWRlKCk7CiAgICBpZiAoa2luZCA9PT0gJ2FwaScpIHsKICAgICAgICBjdHguZ290b1NldHRpbmdzR3JvdXA/LignZ3JwQ29ubicpOwogICAgICAgIHRvYXN0KCflt7LlhpnlhaXmoaXmjqXljY/orq4gwrcg6K+35YWI6YWN572u54us56uLIEFQSScsICdvaycpOwogICAgfSBlbHNlIGlmIChraW5kID09PSAnd2knKSB7CiAgICAgICAgY3R4LmdvdG9TZXR0aW5nc0dyb3VwPy4oJ2dycElucHV0Jyk7CiAgICAgICAgdG9hc3QoJ+W3suWGmeWFpeahpeaOpeWNj+iuriDCtyDor7fmjJHpgInopoHkuqTnu5nmj5Lku7YgQUkg55qE5LiW55WM5Lmm5p2h55uuJywgJ29rJyk7CiAgICB9IGVsc2UgewogICAgICAgIHRvYXN0KCflt7Lov5vlhaXmj5Lku7Ygwrcg5Y+v6ZqP5pe25Zyo6K6+572u6YeM5a6M5oiQ5Yid5aeL5YyWJyk7CiAgICB9Cn0KCmZ1bmN0aW9uIG9uQ2xpY2soZSkgewogICAgY29uc3QgYiA9IGUudGFyZ2V0Py5jbG9zZXN0Py4oJ1tkYXRhLXd4LWluaXRdJyk7CiAgICBpZiAoIWIpIHJldHVybjsKICAgIGluaXQoYi5nZXRBdHRyaWJ1dGUoJ2RhdGEtd3gtaW5pdCcpKTsKfQoKZnVuY3Rpb24gc2hvdygpIHsKICAgIGlmICghZWwpIGJ1aWxkKCk7CiAgICBtYXBDaGVja2VkID0gZmFsc2U7CiAgICBjb25zdCBjaGsgPSBlbC5xdWVyeVNlbGVjdG9yKCcjd3gtZ3VpZGUtY2hrbWFwJyk7CiAgICBpZiAoY2hrKSBjaGsuY2hlY2tlZCA9IGZhbHNlOwogICAgY29uc3QgbW9kID0gZWwucXVlcnlTZWxlY3RvcignI3d4LWd1aWRlLW1vZG1hcCcpOwogICAgbW9kPy5jbGFzc0xpc3QucmVtb3ZlKCdjaGVja2VkJyk7CiAgICBjb25zdCBjbnQgPSBlbC5xdWVyeVNlbGVjdG9yKCcjd3gtZ3VpZGUtY250Jyk7CiAgICBjb25zdCBiYXIgPSBlbC5xdWVyeVNlbGVjdG9yKCcjd3gtZ3VpZGUtYmFyJyk7CiAgICBjb25zdCBoaW50ID0gZWwucXVlcnlTZWxlY3RvcignI3d4LWd1aWRlLWhpbnQnKTsKICAgIGlmIChjbnQpIGNudC50ZXh0Q29udGVudCA9ICcwJzsKICAgIGlmIChiYXIpIGJhci5zdHlsZS53aWR0aCA9ICcwJzsKICAgIGlmIChoaW50KSBoaW50LmhpZGRlbiA9IHRydWU7CiAgICBlbC5jbGFzc0xpc3QuYWRkKCdzaG93Jyk7CiAgICB0cnkgeyBlbC5zY3JvbGxUb3AgPSAwOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQp9CgpmdW5jdGlvbiBoaWRlKCkgeyBlbD8uY2xhc3NMaXN0LnJlbW92ZSgnc2hvdycpOyB9CgpleHBvcnQgZnVuY3Rpb24gbW91bnRHdWlkZShjKSB7CiAgICBjdHggPSBjOwogICAgcmV0dXJuIHsgc2hvdywgaGlkZSwgaXNPcGVuOiAoKSA9PiAhIWVsPy5jbGFzc0xpc3QuY29udGFpbnMoJ3Nob3cnKSB9Owp9CgovKiog6aaW5qyh5a6J6KOF5ZCO5omT5byA5o+S5Lu25pe25by55LiA5qyh77ybc2V0dGluZ3MuaW5pdGlhbGl6ZWQg5Li655yf5YiZ5LiN5YaN5by544CCICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBtYXliZVNob3dHdWlkZShjKSB7CiAgICBjdHggPSBjID8/IGN0eDsKICAgIGlmICghY3R4KSByZXR1cm4gZmFsc2U7CiAgICBsZXQgcyA9IG51bGw7CiAgICB0cnkgeyBzID0gYXdhaXQgY3R4LmdldFNldHRpbmdzKCk7IH0gY2F0Y2ggKF8pIHsgcmV0dXJuIGZhbHNlOyB9CiAgICBpZiAocz8uaW5pdGlhbGl6ZWQpIHJldHVybiBmYWxzZTsKICAgIHNob3coKTsKICAgIHJldHVybiB0cnVlOwp9CgovKiog57u05oqkIOKGkiDph43mlrDmiZPlvIDlvJXlr7zvvIjkv53nlZnphY3nva7vvInvvJvlrozmiJDlkI7lho3mrKHlhpkgaW5pdGlhbGl6ZWQ9dHJ1ZeOAgiAqLwpleHBvcnQgZnVuY3Rpb24gZm9yY2VTaG93R3VpZGUoYykgewogICAgY3R4ID0gYyA/PyBjdHg7CiAgICBzaG93KCk7Cn0KCmV4cG9ydCBmdW5jdGlvbiB0ZWFyZG93bkd1aWRlKCkgewogICAgdHJ5IHsgaWYgKGVsPy5wYXJlbnROb2RlKSBlbC5wYXJlbnROb2RlLnJlbW92ZUNoaWxkKGVsKTsgfSBjYXRjaCAoXykgeyAvKiBub29wICovIH0KICAgIGVsID0gbnVsbDsKICAgIGN0eCA9IG51bGw7Cn0KCmV4cG9ydCBkZWZhdWx0IHsgbW91bnRHdWlkZSwgbWF5YmVTaG93R3VpZGUsIGZvcmNlU2hvd0d1aWRlLCB0ZWFyZG93bkd1aWRlIH07Cg==
+/**
+ * ui/onboarding.js — 首次引导页（真实落地版）
+ * ============================================================================
+ * 触发时机（用户明确纠正过）：**首次安装扩展后打开插件时弹一次**，
+ * 切换聊天不重复弹；只有「维护 → 重新打开引导」或「完全重置」能再次触发。
+ *
+ * 真实动作（原型里的假数据已全部替换）：
+ *  - 勾选「地图与空间探索」→ 写 settings.modules.MAP_EXPLORE；
+ *  - 两种初始化都会注入桥接协议（setPrompt('WOA_BRIDGE')，位置由代码保证），
+ *    并写 settings.initialized = true；
+ *  - 自动初始化 → 打开设置页并展开「连接与模型」；
+ *    手动初始化 → 打开设置页并展开「功能与数据输入」的世界书选择；
+ *  - 「稍后再说」同样标记已初始化，避免每次打开都弹。
+ *
+ * 不调用任何插件 AI（此时 API 往往还没配），0 Token。
+ */
+import { keepBridge } from '../core/bridge_entry.js';
+
+let ctx = null;
+let el = null;
+let mapChecked = false;
+
+const SVG_MAP = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+const SVG_BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
+const SVG_BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h7M8 11h7"/></svg>';
+const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+const PLAN_ICONS = {
+    battle: '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M3 21h18"/></svg>',
+    craft: '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round"><path d="M3 9l9-6 9 6v11H3z"/><path d="M9 20v-6h6v6"/></svg>',
+    quest: '<svg viewBox="0 0 24 24" fill="none" stroke="#8A827B" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
+};
+
+function esc(s) { return ctx?.esc?.(s) ?? String(s ?? ''); }
+function toast(m, t) { ctx?.toast?.(m, t); }
+
+function planned(name, desc, icon) {
+    return '<div class="wx-mod off">' +
+        '<span class="wx-lock">&#x2298;</span>' +
+        '<span class="wx-mod-ic">' + icon + '</span>' +
+        '<span class="wx-mod-body"><strong>' + esc(name) + '</strong><small>' + esc(desc) + '</small></span>' +
+        '<span class="wx-badge plan">规划中</span></div>';
+}
+
+function html() {
+    return '<div class="wx-guide-inner">' +
+      '<div class="wx-hero">' +
+        '<div class="wx-logo">' + SVG_MAP + '</div>' +
+        '<div><h2>世界优化助手</h2><p>World Optimizer Assistant</p></div>' +
+        '<span class="wx-ver">v1.2.0</span>' +
+      '</div>' +
+
+      '<section class="wx-welcome">' +
+        '<span class="wx-eyebrow">初次见面 · 约 1 分钟</span>' +
+        '<h3>欢迎来到，<br>由你定义的世界</h3>' +
+        '<p>主 AI 只管把故事写好；<b>地图、场所与规则</b>交给插件 AI 在后台维护——不打断聊天、不占用你的正文。接下来只需两步：勾选要启用的功能，再选择初始化方式。</p>' +
+        '<div class="wx-tips">' +
+          '<span class="wx-tip"><i>✓</i>不污染聊天正文</span>' +
+          '<span class="wx-tip"><i>✓</i>桥接协议可见可编辑</span>' +
+          '<span class="wx-tip"><i>✓</i>功能模块可插拔</span>' +
+        '</div>' +
+      '</section>' +
+
+      '<div class="wx-guide-hint" id="wx-guide-hint" hidden>先勾选下方至少一个功能模块，我们会为它写入桥接协议，再带你去完成配置。</div>' +
+
+      '<section class="wx-sec" id="wx-guide-init">' +
+        '<div class="wx-sec-head"><h4>01 · 选择初始化方式</h4><span>点击后自动跳转</span></div>' +
+        '<p class="wx-sec-sub">两种方式都会把已勾选模块的桥接协议写入正文 AI。</p>' +
+        '<button type="button" class="wx-init primary" data-wx-init="api">' +
+          '<span class="wx-init-ic">' + SVG_BOLT + '</span>' +
+          '<span class="wx-init-body"><strong>自动初始化<em>推荐</em></strong>' +
+            '<small>引导你配置独立 API，连接成功即可开始使用</small>' +
+            '<span class="wx-route-tag">→ 设置 · 连接与模型</span></span>' +
+          '<span class="wx-arrow">›</span>' +
+        '</button>' +
+        '<button type="button" class="wx-init" data-wx-init="wi">' +
+          '<span class="wx-init-ic">' + SVG_BOOK + '</span>' +
+          '<span class="wx-init-body"><strong>手动初始化</strong>' +
+            '<small>从世界书开始，自己挑选要交给插件 AI 的条目</small>' +
+            '<span class="wx-route-tag">→ 设置 · 功能与数据输入</span></span>' +
+          '<span class="wx-arrow">›</span>' +
+        '</button>' +
+        '<p class="wx-guide-note">无论选哪种，都会生成一条可编辑条目 <b>【WOA】地图与空间探索 · 桥接协议</b>，默认 <b>系统位置 / 深度 3</b>，你随时能在设置页里找到并修改。</p>' +
+      '</section>' +
+
+      '<section class="wx-sec" id="wx-guide-mods">' +
+        '<div class="wx-sec-head"><h4>02 · 启用功能模块</h4><span>需手动勾选</span></div>' +
+        '<p class="wx-sec-sub">架构预留独立功能插槽，首期开放 1 个，后续可无缝扩展。</p>' +
+        '<label class="wx-mod on" id="wx-guide-modmap">' +
+          '<input type="checkbox" id="wx-guide-chkmap">' +
+          '<span class="wx-check">' + SVG_CHECK + '</span>' +
+          '<span class="wx-mod-ic">' + SVG_MAP + '</span>' +
+          '<span class="wx-mod-body"><strong>地图与空间探索</strong><small>封闭地图生成 / 探索 / 日常维护 / 路牌 / 小地图</small></span>' +
+          '<span class="wx-badge">首期已开放</span>' +
+        '</label>' +
+        planned('战斗结算', '预留插槽 · 后续版本开放', PLAN_ICONS.battle) +
+        planned('生产制造', '预留插槽 · 后续版本开放', PLAN_ICONS.craft) +
+        planned('任务经济', '预留插槽 · 后续版本开放', PLAN_ICONS.quest) +
+      '</section>' +
+
+      '<div class="wx-guide-foot">' +
+        '<div class="wx-progress"><span>已启用模块</span><span><b id="wx-guide-cnt">0</b> / 1</span></div>' +
+        '<div class="wx-bar"><i id="wx-guide-bar"></i></div>' +
+        '<button type="button" class="wx-skip" data-wx-init="skip">稍后再说，直接进入插件</button>' +
+        '<p class="wx-fine">仅在首次安装后打开插件时出现 · 切换聊天不会重复弹出 · 可在维护中重新打开</p>' +
+      '</div>' +
+    '</div>';
+}
+
+function build() {
+    el = document.createElement('div');
+    el.className = 'wx-root wx-guide';
+    el.innerHTML = html();
+    document.body.appendChild(el);
+    el.addEventListener('click', onClick);
+    el.addEventListener('change', onChange);
+}
+
+function onChange(e) {
+    if (e.target?.id !== 'wx-guide-chkmap') return;
+    mapChecked = !!e.target.checked;
+    const mod = el.querySelector('#wx-guide-modmap');
+    mod?.classList.toggle('checked', mapChecked);
+    const cnt = el.querySelector('#wx-guide-cnt');
+    const bar = el.querySelector('#wx-guide-bar');
+    if (cnt) cnt.textContent = mapChecked ? '1' : '0';
+    if (bar) bar.style.width = mapChecked ? '100%' : '0';
+    const hint = el.querySelector('#wx-guide-hint');
+    if (hint) hint.hidden = true;
+    if (mapChecked) toast('已启用「地图与空间探索」');
+}
+
+function requireChecked() {
+    if (mapChecked) return true;
+    const hint = el.querySelector('#wx-guide-hint');
+    if (hint) hint.hidden = false;
+    const sec = el.querySelector('#wx-guide-mods');
+    try { sec?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); } catch (_) { /* noop */ }
+    return false;
+}
+
+async function init(kind) {
+    if (kind !== 'skip' && !requireChecked()) return;
+    let s = {};
+    try { s = { ...(await ctx.getSettings()) }; } catch (_) { /* noop */ }
+    s.modules = { ...(s.modules ?? {}), MAP_EXPLORE: kind === 'skip' ? !!s.modules?.MAP_EXPLORE : true };
+    s.initialized = true;
+    if (kind !== 'skip') {
+        try {
+            await keepBridge(s);
+        } catch (e) {
+            toast('桥接协议注入失败：' + String(e?.message ?? e), 'err');
+        }
+    }
+    try { await ctx.saveSettings(s); } catch (e) {
+        toast('初始化状态保存失败：' + String(e?.message ?? e), 'err');
+    }
+    hide();
+    if (kind === 'api') {
+        ctx.gotoSettingsGroup?.('grpConn');
+        toast('已写入桥接协议 · 请先配置独立 API', 'ok');
+    } else if (kind === 'wi') {
+        ctx.gotoSettingsGroup?.('grpInput');
+        toast('已写入桥接协议 · 请挑选要交给插件 AI 的世界书条目', 'ok');
+    } else {
+        toast('已进入插件 · 可随时在设置里完成初始化');
+    }
+}
+
+function onClick(e) {
+    const b = e.target?.closest?.('[data-wx-init]');
+    if (!b) return;
+    init(b.getAttribute('data-wx-init'));
+}
+
+function show() {
+    if (!el) build();
+    mapChecked = false;
+    const chk = el.querySelector('#wx-guide-chkmap');
+    if (chk) chk.checked = false;
+    const mod = el.querySelector('#wx-guide-modmap');
+    mod?.classList.remove('checked');
+    const cnt = el.querySelector('#wx-guide-cnt');
+    const bar = el.querySelector('#wx-guide-bar');
+    const hint = el.querySelector('#wx-guide-hint');
+    if (cnt) cnt.textContent = '0';
+    if (bar) bar.style.width = '0';
+    if (hint) hint.hidden = true;
+    el.classList.add('show');
+    try { el.scrollTop = 0; } catch (_) { /* noop */ }
+}
+
+function hide() { el?.classList.remove('show'); }
+
+export function mountGuide(c) {
+    ctx = c;
+    return { show, hide, isOpen: () => !!el?.classList.contains('show') };
+}
+
+/** 首次安装后打开插件时弹一次；settings.initialized 为真则不再弹。 */
+export async function maybeShowGuide(c) {
+    ctx = c ?? ctx;
+    if (!ctx) return false;
+    let s = null;
+    try { s = await ctx.getSettings(); } catch (_) { return false; }
+    if (s?.initialized) return false;
+    show();
+    return true;
+}
+
+/** 维护 → 重新打开引导（保留配置）；完成后再次写 initialized=true。 */
+export function forceShowGuide(c) {
+    ctx = c ?? ctx;
+    show();
+}
+
+export function teardownGuide() {
+    try { if (el?.parentNode) el.parentNode.removeChild(el); } catch (_) { /* noop */ }
+    el = null;
+    ctx = null;
+}
+
+export default { mountGuide, maybeShowGuide, forceShowGuide, teardownGuide };

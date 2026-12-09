@@ -1,1 +1,314 @@
-LyoqCiAqIGNvcmUvc3RvcmFnZV9tYW5hZ2VyLmpzIOKAlCDmjInogYrlpKnpmpTnprvnmoTmjIHkuYXljJblsYIKICogPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQogKiDlkI7nq6/liIbmtYHvvIjnlLEgc3RfYWRhcHRlci5kZXRlY3RIb3N0KCkg55qE6IO95Yqb5o6i5rWL5Yaz5a6a77yJ77yaCiAqICAgMSkgVGF1cmlUYXZlcm7vvJp3aW5kb3cuX19UQVVSSVRBVkVSTl9fLmFwaS5leHRlbnNpb24uc3RvcmXvvIhLViBKU09O77yJCiAqICAgICAgLSDlrpjmlrnlu7rorq7vvJpUVCDpobXpnaLml6Dmlofku7bns7vnu5/orr/pl67vvIxsb2NhbFN0b3JhZ2Ug5LuFIFdlYktpdCA1IE1pQiAvIENocm9taXVtIDEwIE1pQu+8jAogKiAgICAgICAg5LiUIuS4jemaj+aVsOaNruebruW9leWkh+S7veaIluWQjOatpSLvvIzmianlsZXoh6rmnInmlbDmja7lv4XpobvotbAgZXh0ZW5zaW9uLnN0b3Jl44CCCiAqICAgICAgLSDlrZjlgqjkvY3nva4gZGF0YV9yb290L190YXVyaXRhdmVybi9leHRlbnNpb24tc3RvcmUvPG5hbWVzcGFjZT4va3YvPHRhYmxlPi88a2V5Pi5qc29uCiAqICAgICAgLSBuYW1lc3BhY2UgLyB0YWJsZSAvIGtleSDlj6rlhYHorrggW0EtWmEtejAtOV8uLV3vvIzkuI3og73ku6UgLiDlvIDlpLTvvIzkuI3mjqXlj5cgLiAvIC4uCiAqICAgICAgLSDmr4/kuKogKG5hbWVzcGFjZSwgdGFibGUsIGtleSkg54us56uL5paH5Lu277yb55SoIHRhYmxlIOS9nCBzY29wZe+8jGtleSDkvZzmlbDmja7lkI3jgIIKICogICAyKSDlrpjmlrkgU2lsbHlUYXZlcm7vvJpsb2NhbFN0b3JhZ2XvvIjlrpjmlrnmianlsZXpgJrooYzlgZrms5XvvIzplK7liY3nvIAgV09BOu+8iQogKiAgIDMpIOS4pOiAhemDveS4jeWPr+eUqOaXtu+8mui/m+eoi+WGhSBNYXDvvIjlj6ror7vpmY3nuqfvvIzliLfmlrDljbPkuKLvvIxVSSDkvJrmj5DnpLrvvIkKICoKICog5pWw5o2u5Z+f77yaCiAqICAgZ2xvYmFsICDorr7nva7jgIHov5DooYzor4rmlq0KICogICBjaGF0OiogIOavj+S4qiAoY2hhcmFjdGVySWQsIGNoYXRJZCkg5LiA5Lu95Zy65pmv54q25oCBIHN0YXRlCiAqICAgY2hhcjoqICDmr4/kuKrop5LoibLkuIDku73kuJbnlYzkuablv6vnhacgLyDmjqXnrqHmuIXljZUKICogICBtYXBzICAgIOe0ouW8lSArIOavj+S4qiBsb2NhdGlvbl9rZXkg5LiA5Lu95bCB6Zet5Zyw5Zu+77yI55SoIGhhc2gg5YGaIGtlee+8jOmBv+W8gOS4reaWh+WRveWQjemZkOWItu+8iQogKiAgIGJhY2t1cHMg5a+85Ye65aSH5Lu9CiAqCiAqIOaJgOacieWGmeaTjeS9nOS4suihjOWMlu+8jOmBv+WFjSBnZW5lcmF0ZV9pbnRlcmNlcHRvciDlubblj5Hml7bkupLnm7jopobnm5bvvIhUVCBzdG9yZSDml6Dot6gga2V5IOS6i+WKoe+8ieOAggogKiDkuI3kvb/nlKggQXJyYXkucHJvdG90eXBlLmF0IC8gT2JqZWN0Lmhhc093biAvIHRvU29ydGVkIOetieaWsCBBUEnvvIhBbmRyb2lkIOaXpyBXZWJWaWV3IOe8uuWkse+8ieOAggogKi8KCmltcG9ydCB7IGRldGVjdEhvc3QgfSBmcm9tICcuL3N0X2FkYXB0ZXIuanMnOwoKZXhwb3J0IGNvbnN0IE5BTUVTUEFDRSA9ICd3b3JsZC1vcHRpbWl6ZXItYXNzaXN0YW50JzsKY29uc3QgTFNfUFJFRklYID0gJ1dPQTonOwoKbGV0IGJhY2tlbmQgPSBudWxsOyAgICAgICAgICAvLyAndHQtc3RvcmUnIHwgJ2xvY2FsU3RvcmFnZScgfCAnbWVtb3J5JwpsZXQgc3RvcmUgPSBudWxsOyAgICAgICAgICAgIC8vIFRUIGV4dGVuc2lvbi5zdG9yZQpsZXQgbWVtb3J5ID0gbmV3IE1hcCgpOyAgICAgIC8vIOWGheWtmOWFnOW6lSArIOivu+e8k+WtmApsZXQgd3JpdGVDaGFpbiA9IFByb21pc2UucmVzb2x2ZSgpOwoKZnVuY3Rpb24gc2FuaXRpemUocmF3LCBtYXhMZW4gPSA4MCkgewogICAgY29uc3QgcyA9IFN0cmluZyhyYXcgPz8gJycpLnJlcGxhY2UoL1teQS1aYS16MC05Xy4tXS9nLCAnXycpOwogICAgY29uc3QgdHJpbW1lZCA9IHMucmVwbGFjZSgvXlwuKy8sICcnKSB8fCAnZGVmYXVsdCc7CiAgICByZXR1cm4gdHJpbW1lZC5zbGljZSgwLCBtYXhMZW4pOwp9CgpleHBvcnQgZnVuY3Rpb24gaGFzaEtleShyYXcpIHsKICAgIGNvbnN0IHMgPSBTdHJpbmcocmF3ID8/ICcnKTsKICAgIGxldCBoMSA9IDB4ODExYzlkYzU7CiAgICBsZXQgaDIgPSAweDAxMDAwMTkzOwogICAgZm9yIChsZXQgaSA9IDA7IGkgPCBzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgY29uc3QgYyA9IHMuY2hhckNvZGVBdChpKTsKICAgICAgICBoMSA9IChoMSBeIGMpID4+PiAwOwogICAgICAgIGgxID0gTWF0aC5pbXVsKGgxLCAweDAxMDAwMTkzKSA+Pj4gMDsKICAgICAgICBoMiA9IChoMiArIGMgKiAoaSArIDcpKSA+Pj4gMDsKICAgIH0KICAgIHJldHVybiAnbScgKyBoMS50b1N0cmluZygzNikgKyBoMi50b1N0cmluZygzNik7Cn0KCmZ1bmN0aW9uIGxzS2V5KHNjb3BlLCBrZXkpIHsKICAgIHJldHVybiBMU19QUkVGSVggKyBzYW5pdGl6ZShzY29wZSkgKyAnOicgKyBzYW5pdGl6ZShrZXkpOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gaW5pdFN0b3JhZ2UoKSB7CiAgICBpZiAoYmFja2VuZCkgcmV0dXJuIGdldEJhY2tlbmRJbmZvKCk7CiAgICBjb25zdCBob3N0ID0gYXdhaXQgZGV0ZWN0SG9zdCgpOwogICAgc3RvcmUgPSBob3N0LmV4dGVuc2lvblN0b3JlOwogICAgaWYgKHN0b3JlICYmIHR5cGVvZiBzdG9yZS5zZXRKc29uID09PSAnZnVuY3Rpb24nICYmIHR5cGVvZiBzdG9yZS50cnlHZXRKc29uID09PSAnZnVuY3Rpb24nKSB7CiAgICAgICAgYmFja2VuZCA9ICd0dC1zdG9yZSc7CiAgICB9IGVsc2UgaWYgKHR5cGVvZiBnbG9iYWxUaGlzLmxvY2FsU3RvcmFnZSAhPT0gJ3VuZGVmaW5lZCcpIHsKICAgICAgICBiYWNrZW5kID0gJ2xvY2FsU3RvcmFnZSc7CiAgICB9IGVsc2UgewogICAgICAgIGJhY2tlbmQgPSAnbWVtb3J5JzsKICAgIH0KICAgIGNvbnNvbGUuaW5mbygnW1dPQV1bc3RvcmFnZV0g5ZCO56uvID0nLCBiYWNrZW5kKTsKICAgIHJldHVybiBnZXRCYWNrZW5kSW5mbygpOwp9CgpleHBvcnQgZnVuY3Rpb24gZ2V0QmFja2VuZEluZm8oKSB7CiAgICByZXR1cm4geyBiYWNrZW5kOiBiYWNrZW5kID8/ICd1bmluaXRpYWxpemVkJywgbmFtZXNwYWNlOiBOQU1FU1BBQ0UgfTsKfQoKLyoqIOeUn+aIkOiBiuWkqee6pyBzY29wZe+8iFRUIHN0b3JlIOeahCB0YWJsZSAvIGxvY2FsU3RvcmFnZSDnmoTplK7mrrXvvInjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIGNoYXRTY29wZShjdHgpIHsKICAgIGNvbnN0IGNpZCA9IHNhbml0aXplKGN0eD8uY2hhcmFjdGVySWQgPz8gJ25vY2hhcicsIDI0KTsKICAgIGNvbnN0IGNoYXRJZCA9IHNhbml0aXplKGN0eD8uY2hhdElkID8/IGN0eD8uY3VycmVudENoYXRJZCA/PyAnbm9jaGF0JywgNDApOwogICAgcmV0dXJuICdjaGF0LScgKyBjaWQgKyAnLScgKyBjaGF0SWQ7Cn0KCmV4cG9ydCBmdW5jdGlvbiBjaGFyU2NvcGUoY3R4KSB7CiAgICByZXR1cm4gJ2NoYXItJyArIHNhbml0aXplKGN0eD8uY2hhcmFjdGVySWQgPz8gJ25vY2hhcicsIDQwKTsKfQoKLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi8vIOW6leWxguivu+WGmQovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCmFzeW5jIGZ1bmN0aW9uIHJhd1JlYWQoc2NvcGUsIGtleSkgewogICAgY29uc3QgdGFibGUgPSBzYW5pdGl6ZShzY29wZSk7CiAgICBjb25zdCBrID0gc2FuaXRpemUoa2V5KTsKICAgIGlmIChiYWNrZW5kID09PSAndHQtc3RvcmUnKSB7CiAgICAgICAgY29uc3QgciA9IGF3YWl0IHN0b3JlLnRyeUdldEpzb24oeyBuYW1lc3BhY2U6IE5BTUVTUEFDRSwgdGFibGUsIGtleTogayB9KTsKICAgICAgICByZXR1cm4gcj8uZm91bmQgPyByLnZhbHVlIDogdW5kZWZpbmVkOwogICAgfQogICAgaWYgKGJhY2tlbmQgPT09ICdsb2NhbFN0b3JhZ2UnKSB7CiAgICAgICAgY29uc3QgcmF3ID0gZ2xvYmFsVGhpcy5sb2NhbFN0b3JhZ2UuZ2V0SXRlbShsc0tleSh0YWJsZSwgaykpOwogICAgICAgIGlmIChyYXcgPT09IG51bGwpIHJldHVybiB1bmRlZmluZWQ7CiAgICAgICAgdHJ5IHsgcmV0dXJuIEpTT04ucGFyc2UocmF3KTsgfSBjYXRjaCAoXykgeyByZXR1cm4gdW5kZWZpbmVkOyB9CiAgICB9CiAgICByZXR1cm4gbWVtb3J5LmdldCh0YWJsZSArICc6JyArIGspOwp9Cgphc3luYyBmdW5jdGlvbiByYXdXcml0ZShzY29wZSwga2V5LCB2YWx1ZSkgewogICAgY29uc3QgdGFibGUgPSBzYW5pdGl6ZShzY29wZSk7CiAgICBjb25zdCBrID0gc2FuaXRpemUoa2V5KTsKICAgIGlmIChiYWNrZW5kID09PSAndHQtc3RvcmUnKSB7CiAgICAgICAgYXdhaXQgc3RvcmUuc2V0SnNvbih7IG5hbWVzcGFjZTogTkFNRVNQQUNFLCB0YWJsZSwga2V5OiBrLCB2YWx1ZSB9KTsKICAgIH0gZWxzZSBpZiAoYmFja2VuZCA9PT0gJ2xvY2FsU3RvcmFnZScpIHsKICAgICAgICBnbG9iYWxUaGlzLmxvY2FsU3RvcmFnZS5zZXRJdGVtKGxzS2V5KHRhYmxlLCBrKSwgSlNPTi5zdHJpbmdpZnkodmFsdWUpKTsKICAgIH0gZWxzZSB7CiAgICAgICAgbWVtb3J5LnNldCh0YWJsZSArICc6JyArIGssIHZhbHVlKTsKICAgIH0KICAgIG1lbW9yeS5zZXQodGFibGUgKyAnOicgKyBrLCB2YWx1ZSk7Cn0KCmFzeW5jIGZ1bmN0aW9uIHJhd0RlbGV0ZShzY29wZSwga2V5KSB7CiAgICBjb25zdCB0YWJsZSA9IHNhbml0aXplKHNjb3BlKTsKICAgIGNvbnN0IGsgPSBzYW5pdGl6ZShrZXkpOwogICAgaWYgKGJhY2tlbmQgPT09ICd0dC1zdG9yZScpIHsKICAgICAgICBhd2FpdCBzdG9yZS5kZWxldGVKc29uKHsgbmFtZXNwYWNlOiBOQU1FU1BBQ0UsIHRhYmxlLCBrZXk6IGsgfSk7CiAgICB9IGVsc2UgaWYgKGJhY2tlbmQgPT09ICdsb2NhbFN0b3JhZ2UnKSB7CiAgICAgICAgZ2xvYmFsVGhpcy5sb2NhbFN0b3JhZ2UucmVtb3ZlSXRlbShsc0tleSh0YWJsZSwgaykpOwogICAgfQogICAgbWVtb3J5LmRlbGV0ZSh0YWJsZSArICc6JyArIGspOwp9Cgphc3luYyBmdW5jdGlvbiByYXdLZXlzKHNjb3BlKSB7CiAgICBjb25zdCB0YWJsZSA9IHNhbml0aXplKHNjb3BlKTsKICAgIGlmIChiYWNrZW5kID09PSAndHQtc3RvcmUnKSB7CiAgICAgICAgdHJ5IHsgcmV0dXJuIGF3YWl0IHN0b3JlLmxpc3RLZXlzKHsgbmFtZXNwYWNlOiBOQU1FU1BBQ0UsIHRhYmxlIH0pOyB9IGNhdGNoIChfKSB7IHJldHVybiBbXTsgfQogICAgfQogICAgaWYgKGJhY2tlbmQgPT09ICdsb2NhbFN0b3JhZ2UnKSB7CiAgICAgICAgY29uc3QgcHJlZml4ID0gTFNfUFJFRklYICsgdGFibGUgKyAnOic7CiAgICAgICAgY29uc3Qgb3V0ID0gW107CiAgICAgICAgZm9yIChsZXQgaSA9IDA7IGkgPCBnbG9iYWxUaGlzLmxvY2FsU3RvcmFnZS5sZW5ndGg7IGkrKykgewogICAgICAgICAgICBjb25zdCBrID0gZ2xvYmFsVGhpcy5sb2NhbFN0b3JhZ2Uua2V5KGkpOwogICAgICAgICAgICBpZiAoayAmJiBrLmluZGV4T2YocHJlZml4KSA9PT0gMCkgb3V0LnB1c2goay5zbGljZShwcmVmaXgubGVuZ3RoKSk7CiAgICAgICAgfQogICAgICAgIHJldHVybiBvdXQ7CiAgICB9CiAgICBjb25zdCBwcmVmaXggPSB0YWJsZSArICc6JzsKICAgIGNvbnN0IG91dCA9IFtdOwogICAgZm9yIChjb25zdCBrIG9mIG1lbW9yeS5rZXlzKCkpIGlmIChrLmluZGV4T2YocHJlZml4KSA9PT0gMCkgb3V0LnB1c2goay5zbGljZShwcmVmaXgubGVuZ3RoKSk7CiAgICByZXR1cm4gb3V0Owp9CgovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KLy8g5YWs5YWxIEFQSe+8iOWGmeaTjeS9nOS4suihjOWMliArIOWGheWtmOe8k+WtmO+8iQovLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZWFkKHNjb3BlLCBrZXksIGZhbGxiYWNrID0gbnVsbCkgewogICAgYXdhaXQgaW5pdFN0b3JhZ2UoKTsKICAgIGNvbnN0IGNrID0gc2FuaXRpemUoc2NvcGUpICsgJzonICsgc2FuaXRpemUoa2V5KTsKICAgIGlmIChtZW1vcnkuaGFzKGNrKSkgcmV0dXJuIG1lbW9yeS5nZXQoY2spOwogICAgdHJ5IHsKICAgICAgICBjb25zdCB2ID0gYXdhaXQgcmF3UmVhZChzY29wZSwga2V5KTsKICAgICAgICBpZiAodiA9PT0gdW5kZWZpbmVkKSByZXR1cm4gZmFsbGJhY2s7CiAgICAgICAgbWVtb3J5LnNldChjaywgdik7CiAgICAgICAgcmV0dXJuIHY7CiAgICB9IGNhdGNoIChlKSB7CiAgICAgICAgY29uc29sZS53YXJuKCdbV09BXVtzdG9yYWdlXSDor7vlj5blpLHotKUnLCBzY29wZSwga2V5LCBlKTsKICAgICAgICByZXR1cm4gZmFsbGJhY2s7CiAgICB9Cn0KCmV4cG9ydCBmdW5jdGlvbiB3cml0ZShzY29wZSwga2V5LCB2YWx1ZSkgewogICAgY29uc3QgdGFzayA9IHdyaXRlQ2hhaW4udGhlbihhc3luYyAoKSA9PiB7CiAgICAgICAgYXdhaXQgaW5pdFN0b3JhZ2UoKTsKICAgICAgICBhd2FpdCByYXdXcml0ZShzY29wZSwga2V5LCB2YWx1ZSk7CiAgICB9KTsKICAgIC8vIOWNleadoeWksei0peS4jemYu+aWreWQjue7reWGmeWFpQogICAgd3JpdGVDaGFpbiA9IHRhc2suY2F0Y2goZSA9PiBjb25zb2xlLmVycm9yKCdbV09BXVtzdG9yYWdlXSDlhpnlhaXlpLHotKUnLCBzY29wZSwga2V5LCBlKSk7CiAgICByZXR1cm4gdGFzazsKfQoKZXhwb3J0IGZ1bmN0aW9uIHJlbW92ZShzY29wZSwga2V5KSB7CiAgICBjb25zdCB0YXNrID0gd3JpdGVDaGFpbi50aGVuKGFzeW5jICgpID0+IHsKICAgICAgICBhd2FpdCBpbml0U3RvcmFnZSgpOwogICAgICAgIGF3YWl0IHJhd0RlbGV0ZShzY29wZSwga2V5KTsKICAgIH0pOwogICAgd3JpdGVDaGFpbiA9IHRhc2suY2F0Y2goZSA9PiBjb25zb2xlLmVycm9yKCdbV09BXVtzdG9yYWdlXSDliKDpmaTlpLHotKUnLCBzY29wZSwga2V5LCBlKSk7CiAgICByZXR1cm4gdGFzazsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGxpc3Qoc2NvcGUpIHsKICAgIGF3YWl0IGluaXRTdG9yYWdlKCk7CiAgICByZXR1cm4gcmF3S2V5cyhzY29wZSk7Cn0KCi8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQovLyDpoobln5/kvr/mjbfmlrnms5UKLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gbG9hZFNldHRpbmdzKCkgewogICAgcmV0dXJuIHJlYWQoJ2dsb2JhbCcsICdzZXR0aW5ncycsIG51bGwpOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gc2F2ZVNldHRpbmdzKHNldHRpbmdzKSB7CiAgICByZXR1cm4gd3JpdGUoJ2dsb2JhbCcsICdzZXR0aW5ncycsIHNldHRpbmdzKTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGxvYWRTdGF0ZShjaGF0U2NvcGVOYW1lKSB7CiAgICByZXR1cm4gcmVhZChjaGF0U2NvcGVOYW1lLCAnc3RhdGUnLCBudWxsKTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHNhdmVTdGF0ZShjaGF0U2NvcGVOYW1lLCBzdGF0ZSkgewogICAgcmV0dXJuIHdyaXRlKGNoYXRTY29wZU5hbWUsICdzdGF0ZScsIHN0YXRlKTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGxvYWRNYXBJbmRleCgpIHsKICAgIHJldHVybiByZWFkKCdtYXBzJywgJ2luZGV4Jywge30pOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gc2F2ZU1hcEluZGV4KGluZGV4KSB7CiAgICByZXR1cm4gd3JpdGUoJ21hcHMnLCAnaW5kZXgnLCBpbmRleCk7Cn0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBsb2FkTWFwKGxvY2F0aW9uS2V5KSB7CiAgICByZXR1cm4gcmVhZCgnbWFwcycsIGhhc2hLZXkobG9jYXRpb25LZXkpLCBudWxsKTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHNhdmVNYXAobG9jYXRpb25LZXksIG1hcCkgewogICAgY29uc3QgaWR4ID0gYXdhaXQgbG9hZE1hcEluZGV4KCk7CiAgICBjb25zdCBoID0gaGFzaEtleShsb2NhdGlvbktleSk7CiAgICBpZHhbaF0gPSB7CiAgICAgICAgbG9jYXRpb25fa2V5OiBTdHJpbmcobG9jYXRpb25LZXkpLAogICAgICAgIGZhY2lsaXR5X25hbWU6IFN0cmluZyhtYXA/LmZhY2lsaXR5X25hbWUgPz8gJycpLAogICAgICAgIHBhcmVudF9vcGVuX2Nvb3JkaW5hdGU6IFN0cmluZyhtYXA/LnBhcmVudF9vcGVuX2Nvb3JkaW5hdGUgPz8gJycpLAogICAgICAgIHVwZGF0ZWRfYXQ6IG5ldyBEYXRlKCkudG9JU09TdHJpbmcoKSwKICAgIH07CiAgICBhd2FpdCBzYXZlTWFwSW5kZXgoaWR4KTsKICAgIHJldHVybiB3cml0ZSgnbWFwcycsIGgsIG1hcCk7Cn0KCi8qKgogKiDnsr7noa7mo4DntKLvvIhFMiDnu5PmoYjvvInvvJrlnZDmoIfpk77llK/kuIDlkb3kuK3vvIzlkb3kuK3ljbMgMCBBUEkg55u05o6l5riy5p+T44CCCiAqIHY0LjAg5Lil56aB5Z2Q5qCH5Y2z5YW05pS55YaZIC8g5Y+m6YCg5Yir5ZCN77yM5pWF44CQ5LiN5YGa5Yir5ZCN5qih57OK5YWc5bqV44CR4oCU4oCU5ZCM5Zyw5byC5ZCN55SxCiAqIOOAjOW8gOaUvui3r+eJjOWPqueUqOW3suW7uuaho+a4heWNleagh+WHhuWQjeOAjeWcqOa6kOWktOmYsuS9j++8jOiAjOmdnumdoOS6i+WQjuaooeeziuWMuemFjeihpeaVkeOAggogKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGZpbmRNYXAobG9jYXRpb25LZXkpIHsKICAgIGNvbnN0IGV4YWN0ID0gYXdhaXQgbG9hZE1hcChTdHJpbmcobG9jYXRpb25LZXkgPz8gJycpKTsKICAgIGlmIChleGFjdCkgcmV0dXJuIHsgbWFwOiBleGFjdCwgbWF0Y2g6ICdleGFjdCcgfTsKICAgIHJldHVybiBudWxsOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gZXhwb3J0QWxsKCkgewogICAgYXdhaXQgaW5pdFN0b3JhZ2UoKTsKICAgIGNvbnN0IHNjb3BlcyA9IFsnZ2xvYmFsJywgJ21hcHMnLCAnY2hhci1kZWZhdWx0JywgJ2JhY2t1cHMnXTsKICAgIGNvbnN0IG91dCA9IHsgX2Zvcm1hdDogJ3dvYS1iYWNrdXAtdjEnLCBleHBvcnRlZF9hdDogbmV3IERhdGUoKS50b0lTT1N0cmluZygpLCBkYXRhOiB7fSB9OwogICAgLy8gY2hhdDoqIOmAmui/hyB0YWJsZSDliJfooajlj5HnjrDvvIhUVO+8ieaIliBsb2NhbFN0b3JhZ2Ug5YmN57yA5omr5o+PCiAgICBsZXQgYWxsU2NvcGVzID0gc2NvcGVzLnNsaWNlKCk7CiAgICB0cnkgewogICAgICAgIGlmIChiYWNrZW5kID09PSAndHQtc3RvcmUnKSB7CiAgICAgICAgICAgIGNvbnN0IHRhYmxlcyA9IGF3YWl0IHN0b3JlLmxpc3RUYWJsZXMoeyBuYW1lc3BhY2U6IE5BTUVTUEFDRSB9KTsKICAgICAgICAgICAgYWxsU2NvcGVzID0gQXJyYXkuZnJvbShuZXcgU2V0KGFsbFNjb3Blcy5jb25jYXQodGFibGVzKSkpOwogICAgICAgIH0gZWxzZSBpZiAoYmFja2VuZCA9PT0gJ2xvY2FsU3RvcmFnZScpIHsKICAgICAgICAgICAgY29uc3Qgc2VlbiA9IHt9OwogICAgICAgICAgICBmb3IgKGxldCBpID0gMDsgaSA8IGdsb2JhbFRoaXMubG9jYWxTdG9yYWdlLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgICAgICAgICBjb25zdCBrID0gZ2xvYmFsVGhpcy5sb2NhbFN0b3JhZ2Uua2V5KGkpOwogICAgICAgICAgICAgICAgaWYgKGsgJiYgay5pbmRleE9mKExTX1BSRUZJWCkgPT09IDApIHsKICAgICAgICAgICAgICAgICAgICBjb25zdCBzZWcgPSBrLnNsaWNlKExTX1BSRUZJWC5sZW5ndGgpLnNwbGl0KCc6JylbMF07CiAgICAgICAgICAgICAgICAgICAgaWYgKHNlZykgc2VlbltzZWddID0gdHJ1ZTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBhbGxTY29wZXMgPSBBcnJheS5mcm9tKG5ldyBTZXQoYWxsU2NvcGVzLmNvbmNhdChPYmplY3Qua2V5cyhzZWVuKSkpKTsKICAgICAgICB9CiAgICB9IGNhdGNoIChfKSB7IC8qIOWwveWKm+WvvOWHuiAqLyB9CiAgICBmb3IgKGNvbnN0IHMgb2YgYWxsU2NvcGVzKSB7CiAgICAgICAgY29uc3Qga2V5cyA9IGF3YWl0IGxpc3Qocyk7CiAgICAgICAgb3V0LmRhdGFbc10gPSB7fTsKICAgICAgICBmb3IgKGNvbnN0IGsgb2Yga2V5cykgb3V0LmRhdGFbc11ba10gPSBhd2FpdCByZWFkKHMsIGssIG51bGwpOwogICAgfQogICAgcmV0dXJuIG91dDsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGltcG9ydEFsbChiYWNrdXApIHsKICAgIGlmICghYmFja3VwIHx8IGJhY2t1cC5fZm9ybWF0ICE9PSAnd29hLWJhY2t1cC12MScgfHwgIWJhY2t1cC5kYXRhKSB7CiAgICAgICAgdGhyb3cgbmV3IEVycm9yKCflpIfku73moLzlvI/kuI3mraPnoa7vvIjpnIDopoEgd29hLWJhY2t1cC12Me+8iScpOwogICAgfQogICAgZm9yIChjb25zdCBzIG9mIE9iamVjdC5rZXlzKGJhY2t1cC5kYXRhKSkgewogICAgICAgIGZvciAoY29uc3QgayBvZiBPYmplY3Qua2V5cyhiYWNrdXAuZGF0YVtzXSA/PyB7fSkpIHsKICAgICAgICAgICAgYXdhaXQgd3JpdGUocywgaywgYmFja3VwLmRhdGFbc11ba10pOwogICAgICAgIH0KICAgIH0KICAgIHJldHVybiB0cnVlOwp9CgpleHBvcnQgZGVmYXVsdCB7CiAgICBOQU1FU1BBQ0UsCiAgICBpbml0U3RvcmFnZSwKICAgIGdldEJhY2tlbmRJbmZvLAogICAgY2hhdFNjb3BlLAogICAgY2hhclNjb3BlLAogICAgaGFzaEtleSwKICAgIHJlYWQsCiAgICB3cml0ZSwKICAgIHJlbW92ZSwKICAgIGxpc3QsCiAgICBsb2FkU2V0dGluZ3MsCiAgICBzYXZlU2V0dGluZ3MsCiAgICBsb2FkU3RhdGUsCiAgICBzYXZlU3RhdGUsCiAgICBsb2FkTWFwSW5kZXgsCiAgICBzYXZlTWFwSW5kZXgsCiAgICBsb2FkTWFwLAogICAgc2F2ZU1hcCwKICAgIGZpbmRNYXAsCiAgICBleHBvcnRBbGwsCiAgICBpbXBvcnRBbGwsCn07Cg==
+/**
+ * core/storage_manager.js — 按聊天隔离的持久化层
+ * ============================================================================
+ * 后端分流（由 st_adapter.detectHost() 的能力探测决定）：
+ *   1) TauriTavern：window.__TAURITAVERN__.api.extension.store（KV JSON）
+ *      - 官方建议：TT 页面无文件系统访问，localStorage 仅 WebKit 5 MiB / Chromium 10 MiB，
+ *        且"不随数据目录备份或同步"，扩展自有数据必须走 extension.store。
+ *      - 存储位置 data_root/_tauritavern/extension-store/<namespace>/kv/<table>/<key>.json
+ *      - namespace / table / key 只允许 [A-Za-z0-9_.-]，不能以 . 开头，不接受 . / ..
+ *      - 每个 (namespace, table, key) 独立文件；用 table 作 scope，key 作数据名。
+ *   2) 官方 SillyTavern：localStorage（官方扩展通行做法，键前缀 WOA:）
+ *   3) 两者都不可用时：进程内 Map（只读降级，刷新即丢，UI 会提示）
+ *
+ * 数据域：
+ *   global  设置、运行诊断
+ *   chat:*  每个 (characterId, chatId) 一份场景状态 state
+ *   char:*  每个角色一份世界书快照 / 接管清单
+ *   maps    索引 + 每个 location_key 一份封闭地图（用 hash 做 key，避开中文命名限制）
+ *   backups 导出备份
+ *
+ * 所有写操作串行化，避免 generate_interceptor 并发时互相覆盖（TT store 无跨 key 事务）。
+ * 不使用 Array.prototype.at / Object.hasOwn / toSorted 等新 API（Android 旧 WebView 缺失）。
+ */
+
+import { detectHost } from './st_adapter.js';
+
+export const NAMESPACE = 'world-optimizer-assistant';
+const LS_PREFIX = 'WOA:';
+
+let backend = null;          // 'tt-store' | 'localStorage' | 'memory'
+let store = null;            // TT extension.store
+let memory = new Map();      // 内存兜底 + 读缓存
+let writeChain = Promise.resolve();
+
+function sanitize(raw, maxLen = 80) {
+    const s = String(raw ?? '').replace(/[^A-Za-z0-9_.-]/g, '_');
+    const trimmed = s.replace(/^\.+/, '') || 'default';
+    return trimmed.slice(0, maxLen);
+}
+
+export function hashKey(raw) {
+    const s = String(raw ?? '');
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        h1 = (h1 ^ c) >>> 0;
+        h1 = Math.imul(h1, 0x01000193) >>> 0;
+        h2 = (h2 + c * (i + 7)) >>> 0;
+    }
+    return 'm' + h1.toString(36) + h2.toString(36);
+}
+
+function lsKey(scope, key) {
+    return LS_PREFIX + sanitize(scope) + ':' + sanitize(key);
+}
+
+export async function initStorage() {
+    if (backend) return getBackendInfo();
+    const host = await detectHost();
+    store = host.extensionStore;
+    if (store && typeof store.setJson === 'function' && typeof store.tryGetJson === 'function') {
+        backend = 'tt-store';
+    } else if (typeof globalThis.localStorage !== 'undefined') {
+        backend = 'localStorage';
+    } else {
+        backend = 'memory';
+    }
+    console.info('[WOA][storage] 后端 =', backend);
+    return getBackendInfo();
+}
+
+export function getBackendInfo() {
+    return { backend: backend ?? 'uninitialized', namespace: NAMESPACE };
+}
+
+/** 生成聊天级 scope（TT store 的 table / localStorage 的键段）。 */
+export function chatScope(ctx) {
+    const cid = sanitize(ctx?.characterId ?? 'nochar', 24);
+    const chatId = sanitize(ctx?.chatId ?? ctx?.currentChatId ?? 'nochat', 40);
+    return 'chat-' + cid + '-' + chatId;
+}
+
+export function charScope(ctx) {
+    return 'char-' + sanitize(ctx?.characterId ?? 'nochar', 40);
+}
+
+// ---------------------------------------------------------------------------
+// 底层读写
+// ---------------------------------------------------------------------------
+
+async function rawRead(scope, key) {
+    const table = sanitize(scope);
+    const k = sanitize(key);
+    if (backend === 'tt-store') {
+        const r = await store.tryGetJson({ namespace: NAMESPACE, table, key: k });
+        return r?.found ? r.value : undefined;
+    }
+    if (backend === 'localStorage') {
+        const raw = globalThis.localStorage.getItem(lsKey(table, k));
+        if (raw === null) return undefined;
+        try { return JSON.parse(raw); } catch (_) { return undefined; }
+    }
+    return memory.get(table + ':' + k);
+}
+
+async function rawWrite(scope, key, value) {
+    const table = sanitize(scope);
+    const k = sanitize(key);
+    if (backend === 'tt-store') {
+        await store.setJson({ namespace: NAMESPACE, table, key: k, value });
+    } else if (backend === 'localStorage') {
+        globalThis.localStorage.setItem(lsKey(table, k), JSON.stringify(value));
+    } else {
+        memory.set(table + ':' + k, value);
+    }
+    memory.set(table + ':' + k, value);
+}
+
+async function rawDelete(scope, key) {
+    const table = sanitize(scope);
+    const k = sanitize(key);
+    if (backend === 'tt-store') {
+        await store.deleteJson({ namespace: NAMESPACE, table, key: k });
+    } else if (backend === 'localStorage') {
+        globalThis.localStorage.removeItem(lsKey(table, k));
+    }
+    memory.delete(table + ':' + k);
+}
+
+async function rawKeys(scope) {
+    const table = sanitize(scope);
+    if (backend === 'tt-store') {
+        try { return await store.listKeys({ namespace: NAMESPACE, table }); } catch (_) { return []; }
+    }
+    if (backend === 'localStorage') {
+        const prefix = LS_PREFIX + table + ':';
+        const out = [];
+        for (let i = 0; i < globalThis.localStorage.length; i++) {
+            const k = globalThis.localStorage.key(i);
+            if (k && k.indexOf(prefix) === 0) out.push(k.slice(prefix.length));
+        }
+        return out;
+    }
+    const prefix = table + ':';
+    const out = [];
+    for (const k of memory.keys()) if (k.indexOf(prefix) === 0) out.push(k.slice(prefix.length));
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// 公共 API（写操作串行化 + 内存缓存）
+// ---------------------------------------------------------------------------
+
+export async function read(scope, key, fallback = null) {
+    await initStorage();
+    const ck = sanitize(scope) + ':' + sanitize(key);
+    if (memory.has(ck)) return memory.get(ck);
+    try {
+        const v = await rawRead(scope, key);
+        if (v === undefined) return fallback;
+        memory.set(ck, v);
+        return v;
+    } catch (e) {
+        console.warn('[WOA][storage] 读取失败', scope, key, e);
+        return fallback;
+    }
+}
+
+export function write(scope, key, value) {
+    const task = writeChain.then(async () => {
+        await initStorage();
+        await rawWrite(scope, key, value);
+    });
+    // 单条失败不阻断后续写入
+    writeChain = task.catch(e => console.error('[WOA][storage] 写入失败', scope, key, e));
+    return task;
+}
+
+export function remove(scope, key) {
+    const task = writeChain.then(async () => {
+        await initStorage();
+        await rawDelete(scope, key);
+    });
+    writeChain = task.catch(e => console.error('[WOA][storage] 删除失败', scope, key, e));
+    return task;
+}
+
+export async function list(scope) {
+    await initStorage();
+    return rawKeys(scope);
+}
+
+// ---------------------------------------------------------------------------
+// 领域便捷方法
+// ---------------------------------------------------------------------------
+
+export async function loadSettings() {
+    return read('global', 'settings', null);
+}
+
+export async function saveSettings(settings) {
+    return write('global', 'settings', settings);
+}
+
+export async function loadState(chatScopeName) {
+    return read(chatScopeName, 'state', null);
+}
+
+export async function saveState(chatScopeName, state) {
+    return write(chatScopeName, 'state', state);
+}
+
+export async function loadMapIndex() {
+    return read('maps', 'index', {});
+}
+
+export async function saveMapIndex(index) {
+    return write('maps', 'index', index);
+}
+
+export async function loadMap(locationKey) {
+    return read('maps', hashKey(locationKey), null);
+}
+
+export async function saveMap(locationKey, map) {
+    const idx = await loadMapIndex();
+    const h = hashKey(locationKey);
+    idx[h] = {
+        location_key: String(locationKey),
+        facility_name: String(map?.facility_name ?? ''),
+        parent_open_coordinate: String(map?.parent_open_coordinate ?? ''),
+        updated_at: new Date().toISOString(),
+    };
+    await saveMapIndex(idx);
+    return write('maps', h, map);
+}
+
+/**
+ * 精确检索（E2 结案）：坐标链唯一命中，命中即 0 API 直接渲染。
+ * v4.0 严禁坐标即兴改写 / 另造别名，故【不做别名模糊兜底】——同地异名由
+ * 「开放路牌只用已建档清单标准名」在源头防住，而非靠事后模糊匹配补救。
+ */
+export async function findMap(locationKey) {
+    const exact = await loadMap(String(locationKey ?? ''));
+    if (exact) return { map: exact, match: 'exact' };
+    return null;
+}
+
+export async function exportAll() {
+    await initStorage();
+    const scopes = ['global', 'maps', 'char-default', 'backups'];
+    const out = { _format: 'woa-backup-v1', exported_at: new Date().toISOString(), data: {} };
+    // chat:* 通过 table 列表发现（TT）或 localStorage 前缀扫描
+    let allScopes = scopes.slice();
+    try {
+        if (backend === 'tt-store') {
+            const tables = await store.listTables({ namespace: NAMESPACE });
+            allScopes = Array.from(new Set(allScopes.concat(tables)));
+        } else if (backend === 'localStorage') {
+            const seen = {};
+            for (let i = 0; i < globalThis.localStorage.length; i++) {
+                const k = globalThis.localStorage.key(i);
+                if (k && k.indexOf(LS_PREFIX) === 0) {
+                    const seg = k.slice(LS_PREFIX.length).split(':')[0];
+                    if (seg) seen[seg] = true;
+                }
+            }
+            allScopes = Array.from(new Set(allScopes.concat(Object.keys(seen))));
+        }
+    } catch (_) { /* 尽力导出 */ }
+    for (const s of allScopes) {
+        const keys = await list(s);
+        out.data[s] = {};
+        for (const k of keys) out.data[s][k] = await read(s, k, null);
+    }
+    return out;
+}
+
+export async function importAll(backup) {
+    if (!backup || backup._format !== 'woa-backup-v1' || !backup.data) {
+        throw new Error('备份格式不正确（需要 woa-backup-v1）');
+    }
+    for (const s of Object.keys(backup.data)) {
+        for (const k of Object.keys(backup.data[s] ?? {})) {
+            await write(s, k, backup.data[s][k]);
+        }
+    }
+    return true;
+}
+
+export default {
+    NAMESPACE,
+    initStorage,
+    getBackendInfo,
+    chatScope,
+    charScope,
+    hashKey,
+    read,
+    write,
+    remove,
+    list,
+    loadSettings,
+    saveSettings,
+    loadState,
+    saveState,
+    loadMapIndex,
+    saveMapIndex,
+    loadMap,
+    saveMap,
+    findMap,
+    exportAll,
+    importAll,
+};

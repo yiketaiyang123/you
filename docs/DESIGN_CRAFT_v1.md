@@ -1,1 +1,301 @@
-IyDnlJ/kuqfliLbkvZzns7vnu5/orr7orqEgdjEuMQoKPiB2MS4wIOeahOmUmeWcqOWTqu+8muaKiuOAjERDIOS4jeWPr+i+vuOAjeW9k+aIkOS6huWNoeeahOiuvuiuoe+8jOWFtuWunuaYr+aIkea8j+S6huaVtOW8oOOAiuajgOWumuS/ruato+ihqOOAi+WSjOOAiueUn+S6p+WKoOaIkOihqOOAi+OAggo+IOWNoeeahOWFrOW8j+S7juadpeS4jeaYr+OAjOaguOW/g+WxnuaApyArIGQyMOOAje+8jOiAjOaYryAqKuaguOW/g+WxnuaApyArIOWQhOajgOWumuS/ruatoyArIGQyMCoq44CCCj4g5L+u5q2j5YC85p2l6Ieq6KOF5aSH44CB5oqA6IO944CB5Lul5Y+K6IOM5YyF6YeM6YKj5Lqb5LiN6KOF5aSH5Lmf55Sf5pWI55qE5aWH54mp44CCCj4g5omA5Lul56We6K+d5LiN5piv5pCT5LiN5Ye65p2l77yM5pivKirmsqHlrablr7nlupTmioDog73jgIHmsqHnqb/lr7nlupToo4XlpIfml7YqKuaQk+S4jeWHuuadpeOAggoKLS0tCgojIyAxLiDlroPlnKjkuInmnaHljp/liJnph4znmoTkvY3nva4KCnwg5Y6f5YiZIHwg55Sf5Lqn57O757uf55qE6JC95a6eIHwKfCAtLS0gfCAtLS0gfAp8IOaPkuS7tuacrOWcsOiDveWujOaIkOeahO+8jOe7neS4jem6u+eDpiBBSSB8IERD44CB5o636aqw44CB5L+u5q2j5YC85rGH5oC744CB5omj5paZ44CB5omj6LWE5rqQ44CB6YWN5pa55oyH57q577yM5YWo5piv5pys5Zyw57qv5Ye95pWwIHwKfCDmj5Lku7YgQUkg6IO95a6M5oiQ55qE77yM57ud5LiN6bq754Om5q2j5paHIEFJIHwg5Lqn54mp55qE5oiY5paX5pWw5YC855SxIGBpdGVtLWtlZXBlcmAg56Gu5a6a5oCn6ZS76YCg77yMQUkg5LiN5Y+C5LiOIHwKfCDmraPmlocgQUkg5Y+q6LSf6LSj5Y+Z5LqLIHwg5Y+q5pS25Yiw5LiA5q6144CM546p5a625YGa5oiQ5LqG5LuA5LmI44CN77yM5pWw5YC85L6b55CG6Kej44CB5LiN6KaB5rGC5aSN6L+wIHwKCi0tLQoKIyMgMi4g5Y2h6YeM55qE5p2D5aiB5pWw5a2X77yI54Wn5oqE77yJCgojIyMgMi4xIERDIOWfuuWHhgoKfCDlk4HotKggfCDmma7pgJogfCDkvJjoia8gfCDnqIDmnIkgfCDlj7Lor5cgfCDkvKDor7QgfCDnpZ7or50gfAp8LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18LS0tfAp8IOWfuuehgCBEQyB8IDYgfCAxMCB8IDE2IHwgMjIgfCAzMCB8IDQwIHwKCiMjIyAyLjIg5p2Q5paZIERDIOS/ruatowoK5pyA57uIIERDID0g5Z+656GAIERDICsgzqMg5ZCE5oqV5YWl5p2Q5paZIERDIOKIkiDlt6Xlhbcv5Zu+57q4IERDIOKIkiAqKuijheWkhy/mioDog73nmoTnlJ/kuqfliqDmiJAqKgoKfCDlk4HotKggfCDmma7pgJogfCDkvJjoia8gfCDnqIDmnIkgfCDlj7Lor5cgfCDkvKDor7QgfCDnpZ7or50gfAp8LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18LS0tfAp8IOadkOaWmSBEQyB8ICswIHwgKzF+MiB8ICszfjUgfCArNn45IHwgKzEwfjE1IHwgKzE2fjI1IHwKCuadkOaWmSBEQyDnlKggYGhhc2go5p2Q5paZ5ZCNfOWTgei0qClgIOehruWumuaAp+WPluWAvO+8muWQjOS4gOaJueadkOaWmeawuOi/nOWQjOS4gOS4quaVsO+8jOmHjeW8gOmdouadv+WIt+S4jeWHuuabtOWlveeahOOAggoKIyMjIDIuMyDmo4DlrprlhazlvI/vvIh2MS4xIOS/ruato++8iQoKYGBgCuWbuuWumuWAvCBUID0g5qC45b+D5bGe5oCnICsg6K+l5bGe5oCn55qE5LqU57u05qOA5a6aICsg55Sf5Lqn5qOA5a6aICsg6Lqr5Lu9CuaAu+WAvCAgICAgPSBUICsgZDIwCmBgYAoK5LiJ5Liq5L+u5q2j5p2l5rqQ77yM5YWo6YO96KaB566X77yaCgp8IOadpea6kCB8IOS+i+WtkCB8IOivu+azlSB8CnwgLS0tIHwgLS0tIHwgLS0tIHwKfCDoo4XlpIfmoI8gfCDmiqTohZXlhpnnnYDjgIznlJ/kuqfmo4Dlrpo6ICsz44CNIHwg5Y2h6Z2i5paH5pysIC8g5o+S5Lu26K+N5p2hIHwKfCAqKuiDjOWMhe+8iOS4jeepv+aItOS5n+eUn+aViO+8iSoqIHwg5LiA5p6a44CM5pm65YqbKzLjgI3nmoTpqrDlrZDjgIHmiqTnrKYgfCDljaHpnaLmlofmnKwgLyDmj5Lku7bor43mnaEgfAp8IOaKgOiDvSB8IOiiq+WKqOW4uOmpu++8m+S4u+WKqOimgeeOqeWutuacrOi9ruaJi+WKqOWLvumAiSB8IOWNoemdouaWh+acrCAvIOaPkuS7tuivjeadoSB8Cnwg6Lqr5Lu9IHwg5Y2h6YeM44CM6Lqr5Lu9W0Vd44CNIHwgYGN0eC5pZGVudGl0eWDvvIzpu5jorqQgMCB8CgojIyMgMi40IOajgOWumuS/ruato+ihqO+8iOOAiuWTgei0qOaViOaenOmZkOWumuOAi+WOn+aWh++8iQoKfCDlk4HotKggfCDlkb3kuK0v6Zeq6YG/IHwg5LqU57u05qOA5a6aIHwg5YWI5pS7IHwg54q25oCB5oq15oqXIHwg55Sf5Lqn5qOA5a6aIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IOaZrumAmi/kvJjoia8gfCDml6AgfCDml6AgfCDml6AgfCDml6AgfCDml6AgfAp8IOeogOaciSB8ICsxfjIgfCArMX4yIHwgKzF+MiB8ICsxfjIgfCArMn40IHwKfCDlj7Lor5cgfCArM341IHwgKzF+MyB8ICsxfjQgfCArMn4zIHwgKzV+NyB8Cnwg5Lyg6K+0IHwgKzZ+OCB8ICszfjQgfCArM343IHwgKzR+NSB8ICs4fjEwIHwKfCDnpZ7or50gfCArOH4xMCB8ICs1fjYgfCArNX4xMCB8ICs2fjggfCArMTF+MTUgfAoKYGl0ZW0ta2VlcGVyYCDnmoTor43mnaHmsaDmjInov5nlvKDooajnvKnmlL7vvIh2MS4xIOS/ruato++8muS7peWJjeaJgOacieWTgei0qOmDveWPque7mSArMX4y77yM5Lyg6K+05q2m5Zmo5ZKM5pmu6YCa6ZOB5YmR5LiA5Liq5rC05bmz77yJ44CCCgojIyMgMi41IOeUn+S6p+WKoOaIkOihqO+8iERDIOWHj+WFjSAvIOWksei0peS/neaKpCAvIOmYiOWAvO+8iQoKfCDlk4HotKggfCDnlJ/kuqfliqDmiJAgfAp8IC0tLSB8IC0tLSB8Cnwg5pmu6YCaIHwgREMg4oiSMSB8Cnwg5LyY6ImvIHwgREMg4oiSMn4z77yb6LWE5rqQIOKIkjN+NSUgfAp8IOeogOaciSB8IERDIOKIkjR+Ne+8m+S6p+mHjyArMe+8m+i1hOa6kCDiiJI2fjEwJe+8m+aXtumXtCDiiJIyMH4yNSUgfAp8IOWPsuivlyB8IERDIOKIkjZ+OO+8m+i1hOa6kCDiiJIxMX4xNiXvvJvmnZDmlpnoioLnnIHvvIhkMjDiiaUxNu+8ie+8m+Wksei0peS/neaKpO+8iOaNn+avgemZjeS4uiAyNSXvvInvvJvnsr7nm4rmsYLnsr7pmIjlgLwg4oiSMX4yIHwKfCDkvKDor7QgfCDotYTmupAg4oiSMTd+MjQl77yb5p2Q5paZ6IqC55yB77yIZDIw4omlMTTvvInvvJvlpLHotKXkv53miqTvvIjmjZ/mr4HpmY3kuLogMTUl77yJ77yb6ZiI5YC8IOKIkjN+NSB8Cnwg56We6K+dIHwg5ZOB6LSo5o+Q5Y2H77yb6LWE5rqQIOKIkjI1fjMwJe+8m+adkOaWmeiKguecge+8iGQyMOKJpTEy77yJ77yb5aSx6LSl5L+d5oqk77yI5o2f5q+B6ZmN5Li6IDAl77yJ77yb6ZiI5YC8IOKIkjZ+MTDvvJvlpKflpLHotKXosYHlhY0gfAoK5o+S5Lu255uu5YmN5a6e6KOF77yaKipEQyDlh4/lhY0gLyDotYTmupDlh4/lhY0gLyDnsr7nm4rmsYLnsr7pmIjlgLwgLyDlpLHotKXkv53miqQgLyDlpKflpLHotKXosYHlhY0qKuOAggrmnZDmlpnoioLnnIHvvIjmjIkgZDIwIOmYiOWAvOecgeaWme+8ieeVmeWIsCBXIOezu+WIl++8jOaVsOWAvOS4jeW9seWTjeW9k+WJjee7k+eul+ato+ehruaAp+OAggoKIyMjIDIuNiDpqrDmsaAKCuWPquavlOOAjOeUn+WRveWxgue6p+OAjeS4juOAjOWTgei0qOWxgue6p+OAje+8jOS4juetiee6p+aXoOWFs++8mgoKLSDop5LoibLlsYLnuqcgPiDlk4HotKjlsYLnuqcg4oaSIDJkMjAg5Y+W6auY77yI5LyY5Yq/77yJCi0g6KeS6Imy5bGC57qnIDwg5ZOB6LSo5bGC57qnIOKGkiAyZDIwIOWPluS9ju+8iOWKo+WKv++8iQotIOebuOetiSDihpIgMWQyMAoKIyMjIDIuNyDor4TnuqcKCnwg5p2h5Lu2IHwg57uT5p6cIHwKfCAtLS0gfCAtLS0gfAp8IGQyMCA9IDEg5LiU5piv5oiQ5ZOB77yI5pyq6LGB5YWN77yJIHwg5aSn5aSx6LSl77yM5oqV5YWl54mpIDEwMCUg5o2f5q+BIHwKfCDmgLvlgLwgPCBEQyB8IOWksei0pe+8jOaNn+iAlyA1MCUgfAp8IOaAu+WAvCDiiaUgREMgfCDmiJDlip/vvIzkuqflh7rlj5blk4HotKjljLrpl7QgNDDigJM2MCUgfAp8IOaAu+WAvCDiiaUgREMgKyAoMjAg4oiSIOmYiOWAvOS/ruatoykgfCDnsr7nm4rmsYLnsr7vvIzkuqflh7rlj5YgOTDigJMxMDAlIHwKCiMjIyAyLjgg6LWE5rqQ5raI6ICX77yI5Y2V5Lu25oC76YeP77yM5Y+W5Yy66Ze05Lit5L2N77yJCgp8IOWTgei0qCB8IOaZrumAmiB8IOS8mOiJryB8IOeogOaciSB8IOWPsuivlyB8IOS8oOivtCB8IOelnuivnSB8CnwtLS18LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18CnwgSFArTVArU1AgfCA1MH4xMDAgfCAxMDB+NDAwIHwgNDAwfjEwMDAgfCAxMDAwfjIwMDAgfCAyMDAwfjQ1MDAgfCA0NTAwfjcwMDAgfAoK6KGM5Lia5Yaz5a6a5ouG5YiG77ya6ZS76YCgIDM6N++8iEhQOlNQ77yJ44CB54K86YeRIDk6Me+8iE1QOlNQ77yJ44CB54O56aWqIDg6Mu+8iFNQOkhQ77yJ44CB6KOB57ydIDY6NO+8iFNQOkhQ77yJ44CCCgojIyMgMi45IOWTgei0qOimgeaxggoK5Y2K5oiQ5ZOBL+aIkOWTgemcgCoq6Iez5bCR5Lik56eN5ZCM5ZOB6LSo5oqV5YWl54mpKirvvIzlkKbliJnkuqfnianpmY3kuIDmoaPjgILln7rnoYDliqDlt6XkuI3lgZrmraTopoHmsYLjgIIKCi0tLQoKIyMgMy4g5LqU5q2l5rWB56iLCgpgYGAK4pGgIOmAiemFjeaWue+8iOWPr+mAie+8muWLvumAieacrOi9ruimgeeUqOeahOS4u+WKqOaKgOiDve+8iQrikaEgcHJlY2hlY2vvvJrnvLrku4DkuYjmnZDmlpkgLyBEQyDlpJrlsJEgLyDkv67mraPlgLzlpJrlsJEgLyDotYTmupDlpJ/kuI3lpJ8gLyDmu6HpqrDog73kuI3og73liLAK4pGiIGp1ZGdl77ya5o636aqw44CB5q+UIERD44CB5a6a6K+E57qnCuKRoyDnu5PnrpfvvJrmiaPmnZDmlpkgKyDmiaPotYTmupDvvIjlkKvmioDog73mtojogJfvvInihpIgZm9yZ2Ug4oaSIOWGmeWbnuiDjOWMhQrikaQg5a2Y6YWN5pa5IOKGkiDmjpLpmJ/ms6jlhaXvvIjnjqnlrrblj5HpgIHlkI7otLTliLDku5bpgqPlj6Xor53lkI7pnaLvvIkKYGBgCgojIyMg4pGiIOaOt+mqsOaYr+OAjOi/measoeOAjeeahO+8jOS6p+eJqeaYr+OAjOawuOi/nOOAjeeahAoKLSDmjrfpqrDkuI3lrZjvvJrmr4/mrKHph43mlrDmjrfvvIzov5nmrKHmiJDlip/jgIHkuIvmrKHlj6/og73nsr7nm4rmsYLnsr7jgIIKLSDkuqfnianlrZjlv6vnhafvvJrpppbmrKHmiJDlip/mioogYHtiYXNlLCBtb2RzLCBlZmZlY3RzfWAg5pW05Lu95a2Y6L+b6YWN5pa577yb5ZCM6YWN5pa55YaN5oiQ5Yqf55u05o6l6L+U5Zue5b+r54Wn44CCCgotLS0KCiMjIDQuIOmFjeaWueaooeWeiwoKYGBgCmtleSA9IOexu+WeiyPooYzkuJoj5ZOB6LSoI+aguOW/g+WxnuaApyPmjpLluo/lkI7nmoRb5p2Q5paZ5ZCNw5flk4HotKjDl+WNleS7tuaVsOmHj10KYGBgCgrmnZDmlpnpobrluo/kuI3lvbHlk43vvJvlgZogMyDku7bmjInljZXku7Ygw5cz77yM5LiN5Lya5Y+Y5oiQ5paw6YWN5pa544CCCgotLS0KCiMjIDUuIOazqOWFpe+8iHYxLjMg5a6a56i/77ya5oyJ5Yqf6IO95YiG5Z2X77yM5ZCE5bim5ZCE55qE5o+Q56S677yJCgoqKuS4jeWGmei+k+WFpeahhuOAgioqIOi+k+WFpeahhuaYr+eOqeWutuiHquW3seWGmeivneeahOWcsOaWue+8jOaPkuS7tuW+gOmHjOWhnuS4nOilv+aXoueijeecvOWPiOWuueaYk+iiq+ivr+aUueOAggoK5q2j56Gu5pe25py677ya546p5a6254K55Y+R6YCBIOKGkiDmj5Lku7bmiormnKzova7mlJLkuIvnmoTmk43kvZzotLTlnKjku5bpgqPlj6Xor50qKuWQjumdoioqIOKGkiDmraPmlocgQUkg6K+75YiwIOKGkiDlrr/kuLvmraPliJnmiorlroPpmpDol4/jgIIKCiMjIyA1LjEg57uf5LiA5aSW5aOz77yI5omA5pyJ5Yqf6IO95ZCM5LiA5aWX6aqo5p6277yJCgpgYGAK5oiR5oqK5p2Q5paZ5pGG5LiK56Cn5Y+w77yM5oqh6LW36ZSk5a2Q44CCICAgICAgICAgICAgICAgICDihpAg546p5a625Y6f6K+d77yM6Zu25YyF6KO544CB5LiN5Zue5pi+Cgo855So5oi35pys6L2u6L6T5YWlPgp7e3VzZXJ9fQo8L+eUqOaIt+acrOi9rui+k+WFpT4K5Lul5LiL5Li65bel5YW35o+S5Lu25omn6KGM57uT5p6c77yM6K+35bCG5YW26KeG5Li65bey57uP5Y+R55Sf55qE5LqL5a6e77yM6J6N5YWl5o6l5LiL5p2l55qE5Ymn5oOF5Y+Z5LqL5Lit77yM5bm25rOo5oSP5Y+Y6YeP5pu05pawOgoK5Lul5LiL5piv55So5oi36L+b6KGM55qE55Sf5Lqn5Yi25L2c5pON5L2c77yM6J6N5YWl5Ymn5oOF5Y+Z5LqL77yM5rOo5oSP6L+b6KGM55u45YWz5Y+Y6YeP5pu05pawCjznlJ/kuqfliLbkvZw+Cnt7dXNlcn195raI6ICX6Zyc6ZOB6ZStw5cy44CB5Yaw6auTw5cx77yM5Lul6ZS76YCg5LmL5rOV5oiQ5Yqf5Yi25L2c44CQ6Zyc6ZOB6ZW/5YmR44CR77yI56iA5pyJ77yJ77yM5oiQ6Imy5p6B5L2z77yM5Yeg5peg55GV55a144CCCu+8iOWItuS9nOajgOWumu+8muWKm+mHjyAyMCArIOWKm+mHj+ajgOWumiA1ICsg55Sf5Lqn5qOA5a6aIDcgKyBkMjAgMTIgPSA0NCDvvI8gREMgMjPvvJvnsr7nm4rmsYLnsr7vvIkKPC/nlJ/kuqfliLbkvZw+Cgrku6XkuIvmmK/nlKjmiLflr7nnianlk4HnmoTkvb/nlKjkuI7mk43kvZzvvIzms6jmhI/ov5vooYznm7jlhbPlj5jph4/mm7TmlrAKPOeJqeWTgeiwg+aVtOS4juS9v+eUqD4K5Lul5LiL5Li6546p5a625Zyo6KOF5aSH5qCP55qE56m/5oi06L+H56iL5ZKM5pei5a6a57uT5p6c77yaCuijheWkh+OAjOmcnOWIg+OAje+8iOWPs+aJi++8ie+8jOWNuOS4i+S6huWOn+S9jeeahOOAjOaXp+WJkeOAjQo8L+eJqeWTgeiwg+aVtOS4juS9v+eUqD4KCuivt+agueaNruS7peS4i+aImOaWl+aVsOaNruS4jue7k+aehOiejeWFpeWPmeS6i++8jOagueaNruWPmeS6i+imgeaxgueUn+aIkOS4gOautea1geeVheeahOaImOaWl+WPmeS6i++8jOW5tui/m+ihjOebuOWFs+WPmOmHj+abtOaWsAo85oiY5paX5pWw5o2u5LiO57uT5p6cPgrigKbigKYKPC/miJjmlpfmlbDmja7kuI7nu5Pmnpw+CmBgYAoK5Zub5bGC5ZCE566h5LiA5Lu25LqL77yaCgp8IOWxgiB8IOWGheWuuSB8IOeuoeS7gOS5iCB8CnwgLS0tIHwgLS0tIHwgLS0tIHwKfCDnvbLlkI3lnZcgYDznlKjmiLfmnKzova7ovpPlhaU+YCB8IOWPquaciSBge3t1c2VyfX1gIHwg57uZ44CM6LCB5Zyo6K+06K+d44CN55uW56ug77yM5LiN5Zue5pi+5Y6f6K+dIHwKfCDlhajlsYDpppblj6UgfCDjgIzku6XkuIvkuLrlt6Xlhbfmj5Lku7bmiafooYznu5PmnpzvvIzor7flsIblhbbop4bkuLrlt7Lnu4/lj5HnlJ/nmoTkuovlrp7igKbigKbjgI0gfCAqKuWumuaApyoq77ya6L+Z5piv5o+S5Lu255qE6K6h566X57uT5p6c77yM5LiN5piv546p5a625Zyo6K+06K+dIHwKfCDlip/og70gbGVhZCB8IOOAjOS7peS4i+aYr+eUqOaIt+i/m+ihjOeahOeUn+S6p+WItuS9nOaTjeS9nO+8jOiejeWFpeWJp+aDheWPmeS6i++8jOazqOaEj+i/m+ihjOebuOWFs+WPmOmHj+abtOaWsOOAjSB8ICoq5oyH5LukKirvvJrov5nkuIDnsbvmk43kvZzmgI7kuYjlhpnov5vlj5nkuovjgIHopoHkuI3opoHmm7TmlrDlj5jph48gfAp8IOWwj+iKguagh+etviB8IGA855Sf5Lqn5Yi25L2cPmAgYDznianlk4HosIPmlbTkuI7kvb/nlKg+YCBgPOaImOaWl+aVsOaNruS4jue7k+aenD5gIHwgKirovrnnlYwqKu+8mkFJIOS4gOecvOeci+WHuuWTquauteWxnuS6juWTquexu+aTjeS9nCB8Cnwg5Zy65omA5Y+lIHwg44CM5Lul5LiL5Li6546p5a625Zyo6KOF5aSH5qCP55qE56m/5oi06L+H56iL5ZKM5pei5a6a57uT5p6c77ya44CNIHwgKirlrprkvY0qKu+8muefreWPpeaTjeS9nOaJjeihpe+8jOmVv+WPpe+8iOeUn+S6py/miJjmlpfvvInmraPmlofoh6rotrPlsLHkuI3ooaUgfAoKIyMjIDUuMiDlip/og73ooagKCnwgZ3JvdXAgfCBsZWFk77yI5Y6f5qC35YaZ6L+b5rOo5YWl77yJIHwg5qCH562+IHwg5Zy65omA5Y+lIHwg5p2l5rqQIHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGNyYWZ0IHwg5Lul5LiL5piv55So5oi36L+b6KGM55qE55Sf5Lqn5Yi25L2c5pON5L2c77yM6J6N5YWl5Ymn5oOF5Y+Z5LqL77yM5rOo5oSP6L+b6KGM55u45YWz5Y+Y6YeP5pu05pawIHwgYDznlJ/kuqfliLbkvZw+YCB8IOWQpiB8IOeUn+S6p+WPsCB8CnwgaXRlbSB8IOS7peS4i+aYr+eUqOaIt+WvueeJqeWTgeeahOS9v+eUqOS4juaTjeS9nO+8jOazqOaEj+i/m+ihjOebuOWFs+WPmOmHj+abtOaWsCB8IGA854mp5ZOB6LCD5pW05LiO5L2/55SoPmAgfCAqKuaYryoq77yI6KOF5aSH5qCPL+ihjOWbiu+8iSB8IOijheWkh+OAgeWNuOS4i+OAgeS9v+eUqCB8CnwgYmF0dGxlIHwg6K+35qC55o2u5Lul5LiL5oiY5paX5pWw5o2u5LiO57uT5p6E6J6N5YWl5Y+Z5LqL77yM5qC55o2u5Y+Z5LqL6KaB5rGC55Sf5oiQ5LiA5q615rWB55WF55qE5oiY5paX5Y+Z5LqL77yM5bm26L+b6KGM55u45YWz5Y+Y6YeP5pu05pawIHwgYDzmiJjmlpfmlbDmja7kuI7nu5Pmnpw+YCB8IOWQpiB8IOaImOaWl+e7k+eulyB8CnwgYXR0ciB8IOS7peS4i+aYr+eUqOaIt+WvueinkuiJsueahOWxnuaAp+WIhumFjeaTjeS9nO+8jOazqOaEj+i/m+ihjOebuOWFs+WPmOmHj+abtOaWsCB8IGA85bGe5oCn5YiG6YWNPmAgfCDlkKYgfCDlsZ7mgKfngrnliIbphY0gfAp8IHNob3AgfCDku6XkuIvmmK/nlKjmiLfkuI7llYbkurrnmoTkuqTmmJPov4fnqIvvvIzms6jmhI/ov5vooYznm7jlhbPlj5jph4/mm7TmlrAgfCBgPOS6pOaYk+e7k+eulz5gIHwg5ZCmIHwg5Lmw5Y2WIHwKfCByZXN0IHwg5Lul5LiL5piv55So5oi355qE5LiA5qyh5LyR5pW077yM5rOo5oSP6L+b6KGM55u45YWz5Y+Y6YeP5pu05pawIHwgYDzkvJHmlbTmgaLlpI0+YCB8IOWQpiB8IOaJjuiQpS/kvJHmga8gfAp8IGN1c3RvbSB8IOS7peS4i+aYr+eUqOaIt+eahOmZhOWKoOaTjeS9nO+8jOazqOaEj+i/m+ihjOebuOWFs+WPmOmHj+abtOaWsCB8IGA86ZmE5Yqg5pON5L2cPmAgfCDlkKYgfCDlhZzlupUgfAoKKirkuLrku4DkuYjmjInlip/og73liIflnZfogIzkuI3mmK/kuIDkuKrlpKfljIXoo7kqKu+8muWkluWxguagh+etvuS8muaKiueUn+S6p+OAgeeJqeWTgeOAgeaImOaWl+WOi+aIkOS4gOWdqOa3t+WQiOaMh+S7pO+8jEFJIOWIhuS4jea4heWTquS4quaVsOWAvOWxnuS6juWTquS7tuS6i+OAguWIh+Wdl+WQjuavj+Wdl+iHquW4puivreWig++8jOijheWkh+WKoOaIkOS4jeS8mui3n+edgOeUn+S6p+ajgOWumuS4suWRs+OAggoKKirlkIznu4TlpJrmnaHlkIjlubYqKu+8muS4gOi9rumHjOaXouepv+aItOWPiOWWneiNryDihpIg6YO96L+b5ZCM5LiA5LiqIGA854mp5ZOB6LCD5pW05LiO5L2/55SoPmDvvIzlnZflhoXmjInlhaXpmJ/pobrluo/mjpLliJfvvJvkuI3lkIznu4TmjInpppbmrKHlh7rnjrDpobrluo/mjpLliJfjgIIKCioq5Li65LuA5LmI55Sf5Lqn5Z2X5LiN6KGl5Zy65omA5Y+lKirvvJpge3t1c2VyfX3mtojogJfpnJzpk4HplK3DlzLigKbigKbmiJDlip/liLbkvZzjgJDpnJzpk4Hplb/liZHjgJFgIOacrOi6q+S4u+iwk+Wuvum9kOWFqO+8m+iAjCBg6KOF5aSH44CM6Zyc5YiD44CN77yI5Y+z5omL77yJ77yM5Y245LiL5LqG5Y6f5L2N55qE44CM5pen5YmR44CNYCDov5nnp43nn63lj6XnvLror63looPvvIzlvpflhYjor7TmmI7jgIzlnKjoo4XlpIfmoI/jgIHlnKjnqb/miLTjgI3jgIIKCiMjIyA1LjMg5bmC562JCgrlkIzkuIDmnaHmtojmga/ph43lpI3lpITnkIbvvIzlhYjliaXml6flsL7lt7Tlho3ph43otLTvvJpgPOeUqOaIt+acrOi9rui+k+WFpT5gIOWPquWHuueOsOS4gOasoe+8jOWFqOWxgOmmluWPpeWPquWHuueOsOS4gOasoe+8jOavj+S4quWKn+iDveWdl+WQhOiHquWPquWHuueOsOS4gOasoeOAggrmsqHmnInlvoXms6jlhaXlhoXlrrnml7bvvIxgY29tcG9zZSgpYCDljp/moLfov5Tlm57vvIzkuIDkuKrlrZfpg73kuI3lpJrlhpnjgIIK5ZCM5pe26IO95riF5o6JIHYxLjfvvIjoo7jlvJXlr7zor63vvInjgIF2MS4477yIYDzmj5Lku7bms6jlhaU+YCDlpKfljIXoo7nvvInjgIF2MS45IOmmlueJiO+8iOOAjOiuoeeul+e7k+aehOOAje+8ieeahOWtmOmHj+a2iOaBr+OAggoKIyMjIDUuNCDpmpDol4/vvIjlj6rmlLnmmL7npLrvvIkKCuWuv+S4u+ato+WImeaJqeWxleS6lOadoSBgbWFya2Rvd25Pbmx5YCDop4TliJnvvJoKCnwg6KeE5YiZIHwg5q2j5YiZIHwg5L2c55SoIHwKfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGJvZHkgfCBgL1xuKuS7peS4i+S4uuW3peWFt+aPkuS7tuaJp+ihjOe7k+aenFtcc1xTXSokL2AgfCDku47pppblj6XliLDmtojmga/nu5PlsL7mlbTmrrXmirnmjonvvIjlkI7pnaLlhajmmK/ms6jlhaXvvIkgfAp8IGJvZHktY2FsYyB8IGAvXG4q5Lul5LiL5piv5bel5YW35o+S5Lu26K6h566X57uT5p6EW1xzXFNdKiQvYCB8IOa4hSB2MS45IOmmlueJiOaOqui+nueahOWtmOmHj+alvOWxgiB8CnwgYm9keS1vbGQgfCBgL1xuKjzmj5Lku7bms6jlhaU+W1xzXFNdKiQvYCB8IOa4hSB2MS44IOeahOWtmOmHj+alvOWxgiB8Cnwgd3JhcCB8IGAvXG4qPOeUqOaIt+acrOi9rui+k+WFpT5cbltcc1xTXSo/XG48XC/nlKjmiLfmnKzova7ovpPlhaU+L2dgIHwg5oq55o6J572y5ZCN5Z2X77yI6YeM6Z2i5Y+q5pyJIGB7e3VzZXJ9fWDvvIzmmL7npLrml6DmhI/kuYnvvIkgfAp8IGxlZ2FjeSB8IOaXpyBgPOeOqeWutuacrOi9ruWbnuWkjT5gIOWMheijuSB8IOa4hSB2MS43IOWtmOmHjyB8CgrmuLLmn5Plrozlj6rliannjqnlrrboh6rlt7HpgqPlj6Xor53jgILlj5HpgIHnu5kgQUkg55qE5YaF5a655Y6f5qC35L+d55WZ44CCCummluWPpeaYr+WUr+S4gOmUmueCueKAlOKAlCoq5pS55a2X5b+F6aG75ZCM5q2lIGB1aS9oaWRlX2luamVjdGlvbi5qc2Ag55qEIGBGSU5EX0JPRFlgKirvvIzlkKbliJnms6jlhaXlnZfkvJrlnKjnlYzpnaLkuIrmmrTpnLLjgIIK5Y6G5Y+y5o6q6L6e5LiA5b6L55WZ5LiA5p2hIGxlZ2FjeSDop4TliJnvvIznjqnlrrbljYfnuqflkI7ml6fmpbzlsYLkuI3kvJrnqoHnhLbpnLLppoXjgIIKCi0tLQoKIyMgNi4g5LiOIGl0ZW0ta2VlcGVyIOeahOihlOaOpQoKfCDnjq/oioIgfCDosIHlgZogfAp8IC0tLSB8IC0tLSB8Cnwg5Lqn54mp55qE5Z+656GA5YC877yI5pS75Ye7L+mYsuW+oS/lqIHlipvvvIkgfCBgSXRlbUtlZXBlci5mb3JnZSguLi4sIHsgcmF0aW8gfSlgIHwKfCDkuqfniannmoTor43mnaHvvIjlkKvnlJ/kuqfmo4DlrprvvIkgfCBgZm9yZ2VgIOaMieWTgei0qOe8qeaUvuaKveWPliB8Cnwg5Lqn54mp55qE54m55pWIIHwgYGZvcmdlYCDmjIkgYDJeLXxncmFkZS1jYXB8YCDliqDmnYPmir3lj5YgfAp8IOS6p+eJqeeahOaDheaZr+aPj+i/sCB8IOato+aWhyBBSe+8iOWug+acrOadpeWwseaThemVv++8iSB8CgrmnZDmlpkv5Y2K5oiQ5ZOB5LiN5YaZ5oiY5paX6K+N5p2h77yI5Y2h77ya5p2Q5paZ5Y+q5YaZIERDIOS/ruato+S4juadkOaWmeeJueaAp++8ieOAggoKLS0tCgojIyA3LiDlt7Lnn6XovrnnlYwKCjEuICoq56We6K+d5LiN5piv5LiN5Y+v6L6+KirjgILoo7joo4Xmu6HnuqfvvJozNiArIDIwID0gNTYgPCA3Mu+8jOehruWunuaQk+S4jeWHuuadpe+8mwogICDnqb/kuIrjgIznlJ/kuqfmo4DlrpogKzE144CN44CMREMg4oiSOOOAjeeahOijheWkh+WQjiAzNiArIDE1ICsgMjAgPSA3MSDiiaUgNjTvvIzlsLHog73mkJPkuobjgIIKICAgYHByZWNoZWNrKCkucmVhY2hhYmxlYCDlj6rlkYror4nkvaDjgIzlvZPliY3oo4XlpIfmu6HpqrDlpJ/kuI3lpJ/jgI3vvIzkuI3mmK/jgIzov5nlvKDljaHlgZrkuI3kuobjgI3jgIIKMi4gKirmnZDmlpnoioLnnIEqKu+8iGQyMCDpmIjlgLznnIEgMjUlLzUwJe+8ieWPquivhuWIq+S4jee7k+eul++8jOetiSBXIOezu+WIl+OAggozLiAqKuaKgOiDveWogeWKm+S4jua2iOiAlyoq55Sx5o+S5Lu26Ieq5bex5o6377yM5Y2h6Z2i5YaZ55qE44CMMzAwIE1Q44CN5Y+q55So5LqO5raI6ICX5omj6Zmk77yb5Lik6ICF55uu5YmN5LiN5LqS5qCh44CCCjQuICoq5ZSv5LiA5ZOB6LSoKirkuI3lj4LkuI7nlJ/kuqfvvIjljaHljp/mlofvvJrml6Dms5XnlJ/kuqfliLbkvZzojrflvpfvvInjgIIKCi0tLQoKIyMgOC4gQVBJIOmAn+afpQoKYGBganMKLy8g6aKE6KeI77yI5LiN5pS55pWw5o2u77yJCldPQS5jcmFmdC5wcmVjaGVjayhzcGVjLCB7IHVzZVNraWxsczogWyfng4jnhLDplKQnXSB9KQovLyDihpIgeyBuZWVkREMsIGJvbnVzOntmaXhlZCwgcGFydHMsIGRjUmVkdWNlfSwgcmVhY2hhYmxlLCBza2lsbHMsIHJlc291cmNlcywgbWlzc2luZywgc2hvcnQgfQoKLy8g5Y+v6YCJ5oqA6IO95riF5Y2V77yIVUkg5Yu+6YCJ55So77yJCldPQS5jcmFmdC5za2lsbHMoKQovLyDihpIgW3sgbmFtZSwgdHlwZTon5Li75YqoJ3wn6KKr5YqoJywgY29zdDp7bXA6MzAwfSwgY29zdFRleHQ6JzMwMCBNUCcsIGJvbnVzOntsYWJlbHN9LCBhZmZvcmRhYmxlIH1dCgovLyDmiafooYwKV09BLmNyYWZ0Lm1ha2UoeyBzcGVjLCB0aW1lczogMSwgdXNlU2tpbGxzOiBbJ+eDiOeEsOmUpCddIH0pCi8vIOKGkiB7IG9rLCBncmFkZSwgZGMsIGp1ZGdlOnt0b3RhbCxib251c0RldGFpbH0sIG91dHB1dCwgY29uc3VtZSwgcmVzb3VyY2VzLCBxdWV1ZWQsIHByb21wdExpbmUgfQoKLy8g5Y+q566X5LiN6JC95ZywCldPQS5jcmFmdC5tYWtlKHsgc3BlYywgZHJ5UnVuOiB0cnVlIH0pCgovLyDphY3mlrkKV09BLmNyYWZ0LnJlY2lwZXMoKSAvIHJlY2lwZShrZXkpIC8gZHJvcChrZXkpCgovLyDms6jlhaXpmJ/liJfvvIjosIPor5XvvIkKV09BLmluamVjdC5wZW5kaW5nKCkgLyBmbHVzaCgpCgovLyDop5LoibLpobUKV09BLmNoYXJhY3Rlci5vcGVuKCkgICAgICAgICAgICAvLyDmiZPlvIDpnaLmnb/lubblgZzlnKjop5LoibLpobUKV09BLmNoYXJhY3Rlci50YWIoJ2NyYWZ0JykgICAgICAvLyDnm7TmjqXot7PliLDnlJ/kuqflj7AKYGBgCgotLS0KCiMjIDkuIOa1i+ivleimhueblgoKfCDmlofku7YgfCDpobnmlbAgfCDopobnm5YgfAp8IC0tLSB8IC0tLSB8IC0tLSB8CnwgYHRvb2xzL3Rlc3RfY3JhZnQubWpzYCB8IDk3IHwgREMgLyDpqrDmsaAgLyDor4TnuqcgLyDkv67mraPlgLwgLyDmioDog70gLyDotYTmupAgLyDphY3mlrkgLyDms6jlhaXmlofmnKwgfAp8IGB0b29scy90ZXN0X2NyYWZ0X2xpbmsubWpzYCB8IDI4IHwg5o6l57q/5bGC77ya6IOM5YyF5aWH54mp55Sf5pWIIC8g5pyq56m/5oi05q2m5Zmo5LiN566XIC8g5oqA6IO95Yu+6YCJIC8g6LWE5rqQ5oum5oiqIC8g5Lqn54mp5a6a5Z6LIHwKfCBgdG9vbHMvdGVzdF9hY3Rpb25fYnJpZGdlLm1qc2AgfCA1OCB8IOWkluWjs++8iOS4jeWbnuaYviAvIGB7e3VzZXJ9fWAgLyDlhajlsYDpppblj6XvvIkvIOaMieWKn+iDveWIhuWdlyAvIOWQjOe7hOWQiOW5tiAvIOW5guetiSAvIOaXp+agvOW8j+a4heeQhiAvIOa4suafk+makOiXjyB8CnwgYHRvb2xzL3Rlc3RfY2hhcmFjdGVyX3BhZ2UubWpzYCB8IDQxIHwg6KeS6Imy5aS0IC8g5Zub6aG1562+IC8g6KOF5aSHIC8g6IOM5YyF562b6YCJ5LiO5Yqo5L2cIC8g55Sf5Lqn5Y+wIC8g6YWN5pa5IC8g56m65pWw5o2u5YWc5bqVIHwKfCBgdG9vbHMvdGVzdF9pdGVtX2tlZXBlci5tanNgIHwgNTYgfCDnu5HlrpogLyDmtL7nlJ8gLyDnqb/miLQgLyDor43mnaHnvKnmlL4gLyDlk4HotKjliqDmnYMgfAp8IGB0b29scy9zZWxmdGVzdC5tanNgIHwgNzcgfCDpgLvovpHoh6rmtYsgfAoK5ZCI6K6hICoqMzU3IOmhuemAmui/hyoq44CCCgotLS0KCiMjIDEwLiDlj5jmm7TorrDlvZUKCnwg54mI5pysIHwg5Y+Y5pu0IHwKfCAtLS0gfCAtLS0gfAp8IHYxLjAgfCBEQy/mo4Dlrpov6YWN5pa5L+azqOWFpemmlueJiO+8m+aKiuelnuivneW9k+OAjOS4jeWPr+i+vuOAjSB8CnwgdjEuMSB8IOihpeOAiuajgOWumuS/ruato+ihqOOAi+OAiueUn+S6p+WKoOaIkOihqOOAi++8m+S/ruato+WAvOadpeiHquijheWkhyvog4zljIXlpYfniakr5oqA6IO977yb5Li75Yqo5oqA6IO95omL5Yqo5Yu+6YCJ77yb5rOo5YWl5pS55Li644CM5Y+R6YCB5ZCO6L+95Yqg44CN57uf5LiA5aSW5aOz77yb6K+N5p2h5oyJ5ZOB6LSo57yp5pS+77yb5p2Q5paZ5LiN5YaN5bim5oiY5paX6K+N5p2hIHwKfCB2MS4yIHwg5rOo5YWl5LiN5Zue5pi+5Y6f6K+d77yIYHt7dXNlcn19YCDljaDkvY3vvInvvJtgPOaPkuS7tuazqOWFpT5gIOaVtOS9k+WMheijue+8jOS4juinkuiJsuaJrua8lOaYvuW8j+WIhumalO+8m+inkuiJsumhte+8iOijheWkhy/og4zljIUv55Sf5Lqn5Y+wL+mFjeaWue+8ieiQveWcsCB8CnwgdjEuMyB8IOWOu+aOiSBgPOaPkuS7tuazqOWFpT5gIOWkp+WMheijue+8jOaUueS4uioq5oyJ5Yqf6IO95YiG5Z2XKirvvIjmr4/nsbvoh6rluKYgbGVhZCArIOagh+etvu+8ie+8m+eUn+S6p+aWh+acrOaUueesrOS4ieS6uuensCBge3t1c2VyfX1g77yb6ZqQ6JeP5q2j5YiZ5Lul5YWo5bGA6aaW5Y+l5Li65ZSv5LiA6ZSa54K544CC6aaW5Y+l5o6q6L6e5a6a56i/5Li644CM5Lul5LiL5Li65bel5YW35o+S5Lu25omn6KGM57uT5p6c44CN77yM5Y6G5Y+y5Lik54mI5o6q6L6e5ZCE55WZ5LiA5p2hIGxlZ2FjeSDmraPliJkgfAo=
+# 生产制作系统设计 v1.1
+
+> v1.0 的错在哪：把「DC 不可达」当成了卡的设计，其实是我漏了整张《检定修正表》和《生产加成表》。
+> 卡的公式从来不是「核心属性 + d20」，而是 **核心属性 + 各检定修正 + d20**。
+> 修正值来自装备、技能、以及背包里那些不装备也生效的奇物。
+> 所以神话不是搓不出来，是**没学对应技能、没穿对应装备时**搓不出来。
+
+---
+
+## 1. 它在三条原则里的位置
+
+| 原则 | 生产系统的落实 |
+| --- | --- |
+| 插件本地能完成的，绝不麻烦 AI | DC、掷骰、修正值汇总、扣料、扣资源、配方指纹，全是本地纯函数 |
+| 插件 AI 能完成的，绝不麻烦正文 AI | 产物的战斗数值由 `item-keeper` 确定性锻造，AI 不参与 |
+| 正文 AI 只负责叙事 | 只收到一段「玩家做成了什么」，数值供理解、不要求复述 |
+
+---
+
+## 2. 卡里的权威数字（照抄）
+
+### 2.1 DC 基准
+
+| 品质 | 普通 | 优良 | 稀有 | 史诗 | 传说 | 神话 |
+|---|---|---|---|---|---|---|
+| 基础 DC | 6 | 10 | 16 | 22 | 30 | 40 |
+
+### 2.2 材料 DC 修正
+
+最终 DC = 基础 DC + Σ 各投入材料 DC − 工具/图纸 DC − **装备/技能的生产加成**
+
+| 品质 | 普通 | 优良 | 稀有 | 史诗 | 传说 | 神话 |
+|---|---|---|---|---|---|---|
+| 材料 DC | +0 | +1~2 | +3~5 | +6~9 | +10~15 | +16~25 |
+
+材料 DC 用 `hash(材料名|品质)` 确定性取值：同一批材料永远同一个数，重开面板刷不出更好的。
+
+### 2.3 检定公式（v1.1 修正）
+
+```
+固定值 T = 核心属性 + 该属性的五维检定 + 生产检定 + 身份
+总值     = T + d20
+```
+
+三个修正来源，全都要算：
+
+| 来源 | 例子 | 读法 |
+| --- | --- | --- |
+| 装备栏 | 护腕写着「生产检定: +3」 | 卡面文本 / 插件词条 |
+| **背包（不穿戴也生效）** | 一枚「智力+2」的骰子、护符 | 卡面文本 / 插件词条 |
+| 技能 | 被动常驻；主动要玩家本轮手动勾选 | 卡面文本 / 插件词条 |
+| 身份 | 卡里「身份[E]」 | `ctx.identity`，默认 0 |
+
+### 2.4 检定修正表（《品质效果限定》原文）
+
+| 品质 | 命中/闪避 | 五维检定 | 先攻 | 状态抵抗 | 生产检定 |
+| --- | --- | --- | --- | --- | --- |
+| 普通/优良 | 无 | 无 | 无 | 无 | 无 |
+| 稀有 | +1~2 | +1~2 | +1~2 | +1~2 | +2~4 |
+| 史诗 | +3~5 | +1~3 | +1~4 | +2~3 | +5~7 |
+| 传说 | +6~8 | +3~4 | +3~7 | +4~5 | +8~10 |
+| 神话 | +8~10 | +5~6 | +5~10 | +6~8 | +11~15 |
+
+`item-keeper` 的词条池按这张表缩放（v1.1 修正：以前所有品质都只给 +1~2，传说武器和普通铁剑一个水平）。
+
+### 2.5 生产加成表（DC 减免 / 失败保护 / 阈值）
+
+| 品质 | 生产加成 |
+| --- | --- |
+| 普通 | DC −1 |
+| 优良 | DC −2~3；资源 −3~5% |
+| 稀有 | DC −4~5；产量 +1；资源 −6~10%；时间 −20~25% |
+| 史诗 | DC −6~8；资源 −11~16%；材料节省（d20≥16）；失败保护（损毁降为 25%）；精益求精阈值 −1~2 |
+| 传说 | 资源 −17~24%；材料节省（d20≥14）；失败保护（损毁降为 15%）；阈值 −3~5 |
+| 神话 | 品质提升；资源 −25~30%；材料节省（d20≥12）；失败保护（损毁降为 0%）；阈值 −6~10；大失败豁免 |
+
+插件目前实装：**DC 减免 / 资源减免 / 精益求精阈值 / 失败保护 / 大失败豁免**。
+材料节省（按 d20 阈值省料）留到 W 系列，数值不影响当前结算正确性。
+
+### 2.6 骰池
+
+只比「生命层级」与「品质层级」，与等级无关：
+
+- 角色层级 > 品质层级 → 2d20 取高（优势）
+- 角色层级 < 品质层级 → 2d20 取低（劣势）
+- 相等 → 1d20
+
+### 2.7 评级
+
+| 条件 | 结果 |
+| --- | --- |
+| d20 = 1 且是成品（未豁免） | 大失败，投入物 100% 损毁 |
+| 总值 < DC | 失败，损耗 50% |
+| 总值 ≥ DC | 成功，产出取品质区间 40–60% |
+| 总值 ≥ DC + (20 − 阈值修正) | 精益求精，产出取 90–100% |
+
+### 2.8 资源消耗（单件总量，取区间中位）
+
+| 品质 | 普通 | 优良 | 稀有 | 史诗 | 传说 | 神话 |
+|---|---|---|---|---|---|---|
+| HP+MP+SP | 50~100 | 100~400 | 400~1000 | 1000~2000 | 2000~4500 | 4500~7000 |
+
+行业决定拆分：锻造 3:7（HP:SP）、炼金 9:1（MP:SP）、烹饪 8:2（SP:HP）、裁缝 6:4（SP:HP）。
+
+### 2.9 品质要求
+
+半成品/成品需**至少两种同品质投入物**，否则产物降一档。基础加工不做此要求。
+
+---
+
+## 3. 五步流程
+
+```
+① 选配方（可选：勾选本轮要用的主动技能）
+② precheck：缺什么材料 / DC 多少 / 修正值多少 / 资源够不够 / 满骰能不能到
+③ judge：掷骰、比 DC、定评级
+④ 结算：扣材料 + 扣资源（含技能消耗）→ forge → 写回背包
+⑤ 存配方 → 排队注入（玩家发送后贴到他那句话后面）
+```
+
+### ③ 掷骰是「这次」的，产物是「永远」的
+
+- 掷骰不存：每次重新掷，这次成功、下次可能精益求精。
+- 产物存快照：首次成功把 `{base, mods, effects}` 整份存进配方；同配方再成功直接返回快照。
+
+---
+
+## 4. 配方模型
+
+```
+key = 类型#行业#品质#核心属性#排序后的[材料名×品质×单件数量]
+```
+
+材料顺序不影响；做 3 件按单件 ×3，不会变成新配方。
+
+---
+
+## 5. 注入（v1.3 定稿：按功能分块，各带各的提示）
+
+**不写输入框。** 输入框是玩家自己写话的地方，插件往里塞东西既碍眼又容易被误改。
+
+正确时机：玩家点发送 → 插件把本轮攒下的操作贴在他那句话**后面** → 正文 AI 读到 → 宿主正则把它隐藏。
+
+### 5.1 统一外壳（所有功能同一套骨架）
+
+```
+我把材料摆上砧台，抡起锤子。                 ← 玩家原话，零包裹、不回显
+
+<用户本轮输入>
+{{user}}
+</用户本轮输入>
+以下为工具插件执行结果，请将其视为已经发生的事实，融入接下来的剧情叙事中，并注意变量更新:
+
+以下是用户进行的生产制作操作，融入剧情叙事，注意进行相关变量更新
+<生产制作>
+{{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作【霜铁长剑】（稀有），成色极佳，几无瑕疵。
+（制作检定：力量 20 + 力量检定 5 + 生产检定 7 + d20 12 = 44 ／ DC 23；精益求精）
+</生产制作>
+
+以下是用户对物品的使用与操作，注意进行相关变量更新
+<物品调整与使用>
+以下为玩家在装备栏的穿戴过程和既定结果：
+装备「霜刃」（右手），卸下了原位的「旧剑」
+</物品调整与使用>
+
+请根据以下战斗数据与结构融入叙事，根据叙事要求生成一段流畅的战斗叙事，并进行相关变量更新
+<战斗数据与结果>
+……
+</战斗数据与结果>
+```
+
+四层各管一件事：
+
+| 层 | 内容 | 管什么 |
+| --- | --- | --- |
+| 署名块 `<用户本轮输入>` | 只有 `{{user}}` | 给「谁在说话」盖章，不回显原话 |
+| 全局首句 | 「以下为工具插件执行结果，请将其视为已经发生的事实……」 | **定性**：这是插件的计算结果，不是玩家在说话 |
+| 功能 lead | 「以下是用户进行的生产制作操作，融入剧情叙事，注意进行相关变量更新」 | **指令**：这一类操作怎么写进叙事、要不要更新变量 |
+| 小节标签 | `<生产制作>` `<物品调整与使用>` `<战斗数据与结果>` | **边界**：AI 一眼看出哪段属于哪类操作 |
+| 场所句 | 「以下为玩家在装备栏的穿戴过程和既定结果：」 | **定位**：短句操作才补，长句（生产/战斗）正文自足就不补 |
+
+### 5.2 功能表
+
+| group | lead（原样写进注入） | 标签 | 场所句 | 来源 |
+| --- | --- | --- | --- | --- |
+| craft | 以下是用户进行的生产制作操作，融入剧情叙事，注意进行相关变量更新 | `<生产制作>` | 否 | 生产台 |
+| item | 以下是用户对物品的使用与操作，注意进行相关变量更新 | `<物品调整与使用>` | **是**（装备栏/行囊） | 装备、卸下、使用 |
+| battle | 请根据以下战斗数据与结构融入叙事，根据叙事要求生成一段流畅的战斗叙事，并进行相关变量更新 | `<战斗数据与结果>` | 否 | 战斗结算 |
+| attr | 以下是用户对角色的属性分配操作，注意进行相关变量更新 | `<属性分配>` | 否 | 属性点分配 |
+| shop | 以下是用户与商人的交易过程，注意进行相关变量更新 | `<交易结算>` | 否 | 买卖 |
+| rest | 以下是用户的一次休整，注意进行相关变量更新 | `<休整恢复>` | 否 | 扎营/休息 |
+| custom | 以下是用户的附加操作，注意进行相关变量更新 | `<附加操作>` | 否 | 兜底 |
+
+**为什么按功能切块而不是一个大包裹**：外层标签会把生产、物品、战斗压成一坨混合指令，AI 分不清哪个数值属于哪件事。切块后每块自带语境，装备加成不会跟着生产检定串味。
+
+**同组多条合并**：一轮里既穿戴又喝药 → 都进同一个 `<物品调整与使用>`，块内按入队顺序排列；不同组按首次出现顺序排列。
+
+**为什么生产块不补场所句**：`{{user}}消耗霜铁锭×2……成功制作【霜铁长剑】` 本身主谓宾齐全；而 `装备「霜刃」（右手），卸下了原位的「旧剑」` 这种短句缺语境，得先说明「在装备栏、在穿戴」。
+
+### 5.3 幂等
+
+同一条消息重复处理，先剥旧尾巴再重贴：`<用户本轮输入>` 只出现一次，全局首句只出现一次，每个功能块各自只出现一次。
+没有待注入内容时，`compose()` 原样返回，一个字都不多写。
+同时能清掉 v1.7（裸引导语）、v1.8（`<插件注入>` 大包裹）、v1.9 首版（「计算结构」）的存量消息。
+
+### 5.4 隐藏（只改显示）
+
+宿主正则扩展五条 `markdownOnly` 规则：
+
+| 规则 | 正则 | 作用 |
+| --- | --- | --- |
+| body | `/\n*以下为工具插件执行结果[\s\S]*$/` | 从首句到消息结尾整段抹掉（后面全是注入） |
+| body-calc | `/\n*以下是工具插件计算结构[\s\S]*$/` | 清 v1.9 首版措辞的存量楼层 |
+| body-old | `/\n*<插件注入>[\s\S]*$/` | 清 v1.8 的存量楼层 |
+| wrap | `/\n*<用户本轮输入>\n[\s\S]*?\n<\/用户本轮输入>/g` | 抹掉署名块（里面只有 `{{user}}`，显示无意义） |
+| legacy | 旧 `<玩家本轮回复>` 包裹 | 清 v1.7 存量 |
+
+渲染完只剩玩家自己那句话。发送给 AI 的内容原样保留。
+首句是唯一锚点——**改字必须同步 `ui/hide_injection.js` 的 `FIND_BODY`**，否则注入块会在界面上暴露。
+历史措辞一律留一条 legacy 规则，玩家升级后旧楼层不会突然露馅。
+
+---
+
+## 6. 与 item-keeper 的衔接
+
+| 环节 | 谁做 |
+| --- | --- |
+| 产物的基础值（攻击/防御/威力） | `ItemKeeper.forge(..., { ratio })` |
+| 产物的词条（含生产检定） | `forge` 按品质缩放抽取 |
+| 产物的特效 | `forge` 按 `2^-|grade-cap|` 加权抽取 |
+| 产物的情景描述 | 正文 AI（它本来就擅长） |
+
+材料/半成品不写战斗词条（卡：材料只写 DC 修正与材料特性）。
+
+---
+
+## 7. 已知边界
+
+1. **神话不是不可达**。裸装满级：36 + 20 = 56 < 72，确实搓不出来；
+   穿上「生产检定 +15」「DC −8」的装备后 36 + 15 + 20 = 71 ≥ 64，就能搓了。
+   `precheck().reachable` 只告诉你「当前装备满骰够不够」，不是「这张卡做不了」。
+2. **材料节省**（d20 阈值省 25%/50%）只识别不结算，等 W 系列。
+3. **技能威力与消耗**由插件自己掷，卡面写的「300 MP」只用于消耗扣除；两者目前不互校。
+4. **唯一品质**不参与生产（卡原文：无法生产制作获得）。
+
+---
+
+## 8. API 速查
+
+```js
+// 预览（不改数据）
+WOA.craft.precheck(spec, { useSkills: ['烈焰锤'] })
+// → { needDC, bonus:{fixed, parts, dcReduce}, reachable, skills, resources, missing, short }
+
+// 可选技能清单（UI 勾选用）
+WOA.craft.skills()
+// → [{ name, type:'主动'|'被动', cost:{mp:300}, costText:'300 MP', bonus:{labels}, affordable }]
+
+// 执行
+WOA.craft.make({ spec, times: 1, useSkills: ['烈焰锤'] })
+// → { ok, grade, dc, judge:{total,bonusDetail}, output, consume, resources, queued, promptLine }
+
+// 只算不落地
+WOA.craft.make({ spec, dryRun: true })
+
+// 配方
+WOA.craft.recipes() / recipe(key) / drop(key)
+
+// 注入队列（调试）
+WOA.inject.pending() / flush()
+
+// 角色页
+WOA.character.open()            // 打开面板并停在角色页
+WOA.character.tab('craft')      // 直接跳到生产台
+```
+
+---
+
+## 9. 测试覆盖
+
+| 文件 | 项数 | 覆盖 |
+| --- | --- | --- |
+| `tools/test_craft.mjs` | 97 | DC / 骰池 / 评级 / 修正值 / 技能 / 资源 / 配方 / 注入文本 |
+| `tools/test_craft_link.mjs` | 28 | 接线层：背包奇物生效 / 未穿戴武器不算 / 技能勾选 / 资源拦截 / 产物定型 |
+| `tools/test_action_bridge.mjs` | 58 | 外壳（不回显 / `{{user}}` / 全局首句）/ 按功能分块 / 同组合并 / 幂等 / 旧格式清理 / 渲染隐藏 |
+| `tools/test_character_page.mjs` | 41 | 角色头 / 四页签 / 装备 / 背包筛选与动作 / 生产台 / 配方 / 空数据兜底 |
+| `tools/test_item_keeper.mjs` | 56 | 绑定 / 派生 / 穿戴 / 词条缩放 / 品质加权 |
+| `tools/selftest.mjs` | 77 | 逻辑自测 |
+
+合计 **357 项通过**。
+
+---
+
+## 10. 变更记录
+
+| 版本 | 变更 |
+| --- | --- |
+| v1.0 | DC/检定/配方/注入首版；把神话当「不可达」 |
+| v1.1 | 补《检定修正表》《生产加成表》；修正值来自装备+背包奇物+技能；主动技能手动勾选；注入改为「发送后追加」统一外壳；词条按品质缩放；材料不再带战斗词条 |
+| v1.2 | 注入不回显原话（`{{user}}` 占位）；`<插件注入>` 整体包裹，与角色扮演显式分隔；角色页（装备/背包/生产台/配方）落地 |
+| v1.3 | 去掉 `<插件注入>` 大包裹，改为**按功能分块**（每类自带 lead + 标签）；生产文本改第三人称 `{{user}}`；隐藏正则以全局首句为唯一锚点。首句措辞定稿为「以下为工具插件执行结果」，历史两版措辞各留一条 legacy 正则 |

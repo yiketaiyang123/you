@@ -1,1 +1,155 @@
-LyoqCiAqIHVpL2hpZGVfaW5qZWN0aW9uLmpzIOKAlCDorqnms6jlhaXlnZflnKjogYrlpKnnlYzpnaLph4zjgIznnIvkuI3op4HjgI3vvIzkvYbnhafluLjlj5Hnu5nmraPmlocgQUkKICogPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQogKiDmiYDmnInmj5Lku7bms6jlhaXnu5/kuIDmiJDkuIDlpZflpJblo7PvvIhjb3JlL2luamVjdG9yLmpz77yJ77yaCiAqCiAqICAg5oiR5oqK5p2Q5paZ5pGG5LiK56Cn5Y+w77yM5oqh6LW36ZSk5a2Q44CCICAgICAgICAgIOKGkCDnjqnlrrbljp/or53vvIjkuI3nlZnku7vkvZXpop3lpJbljIXoo7nvvIkKICoKICogICA855So5oi35pys6L2u6L6T5YWlPgogKiAgIHt7dXNlcn19CiAqICAgPC/nlKjmiLfmnKzova7ovpPlhaU+CiAqICAg5Lul5LiL5piv5bel5YW35o+S5Lu26K6h566X57uT5p6E77yM6K+35bCG5YW26KeG5Li65bey57uP5Y+R55Sf55qE5LqL5a6e77yM4oCm4oCmCiAqCiAqICAg5Lul5LiL5piv55So5oi36L+b6KGM55qE55Sf5Lqn5Yi25L2c5pON5L2c77yM6J6N5YWl5Ymn5oOF5Y+Z5LqL77yM5rOo5oSP6L+b6KGM55u45YWz5Y+Y6YeP5pu05pawCiAqICAgPOeUn+S6p+WItuS9nD4KICogICDigKbigKYKICogICA8L+eUn+S6p+WItuS9nD4KICoKICog5pi+56S65LiK5Y+q6ZyA5Lik5Lu25LqL77yaCiAqICAgMS4g5LuO44CM5Lul5LiL5Li65bel5YW35o+S5Lu25omn6KGM57uT5p6c44CN5Yiw5raI5oGv57uT5bC+5pW05q615oq55o6J77yI5ZCO6Z2i5YWo5piv5rOo5YWl77yJ77ybCiAqICAgMi4g5oqKIDznlKjmiLfmnKzova7ovpPlhaU+IOe9suWQjeWdl+aVtOauteaKueaOie+8iOmHjOmdouWPquacieWNoOS9jeespu+8jOaYvuekuuWHuuadpeayoeaEj+S5ie+8ieOAggogKiDnu5PmnpzmmK/njqnlrrblj6rnnIvliLDoh6rlt7HpgqPlj6Xor53vvIxBSSDmi7/liLDlhajmlofjgIIKICoKICog5Li65LuA5LmI6IO95Y+q5oq55pi+56S644CB5LiN5oq55Y+R6YCB77ya5YCf55So5a6/5Li755qE44CM5q2j5YiZ44CN5omp5bGV77yM5rOo5YaMIG1hcmtkb3duT25seSDop4TliJnjgIIKICogICAtIG1hcmtkb3duT25seSA9IHRydWUg5LiU5pyq5aOw5piOIHByb21wdE9ubHkg55qE6KeE5YiZ77yM5Y+q5ZyoIGlzTWFya2Rvd24g5pe25bqU55SoCiAqICAgICDvvIhzY3JpcHQuanMg5riy5p+T5raI5oGv5pe25Lyg5LqGIGlzTWFya2Rvd246dHJ1Ze+8ie+8mwogKiAgIC0g5ou8IHByb21wdCDml7bvvIhnZXRSZWdleGVkU3RyaW5nKG1lcywgVVNFUl9JTlBVVCkg5LiN5LygIGlzTWFya2Rvd27vvInkuI3kvJrlupTnlKgKICogICAgIOKAlOKAlCDlj5HpgIHlhoXlrrnkv53mjIHljp/moLfjgIIKICog5Lmf5bCx5piv6K+077ya5Y+q5pS55pi+56S677yM5LiN5pS55Lu75L2V5Y+R5Ye65Y6755qE5Lic6KW/44CCCiAqCiAqIOWFqOa1geeoi+OAjOWwveWKm+iAjOS4uuOAje+8muWuv+S4u+ayoeacieato+WImeaJqeWxlSAvIOiiq+emgeeUqCAvIOe7k+aehOS4jeespu+8jOmdmem7mOi/lOWbniBmYWxzZeOAggogKiDop4TliJkgaWQg5Zu65a6a77yM6YeN5aSN5a6J6KOF5Lya5Y6f5Zyw5pu05paw6ICM5LiN5piv5aCG5Y+g44CCCiAqLwoKZXhwb3J0IGNvbnN0IEhJREVfUlVMRV9JRCA9ICd3b2EtaGlkZS1pbmplY3Rpb24nOyAgICAgICAgICAgICAgICAgLy8g5penIGlk77yIdjEuNiDlj4rku6XliY3vvInvvIzkv53nlZnnlKjkuo7muIXnkIYKZXhwb3J0IGNvbnN0IEhJREVfUlVMRV9CT0RZID0gJ3dvYS1oaWRlLWluamVjdGlvbi1ib2R5JzsgICAgICAgICAgLy8g5oq55o6J5rOo5YWl5Z2X77yI5b2T5YmN5qC85byP77yJCmV4cG9ydCBjb25zdCBISURFX1JVTEVfQk9EWV9DQUxDID0gJ3dvYS1oaWRlLWluamVjdGlvbi1ib2R5LWNhbGMnOyAvLyDmirnmjonms6jlhaXlnZfvvIh2MS45IOmmlueJiOOAjOiuoeeul+e7k+aehOOAje+8iQpleHBvcnQgY29uc3QgSElERV9SVUxFX0JPRFlfT0xEID0gJ3dvYS1oaWRlLWluamVjdGlvbi1ib2R5LW9sZCc7ICAvLyDmirnmjonms6jlhaXlnZfvvIh2MS44IOeahCA85o+S5Lu25rOo5YWlPu+8iQpleHBvcnQgY29uc3QgSElERV9SVUxFX1dSQVAgPSAnd29hLWhpZGUtaW5qZWN0aW9uLXdyYXAnOyAgICAgICAgICAvLyDmirnmjonnlKjmiLfovpPlhaXnvbLlkI3lnZcKZXhwb3J0IGNvbnN0IEhJREVfUlVMRV9OQU1FID0gJ+S4lueVjOS8mOWMluWKqeaJiyDCtyDpmpDol4/ms6jlhaXlnZfvvIjku4XmmL7npLrvvIzkuI3lvbHlk43lj5HpgIHvvIknOwoKLyoqIOS7juazqOWFpemmluWPpeS4gOebtOWIsOa2iOaBr+e7k+WwvuOAgumUmueCueS4jiBjb3JlL2luamVjdG9yLmpzIOeahCBIRUFERVIg5L+d5oyB5LiA6Ie044CCICovCmNvbnN0IEZJTkRfQk9EWSA9ICcvXFxuKuS7peS4i+S4uuW3peWFt+aPkuS7tuaJp+ihjOe7k+aenFtcXHNcXFNdKiQvJzsKLyoqIHYxLjkg6aaW54mI5o6q6L6e77yI44CM6K6h566X57uT5p6E44CN77yJ77yM5Y6G5Y+y5qW85bGC6YeM6L+Y55WZ552A44CCICovCmNvbnN0IEZJTkRfQk9EWV9DQUxDID0gJy9cXG4q5Lul5LiL5piv5bel5YW35o+S5Lu26K6h566X57uT5p6EW1xcc1xcU10qJC8nOwovKiogdjEuOCDnmoQgPOaPkuS7tuazqOWFpT4g5aSW5aOz77yI5Y6G5Y+y5qW85bGC6YeM6L+Y55WZ552A77yJ44CCICovCmNvbnN0IEZJTkRfQk9EWV9PTEQgPSAnL1xcbio85o+S5Lu25rOo5YWlPltcXHNcXFNdKiQvJzsKLyoqIOaVtOS4qiA855So5oi35pys6L2u6L6T5YWlPiDnvbLlkI3lnZfvvIjlkKvph4zpnaLnmoQge3t1c2VyfX3vvInjgIIgKi8KY29uc3QgRklORF9XUkFQID0gJy9cXG4qPOeUqOaIt+acrOi9rui+k+WFpT5cXG5bXFxzXFxTXSo/XFxuPFxcL+eUqOaIt+acrOi9rui+k+WFpT4vZyc7Ci8qKiB2MS43IOeahOaXp+WMheijueagvOW8j++8jOWNh+e6p+WQjumhuuaJi+a4heaOieWtmOmHj+OAgiAqLwpjb25zdCBGSU5EX0xFR0FDWV9XUkFQID0gJy9cXG4qXFxuKjznjqnlrrbmnKzova7lm57lpI0+XFxuW1xcc1xcU10qP1xcbjxcXC/njqnlrrbmnKzova7lm57lpI0+L2cnOwoKZnVuY3Rpb24gY3R4QXBpKCkgewogICAgdHJ5IHsgcmV0dXJuIGdsb2JhbFRoaXMuU2lsbHlUYXZlcm4/LmdldENvbnRleHQ/LigpID8/IHt9OyB9IGNhdGNoIChfKSB7IHJldHVybiB7fTsgfQp9CgovKiog5a6/5Li75piv5ZCm5YW35aSH5Y+v55So55qE5q2j5YiZ5omp5bGV77yI5pyJIGV4dGVuc2lvbl9zZXR0aW5ncy5yZWdleCDkuJTmnKrnpoHnlKggcmVnZXgg5omp5bGV77yJ44CCICovCmV4cG9ydCBmdW5jdGlvbiBjYW5IaWRlSW5qZWN0aW9uKCkgewogICAgY29uc3QgY3R4ID0gY3R4QXBpKCk7CiAgICBjb25zdCBzID0gY3R4LmV4dGVuc2lvblNldHRpbmdzOwogICAgaWYgKCFzIHx8ICFBcnJheS5pc0FycmF5KHMucmVnZXgpKSByZXR1cm4gZmFsc2U7CiAgICBpZiAoQXJyYXkuaXNBcnJheShzLmRpc2FibGVkRXh0ZW5zaW9ucykgJiYgcy5kaXNhYmxlZEV4dGVuc2lvbnMuaW5kZXhPZigncmVnZXgnKSAhPT0gLTEpIHJldHVybiBmYWxzZTsKICAgIHJldHVybiB0cnVlOwp9CgovKioKICog6K+K5pat55So77ya6ZqQ6JeP6KeE5YiZ5q2k5Yi755qE55yf5a6e54q25oCB44CCCiAqLwpleHBvcnQgZnVuY3Rpb24gZ2V0SGlkZVJ1bGVTdGF0ZSgpIHsKICAgIGNvbnN0IGN0eCA9IGN0eEFwaSgpOwogICAgY29uc3QgcyA9IGN0eC5leHRlbnNpb25TZXR0aW5nczsKICAgIGNvbnN0IHN1cHBvcnRlZCA9ICEhKHMgJiYgQXJyYXkuaXNBcnJheShzLnJlZ2V4KSk7CiAgICBjb25zdCBkaXNhYmxlZEV4dCA9ICEhKHMgJiYgQXJyYXkuaXNBcnJheShzLmRpc2FibGVkRXh0ZW5zaW9ucykKICAgICAgICAmJiBzLmRpc2FibGVkRXh0ZW5zaW9ucy5pbmRleE9mKCdyZWdleCcpICE9PSAtMSk7CiAgICBjb25zdCBmaW5kID0gaWQgPT4gKHN1cHBvcnRlZCA/IHMucmVnZXguZmluZCh4ID0+IHggJiYgeC5pZCA9PT0gaWQpIDogbnVsbCk7CiAgICBjb25zdCBib2R5ID0gZmluZChISURFX1JVTEVfQk9EWSk7CiAgICBjb25zdCB3cmFwID0gZmluZChISURFX1JVTEVfV1JBUCk7CiAgICByZXR1cm4gewogICAgICAgIHN1cHBvcnRlZDogc3VwcG9ydGVkICYmICFkaXNhYmxlZEV4dCwKICAgICAgICBkaXNhYmxlZEV4dCwKICAgICAgICBpbnN0YWxsZWQ6ICEhYm9keSAmJiAhIXdyYXAsCiAgICAgICAgYWN0aXZlOiAhIWJvZHkgJiYgYm9keS5kaXNhYmxlZCAhPT0gdHJ1ZSAmJiAhIXdyYXAgJiYgd3JhcC5kaXNhYmxlZCAhPT0gdHJ1ZSwKICAgICAgICBwYXR0ZXJuOiBib2R5ID8gYm9keS5maW5kUmVnZXggOiAnJywKICAgIH07Cn0KCmZ1bmN0aW9uIGJ1aWxkUnVsZXMoKSB7CiAgICBjb25zdCBiYXNlID0gewogICAgICAgIHNjcmlwdE5hbWU6IEhJREVfUlVMRV9OQU1FLAogICAgICAgIHRyaW1TdHJpbmdzOiBbXSwKICAgICAgICAvLyByZWdleF9wbGFjZW1lbnQuVVNFUl9JTlBVVCA9IDEKICAgICAgICBwbGFjZW1lbnQ6IFsxXSwKICAgICAgICBkaXNhYmxlZDogZmFsc2UsCiAgICAgICAgbWFya2Rvd25Pbmx5OiB0cnVlLCAgICAgLy8g5Y+q5L2c55So5LqO5pi+56S6CiAgICAgICAgcHJvbXB0T25seTogZmFsc2UsCiAgICAgICAgcnVuT25FZGl0OiB0cnVlLAogICAgICAgIHN1YnN0aXR1dGVSZWdleDogMCwKICAgICAgICBtaW5EZXB0aDogbnVsbCwKICAgICAgICBtYXhEZXB0aDogbnVsbCwKICAgIH07CiAgICByZXR1cm4gWwogICAgICAgIE9iamVjdC5hc3NpZ24oe30sIGJhc2UsIHsgaWQ6IEhJREVfUlVMRV9CT0RZLCBmaW5kUmVnZXg6IEZJTkRfQk9EWSwgcmVwbGFjZVN0cmluZzogJycgfSksCiAgICAgICAgT2JqZWN0LmFzc2lnbih7fSwgYmFzZSwgeyBpZDogSElERV9SVUxFX0JPRFlfQ0FMQywgZmluZFJlZ2V4OiBGSU5EX0JPRFlfQ0FMQywgcmVwbGFjZVN0cmluZzogJycgfSksCiAgICAgICAgT2JqZWN0LmFzc2lnbih7fSwgYmFzZSwgeyBpZDogSElERV9SVUxFX0JPRFlfT0xELCBmaW5kUmVnZXg6IEZJTkRfQk9EWV9PTEQsIHJlcGxhY2VTdHJpbmc6ICcnIH0pLAogICAgICAgIE9iamVjdC5hc3NpZ24oe30sIGJhc2UsIHsgaWQ6IEhJREVfUlVMRV9XUkFQLCBmaW5kUmVnZXg6IEZJTkRfV1JBUCwgcmVwbGFjZVN0cmluZzogJycgfSksCiAgICAgICAgT2JqZWN0LmFzc2lnbih7fSwgYmFzZSwgeyBpZDogSElERV9SVUxFX1dSQVAgKyAnLWxlZ2FjeScsIGZpbmRSZWdleDogRklORF9MRUdBQ1lfV1JBUCwgcmVwbGFjZVN0cmluZzogJycgfSksCiAgICBdOwp9CgovKioKICog5a6J6KOFIC8g5pu05paw6ZqQ6JeP6KeE5YiZ44CCCiAqIEBwYXJhbSB7Ym9vbGVhbn0gZW5hYmxlZCBmYWxzZSDml7bmlLnkuLrnp7vpmaTvvIjnjqnlrrblnKjorr7nva7pobXlhbPmjonvvIkKICogQHJldHVybnMge2Jvb2xlYW59IOaYr+WQpuWGmeWFpeaIkOWKnwogKi8KZXhwb3J0IGZ1bmN0aW9uIGVuc3VyZUhpZGVSdWxlKGVuYWJsZWQgPSB0cnVlKSB7CiAgICBjb25zdCBjdHggPSBjdHhBcGkoKTsKICAgIGNvbnN0IHMgPSBjdHguZXh0ZW5zaW9uU2V0dGluZ3M7CiAgICBpZiAoIXMgfHwgIUFycmF5LmlzQXJyYXkocy5yZWdleCkpIHJldHVybiBmYWxzZTsKICAgIGlmICghZW5hYmxlZCkgcmV0dXJuIHJlbW92ZUhpZGVSdWxlKCk7CiAgICBpZiAoQXJyYXkuaXNBcnJheShzLmRpc2FibGVkRXh0ZW5zaW9ucykgJiYgcy5kaXNhYmxlZEV4dGVuc2lvbnMuaW5kZXhPZigncmVnZXgnKSAhPT0gLTEpIHJldHVybiBmYWxzZTsKCiAgICAvLyDmuIXmjonml6fmoLzlvI/op4TliJnvvIh2MS42IOKGkiB2MS43IOWNh+e6p++8iQogICAgY29uc3QgbGVnYWN5ID0gcy5yZWdleC5maW5kSW5kZXgoeCA9PiB4ICYmIHguaWQgPT09IEhJREVfUlVMRV9JRCk7CiAgICBpZiAobGVnYWN5ICE9PSAtMSkgcy5yZWdleC5zcGxpY2UobGVnYWN5LCAxKTsKCiAgICBidWlsZFJ1bGVzKCkuZm9yRWFjaChydWxlID0+IHsKICAgICAgICBjb25zdCBpID0gcy5yZWdleC5maW5kSW5kZXgoeCA9PiB4ICYmIHguaWQgPT09IHJ1bGUuaWQpOwogICAgICAgIGlmIChpID09PSAtMSkgcy5yZWdleC5wdXNoKHJ1bGUpOwogICAgICAgIGVsc2Ugcy5yZWdleFtpXSA9IE9iamVjdC5hc3NpZ24oe30sIHMucmVnZXhbaV0sIHJ1bGUpOwogICAgfSk7CgogICAgdHJ5IHsgY3R4LnNhdmVTZXR0aW5nc0RlYm91bmNlZD8uKCk7IH0gY2F0Y2ggKF8pIHsgLyog5a6/5Li75pyq5pq06Zyy77ya5LiL5qyh5Yi35paw5Y+v6IO95Lii77yM5L2G5LiN5b2x5ZON5pys5qyhICovIH0KICAgIGNvbnNvbGUuaW5mbygnW1dPQV0g5bey5rOo5YaM44CM6ZqQ6JeP5rOo5YWl5Z2X44CN5pi+56S66KeE5YiZ77yI5LuF5b2x5ZON5riy5p+T77yJJyk7CiAgICByZXR1cm4gdHJ1ZTsKfQoKLyoqIOenu+mZpOmakOiXj+inhOWIme+8iOWFs+mXreW8gOWFsyAvIOWNuOi9veaXtuiwg+eUqO+8ieOAgiAqLwpleHBvcnQgZnVuY3Rpb24gcmVtb3ZlSGlkZVJ1bGUoKSB7CiAgICBjb25zdCBjdHggPSBjdHhBcGkoKTsKICAgIGNvbnN0IHMgPSBjdHguZXh0ZW5zaW9uU2V0dGluZ3M7CiAgICBpZiAoIXMgfHwgIUFycmF5LmlzQXJyYXkocy5yZWdleCkpIHJldHVybiBmYWxzZTsKICAgIGxldCBoaXQgPSBmYWxzZTsKICAgIFtISURFX1JVTEVfQk9EWSwgSElERV9SVUxFX0JPRFlfQ0FMQywgSElERV9SVUxFX0JPRFlfT0xELCBISURFX1JVTEVfV1JBUCwgSElERV9SVUxFX1dSQVAgKyAnLWxlZ2FjeScsIEhJREVfUlVMRV9JRF0uZm9yRWFjaChpZCA9PiB7CiAgICAgICAgbGV0IGkgPSBzLnJlZ2V4LmZpbmRJbmRleCh4ID0+IHggJiYgeC5pZCA9PT0gaWQpOwogICAgICAgIHdoaWxlIChpICE9PSAtMSkgeyBzLnJlZ2V4LnNwbGljZShpLCAxKTsgaGl0ID0gdHJ1ZTsgaSA9IHMucmVnZXguZmluZEluZGV4KHggPT4geCAmJiB4LmlkID09PSBpZCk7IH0KICAgIH0pOwogICAgaWYgKCFoaXQpIHJldHVybiBmYWxzZTsKICAgIHRyeSB7IGN0eC5zYXZlU2V0dGluZ3NEZWJvdW5jZWQ/LigpOyB9IGNhdGNoIChfKSB7IC8qIG5vb3AgKi8gfQogICAgY29uc29sZS5pbmZvKCdbV09BXSDlt7Lnp7vpmaTjgIzpmpDol4/ms6jlhaXlnZfjgI3mmL7npLrop4TliJknKTsKICAgIHJldHVybiB0cnVlOwp9CgpleHBvcnQgZGVmYXVsdCB7CiAgICBlbnN1cmVIaWRlUnVsZSwgcmVtb3ZlSGlkZVJ1bGUsIGNhbkhpZGVJbmplY3Rpb24sIGdldEhpZGVSdWxlU3RhdGUsCiAgICBISURFX1JVTEVfSUQsIEhJREVfUlVMRV9CT0RZLCBISURFX1JVTEVfQk9EWV9DQUxDLCBISURFX1JVTEVfQk9EWV9PTEQsIEhJREVfUlVMRV9XUkFQLAp9Owo=
+/**
+ * ui/hide_injection.js — 让注入块在聊天界面里「看不见」，但照常发给正文 AI
+ * ============================================================================
+ * 所有插件注入统一成一套外壳（core/injector.js）：
+ *
+ *   我把材料摆上砧台，抡起锤子。          ← 玩家原话（不留任何额外包裹）
+ *
+ *   <用户本轮输入>
+ *   {{user}}
+ *   </用户本轮输入>
+ *   以下是工具插件计算结构，请将其视为已经发生的事实，……
+ *
+ *   以下是用户进行的生产制作操作，融入剧情叙事，注意进行相关变量更新
+ *   <生产制作>
+ *   ……
+ *   </生产制作>
+ *
+ * 显示上只需两件事：
+ *   1. 从「以下为工具插件执行结果」到消息结尾整段抹掉（后面全是注入）；
+ *   2. 把 <用户本轮输入> 署名块整段抹掉（里面只有占位符，显示出来没意义）。
+ * 结果是玩家只看到自己那句话，AI 拿到全文。
+ *
+ * 为什么能只抹显示、不抹发送：借用宿主的「正则」扩展，注册 markdownOnly 规则。
+ *   - markdownOnly = true 且未声明 promptOnly 的规则，只在 isMarkdown 时应用
+ *     （script.js 渲染消息时传了 isMarkdown:true）；
+ *   - 拼 prompt 时（getRegexedString(mes, USER_INPUT) 不传 isMarkdown）不会应用
+ *     —— 发送内容保持原样。
+ * 也就是说：只改显示，不改任何发出去的东西。
+ *
+ * 全流程「尽力而为」：宿主没有正则扩展 / 被禁用 / 结构不符，静默返回 false。
+ * 规则 id 固定，重复安装会原地更新而不是堆叠。
+ */
+
+export const HIDE_RULE_ID = 'woa-hide-injection';                 // 旧 id（v1.6 及以前），保留用于清理
+export const HIDE_RULE_BODY = 'woa-hide-injection-body';          // 抹掉注入块（当前格式）
+export const HIDE_RULE_BODY_CALC = 'woa-hide-injection-body-calc'; // 抹掉注入块（v1.9 首版「计算结构」）
+export const HIDE_RULE_BODY_OLD = 'woa-hide-injection-body-old';  // 抹掉注入块（v1.8 的 <插件注入>）
+export const HIDE_RULE_WRAP = 'woa-hide-injection-wrap';          // 抹掉用户输入署名块
+export const HIDE_RULE_NAME = '世界优化助手 · 隐藏注入块（仅显示，不影响发送）';
+
+/** 从注入首句一直到消息结尾。锚点与 core/injector.js 的 HEADER 保持一致。 */
+const FIND_BODY = '/\\n*以下为工具插件执行结果[\\s\\S]*$/';
+/** v1.9 首版措辞（「计算结构」），历史楼层里还留着。 */
+const FIND_BODY_CALC = '/\\n*以下是工具插件计算结构[\\s\\S]*$/';
+/** v1.8 的 <插件注入> 外壳（历史楼层里还留着）。 */
+const FIND_BODY_OLD = '/\\n*<插件注入>[\\s\\S]*$/';
+/** 整个 <用户本轮输入> 署名块（含里面的 {{user}}）。 */
+const FIND_WRAP = '/\\n*<用户本轮输入>\\n[\\s\\S]*?\\n<\\/用户本轮输入>/g';
+/** v1.7 的旧包裹格式，升级后顺手清掉存量。 */
+const FIND_LEGACY_WRAP = '/\\n*\\n*<玩家本轮回复>\\n[\\s\\S]*?\\n<\\/玩家本轮回复>/g';
+
+function ctxApi() {
+    try { return globalThis.SillyTavern?.getContext?.() ?? {}; } catch (_) { return {}; }
+}
+
+/** 宿主是否具备可用的正则扩展（有 extension_settings.regex 且未禁用 regex 扩展）。 */
+export function canHideInjection() {
+    const ctx = ctxApi();
+    const s = ctx.extensionSettings;
+    if (!s || !Array.isArray(s.regex)) return false;
+    if (Array.isArray(s.disabledExtensions) && s.disabledExtensions.indexOf('regex') !== -1) return false;
+    return true;
+}
+
+/**
+ * 诊断用：隐藏规则此刻的真实状态。
+ */
+export function getHideRuleState() {
+    const ctx = ctxApi();
+    const s = ctx.extensionSettings;
+    const supported = !!(s && Array.isArray(s.regex));
+    const disabledExt = !!(s && Array.isArray(s.disabledExtensions)
+        && s.disabledExtensions.indexOf('regex') !== -1);
+    const find = id => (supported ? s.regex.find(x => x && x.id === id) : null);
+    const body = find(HIDE_RULE_BODY);
+    const wrap = find(HIDE_RULE_WRAP);
+    return {
+        supported: supported && !disabledExt,
+        disabledExt,
+        installed: !!body && !!wrap,
+        active: !!body && body.disabled !== true && !!wrap && wrap.disabled !== true,
+        pattern: body ? body.findRegex : '',
+    };
+}
+
+function buildRules() {
+    const base = {
+        scriptName: HIDE_RULE_NAME,
+        trimStrings: [],
+        // regex_placement.USER_INPUT = 1
+        placement: [1],
+        disabled: false,
+        markdownOnly: true,     // 只作用于显示
+        promptOnly: false,
+        runOnEdit: true,
+        substituteRegex: 0,
+        minDepth: null,
+        maxDepth: null,
+    };
+    return [
+        Object.assign({}, base, { id: HIDE_RULE_BODY, findRegex: FIND_BODY, replaceString: '' }),
+        Object.assign({}, base, { id: HIDE_RULE_BODY_CALC, findRegex: FIND_BODY_CALC, replaceString: '' }),
+        Object.assign({}, base, { id: HIDE_RULE_BODY_OLD, findRegex: FIND_BODY_OLD, replaceString: '' }),
+        Object.assign({}, base, { id: HIDE_RULE_WRAP, findRegex: FIND_WRAP, replaceString: '' }),
+        Object.assign({}, base, { id: HIDE_RULE_WRAP + '-legacy', findRegex: FIND_LEGACY_WRAP, replaceString: '' }),
+    ];
+}
+
+/**
+ * 安装 / 更新隐藏规则。
+ * @param {boolean} enabled false 时改为移除（玩家在设置页关掉）
+ * @returns {boolean} 是否写入成功
+ */
+export function ensureHideRule(enabled = true) {
+    const ctx = ctxApi();
+    const s = ctx.extensionSettings;
+    if (!s || !Array.isArray(s.regex)) return false;
+    if (!enabled) return removeHideRule();
+    if (Array.isArray(s.disabledExtensions) && s.disabledExtensions.indexOf('regex') !== -1) return false;
+
+    // 清掉旧格式规则（v1.6 → v1.7 升级）
+    const legacy = s.regex.findIndex(x => x && x.id === HIDE_RULE_ID);
+    if (legacy !== -1) s.regex.splice(legacy, 1);
+
+    buildRules().forEach(rule => {
+        const i = s.regex.findIndex(x => x && x.id === rule.id);
+        if (i === -1) s.regex.push(rule);
+        else s.regex[i] = Object.assign({}, s.regex[i], rule);
+    });
+
+    try { ctx.saveSettingsDebounced?.(); } catch (_) { /* 宿主未暴露：下次刷新可能丢，但不影响本次 */ }
+    console.info('[WOA] 已注册「隐藏注入块」显示规则（仅影响渲染）');
+    return true;
+}
+
+/** 移除隐藏规则（关闭开关 / 卸载时调用）。 */
+export function removeHideRule() {
+    const ctx = ctxApi();
+    const s = ctx.extensionSettings;
+    if (!s || !Array.isArray(s.regex)) return false;
+    let hit = false;
+    [HIDE_RULE_BODY, HIDE_RULE_BODY_CALC, HIDE_RULE_BODY_OLD, HIDE_RULE_WRAP, HIDE_RULE_WRAP + '-legacy', HIDE_RULE_ID].forEach(id => {
+        let i = s.regex.findIndex(x => x && x.id === id);
+        while (i !== -1) { s.regex.splice(i, 1); hit = true; i = s.regex.findIndex(x => x && x.id === id); }
+    });
+    if (!hit) return false;
+    try { ctx.saveSettingsDebounced?.(); } catch (_) { /* noop */ }
+    console.info('[WOA] 已移除「隐藏注入块」显示规则');
+    return true;
+}
+
+export default {
+    ensureHideRule, removeHideRule, canHideInjection, getHideRuleState,
+    HIDE_RULE_ID, HIDE_RULE_BODY, HIDE_RULE_BODY_CALC, HIDE_RULE_BODY_OLD, HIDE_RULE_WRAP,
+};

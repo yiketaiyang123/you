@@ -1,1 +1,419 @@
-LyoqCiAqIHNyYy9jb21iYXQta2VlcGVyLmpzIOKAlCDmiJjmlpfnu5PnrpflhoXmoLjvvIh2Mi4w77yJCiAqID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICog57qv5Ye95pWw77yM5LiN56Kw5a6/5Li744CB5LiN56KwIERPTeOAgeS4jeiwgyBBSeOAgui+k+WFpeS4gOS7veaImOaWl+eKtuaAge+8jOi+k+WHuuS6i+S7tuS4juaImOaKpeOAggogKgogKiDlhazlvI/lhajpg6jnhafmioTjgIrlkb3lrprkuYvor5fkuI7pu4TmmI/kuYvmrYwgdjQuM+OAi++8iOingSBkb2NzL0RFU0lHTl9DT01CQVRfREFUQV92Mi5tZO+8ie+8mgogKgogKiAgIOWFiOaUuyAgICgoYWdpICsgbW9kKSAqICgxICsgcGN0KSkgKyBkMjAgKyBpbml0TW9kCiAqICAg5ZG95LitICAgZDIwICsg5ZG95LitIOKIkiDpl6rpgb8KICogICDor4TnuqcgICDiiaUzMCDihpIgMi4wKOS8pOWus+e/u+WAjSkgwrcg4omlMjUg4oaSIDEuNiDCtyDiiaUyMCDihpIgMS4zIMK3IDEx4oCTMTkg4oaSIDEuMAogKiAgICAgICAgICA44oCTMTAg4oaSIDAuOCDCtyA04oCTNyDihpIgMC4zIMK3IOKJpDMg4oaSIOWkseaJiwogKiAgIOS8pOWusyAgICjlsZ7mgKcgKyDlsZ7mgKfkv67mraMpIMOXIDEwIMOXIOWxgue6p+ezu+aVsCArIOWogeWKmyArIOatpuWZqOaUu+WHuwogKiAgIOWHj+WFjSAgIOS8pOWusyDDlyBkZWYvKGRlZisyMDAwKQogKiAgIOaKl+aApyAgIOeJqeeQhiAoY29uK3N0cithZ2kpw5cwLjAwMjUgwrcg6IO96YePIChzcGkraW50KcOXMC4wMDQgwrcg57K+56WeIHNwacOXMC4wMDggwrcg55yf5a6eIDAKICoKICog5o+S5Lu25Y+q5Yqg5LiA5qC35Lic6KW/77ya5Zue5ZCI5Ya35Y2077yIQ0TvvInjgILljaHlhpnjgIxYIOasoS/miJjmlpfjgI3vvIzov5nph4zooaXjgIxOIOWbnuWQiOWQjuWPr+WGjeeUqOOAjeOAggogKgogKiDkuLrku4DkuYjlv4XpobvmnKzlnLDnrpfvvJrmraPmlocgQUkg566X5LiN5LqGIDE3NiArIDE2MyDlho3kuZggMS42IOWGjei/h+S4gOS4qiBkZWYvKGRlZisyMDAwKe+8jAogKiDlroPkvJrlnKjnrKzkuInlm57lkIjmiorooYDph4/nrpfpo57jgILov5novrnnrpflrozlj6rnu5nlroPkuIDku73miJjmiqXvvIzlroPotJ/otKPlhpnjgIzliIDku47lk6rkuKrop5LluqbmnaXjgI3jgIIKICovCgovKiA9PT09PT09PT09PT09PT09PT09PT09PT09PT09IOS4gOOAgeW4uOmHjyA9PT09PT09PT09PT09PT09PT09PT09PT09PT09ICovCgovKiog5bGC57qn57O75pWw77yI5LiD5bGC5piv56We5Zu95Yy66Ze077yM5pmu6YCa54mp5ZOB5LiN6Kem5Y+K77yJ44CCICovCmNvbnN0IFRJRVJfQ09FRiA9IFsyLjAsIDIuOCwgNC4wLCA4LjAsIDE1LjAsIDM1LjAsIDgwLjBdOwoKLyoqIOivhOe6p+ihqO+8muWRveS4reajgOWumuaAu+WAvCDihpIg5Lyk5a6z5YCN546H44CC5L2O5LqOIDQg6KeG5Li65aSx5omL44CCICovCmNvbnN0IEdSQURFX1RBQkxFID0gWwogICAgeyBtaW46IDMwLCByYXRlOiAyLjAsIHdvcmQ6ICfmmrTlh7snIH0sCiAgICB7IG1pbjogMjUsIHJhdGU6IDEuNiwgd29yZDogJ+mHjeWHuycgfSwKICAgIHsgbWluOiAyMCwgcmF0ZTogMS4zLCB3b3JkOiAn5ZG95LitJyB9LAogICAgeyBtaW46IDExLCByYXRlOiAxLjAsIHdvcmQ6ICflkb3kuK0nIH0sCiAgICB7IG1pbjogOCwgcmF0ZTogMC44LCB3b3JkOiAn5pOm5LykJyB9LAogICAgeyBtaW46IDQsIHJhdGU6IDAuMywgd29yZDogJ+aTpuS8pCcgfSwKXTsKCi8qKiDmipfmgKfns7vmlbDvvJrmr4/ngrnlsZ7mgKfnmoTlh4/kvKTnjofjgIIgKi8KY29uc3QgUkVTSVNUX0NPRUYgPSB7CiAgICDniannkIY6IChmKSA9PiAoZi5hdHRycy5jb24gKyBmLmF0dHJzLnN0ciArIGYuYXR0cnMuYWdpKSAqIDAuMDAyNSwKICAgIOiDvemHjzogKGYpID0+IChmLmF0dHJzLnNwaSArIGYuYXR0cnMuaW50KSAqIDAuMDA0LAogICAg57K+56WeOiAoZikgPT4gZi5hdHRycy5zcGkgKiAwLjAwOCwKICAgIOecn+WunjogKCkgPT4gMCwKfTsKCi8qKiDpmLLlvqHluLjmlbDvvIjljaHnmoTlh4/kvKTlhazlvI/liIbmr43vvInjgIIgKi8KY29uc3QgREVGX0sgPSAyMDAwOwoKLyogPT09PT09PT09PT09PT09PT09PT09PT09PT09PSDkuozjgIHpmo/mnLogPT09PT09PT09PT09PT09PT09PT09PT09PT09PSAqLwoKZnVuY3Rpb24gaGFzaDMyKHN0cikgewogICAgbGV0IGggPSAyMTY2MTM2MjYxID4+PiAwOwogICAgY29uc3QgcyA9IFN0cmluZyhzdHIpOwogICAgZm9yIChsZXQgaSA9IDA7IGkgPCBzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgaCBePSBzLmNoYXJDb2RlQXQoaSk7CiAgICAgICAgaCA9IE1hdGguaW11bChoLCAxNjc3NzYxOSkgPj4+IDA7CiAgICB9CiAgICByZXR1cm4gaCA+Pj4gMDsKfQoKZnVuY3Rpb24gbXVsYmVycnkzMihhKSB7CiAgICBsZXQgdCA9IGEgPj4+IDA7CiAgICByZXR1cm4gZnVuY3Rpb24gKCkgewogICAgICAgIHQgPSAodCArIDB4NkQyQjc5RjUpID4+PiAwOwogICAgICAgIGxldCByID0gTWF0aC5pbXVsKHQgXiAodCA+Pj4gMTUpLCAxIHwgdCk7CiAgICAgICAgciA9IChyICsgTWF0aC5pbXVsKHIgXiAociA+Pj4gNyksIDYxIHwgcikpIF4gcjsKICAgICAgICByZXR1cm4gKChyIF4gKHIgPj4+IDE0KSkgPj4+IDApIC8gNDI5NDk2NzI5NjsKICAgIH07Cn0KCmZ1bmN0aW9uIHJuZ0Zyb20oc2VlZCkgewogICAgY29uc3QgciA9IG11bGJlcnJ5MzIoaGFzaDMyKHNlZWQpKTsKICAgIHJldHVybiB7CiAgICAgICAgbmV4dDogciwKICAgICAgICBkMjA6ICgpID0+IDEgKyBNYXRoLmZsb29yKHIoKSAqIDIwKSwKICAgICAgICBpbnQ6IChuKSA9PiBNYXRoLmZsb29yKHIoKSAqIG4pLAogICAgfTsKfQoKLyogPT09PT09PT09PT09PT09PT09PT09PT09PT09PSDkuInjgIHmiJjmlpfogIUgPT09PT09PT09PT09PT09PT09PT09PT09PT09PSAqLwoKY29uc3QgQVRUUlMgPSBbJ3N0cicsICdhZ2knLCAnY29uJywgJ2ludCcsICdzcGknXTsKCmZ1bmN0aW9uIHRpZXJJbmRleE9mKHRpZXIpIHsKICAgIGlmICh0eXBlb2YgdGllciA9PT0gJ251bWJlcicgJiYgdGllciA+PSAxKSByZXR1cm4gTWF0aC5taW4oNywgTWF0aC5mbG9vcih0aWVyKSkgLSAxOwogICAgY29uc3QgdCA9IFN0cmluZyh0aWVyIHx8ICcnKTsKICAgIGNvbnN0IG1hcCA9IHsg5LiAOiAwLCDkuow6IDEsIOS4iTogMiwg5ZubOiAzLCDkupQ6IDQsIOWFrTogNSwg5LiDOiA2IH07CiAgICBjb25zdCBtID0gdC5tYXRjaCgvW+S4gOS6jOS4ieWbm+S6lOWFreS4g10vKTsKICAgIHJldHVybiBtID8gbWFwW21bMF1dIDogMDsKfQoKZnVuY3Rpb24gbm9ybUF0dHJzKGEpIHsKICAgIGNvbnN0IG91dCA9IHt9OwogICAgQVRUUlMuZm9yRWFjaChrID0+IHsgb3V0W2tdID0gTnVtYmVyKChhICYmIGFba10pIHx8IDApOyB9KTsKICAgIC8vIOWFvOWuueS4reaWh+mUrgogICAgY29uc3QgY24gPSB7IOWKm+mHjzogJ3N0cicsIOaVj+aNtzogJ2FnaScsIOS9k+i0qDogJ2NvbicsIOaZuuWKmzogJ2ludCcsIOeyvuelnjogJ3NwaScgfTsKICAgIE9iamVjdC5rZXlzKGNuKS5mb3JFYWNoKG5hbWUgPT4gewogICAgICAgIGlmIChhICYmIGFbbmFtZV0gIT0gbnVsbCkgb3V0W2NuW25hbWVdXSA9IE51bWJlcihhW25hbWVdKSB8fCAwOwogICAgfSk7CiAgICByZXR1cm4gb3V0Owp9CgpmdW5jdGlvbiBwb29sKHYsIGZhbGxiYWNrKSB7CiAgICBjb25zdCBuID0gTnVtYmVyKHYpOwogICAgaWYgKE51bWJlci5pc0Zpbml0ZShuKSAmJiBuID49IDApIHJldHVybiBNYXRoLmZsb29yKG4pOwogICAgcmV0dXJuIE1hdGguZmxvb3IoZmFsbGJhY2spOwp9CgovKioKICog6YCg5LiA5Liq5oiY5paX6ICF44CCCiAqIEBwYXJhbSB7b2JqZWN0fSBzcGVjCiAqICAgbmFtZSwgc2lkZSgnYWxseSd8J2VuZW15JyksIGxldmVsLCB0aWVyKCfkuIknfDMpLCBhdHRycyh7c3RyLi59KSwgCiAqICAgYXRrIOatpuWZqOaUu+WHuywgZGVmIOmYsuW+oSwgaGl0IOWRveS4rSwgZXZhIOmXqumBvywKICogICBwb3dlciDmioDog73lqIHlipvvvIjmma7mlLvkuLogMO+8iSwKICogICBocC9tcC9zcCB7Y3VyLG1heH0sIHNraWxsc1tdCiAqLwpmdW5jdGlvbiBjcmVhdGVGaWdodGVyKHNwZWMpIHsKICAgIGNvbnN0IHMgPSBzcGVjIHx8IHt9OwogICAgY29uc3QgdGkgPSB0aWVySW5kZXhPZihzLnRpZXIgIT0gbnVsbCA/IHMudGllciA6IE1hdGguY2VpbCgoTnVtYmVyKHMubGV2ZWwpIHx8IDEpIC8gNCkpOwogICAgY29uc3QgY29lZiA9IFRJRVJfQ09FRltNYXRoLm1pbihUSUVSX0NPRUYubGVuZ3RoIC0gMSwgdGkpXTsKICAgIGNvbnN0IGF0dHJzID0gbm9ybUF0dHJzKHMuYXR0cnMpOwogICAgY29uc3QgaHBNYXggPSBwb29sKHMuaHAgJiYgcy5ocC5tYXgsIDEwMCAqIGNvZWYpOwogICAgY29uc3QgbXBNYXggPSBwb29sKHMubXAgJiYgcy5tcC5tYXgsIDApOwogICAgY29uc3Qgc3BNYXggPSBwb29sKHMuc3AgJiYgcy5zcC5tYXgsIDApOwoKICAgIGNvbnN0IGYgPSB7CiAgICAgICAgaWQ6IHMuaWQgfHwgcy5uYW1lLAogICAgICAgIG5hbWU6IHMubmFtZSB8fCAn5peg5ZCN6ICFJywKICAgICAgICBzaWRlOiBzLnNpZGUgPT09ICdlbmVteScgPyAnZW5lbXknIDogJ2FsbHknLAogICAgICAgIGxldmVsOiBOdW1iZXIocy5sZXZlbCkgfHwgMSwKICAgICAgICB0aWVyOiB0aSArIDEsCiAgICAgICAgY29lZiwKICAgICAgICBhdHRycywKICAgICAgICBhdGs6IE51bWJlcihzLmF0aykgfHwgMCwKICAgICAgICBkZWY6IE51bWJlcihzLmRlZikgfHwgMCwKICAgICAgICBoaXQ6IE51bWJlcihzLmhpdCkgfHwgMCwKICAgICAgICBldmE6IE51bWJlcihzLmV2YSkgfHwgMCwKICAgICAgICBocDogeyBjdXI6IHBvb2wocy5ocCAmJiBzLmhwLmN1ciwgaHBNYXgpLCBtYXg6IGhwTWF4IH0sCiAgICAgICAgbXA6IHsgY3VyOiBwb29sKHMubXAgJiYgcy5tcC5jdXIsIG1wTWF4KSwgbWF4OiBtcE1heCB9LAogICAgICAgIHNwOiB7IGN1cjogcG9vbChzLnNwICYmIHMuc3AuY3VyLCBzcE1heCksIG1heDogc3BNYXggfSwKICAgICAgICBza2lsbHM6IEFycmF5LmlzQXJyYXkocy5za2lsbHMpID8gcy5za2lsbHMuc2xpY2UoKSA6IFtdLAogICAgICAgIHN0YXR1czogW10sCiAgICAgICAgY2Q6IHt9LAogICAgICAgIHVzZXM6IHt9LAogICAgICAgIGFsaXZlOiB0cnVlLAogICAgICAgIGd1YXJkOiAwLAogICAgfTsKICAgIGlmIChmLmhwLmN1ciA8PSAwKSB7IGYuaHAuY3VyID0gMDsgZi5hbGl2ZSA9IGZhbHNlOyB9CiAgICByZXR1cm4gZjsKfQoKLyoqIOaImOaWl+iAheeahOS4u+WxnuaAp++8iOeJqeeQhueUqOWKm+mHj++8jOazleacr+eUqOeyvuelni/mmbrlipvvvInjgIIgKi8KZnVuY3Rpb24gbWFpbkF0dHIoZiwgYWN0aW9uKSB7CiAgICBjb25zdCBrZXkgPSAoYWN0aW9uICYmIGFjdGlvbi5hdHRyKSB8fCAoYWN0aW9uICYmIGFjdGlvbi5kYW1hZ2VUeXBlID09PSAn6IO96YePJyA/ICdpbnQnCiAgICAgICAgOiBhY3Rpb24gJiYgYWN0aW9uLmRhbWFnZVR5cGUgPT09ICfnsr7npZ4nID8gJ3NwaScgOiAnc3RyJyk7CiAgICByZXR1cm4gTnVtYmVyKGYuYXR0cnNba2V5XSB8fCAwKTsKfQoKLyoqIOaKl+aAp+WHj+S8pOmHj+OAgiAqLwpmdW5jdGlvbiByZXNpc3RPZihmLCB0eXBlLCBkbWcpIHsKICAgIGNvbnN0IGZuID0gUkVTSVNUX0NPRUZbdHlwZV0gfHwgUkVTSVNUX0NPRUYu54mp55CGOwogICAgY29uc3QgciA9IE1hdGgubWF4KDAsIE1hdGgubWluKDAuODUsIGZuKGYpKSk7CiAgICByZXR1cm4gZG1nICogcjsKfQoKLyogPT09PT09PT09PT09PT09PT09PT09PT09PT09PSDlm5vjgIHlkb3kuK3kuI7kvKTlrrMgPT09PT09PT09PT09PT09PT09PT09PT09PT09PSAqLwoKLyoqIOivhOe6p++8muWRveS4reajgOWumuaAu+WAvCDihpIge3JhdGUsIHdvcmR944CC4omkMyDlpLHmiYvjgIIgKi8KZnVuY3Rpb24gcmF0ZSh0b3RhbCkgewogICAgZm9yIChsZXQgaSA9IDA7IGkgPCBHUkFERV9UQUJMRS5sZW5ndGg7IGkrKykgewogICAgICAgIGlmICh0b3RhbCA+PSBHUkFERV9UQUJMRVtpXS5taW4pIHJldHVybiB7IHJhdGU6IEdSQURFX1RBQkxFW2ldLnJhdGUsIHdvcmQ6IEdSQURFX1RBQkxFW2ldLndvcmQgfTsKICAgIH0KICAgIHJldHVybiB7IHJhdGU6IDAsIHdvcmQ6ICflpLHmiYsnIH07Cn0KCi8qKgogKiDkuIDmrKHmlLvlh7vnmoTnu5PnrpfjgIIKICogQHJldHVybnMge29iamVjdH0ge2hpdCwgZDIwLCB0b3RhbCwgcmF0ZSwgd29yZCwgZG1nLCBkZXRhaWx9CiAqLwpmdW5jdGlvbiBzdHJpa2UoYXR0YWNrZXIsIGRlZmVuZGVyLCBhY3Rpb24sIHJuZykgewogICAgY29uc3QgYWN0ID0gYWN0aW9uIHx8IHt9OwogICAgY29uc3QgZDIwID0gcm5nLmQyMCgpOwogICAgY29uc3QgdG90YWwgPSBkMjAgKyBhdHRhY2tlci5oaXQgLSBkZWZlbmRlci5ldmE7CiAgICBjb25zdCBnID0gcmF0ZSh0b3RhbCk7CiAgICBjb25zdCBvdXQgPSB7CiAgICAgICAgaGl0OiBnLnJhdGUgPiAwLAogICAgICAgIGQyMCwgdG90YWwsCiAgICAgICAgcmF0ZTogZy5yYXRlLAogICAgICAgIHdvcmQ6IGcud29yZCwKICAgICAgICBkbWc6IDAsCiAgICAgICAgcGFydHM6IFtdLAogICAgfTsKICAgIGlmICghb3V0LmhpdCkgcmV0dXJuIG91dDsKCiAgICAvLyDkvKTlrrMgPSAo5bGe5oCnICsg5bGe5oCn5L+u5q2jKSDDlyAxMCDDlyDlsYLnuqfns7vmlbAgKyDlqIHlipsgKyDmrablmajmlLvlh7sKICAgIGNvbnN0IGF0dHIgPSBtYWluQXR0cihhdHRhY2tlciwgYWN0KTsKICAgIGNvbnN0IHBvd2VyID0gTnVtYmVyKGFjdC5wb3dlcikgfHwgMDsKICAgIGNvbnN0IHdlYXBvbiA9IE51bWJlcihhY3Qud2VhcG9uQXRrICE9IG51bGwgPyBhY3Qud2VhcG9uQXRrIDogYXR0YWNrZXIuYXRrKSB8fCAwOwogICAgbGV0IGJhc2UgPSAoYXR0ciAqIDEwICogYXR0YWNrZXIuY29lZikgKyBwb3dlciArIHdlYXBvbjsKCiAgICBvdXQucGFydHMucHVzaCh7IGxhYmVsOiAn5Z+656GAJywgdmFsdWU6IE1hdGgucm91bmQoYmFzZSkgfSk7CgogICAgLy8g6K+E57qn5YCN546HCiAgICBiYXNlICo9IGcucmF0ZTsKCiAgICAvLyDpmLLlvqHlh4/lhY3vvJrkvKTlrrMgw5cgZGVmLyhkZWYrMjAwMCkKICAgIGNvbnN0IG1pdCA9IGJhc2UgKiAoZGVmZW5kZXIuZGVmIC8gKGRlZmVuZGVyLmRlZiArIERFRl9LKSk7CiAgICBiYXNlIC09IG1pdDsKICAgIG91dC5wYXJ0cy5wdXNoKHsgbGFiZWw6ICflh4/lhY0nLCB2YWx1ZTogLU1hdGgucm91bmQobWl0KSB9KTsKCiAgICAvLyDmipfmgKfvvIjmjInkvKTlrrPnsbvlnovljaDmr5TvvIkKICAgIGNvbnN0IHR5cGVzID0gYWN0LmRtZ1R5cGUgfHwgeyDniannkIY6IDEgfTsKICAgIGxldCByZXNpc3QgPSAwOwogICAgT2JqZWN0LmtleXModHlwZXMpLmZvckVhY2godCA9PiB7CiAgICAgICAgY29uc3Qgc2hhcmUgPSBOdW1iZXIodHlwZXNbdF0pIHx8IDA7CiAgICAgICAgcmVzaXN0ICs9IHJlc2lzdE9mKGRlZmVuZGVyLCB0LCBiYXNlICogc2hhcmUpOwogICAgfSk7CiAgICBiYXNlIC09IHJlc2lzdDsKICAgIGlmIChyZXNpc3QpIG91dC5wYXJ0cy5wdXNoKHsgbGFiZWw6ICfmipfmgKcnLCB2YWx1ZTogLU1hdGgucm91bmQocmVzaXN0KSB9KTsKCiAgICAvLyDmoLzmjKEKICAgIGlmIChkZWZlbmRlci5ndWFyZCA+IDApIHsKICAgICAgICBjb25zdCBibG9ja2VkID0gYmFzZSAqIDAuNTsKICAgICAgICBiYXNlIC09IGJsb2NrZWQ7CiAgICAgICAgb3V0LnBhcnRzLnB1c2goeyBsYWJlbDogJ+agvOaMoScsIHZhbHVlOiAtTWF0aC5yb3VuZChibG9ja2VkKSB9KTsKICAgIH0KCiAgICBvdXQuZG1nID0gTWF0aC5tYXgoMSwgTWF0aC5yb3VuZChiYXNlKSk7CiAgICByZXR1cm4gb3V0Owp9CgovKiog5omj6KGAIC8g5Yqg6KGA77yM6L+U5Zue5a6e6ZmF5Y+Y5Yqo44CCICovCmZ1bmN0aW9uIGFwcGx5SHAodGFyZ2V0LCBkZWx0YSkgewogICAgY29uc3QgYmVmb3JlID0gdGFyZ2V0LmhwLmN1cjsKICAgIHRhcmdldC5ocC5jdXIgPSBNYXRoLm1heCgwLCBNYXRoLm1pbih0YXJnZXQuaHAubWF4LCBiZWZvcmUgKyBkZWx0YSkpOwogICAgaWYgKHRhcmdldC5ocC5jdXIgPD0gMCkgdGFyZ2V0LmFsaXZlID0gZmFsc2U7CiAgICByZXR1cm4gdGFyZ2V0LmhwLmN1ciAtIGJlZm9yZTsKfQoKLyogPT09PT09PT09PT09PT09PT09PT09PT09PT09PSDkupTjgIHlm57lkIggPT09PT09PT09PT09PT09PT09PT09PT09PT09PSAqLwoKLyoqCiAqIOS4gOWcuuaImOaWl+OAggogKiBAcGFyYW0ge29iamVjdH0gb3B0cyB7IGFsbGllczpbc3BlY10sIGVuZW1pZXM6W3NwZWNdLCBzZWVkLCBuYW1lIH0KICovCmZ1bmN0aW9uIGJ1aWxkRW5jb3VudGVyKG9wdHMpIHsKICAgIGNvbnN0IG8gPSBvcHRzIHx8IHt9OwogICAgY29uc3Qgc2VlZCA9IFN0cmluZyhvLnNlZWQgfHwgRGF0ZS5ub3coKSk7CiAgICBjb25zdCBhbGxpZXMgPSAoby5hbGxpZXMgfHwgW10pLm1hcChzID0+IGNyZWF0ZUZpZ2h0ZXIoeyAuLi5zLCBzaWRlOiAnYWxseScgfSkpOwogICAgY29uc3QgZW5lbWllcyA9IChvLmVuZW1pZXMgfHwgW10pLm1hcChzID0+IGNyZWF0ZUZpZ2h0ZXIoeyAuLi5zLCBzaWRlOiAnZW5lbXknIH0pKTsKICAgIHJldHVybiB7CiAgICAgICAgc2VlZCwKICAgICAgICBuYW1lOiBvLm5hbWUgfHwgJ+mBremBh+aImCcsCiAgICAgICAgcm91bmQ6IDAsCiAgICAgICAgYWxsaWVzLAogICAgICAgIGVuZW1pZXMsCiAgICAgICAgbG9nOiBbXSwgICAgICAgICAgLy8gW3tyb3VuZCwgYWN0b3IsIHRhcmdldCwgc2tpbGwsIHdvcmQsIHZhbHVlLCBub3RlfV0KICAgICAgICBsaW5lczogW10sICAgICAgICAvLyDmiJjmiqXooYzvvIjljp/moLfnu5kgQUnvvIkKICAgICAgICBvdmVyOiBmYWxzZSwKICAgICAgICBvdXRjb21lOiAnJywKICAgICAgICBzdGFydGVkQXQ6IERhdGUubm93KCksCiAgICB9Owp9CgpmdW5jdGlvbiBhbGxGaWdodGVycyhzdCkgeyByZXR1cm4gc3QuYWxsaWVzLmNvbmNhdChzdC5lbmVtaWVzKS5maWx0ZXIoZiA9PiBmLmFsaXZlKTsgfQoKLyoqIOWFiOaUu+W6j+OAgiAqLwpmdW5jdGlvbiBpbml0aWF0aXZlT3JkZXIoc3QsIHJuZykgewogICAgcmV0dXJuIGFsbEZpZ2h0ZXJzKHN0KS5tYXAoZiA9PiAoewogICAgICAgIGYsCiAgICAgICAgaW5pdDogKGYuYXR0cnMuYWdpICogKDEgKyAwKSkgKyBybmcuZDIwKCksCiAgICB9KSkuc29ydCgoYSwgYikgPT4gYi5pbml0IC0gYS5pbml0KS5tYXAoeCA9PiB4LmYpOwp9CgovKiog5om+55uu5qCH77ya6buY6K6k5omT5a+56Z2i56ys5LiA5Liq5rS7552A55qE44CCICovCmZ1bmN0aW9uIHBpY2tUYXJnZXQoc3QsIGFjdG9yLCB0YXJnZXRJZCkgewogICAgY29uc3QgcG9vbDIgPSBhY3Rvci5zaWRlID09PSAnYWxseScgPyBzdC5lbmVtaWVzIDogc3QuYWxsaWVzOwogICAgaWYgKHRhcmdldElkKSB7CiAgICAgICAgY29uc3QgdCA9IHBvb2wyLmZpbmQoZiA9PiBmLmFsaXZlICYmIChmLmlkID09PSB0YXJnZXRJZCB8fCBmLm5hbWUgPT09IHRhcmdldElkKSk7CiAgICAgICAgaWYgKHQpIHJldHVybiB0OwogICAgfQogICAgcmV0dXJuIHBvb2wyLmZpbmQoZiA9PiBmLmFsaXZlKSB8fCBudWxsOwp9CgpmdW5jdGlvbiByb3VuZFRhZyhzdCkgeyByZXR1cm4gJ1snICsgTWF0aC5tYXgoMSwgc3Qucm91bmQpICsgJ10nOyB9CgovKioKICog5omn6KGM5LiA5Liq5Zue5ZCI44CCb3JkZXJzIOWPr+epuu+8iOWFqOmDqOaZruaUu++8ieOAggogKiBAcGFyYW0ge29iamVjdH0gc3Qg6YGt6YGHCiAqIEBwYXJhbSB7QXJyYXl9IG9yZGVycyBbe2FjdG9ySWQsIHRhcmdldElkLCBza2lsbH1dICBza2lsbCDnvLrnnIEgPSDmma7mlLsKICovCmZ1bmN0aW9uIHJvdW5kKHN0LCBvcmRlcnMpIHsKICAgIGlmIChzdC5vdmVyKSByZXR1cm4gc3Q7CiAgICBzdC5yb3VuZCArPSAxOwogICAgY29uc3Qgcm5nID0gcm5nRnJvbShzdC5zZWVkICsgJyNyJyArIHN0LnJvdW5kKTsKICAgIGNvbnN0IG9yZGVyID0gaW5pdGlhdGl2ZU9yZGVyKHN0LCBybmcpOwogICAgY29uc3QgYnlJZCA9IG5ldyBNYXAoKG9yZGVycyB8fCBbXSkubWFwKG8gPT4gW28uYWN0b3JJZCwgb10pKTsKCiAgICBvcmRlci5mb3JFYWNoKGFjdG9yID0+IHsKICAgICAgICBpZiAoIWFjdG9yLmFsaXZlIHx8IHN0Lm92ZXIpIHJldHVybjsKCiAgICAgICAgLy8g5Ya35Y20IC8g54q25oCBCiAgICAgICAgdGlja1N0YXR1cyhhY3Rvcik7CgogICAgICAgIGNvbnN0IG9yZCA9IGJ5SWQuZ2V0KGFjdG9yLmlkKSB8fCB7fTsKICAgICAgICBjb25zdCB0YXJnZXQgPSBwaWNrVGFyZ2V0KHN0LCBhY3Rvciwgb3JkLnRhcmdldElkKTsKICAgICAgICBpZiAoIXRhcmdldCkgcmV0dXJuOwoKICAgICAgICBjb25zdCBza2lsbCA9IG9yZC5za2lsbCB8fCBudWxsOwogICAgICAgIGNvbnN0IGFjdGlvbiA9IHNraWxsID8gewogICAgICAgICAgICBuYW1lOiBza2lsbC5uYW1lLAogICAgICAgICAgICBwb3dlcjogc2tpbGwucG93ZXIgfHwgMCwKICAgICAgICAgICAgYXR0cjogc2tpbGwuYXR0ciwKICAgICAgICAgICAgZG1nVHlwZTogc2tpbGwuZG1nVHlwZSwKICAgICAgICAgICAga2luZDogc2tpbGwua2luZCwKICAgICAgICB9IDogeyBuYW1lOiAn5pmu6YCa5pS75Ye7JywgcG93ZXI6IDAgfTsKCiAgICAgICAgLy8g6Ziy5b6hCiAgICAgICAgaWYgKG9yZC5raW5kID09PSAnZGVmZW5kJykgewogICAgICAgICAgICBhY3Rvci5ndWFyZCA9IDE7CiAgICAgICAgICAgIHB1c2hMaW5lKHN0LCBgJHtyb3VuZFRhZyhzdCl9ICR7YWN0b3IubmFtZX0g5o2u5a6I77yM5pys5Zue5ZCI5YeP5Lyk5LqU5oiQYCk7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CgogICAgICAgIC8vIOmAg+i3kQogICAgICAgIGlmIChvcmQua2luZCA9PT0gJ2ZsZWUnKSB7CiAgICAgICAgICAgIGNvbnN0IG9rID0gcm5nLmQyMCgpICsgYWN0b3IuYXR0cnMuYWdpID4gMTIgKyB0YXJnZXQuYXR0cnMuYWdpOwogICAgICAgICAgICBwdXNoTGluZShzdCwgYCR7cm91bmRUYWcoc3QpfSAke2FjdG9yLm5hbWV9IOivleWbvuiEseemu+aImOWcuiAke29rID8gJ+aIkOWKnycgOiAn5aSx6LSlJ31gKTsKICAgICAgICAgICAgaWYgKG9rICYmIGFjdG9yLnNpZGUgPT09ICdhbGx5JykgZmluaXNoKHN0LCAn5pKk56a7Jyk7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CgogICAgICAgIC8vIOayu+eWl+exu+aKgOiDvQogICAgICAgIGlmIChhY3Rpb24ua2luZCA9PT0gJ2hlYWwnIHx8IChza2lsbCAmJiBza2lsbC5oZWFsKSkgewogICAgICAgICAgICBjb25zdCBoZWFsID0gTWF0aC5yb3VuZCgoc2tpbGwucG93ZXIgfHwgMCkgKiBhY3Rvci5jb2VmICsgYWN0b3IuYXR0cnMuc3BpICogMTApOwogICAgICAgICAgICBjb25zdCB0Z3QgPSBza2lsbCAmJiBza2lsbC50YXJnZXQgPT09ICdzZWxmJyA/IGFjdG9yIDogdGFyZ2V0OwogICAgICAgICAgICBjb25zdCByZWFsID0gYXBwbHlIcCh0Z3QsIGhlYWwpOwogICAgICAgICAgICBwdXNoTGluZShzdCwgYCR7cm91bmRUYWcoc3QpfSAke2FjdG9yLm5hbWV94oaSJHt0Z3QubmFtZX0gJHthY3Rpb24ubmFtZX0g5rK755aXICske3JlYWx9YCk7CiAgICAgICAgICAgIHN0LmxvZy5wdXNoKHsgcm91bmQ6IHN0LnJvdW5kLCBhY3RvcjogYWN0b3IubmFtZSwgdGFyZ2V0OiB0Z3QubmFtZSwgc2tpbGw6IGFjdGlvbi5uYW1lLCB3b3JkOiAn5rK755aXJywgdmFsdWU6IHJlYWwgfSk7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CgogICAgICAgIGNvbnN0IHJlcyA9IHN0cmlrZShhY3RvciwgdGFyZ2V0LCBhY3Rpb24sIHJuZyk7CiAgICAgICAgaWYgKCFyZXMuaGl0KSB7CiAgICAgICAgICAgIHB1c2hMaW5lKHN0LCBgJHtyb3VuZFRhZyhzdCl9ICR7YWN0b3IubmFtZX3ihpIke3RhcmdldC5uYW1lfSAke2FjdGlvbi5uYW1lfSDlpLHmiYtgKTsKICAgICAgICAgICAgc3QubG9nLnB1c2goeyByb3VuZDogc3Qucm91bmQsIGFjdG9yOiBhY3Rvci5uYW1lLCB0YXJnZXQ6IHRhcmdldC5uYW1lLCBza2lsbDogYWN0aW9uLm5hbWUsIHdvcmQ6ICflpLHmiYsnLCB2YWx1ZTogMCB9KTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KCiAgICAgICAgY29uc3QgcmVhbCA9IGFwcGx5SHAodGFyZ2V0LCAtcmVzLmRtZyk7CiAgICAgICAgY29uc3QgdGFpbCA9IHRhcmdldC5hbGl2ZSA/ICcnIDogJyDlh7vlgJInOwogICAgICAgIGNvbnN0IGNyaXQgPSByZXMucmF0ZSA+PSAyLjAgPyAn5pq05Ye7JyA6ICcnOwogICAgICAgIHB1c2hMaW5lKHN0LCBgJHtyb3VuZFRhZyhzdCl9ICR7YWN0b3IubmFtZX3ihpIke3RhcmdldC5uYW1lfSAke2FjdGlvbi5uYW1lfSAke2NyaXQgfHwgcmVzLndvcmR9IC0ke01hdGguYWJzKHJlYWwpfSR7dGFpbH1gKTsKICAgICAgICBzdC5sb2cucHVzaCh7CiAgICAgICAgICAgIHJvdW5kOiBzdC5yb3VuZCwgYWN0b3I6IGFjdG9yLm5hbWUsIHRhcmdldDogdGFyZ2V0Lm5hbWUsIHNraWxsOiBhY3Rpb24ubmFtZSwKICAgICAgICAgICAgd29yZDogY3JpdCB8fCByZXMud29yZCwgdmFsdWU6IC1NYXRoLmFicyhyZWFsKSwga2lsbGVkOiAhdGFyZ2V0LmFsaXZlLAogICAgICAgIH0pOwoKICAgICAgICAvLyDmoLzmjKHlj6rnlKjkuIDmrKEKICAgICAgICBpZiAoYWN0b3IuZ3VhcmQgPiAwKSBhY3Rvci5ndWFyZCA9IDA7CiAgICB9KTsKCiAgICAvLyDlm57lkIjmnKvvvJrnirbmgIHpgJLlh4/jgIHlhrfljbTpgJLlh48KICAgIGFsbEZpZ2h0ZXJzKHN0KS5mb3JFYWNoKGYgPT4geyBmLmd1YXJkID0gTWF0aC5tYXgoMCwgZi5ndWFyZCAtIDEpOyB9KTsKICAgIGNoZWNrRW5kKHN0KTsKICAgIHJldHVybiBzdDsKfQoKZnVuY3Rpb24gdGlja1N0YXR1cyhmKSB7CiAgICBpZiAoIWYuc3RhdHVzLmxlbmd0aCkgcmV0dXJuOwogICAgZi5zdGF0dXMuZm9yRWFjaChzID0+IHsgcy50dXJucyAtPSAxOyB9KTsKICAgIGYuc3RhdHVzID0gZi5zdGF0dXMuZmlsdGVyKHMgPT4gcy50dXJucyA+IDApOwp9CgpmdW5jdGlvbiBwdXNoTGluZShzdCwgbGluZSkgewogICAgc3QubGluZXMucHVzaChsaW5lKTsKfQoKZnVuY3Rpb24gY2hlY2tFbmQoc3QpIHsKICAgIGNvbnN0IGUgPSBzdC5lbmVtaWVzLnNvbWUoZiA9PiBmLmFsaXZlKTsKICAgIGNvbnN0IGEgPSBzdC5hbGxpZXMuc29tZShmID0+IGYuYWxpdmUpOwogICAgaWYgKCFlKSBmaW5pc2goc3QsICfmlYzmlrnlhajnga0nKTsKICAgIGVsc2UgaWYgKCFhKSBmaW5pc2goc3QsICfmiJHmlrnlhajnga0nKTsKICAgIHJldHVybiBzdC5vdmVyOwp9CgpmdW5jdGlvbiBmaW5pc2goc3QsIG91dGNvbWUpIHsKICAgIGlmIChzdC5vdmVyKSByZXR1cm4gc3Q7CiAgICBzdC5vdmVyID0gdHJ1ZTsKICAgIHN0Lm91dGNvbWUgPSBvdXRjb21lOwogICAgcmV0dXJuIHN0Owp9CgovKiog5oiY5oql77ya57uZ5q2j5paHIEFJIOeahOmCo+aute+8iOagvOW8j+ingSBkb2NzL+aImOaWl+ezu+e7n+ahpeaOpeWNj+iurl92NC50eHTvvInjgIIgKi8KZnVuY3Rpb24gcmVwb3J0KHN0KSB7CiAgICBpZiAoIXN0KSByZXR1cm4gJyc7CiAgICBjb25zdCBoZWFkID0gc3QubGluZXMuc2xpY2UoKTsKICAgIGNvbnN0IHRhaWwgPSBzdC5vdmVyCiAgICAgICAgPyBg57uTICR7c3Qub3V0Y29tZX0gwrcg55So5pe2ICR7c3Qucm91bmR9IOWbnuWQiGAKICAgICAgICA6IGDnu60g56ysICR7c3Qucm91bmR9IOWbnuWQiOe7k+adnyDCtyDmnKrliIbog5zotJ9gOwogICAgcmV0dXJuIGhlYWQuY29uY2F0KFt0YWlsXSkuam9pbignXG4nKTsKfQoKLyoqIOS4gOWPpeivneaRmOimge+8iFVJIOeUqO+8ieOAgiAqLwpmdW5jdGlvbiBzdW1tYXJ5KHN0KSB7CiAgICBpZiAoIXN0KSByZXR1cm4gJyc7CiAgICBjb25zdCBocCA9IGYgPT4gYCR7Zi5uYW1lfSAke2YuaHAuY3VyfS8ke2YuaHAubWF4fWA7CiAgICByZXR1cm4gYOesrCAke3N0LnJvdW5kfSDlm57lkIggwrcgJHtzdC5hbGxpZXMubWFwKGhwKS5qb2luKCfjgIEnKX0g77yPIOaVjCAke3N0LmVuZW1pZXMuZmlsdGVyKGYgPT4gZi5hbGl2ZSkubGVuZ3RofWA7Cn0KCmV4cG9ydCBjb25zdCBUSUVSX0NPRUZfTElTVCA9IFRJRVJfQ09FRjsKZXhwb3J0IGNvbnN0IEdSQURFX0xJU1QgPSBHUkFERV9UQUJMRTsKCmV4cG9ydCBkZWZhdWx0IHsKICAgIFRJRVJfQ09FRiwgR1JBREVfVEFCTEUsIERFRl9LLAogICAgaGFzaDMyLCBybmdGcm9tLAogICAgY3JlYXRlRmlnaHRlciwgYnVpbGRFbmNvdW50ZXIsIHJvdW5kLCBzdHJpa2UsIHJhdGUsCiAgICByZXBvcnQsIHN1bW1hcnksIGNoZWNrRW5kLCBmaW5pc2gsIGFsbEZpZ2h0ZXJzLAogICAgYXBwbHlIcCwgcmVzaXN0T2YsIHRpZXJJbmRleE9mLCBub3JtQXR0cnMsCn07Cg==
+/**
+ * src/combat-keeper.js — 战斗结算内核（v2.0）
+ * ============================================================================
+ * 纯函数，不碰宿主、不碰 DOM、不调 AI。输入一份战斗状态，输出事件与战报。
+ *
+ * 公式全部照抄《命定之诗与黄昏之歌 v4.3》（见 docs/DESIGN_COMBAT_DATA_v2.md）：
+ *
+ *   先攻   ((agi + mod) * (1 + pct)) + d20 + initMod
+ *   命中   d20 + 命中 − 闪避
+ *   评级   ≥30 → 2.0(伤害翻倍) · ≥25 → 1.6 · ≥20 → 1.3 · 11–19 → 1.0
+ *          8–10 → 0.8 · 4–7 → 0.3 · ≤3 → 失手
+ *   伤害   (属性 + 属性修正) × 10 × 层级系数 + 威力 + 武器攻击
+ *   减免   伤害 × def/(def+2000)
+ *   抗性   物理 (con+str+agi)×0.0025 · 能量 (spi+int)×0.004 · 精神 spi×0.008 · 真实 0
+ *
+ * 插件只加一样东西：回合冷却（CD）。卡写「X 次/战斗」，这里补「N 回合后可再用」。
+ *
+ * 为什么必须本地算：正文 AI 算不了 176 + 163 再乘 1.6 再过一个 def/(def+2000)，
+ * 它会在第三回合把血量算飞。这边算完只给它一份战报，它负责写「刀从哪个角度来」。
+ */
+
+/* ============================ 一、常量 ============================ */
+
+/** 层级系数（七层是神国区间，普通物品不触及）。 */
+const TIER_COEF = [2.0, 2.8, 4.0, 8.0, 15.0, 35.0, 80.0];
+
+/** 评级表：命中检定总值 → 伤害倍率。低于 4 视为失手。 */
+const GRADE_TABLE = [
+    { min: 30, rate: 2.0, word: '暴击' },
+    { min: 25, rate: 1.6, word: '重击' },
+    { min: 20, rate: 1.3, word: '命中' },
+    { min: 11, rate: 1.0, word: '命中' },
+    { min: 8, rate: 0.8, word: '擦伤' },
+    { min: 4, rate: 0.3, word: '擦伤' },
+];
+
+/** 抗性系数：每点属性的减伤率。 */
+const RESIST_COEF = {
+    物理: (f) => (f.attrs.con + f.attrs.str + f.attrs.agi) * 0.0025,
+    能量: (f) => (f.attrs.spi + f.attrs.int) * 0.004,
+    精神: (f) => f.attrs.spi * 0.008,
+    真实: () => 0,
+};
+
+/** 防御常数（卡的减伤公式分母）。 */
+const DEF_K = 2000;
+
+/* ============================ 二、随机 ============================ */
+
+function hash32(str) {
+    let h = 2166136261 >>> 0;
+    const s = String(str);
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+}
+
+function mulberry32(a) {
+    let t = a >>> 0;
+    return function () {
+        t = (t + 0x6D2B79F5) >>> 0;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function rngFrom(seed) {
+    const r = mulberry32(hash32(seed));
+    return {
+        next: r,
+        d20: () => 1 + Math.floor(r() * 20),
+        int: (n) => Math.floor(r() * n),
+    };
+}
+
+/* ============================ 三、战斗者 ============================ */
+
+const ATTRS = ['str', 'agi', 'con', 'int', 'spi'];
+
+function tierIndexOf(tier) {
+    if (typeof tier === 'number' && tier >= 1) return Math.min(7, Math.floor(tier)) - 1;
+    const t = String(tier || '');
+    const map = { 一: 0, 二: 1, 三: 2, 四: 3, 五: 4, 六: 5, 七: 6 };
+    const m = t.match(/[一二三四五六七]/);
+    return m ? map[m[0]] : 0;
+}
+
+function normAttrs(a) {
+    const out = {};
+    ATTRS.forEach(k => { out[k] = Number((a && a[k]) || 0); });
+    // 兼容中文键
+    const cn = { 力量: 'str', 敏捷: 'agi', 体质: 'con', 智力: 'int', 精神: 'spi' };
+    Object.keys(cn).forEach(name => {
+        if (a && a[name] != null) out[cn[name]] = Number(a[name]) || 0;
+    });
+    return out;
+}
+
+function pool(v, fallback) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n >= 0) return Math.floor(n);
+    return Math.floor(fallback);
+}
+
+/**
+ * 造一个战斗者。
+ * @param {object} spec
+ *   name, side('ally'|'enemy'), level, tier('三'|3), attrs({str..}), 
+ *   atk 武器攻击, def 防御, hit 命中, eva 闪避,
+ *   power 技能威力（普攻为 0）,
+ *   hp/mp/sp {cur,max}, skills[]
+ */
+function createFighter(spec) {
+    const s = spec || {};
+    const ti = tierIndexOf(s.tier != null ? s.tier : Math.ceil((Number(s.level) || 1) / 4));
+    const coef = TIER_COEF[Math.min(TIER_COEF.length - 1, ti)];
+    const attrs = normAttrs(s.attrs);
+    const hpMax = pool(s.hp && s.hp.max, 100 * coef);
+    const mpMax = pool(s.mp && s.mp.max, 0);
+    const spMax = pool(s.sp && s.sp.max, 0);
+
+    const f = {
+        id: s.id || s.name,
+        name: s.name || '无名者',
+        side: s.side === 'enemy' ? 'enemy' : 'ally',
+        level: Number(s.level) || 1,
+        tier: ti + 1,
+        coef,
+        attrs,
+        atk: Number(s.atk) || 0,
+        def: Number(s.def) || 0,
+        hit: Number(s.hit) || 0,
+        eva: Number(s.eva) || 0,
+        hp: { cur: pool(s.hp && s.hp.cur, hpMax), max: hpMax },
+        mp: { cur: pool(s.mp && s.mp.cur, mpMax), max: mpMax },
+        sp: { cur: pool(s.sp && s.sp.cur, spMax), max: spMax },
+        skills: Array.isArray(s.skills) ? s.skills.slice() : [],
+        status: [],
+        cd: {},
+        uses: {},
+        alive: true,
+        guard: 0,
+    };
+    if (f.hp.cur <= 0) { f.hp.cur = 0; f.alive = false; }
+    return f;
+}
+
+/** 战斗者的主属性（物理用力量，法术用精神/智力）。 */
+function mainAttr(f, action) {
+    const key = (action && action.attr) || (action && action.damageType === '能量' ? 'int'
+        : action && action.damageType === '精神' ? 'spi' : 'str');
+    return Number(f.attrs[key] || 0);
+}
+
+/** 抗性减伤量。 */
+function resistOf(f, type, dmg) {
+    const fn = RESIST_COEF[type] || RESIST_COEF.物理;
+    const r = Math.max(0, Math.min(0.85, fn(f)));
+    return dmg * r;
+}
+
+/* ============================ 四、命中与伤害 ============================ */
+
+/** 评级：命中检定总值 → {rate, word}。≤3 失手。 */
+function rate(total) {
+    for (let i = 0; i < GRADE_TABLE.length; i++) {
+        if (total >= GRADE_TABLE[i].min) return { rate: GRADE_TABLE[i].rate, word: GRADE_TABLE[i].word };
+    }
+    return { rate: 0, word: '失手' };
+}
+
+/**
+ * 一次攻击的结算。
+ * @returns {object} {hit, d20, total, rate, word, dmg, detail}
+ */
+function strike(attacker, defender, action, rng) {
+    const act = action || {};
+    const d20 = rng.d20();
+    const total = d20 + attacker.hit - defender.eva;
+    const g = rate(total);
+    const out = {
+        hit: g.rate > 0,
+        d20, total,
+        rate: g.rate,
+        word: g.word,
+        dmg: 0,
+        parts: [],
+    };
+    if (!out.hit) return out;
+
+    // 伤害 = (属性 + 属性修正) × 10 × 层级系数 + 威力 + 武器攻击
+    const attr = mainAttr(attacker, act);
+    const power = Number(act.power) || 0;
+    const weapon = Number(act.weaponAtk != null ? act.weaponAtk : attacker.atk) || 0;
+    let base = (attr * 10 * attacker.coef) + power + weapon;
+
+    out.parts.push({ label: '基础', value: Math.round(base) });
+
+    // 评级倍率
+    base *= g.rate;
+
+    // 防御减免：伤害 × def/(def+2000)
+    const mit = base * (defender.def / (defender.def + DEF_K));
+    base -= mit;
+    out.parts.push({ label: '减免', value: -Math.round(mit) });
+
+    // 抗性（按伤害类型占比）
+    const types = act.dmgType || { 物理: 1 };
+    let resist = 0;
+    Object.keys(types).forEach(t => {
+        const share = Number(types[t]) || 0;
+        resist += resistOf(defender, t, base * share);
+    });
+    base -= resist;
+    if (resist) out.parts.push({ label: '抗性', value: -Math.round(resist) });
+
+    // 格挡
+    if (defender.guard > 0) {
+        const blocked = base * 0.5;
+        base -= blocked;
+        out.parts.push({ label: '格挡', value: -Math.round(blocked) });
+    }
+
+    out.dmg = Math.max(1, Math.round(base));
+    return out;
+}
+
+/** 扣血 / 加血，返回实际变动。 */
+function applyHp(target, delta) {
+    const before = target.hp.cur;
+    target.hp.cur = Math.max(0, Math.min(target.hp.max, before + delta));
+    if (target.hp.cur <= 0) target.alive = false;
+    return target.hp.cur - before;
+}
+
+/* ============================ 五、回合 ============================ */
+
+/**
+ * 一场战斗。
+ * @param {object} opts { allies:[spec], enemies:[spec], seed, name }
+ */
+function buildEncounter(opts) {
+    const o = opts || {};
+    const seed = String(o.seed || Date.now());
+    const allies = (o.allies || []).map(s => createFighter({ ...s, side: 'ally' }));
+    const enemies = (o.enemies || []).map(s => createFighter({ ...s, side: 'enemy' }));
+    return {
+        seed,
+        name: o.name || '遭遇战',
+        round: 0,
+        allies,
+        enemies,
+        log: [],          // [{round, actor, target, skill, word, value, note}]
+        lines: [],        // 战报行（原样给 AI）
+        over: false,
+        outcome: '',
+        startedAt: Date.now(),
+    };
+}
+
+function allFighters(st) { return st.allies.concat(st.enemies).filter(f => f.alive); }
+
+/** 先攻序。 */
+function initiativeOrder(st, rng) {
+    return allFighters(st).map(f => ({
+        f,
+        init: (f.attrs.agi * (1 + 0)) + rng.d20(),
+    })).sort((a, b) => b.init - a.init).map(x => x.f);
+}
+
+/** 找目标：默认打对面第一个活着的。 */
+function pickTarget(st, actor, targetId) {
+    const pool2 = actor.side === 'ally' ? st.enemies : st.allies;
+    if (targetId) {
+        const t = pool2.find(f => f.alive && (f.id === targetId || f.name === targetId));
+        if (t) return t;
+    }
+    return pool2.find(f => f.alive) || null;
+}
+
+function roundTag(st) { return '[' + Math.max(1, st.round) + ']'; }
+
+/**
+ * 执行一个回合。orders 可空（全部普攻）。
+ * @param {object} st 遭遇
+ * @param {Array} orders [{actorId, targetId, skill}]  skill 缺省 = 普攻
+ */
+function round(st, orders) {
+    if (st.over) return st;
+    st.round += 1;
+    const rng = rngFrom(st.seed + '#r' + st.round);
+    const order = initiativeOrder(st, rng);
+    const byId = new Map((orders || []).map(o => [o.actorId, o]));
+
+    order.forEach(actor => {
+        if (!actor.alive || st.over) return;
+
+        // 冷却 / 状态
+        tickStatus(actor);
+
+        const ord = byId.get(actor.id) || {};
+        const target = pickTarget(st, actor, ord.targetId);
+        if (!target) return;
+
+        const skill = ord.skill || null;
+        const action = skill ? {
+            name: skill.name,
+            power: skill.power || 0,
+            attr: skill.attr,
+            dmgType: skill.dmgType,
+            kind: skill.kind,
+        } : { name: '普通攻击', power: 0 };
+
+        // 防御
+        if (ord.kind === 'defend') {
+            actor.guard = 1;
+            pushLine(st, `${roundTag(st)} ${actor.name} 据守，本回合减伤五成`);
+            return;
+        }
+
+        // 逃跑
+        if (ord.kind === 'flee') {
+            const ok = rng.d20() + actor.attrs.agi > 12 + target.attrs.agi;
+            pushLine(st, `${roundTag(st)} ${actor.name} 试图脱离战场 ${ok ? '成功' : '失败'}`);
+            if (ok && actor.side === 'ally') finish(st, '撤离');
+            return;
+        }
+
+        // 治疗类技能
+        if (action.kind === 'heal' || (skill && skill.heal)) {
+            const heal = Math.round((skill.power || 0) * actor.coef + actor.attrs.spi * 10);
+            const tgt = skill && skill.target === 'self' ? actor : target;
+            const real = applyHp(tgt, heal);
+            pushLine(st, `${roundTag(st)} ${actor.name}→${tgt.name} ${action.name} 治疗 +${real}`);
+            st.log.push({ round: st.round, actor: actor.name, target: tgt.name, skill: action.name, word: '治疗', value: real });
+            return;
+        }
+
+        const res = strike(actor, target, action, rng);
+        if (!res.hit) {
+            pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${action.name} 失手`);
+            st.log.push({ round: st.round, actor: actor.name, target: target.name, skill: action.name, word: '失手', value: 0 });
+            return;
+        }
+
+        const real = applyHp(target, -res.dmg);
+        const tail = target.alive ? '' : ' 击倒';
+        const crit = res.rate >= 2.0 ? '暴击' : '';
+        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${action.name} ${crit || res.word} -${Math.abs(real)}${tail}`);
+        st.log.push({
+            round: st.round, actor: actor.name, target: target.name, skill: action.name,
+            word: crit || res.word, value: -Math.abs(real), killed: !target.alive,
+        });
+
+        // 格挡只用一次
+        if (actor.guard > 0) actor.guard = 0;
+    });
+
+    // 回合末：状态递减、冷却递减
+    allFighters(st).forEach(f => { f.guard = Math.max(0, f.guard - 1); });
+    checkEnd(st);
+    return st;
+}
+
+function tickStatus(f) {
+    if (!f.status.length) return;
+    f.status.forEach(s => { s.turns -= 1; });
+    f.status = f.status.filter(s => s.turns > 0);
+}
+
+function pushLine(st, line) {
+    st.lines.push(line);
+}
+
+function checkEnd(st) {
+    const e = st.enemies.some(f => f.alive);
+    const a = st.allies.some(f => f.alive);
+    if (!e) finish(st, '敌方全灭');
+    else if (!a) finish(st, '我方全灭');
+    return st.over;
+}
+
+function finish(st, outcome) {
+    if (st.over) return st;
+    st.over = true;
+    st.outcome = outcome;
+    return st;
+}
+
+/** 战报：给正文 AI 的那段（格式见 docs/战斗系统桥接协议_v4.txt）。 */
+function report(st) {
+    if (!st) return '';
+    const head = st.lines.slice();
+    const tail = st.over
+        ? `结 ${st.outcome} · 用时 ${st.round} 回合`
+        : `续 第 ${st.round} 回合结束 · 未分胜负`;
+    return head.concat([tail]).join('\n');
+}
+
+/** 一句话摘要（UI 用）。 */
+function summary(st) {
+    if (!st) return '';
+    const hp = f => `${f.name} ${f.hp.cur}/${f.hp.max}`;
+    return `第 ${st.round} 回合 · ${st.allies.map(hp).join('、')} ／ 敌 ${st.enemies.filter(f => f.alive).length}`;
+}
+
+export const TIER_COEF_LIST = TIER_COEF;
+export const GRADE_LIST = GRADE_TABLE;
+
+export default {
+    TIER_COEF, GRADE_TABLE, DEF_K,
+    hash32, rngFrom,
+    createFighter, buildEncounter, round, strike, rate,
+    report, summary, checkEnd, finish, allFighters,
+    applyHp, resistOf, tierIndexOf, normAttrs,
+};

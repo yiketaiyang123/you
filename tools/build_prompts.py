@@ -1,1 +1,95 @@
-IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQoiIiIK5oqKIHByb21wdHMvc291cmNlLyoudHh0IOe8luivkeaIkCBwcm9tcHRzLyouanPvvIhFUyBtb2R1bGXvvInjgIIKCuS4uuS7gOS5iOe8luivkeiAjOS4jeaYr+i/kOihjOaXtiBmZXRjaO+8mgogIC0gVGF1cmlUYXZlcm4g55qEIC9zY3JpcHRzL2V4dGVuc2lvbnMvdGhpcmQtcGFydHkvKiDnlLEgUnVzdCDotYTmupDnq6/ngrnmj5DkvpvvvIwudHh0IOeahAogICAgQ29udGVudC1UeXBlIOS4jue8k+WtmOivreS5ieWcqOS4jeWQjOeJiOacrOS4jeS4gOiHtO+8m+WuieWNkyBXZWJWaWV3IOS4iui/kOihjOaXtiBmZXRjaCDmm7TmmJPlpLHotKXjgIIKICAtIOWumOaWuSBTaWxseVRhdmVybiDkuI4gVGF1cmlUYXZlcm4g6YO95oqK5omp5bGVIEpTIOS9nOS4uiA8c2NyaXB0IHR5cGU9Im1vZHVsZSI+IOazqOWFpe+8jAogICAg6Z2Z5oCBIEVTTSDnm7jlr7nlr7zlhaXmmK/kuKTnq6/llK/kuIDpg73nqLPlrprnmoTmnLrliLbjgIIKICAtIOeUn+aIkOeJqeeUqCBKU09OIOWtl+espuS4suWtl+mdoumHj++8jOmBv+WFjeaooeadv+Wtl+espuS4sumHjOeahOWPjeW8leWPty8ke30v5Y+N5pac5p2g6L2s5LmJ6Zeu6aKY44CCCgrnlKjms5XvvJpweXRob24zIHRvb2xzL2J1aWxkX3Byb21wdHMucHkK5Lqn54mp77yacHJvbXB0cy88YXNzZXRfaWQ+Lmpz77yM6K+35Yu/5omL5bel57yW6L6R77yI5paH5Lu25aS05pyJIEFVVE8tR0VORVJBVEVEIOagh+iusO+8ieOAggoiIiIKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmltcG9ydCBqc29uCmltcG9ydCByZQoKUk9PVCA9IFBhdGgoX19maWxlX18pLnJlc29sdmUoKS5wYXJlbnQucGFyZW50ClNSQyA9IFJPT1QgLyAicHJvbXB0cyIgLyAic291cmNlIgpEU1QgPSBST09UIC8gInByb21wdHMiCgpNRVRBX1JFID0gcmUuY29tcGlsZShyIjw8PE1FVEE+Pj4uKj88PDxFTkRfTUVUQT4+PlxzKiIsIHJlLlMpCiMg5LuOIE1FVEEg5q615o+Q5Y+W55yf5a6e54mI5pys5Y+377yIdjIuMCAvIHYyLjEgLyB2My4wIC8gdjQuMCDigKbvvInvvIzkuI3lho3noaznvJbnoIHlj6rorqQgdjIuMS92Mi4w44CCClZFUlNJT05fUkUgPSByZS5jb21waWxlKHIiXlxzKnZlcnNpb25ccyo6XHMqKHZcZCtcLlxkKykiLCByZS5NKQoKCmRlZiBqc19zdHJpbmcodGV4dDogc3RyKSAtPiBzdHI6CiAgICAiIiLnlJ/miJDlj6/nm7TmjqXltYzlhaUgSlMg55qE5a2X56ym5Liy5a2X6Z2i6YeP77yIVVRGLTgg5Y+v6KeB77yM6L2s5LmJIFUrMjAyOC8yMDI577yJ44CCIiIiCiAgICBvdXQgPSBqc29uLmR1bXBzKHRleHQsIGVuc3VyZV9hc2NpaT1GYWxzZSkKICAgIHJldHVybiBvdXQucmVwbGFjZSgiXHUyMDI4IiwgIlxcdTIwMjgiKS5yZXBsYWNlKCJcdTIwMjkiLCAiXFx1MjAyOSIpCgoKZGVmIHNwbGl0X3NlY3Rpb25zKGJvZHk6IHN0cikgLT4gZGljdDoKICAgICIiIuaMiSA8PDxTWVNURU0+Pj4gLyA8PDxVU0VSPj4+IC8gPDw8UFJPTVBUPj4+IOWTqOWFteWIh+WIhuOAgiIiIgogICAgc2VjdGlvbnMgPSB7fQoKICAgIGRlZiBncmFiKHRhZzogc3RyKSAtPiBzdHI6CiAgICAgICAgbSA9IHJlLnNlYXJjaCgKICAgICAgICAgICAgcmYiPDw8e3RhZ30+Pj4oLio/KTw8PHt0YWd9X0VORD4+PiIsIGJvZHksIHJlLlMKICAgICAgICApCiAgICAgICAgcmV0dXJuIG0uZ3JvdXAoMSkuc3RyaXAoIlxuIikgaWYgbSBlbHNlICIiCgogICAgc2VjdGlvbnNbInN5c3RlbSJdID0gZ3JhYigiU1lTVEVNIikKICAgIHNlY3Rpb25zWyJ1c2VyIl0gPSBncmFiKCJVU0VSIikKICAgIHNlY3Rpb25zWyJwcm9tcHQiXSA9IGdyYWIoIlBST01QVCIpCiAgICByZXR1cm4gc2VjdGlvbnMKCgpkZWYgYnVpbGRfb25lKHBhdGg6IFBhdGgpIC0+IE5vbmU6CiAgICByYXcgPSBwYXRoLnJlYWRfdGV4dChlbmNvZGluZz0idXRmLTgiKQogICAgbWV0YV9tYXRjaCA9IE1FVEFfUkUuc2VhcmNoKHJhdykKICAgIG1ldGEgPSBtZXRhX21hdGNoLmdyb3VwKDApIGlmIG1ldGFfbWF0Y2ggZWxzZSAiIgogICAgYm9keSA9IE1FVEFfUkUuc3ViKCIiLCByYXcsIGNvdW50PTEpLnN0cmlwKCJcbiIpCgogICAgYXNzZXRfaWQgPSBwYXRoLnN0ZW0KICAgIG0gPSBWRVJTSU9OX1JFLnNlYXJjaChtZXRhKQogICAgdmVyc2lvbiA9IG0uZ3JvdXAoMSkgaWYgbSBlbHNlICJ2Mi4wIgogICAgc2VjID0gc3BsaXRfc2VjdGlvbnMoYm9keSkKCiAgICBsaW5lcyA9IFsKICAgICAgICAiLy8gQVVUTy1HRU5FUkFURUQgYnkgdG9vbHMvYnVpbGRfcHJvbXB0cy5weSDigJQgRE8gTk9UIEVESVQuIiwKICAgICAgICAiLy8gU291cmNlOiBwcm9tcHRzL3NvdXJjZS8lcyAgKCVzKSIgJSAocGF0aC5uYW1lLCB2ZXJzaW9uKSwKICAgICAgICAiLy8g5L+u5pS55o+Q56S66K+N6K+35pS5IHNvdXJjZS8qLnR4dCDlkI7ph43mlrDov5DooYzmnKzohJrmnKzjgIIiLAogICAgICAgICIiLAogICAgICAgICJleHBvcnQgY29uc3QgQVNTRVRfSUQgPSAlczsiICUganNfc3RyaW5nKGFzc2V0X2lkKSwKICAgICAgICAiZXhwb3J0IGNvbnN0IFZFUlNJT04gPSAlczsiICUganNfc3RyaW5nKHZlcnNpb24pLAogICAgICAgICJleHBvcnQgY29uc3QgU1lTVEVNID0gJXM7IiAlIGpzX3N0cmluZyhzZWNbInN5c3RlbSJdKSwKICAgICAgICAiZXhwb3J0IGNvbnN0IFVTRVIgPSAlczsiICUganNfc3RyaW5nKHNlY1sidXNlciJdKSwKICAgICAgICAiZXhwb3J0IGNvbnN0IFBST01QVCA9ICVzOyIgJSBqc19zdHJpbmcoc2VjWyJwcm9tcHQiXSksCiAgICAgICAgImV4cG9ydCBjb25zdCBGVUxMID0gJXM7IiAlIGpzX3N0cmluZyhib2R5KSwKICAgICAgICAiIiwKICAgICAgICAiZXhwb3J0IGRlZmF1bHQgeyBBU1NFVF9JRCwgVkVSU0lPTiwgU1lTVEVNLCBVU0VSLCBQUk9NUFQsIEZVTEwgfTsiLAogICAgICAgICIiLAogICAgXQogICAgb3V0ID0gRFNUIC8gKGFzc2V0X2lkICsgIi5qcyIpCiAgICBvdXQud3JpdGVfdGV4dCgiXG4iLmpvaW4obGluZXMpLCBlbmNvZGluZz0idXRmLTgiKQogICAgcHJpbnQoCiAgICAgICAgIlsgb2sgXSAlLTIycyBzeXN0ZW09JS01ZCB1c2VyPSUtNWQgcHJvbXB0PSUtNWQgLT4gJXMiCiAgICAgICAgJSAocGF0aC5uYW1lLCBsZW4oc2VjWyJzeXN0ZW0iXSksIGxlbihzZWNbInVzZXIiXSksIGxlbihzZWNbInByb21wdCJdKSwgb3V0Lm5hbWUpCiAgICApCgoKZGVmIG1haW4oKSAtPiBOb25lOgogICAgZmlsZXMgPSBzb3J0ZWQoU1JDLmdsb2IoIioudHh0IikpCiAgICBpZiBub3QgZmlsZXM6CiAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgiTm8gc291cmNlIC50eHQgZmlsZXMgZm91bmQgaW4gJXMiICUgU1JDKQogICAgZm9yIGYgaW4gZmlsZXM6CiAgICAgICAgYnVpbGRfb25lKGYpCiAgICBwcmludCgiXG5HZW5lcmF0ZWQgJWQgcHJvbXB0IG1vZHVsZXMuIiAlIGxlbihmaWxlcykpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1haW4oKQo=
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+把 prompts/source/*.txt 编译成 prompts/*.js（ES module）。
+
+为什么编译而不是运行时 fetch：
+  - TauriTavern 的 /scripts/extensions/third-party/* 由 Rust 资源端点提供，.txt 的
+    Content-Type 与缓存语义在不同版本不一致；安卓 WebView 上运行时 fetch 更易失败。
+  - 官方 SillyTavern 与 TauriTavern 都把扩展 JS 作为 <script type="module"> 注入，
+    静态 ESM 相对导入是两端唯一都稳定的机制。
+  - 生成物用 JSON 字符串字面量，避免模板字符串里的反引号/${}/反斜杠转义问题。
+
+用法：python3 tools/build_prompts.py
+产物：prompts/<asset_id>.js，请勿手工编辑（文件头有 AUTO-GENERATED 标记）。
+"""
+from pathlib import Path
+import json
+import re
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "prompts" / "source"
+DST = ROOT / "prompts"
+
+META_RE = re.compile(r"<<<META>>>.*?<<<END_META>>>\s*", re.S)
+# 从 META 段提取真实版本号（v2.0 / v2.1 / v3.0 / v4.0 …），不再硬编码只认 v2.1/v2.0。
+VERSION_RE = re.compile(r"^\s*version\s*:\s*(v\d+\.\d+)", re.M)
+
+
+def js_string(text: str) -> str:
+    """生成可直接嵌入 JS 的字符串字面量（UTF-8 可见，转义 U+2028/2029）。"""
+    out = json.dumps(text, ensure_ascii=False)
+    return out.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
+def split_sections(body: str) -> dict:
+    """按 <<<SYSTEM>>> / <<<USER>>> / <<<PROMPT>>> 哨兵切分。"""
+    sections = {}
+
+    def grab(tag: str) -> str:
+        m = re.search(
+            rf"<<<{tag}>>>(.*?)<<<{tag}_END>>>", body, re.S
+        )
+        return m.group(1).strip("\n") if m else ""
+
+    sections["system"] = grab("SYSTEM")
+    sections["user"] = grab("USER")
+    sections["prompt"] = grab("PROMPT")
+    return sections
+
+
+def build_one(path: Path) -> None:
+    raw = path.read_text(encoding="utf-8")
+    meta_match = META_RE.search(raw)
+    meta = meta_match.group(0) if meta_match else ""
+    body = META_RE.sub("", raw, count=1).strip("\n")
+
+    asset_id = path.stem
+    m = VERSION_RE.search(meta)
+    version = m.group(1) if m else "v2.0"
+    sec = split_sections(body)
+
+    lines = [
+        "// AUTO-GENERATED by tools/build_prompts.py — DO NOT EDIT.",
+        "// Source: prompts/source/%s  (%s)" % (path.name, version),
+        "// 修改提示词请改 source/*.txt 后重新运行本脚本。",
+        "",
+        "export const ASSET_ID = %s;" % js_string(asset_id),
+        "export const VERSION = %s;" % js_string(version),
+        "export const SYSTEM = %s;" % js_string(sec["system"]),
+        "export const USER = %s;" % js_string(sec["user"]),
+        "export const PROMPT = %s;" % js_string(sec["prompt"]),
+        "export const FULL = %s;" % js_string(body),
+        "",
+        "export default { ASSET_ID, VERSION, SYSTEM, USER, PROMPT, FULL };",
+        "",
+    ]
+    out = DST / (asset_id + ".js")
+    out.write_text("\n".join(lines), encoding="utf-8")
+    print(
+        "[ ok ] %-22s system=%-5d user=%-5d prompt=%-5d -> %s"
+        % (path.name, len(sec["system"]), len(sec["user"]), len(sec["prompt"]), out.name)
+    )
+
+
+def main() -> None:
+    files = sorted(SRC.glob("*.txt"))
+    if not files:
+        raise SystemExit("No source .txt files found in %s" % SRC)
+    for f in files:
+        build_one(f)
+    print("\nGenerated %d prompt modules." % len(files))
+
+
+if __name__ == "__main__":
+    main()

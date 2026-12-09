@@ -1,1 +1,286 @@
-LyoqCiAqIGNvcmUvdGFza19zZXR0aW5ncy5qcyDigJQg6K6+572u6aG1IHYwLjQg55qE55yf5a6e5pWw5o2u5aWR57qmCiAqID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICog6K6p5Y6f5Z6L6YeM6YKj5Lqb6L6T5YWl5qGG5LiN5YaN5piv44CM5YGH5Yqo5L2c44CN77yaCiAqICAtIEFQSSDpooTorr7msaAgLyDku7vliqHosIPnlKjliIbphY0g4oaSIHJlc29sdmVTZXR0aW5nc0ZvclRhc2soKSDnnJ/mraPlhrPlrprmr4/kuKrku7vliqHnlKjlk6rlpZcgQVBJ77ybCiAqICAtIOWPr+ingeWOhuWPsualvOWxgiAvIOato+aWh+agh+etvuaOkumZpOS4juaRmOWPliDihpIgdGFza0NvbmZpZyDnnJ/mraPkvZznlKjkuo7mi7znu5nmj5Lku7YgQUkg55qE5paH5pys77ybCiAqICAtIOegtOmZkOWktOmDqCAvIOmZhOWKoOiuvuWumiDihpIg5rK/55So5bey5pyJIGN1c3RvbVByb21wdHPvvIzkuI3ph43lpI3pgKDlrZfmrrXjgIIKICoKICog5YW85a655oCn57qi57q/77yaCiAqICAtIOacqumFjee9ruS7u+S9lemihOiuvuaXtiByZXNvbHZlU2V0dGluZ3NGb3JUYXNrIOW/hemhuyAqKuWOn+agt+i/lOWbnuWQjOS4gOS4quWvueixoSoq77yIPT0977yJ77yMCiAqICAgIOS/neivgSB2NC4wIOeuoee6v+ihjOS4uumbtuWPmOWMluOAgXNlbGZ0ZXN0IOaWreiogOS4jeWPl+W9seWTjeOAggogKiAgLSBhcHBseVRhZ0ZpbHRlcnMg5b+F6aG75L+d55WZIE1BUF9TSUdOQUwg5rOo6YeK77yIdjQuMCDopoHmsYLlnLDlm77ku7vliqHmi7/liLDljp/lp4vmraPmlofvvInvvJsKICogICAg5pGY5Y+W5qCH562+5om+5LiN5Yiw5pe25Zue6JC95pW05q615q2j5paH77yM6YG/5YWN44CM6YWN5LqG5qCH562+5Y+N6ICM5oqK5q2j5paH5riF56m644CN44CCCiAqICAtIOS4jeeUqCBBcnJheS5hdCAvIE9iamVjdC5oYXNPd24gLyB0b1NvcnRlZCAvIHN0cnVjdHVyZWRDbG9uZeOAggogKi8KaW1wb3J0IHsgREVGQVVMVF9TRVRUSU5HUywgREVGQVVMVF9USU1FT1VUX01TLCBMRUdBQ1lfVElNRU9VVF9NUyB9IGZyb20gJy4vYXBpX2NsaWVudC5qcyc7CgpleHBvcnQgY29uc3QgVEFTS19MQUJFTCA9IE9iamVjdC5mcmVlemUoewogICAgZmlsdGVyOiAn5LiW55WM5Yqp5omL5YiG5p6Q562b6YCJ5Lu75YqhJywKICAgIGRhaWx5OiAn5LiW55WM5Yqp5omL5Z+656GA5Lu75YqhJywKICAgIG1hcDogJ+WcsOWbvuS4juepuumXtOaOoue0ouS7u+WKoScsCn0pOwoKLyoqIOiuvue9rumhteaWsOWinuWtl+auteeahOm7mOiupOWAvO+8iOWQiOW5tui/myBERUZBVUxUX1NFVFRJTkdTIOeahOivreS5ie+8jOS4jeaUueaXp+Wtl+aute+8ieOAgiAqLwpleHBvcnQgY29uc3QgVUlfREVGQVVMVFMgPSBPYmplY3QuZnJlZXplKHsKICAgIGluaXRpYWxpemVkOiBmYWxzZSwgICAgICAgICAgLy8g6aaW5qyh5byV5a+85piv5ZCm5a6M5oiQ77yI5Y+q5by55LiA5qyh77yJCiAgICBhcGlQcmVzZXRzOiBbXSwgICAgICAgICAgICAgIC8vIFt7aWQsbmFtZSxiYXNlVXJsLGFwaUtleSxtb2RlbCx0aW1lb3V0TXMsY2hhbm5lbCxwcm94eVRlbXBsYXRlfV0KICAgIHRhc2tSb3V0ZXM6IHsgZGFpbHk6ICcnLCBtYXA6ICcnLCBmaWx0ZXI6ICcnLCBzdG9yYWdlOiAnJyB9LAogICAgYnJpZGdlVGV4dDogJycsICAgICAgICAgICAgICAvLyDnjqnlrrboh6rlrprkuYnmoaXmjqXljY/orq7mraPmlofvvJvnqbogPSDnlKggYnVpbGRCcmlkZ2VQcm9tcHQoKSDpu5jorqQKICAgIGJyaWRnZU1vZGU6ICdwcm9tcHQnLCAgICAgICAgLy8g5qGl5o6l5rOo5YWl5pa55byP77yacHJvbXB0PeaJqeWxleaPkOekuuS9jSB8IHdvcmxkYm9vaz3op5LoibLljaHkuJbnlYzkuabmnaHnm64KICAgIC8vIHYxLjUuMu+8muS4lueVjOS5puaMieS7u+WKoeWKoOi9veOAgm5vbmUgLyBhbGwgLyBwaWNrKCt1aWRzKQogICAgd29ybGRib29rQnlUYXNrOiB7CiAgICAgICAgZGFpbHk6IHsgbW9kZTogJ25vbmUnLCB1aWRzOiBbXSB9LAogICAgICAgIG1hcDogeyBtb2RlOiAnYWxsJywgdWlkczogW10gfSwKICAgICAgICBmaWx0ZXI6IHsgbW9kZTogJ2FsbCcsIHVpZHM6IFtdIH0sCiAgICB9LAogICAgcmVnaW9uTWFwOiB7ICAgICAgICAgICAgICAgICAvLyDlnLDlm77pobXjgIzljLrln5/lnLDlm77jgI3nmoTlupXlm77vvIh2MS40LjHvvIkKICAgICAgICBzdHlsZTogJ3BhcmNobWVudCcsICAgICAgLy8gICBwYXJjaG1lbnQg576K55qu57q477yI6KW/5bm777yJLyBpbmsg5rC05aKo77yI5L+u5LuZ5q2m5L6g77yJLyBvbmxpbmUg6IGU572R55yf5a6e5Zyw5Zu+77yI546w5Luj6YO95biC77yJCiAgICAgICAgdGlsZVRlbXBsYXRlOiAnaHR0cHM6Ly90aWxlLm9wZW5zdHJlZXRtYXAub3JnL3t6fS97eH0ve3l9LnBuZycsICAgLy8g5LuFIHN0eWxlPW9ubGluZSDml7bnlKjvvJt7en0ge3h9IHt5fQogICAgICAgIG9ubGluZTogZmFsc2UsICAgICAgICAgICAvLyAgIOaXp+Wtl+aute+8jOS7heeUqOS6jui/geenu++8jOetieS7t+S6jiBzdHlsZT09PSdvbmxpbmUnCiAgICB9LAogICAgdGFza0NvbmZpZzogewogICAgICAgIGRhaWx5OiB7CiAgICAgICAgICAgIGhpc3RvcnlMYXllcnM6IDQsCiAgICAgICAgICAgIGV4dHJhY3RUYWdzOiAnJywKICAgICAgICAgICAgZXhjbHVkZVRhZ3M6ICd0aG91Z2h0LGltZyxpbWFnZSxQbHVnaW5fRGlyZWN0b3JfR3VpZGUnLAogICAgICAgIH0sCiAgICAgICAgbWFwOiB7CiAgICAgICAgICAgIGhpc3RvcnlMYXllcnM6IDEsCiAgICAgICAgICAgIGV4dHJhY3RUYWdzOiAnJywKICAgICAgICAgICAgZXhjbHVkZVRhZ3M6ICd0aG91Z2h0LGltZyxpbWFnZSxQbHVnaW5fRGlyZWN0b3JfR3VpZGUnLAogICAgICAgIH0sCiAgICB9LAp9KTsKCmZ1bmN0aW9uIGlzT2JqKHgpIHsgcmV0dXJuICEheCAmJiB0eXBlb2YgeCA9PT0gJ29iamVjdCcgJiYgIUFycmF5LmlzQXJyYXkoeCk7IH0KCi8qKiDmt7HlkIjlubYgVUkg5a2X5q6177yM5a655b+N5pen54mI5pys5aSH5Lu957y65a2X5q61IC8g5a2X5q6157G75Z6L6KKr5pS55Z2P44CCICovCmV4cG9ydCBmdW5jdGlvbiBub3JtYWxpemVVaVNldHRpbmdzKHJhdykgewogICAgY29uc3QgcyA9IGlzT2JqKHJhdykgPyB7IC4uLkRFRkFVTFRfU0VUVElOR1MsIC4uLnJhdyB9IDogeyAuLi5ERUZBVUxUX1NFVFRJTkdTIH07CiAgICBzLmFwaVByZXNldHMgPSBBcnJheS5pc0FycmF5KHJhdz8uYXBpUHJlc2V0cykKICAgICAgICA/IHJhdy5hcGlQcmVzZXRzLmZpbHRlcihpc09iaikubWFwKHAgPT4gKHsKICAgICAgICAgICAgaWQ6IFN0cmluZyhwLmlkID8/ICcnKSwgbmFtZTogU3RyaW5nKHAubmFtZSA/PyAn5pyq5ZG95ZCN6aKE6K6+JyksCiAgICAgICAgICAgIGJhc2VVcmw6IFN0cmluZyhwLmJhc2VVcmwgPz8gJycpLCBhcGlLZXk6IFN0cmluZyhwLmFwaUtleSA/PyAnJyksCiAgICAgICAgICAgIG1vZGVsOiBTdHJpbmcocC5tb2RlbCA/PyAnJyksCiAgICAgICAgICAgIHRpbWVvdXRNczogbm9ybVRpbWVvdXQocC50aW1lb3V0TXMpLAogICAgICAgICAgICBjaGFubmVsOiBTdHJpbmcocC5jaGFubmVsID8/ICdhdXRvJyksCiAgICAgICAgICAgIHByb3h5VGVtcGxhdGU6IFN0cmluZyhwLnByb3h5VGVtcGxhdGUgPz8gJycpLAogICAgICAgIH0pKQogICAgICAgIDogW107CiAgICBjb25zdCByID0gaXNPYmoocmF3Py50YXNrUm91dGVzKSA/IHJhdy50YXNrUm91dGVzIDoge307CiAgICBzLnRhc2tSb3V0ZXMgPSB7CiAgICAgICAgZGFpbHk6IFN0cmluZyhyLmRhaWx5ID8/ICcnKSwgbWFwOiBTdHJpbmcoci5tYXAgPz8gJycpLAogICAgICAgIGZpbHRlcjogU3RyaW5nKHIuZmlsdGVyID8/ICcnKSwgc3RvcmFnZTogU3RyaW5nKHIuc3RvcmFnZSA/PyAnJyksCiAgICB9OwogICAgcy5icmlkZ2VUZXh0ID0gU3RyaW5nKHJhdz8uYnJpZGdlVGV4dCA/PyAnJyk7CiAgICAvLyB2MS40LjLvvJrmoaXmjqXljY/orq7pu5jorqTmlLnkuLrjgIzop5LoibLljaHkuJbnlYzkuabmnaHnm67jgI3igJTigJTnjqnlrrbog73lnKjkuJbnlYzkuabpnaLmnb/ph4znnIvliLDlubboh6rooYwKICAgIC8vIOiwg+aVtOOAguiAgemFjee9ruWtmOeahOaYr+S4iuS4gOeJiOeahOm7mOiupCAncHJvbXB0J++8iOeOqeWutuWHoOS5juS4jeS8muS4u+WKqOWOu+aUue+8ie+8jOi/memHjOWBmuS4gOasoeaApwogICAgLy8g6L+B56e777yb5LmL5ZCO546p5a625pi+5byP6YCJ6L+H77yIYnJpZGdlUHJlZlNldD10cnVl77yJ5bCx5bCK6YeN5LuW55qE6YCJ5oup44CCCiAgICBjb25zdCBwcmVmU2V0ID0gcmF3Py5icmlkZ2VQcmVmU2V0ID09PSB0cnVlOwogICAgcy5icmlkZ2VNb2RlID0gcmF3Py5icmlkZ2VNb2RlID09PSAnd29ybGRib29rJwogICAgICAgID8gJ3dvcmxkYm9vaycKICAgICAgICA6IChyYXc/LmJyaWRnZU1vZGUgPT09ICdwcm9tcHQnICYmIHByZWZTZXQgPyAncHJvbXB0JyA6ICd3b3JsZGJvb2snKTsKICAgIHMuYnJpZGdlUHJlZlNldCA9IHByZWZTZXQgfHwgcmF3Py5icmlkZ2VNb2RlID09PSAnd29ybGRib29rJzsKICAgIC8vIOazqOWFpeWdl+aYvuekuuW8gOWFs++8mum7mOiupOW8gO+8iOWFs+mXreWQjuS7jeeFp+W4uOWPkemAge+8jOWPquaYr+iBiuWkqeeVjOmdouS8mumcsuWHuuazqOWFpeaWh+acrO+8iQogICAgcy5oaWRlSW5qZWN0aW9uID0gcmF3Py5oaWRlSW5qZWN0aW9uICE9PSBmYWxzZTsKICAgIC8vIHYxLjUuMu+8muS4lueVjOS5puaMieS7u+WKoeWKoOi9veOAgum7mOiupOWfuuehgOS7u+WKoeS4jeWKoOi9ve+8iOWug+WPquWBmuS9jee9ruS4juWcsOWbvue7tOaKpO+8ie+8jAogICAgLy8g5Zyw5Zu+55Sf5oiQ5LiO5byA5bGA562b6YCJ5Yqg6L295YWo6YOo44CC5pen54mIIHdvcmxkYm9va1NlbGVjdGVkVWlkcyDmmK/jgIzkuInku7vliqHlhbHnlKjkuIDku73li77pgInjgI3vvIwKICAgIC8vIOi/memHjOaYr+aYvuW8j+aVsOe7hO+8iOeOqeWutuecn+eahOaMkei/h++8ieWwsei/geaIkCBwaWNr77ybbnVsbC/nvLrnnIHliJnnlKjmlrDpu5jorqTvvIzkuI3nrYnlkIzkuo7jgIzlhajkuI3pgInjgI3jgIIKICAgIGNvbnN0IHdidCA9IGlzT2JqKHJhdz8ud29ybGRib29rQnlUYXNrKSA/IHJhdy53b3JsZGJvb2tCeVRhc2sgOiBudWxsOwogICAgY29uc3QgbGVnYWN5ID0gcmF3Py53b3JsZGJvb2tTZWxlY3RlZFVpZHM7CiAgICBjb25zdCBta1dCID0gKGtleSwgZGZ0KSA9PiB7CiAgICAgICAgY29uc3QgdiA9IHdidD8uW2tleV07CiAgICAgICAgaWYgKGlzT2JqKHYpKSB7CiAgICAgICAgICAgIGNvbnN0IG1vZGUgPSBbJ25vbmUnLCAnYWxsJywgJ3BpY2snXS5pbmRleE9mKFN0cmluZyh2Lm1vZGUpKSAhPT0gLTEgPyBTdHJpbmcodi5tb2RlKSA6IGRmdDsKICAgICAgICAgICAgY29uc3QgdWlkcyA9IEFycmF5LmlzQXJyYXkodi51aWRzKSA/IHYudWlkcy5tYXAoU3RyaW5nKSA6IFtdOwogICAgICAgICAgICByZXR1cm4geyBtb2RlOiBtb2RlID09PSAncGljaycgJiYgIXVpZHMubGVuZ3RoID8gJ25vbmUnIDogbW9kZSwgdWlkczogbW9kZSA9PT0gJ3BpY2snID8gdWlkcyA6IFtdIH07CiAgICAgICAgfQogICAgICAgIGlmIChBcnJheS5pc0FycmF5KGxlZ2FjeSkpIHsKICAgICAgICAgICAgY29uc3QgdWlkcyA9IGxlZ2FjeS5tYXAoU3RyaW5nKTsKICAgICAgICAgICAgcmV0dXJuIHsgbW9kZTogdWlkcy5sZW5ndGggPyAncGljaycgOiAnbm9uZScsIHVpZHMgfTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHsgbW9kZTogZGZ0LCB1aWRzOiBbXSB9OwogICAgfTsKICAgIHMud29ybGRib29rQnlUYXNrID0gewogICAgICAgIGRhaWx5OiBta1dCKCdkYWlseScsICdub25lJyksCiAgICAgICAgbWFwOiBta1dCKCdtYXAnLCAnYWxsJyksCiAgICAgICAgZmlsdGVyOiBta1dCKCdmaWx0ZXInLCAnYWxsJyksCiAgICB9OwogICAgLy8gdjEuNS4wIOWPmeS6i+iKguWlj++8mum7mOiupOW/q+mAn++8iOeUqOaIt+aYjuehruimgeaxgu+8ie+8m+WPquacieaYvuW8j+mAiSBzbG93IOaJjei1sOWJjee9rueugOaKpeOAggogICAgLy8g6ICB6YWN572u5rKh5pyJ6L+Z5Lik5Liq5a2X5q6177yM55u05o6l6JC9IGZhc3TvvIzkuI3lgZrov4Hnp7vmj5DnpLrjgIIKICAgIHMubmFycmF0aXZlTW9kZSA9IHJhdz8ubmFycmF0aXZlTW9kZSA9PT0gJ3Nsb3cnID8gJ3Nsb3cnIDogJ2Zhc3QnOwogICAgY29uc3QgZm0gPSBpc09iaihyYXc/LmZhc3RNb2RlKSA/IHJhdy5mYXN0TW9kZSA6IHt9OwogICAgY29uc3QgdG1vID0gTnVtYmVyKGZtLnRpbWVvdXRNcyk7CiAgICBjb25zdCBkZXAgPSBOdW1iZXIoZm0uc3RhZ2VEZXB0aCk7CiAgICBzLmZhc3RNb2RlID0gewogICAgICAgIHRpbWVvdXRNczogTnVtYmVyLmlzRmluaXRlKHRtbykgPyBNYXRoLm1heCgyMDAwLCBNYXRoLm1pbigxMjAwMDAsIHRtbykpIDogMjAwMDAsCiAgICAgICAgc3RhZ2VEZXB0aDogTnVtYmVyLmlzRmluaXRlKGRlcCkgPyBNYXRoLm1heCgwLCBNYXRoLm1pbigyMCwgTWF0aC5mbG9vcihkZXApKSkgOiAxLAogICAgfTsKICAgIGNvbnN0IHJtID0gaXNPYmoocmF3Py5yZWdpb25NYXApID8gcmF3LnJlZ2lvbk1hcCA6IHt9OwogICAgLy8g6aOO5qC86L+B56e777ya6ICB6YWN572u5Y+q5pyJIG9ubGluZSDluIPlsJTjgILpu5jorqTmqKHmnb8gPSDnlKjmiLfmsqHoh6rlt7Hloavov4fvvIzor7TmmI7lj6rmmK/lkIPkuobpu5jorqTlgLzvvIwKICAgIC8vIOebtOaOpeW9kuWIsOe+iuearue6uO+8iOeOsOS7o+WcsOWbvuWvueilv+W5uyAvIOS/ruS7meWkqui/neWSjO+8ie+8m+iHquW3seWhq+i/h+eTpueJh+aooeadv+eahOaJjeiupOS9nOecn+imgeiBlOe9keOAggogICAgY29uc3Qgc3R5bGVJZHMgPSBbJ3BhcmNobWVudCcsICdpbmsnLCAnb25saW5lJ107CiAgICBjb25zdCByYXdTdHlsZSA9IFN0cmluZyhybS5zdHlsZSA/PyAnJykudHJpbSgpOwogICAgY29uc3QgdHBsID0gU3RyaW5nKHJtLnRpbGVUZW1wbGF0ZSA/PyAnJyk7CiAgICBjb25zdCBjdXN0b21UcGwgPSAhIXRwbCAmJiB0cGwgIT09IFVJX0RFRkFVTFRTLnJlZ2lvbk1hcC50aWxlVGVtcGxhdGU7CiAgICBjb25zdCBzdHlsZSA9IHN0eWxlSWRzLmluZGV4T2YocmF3U3R5bGUpICE9PSAtMQogICAgICAgID8gcmF3U3R5bGUKICAgICAgICA6IChybS5vbmxpbmUgPT09IHRydWUgJiYgY3VzdG9tVHBsID8gJ29ubGluZScgOiAncGFyY2htZW50Jyk7CiAgICBzLnJlZ2lvbk1hcCA9IHsKICAgICAgICBzdHlsZSwKICAgICAgICBvbmxpbmU6IHN0eWxlID09PSAnb25saW5lJywKICAgICAgICB0aWxlVGVtcGxhdGU6IHRwbCB8fCBVSV9ERUZBVUxUUy5yZWdpb25NYXAudGlsZVRlbXBsYXRlLAogICAgfTsKICAgIGNvbnN0IGMgPSBpc09iaihyYXc/LnRhc2tDb25maWcpID8gcmF3LnRhc2tDb25maWcgOiB7fTsKICAgIGNvbnN0IG1rID0gKHYsIGQpID0+ICh7CiAgICAgICAgaGlzdG9yeUxheWVyczogY2xhbXBMYXllcnModj8uaGlzdG9yeUxheWVycywgZC5oaXN0b3J5TGF5ZXJzKSwKICAgICAgICBleHRyYWN0VGFnczogU3RyaW5nKHY/LmV4dHJhY3RUYWdzID8/IGQuZXh0cmFjdFRhZ3MpLAogICAgICAgIGV4Y2x1ZGVUYWdzOiBTdHJpbmcodj8uZXhjbHVkZVRhZ3MgPz8gZC5leGNsdWRlVGFncyksCiAgICB9KTsKICAgIHMudGFza0NvbmZpZyA9IHsKICAgICAgICBkYWlseTogbWsoYy5kYWlseSwgVUlfREVGQVVMVFMudGFza0NvbmZpZy5kYWlseSksCiAgICAgICAgbWFwOiBtayhjLm1hcCwgVUlfREVGQVVMVFMudGFza0NvbmZpZy5tYXApLAogICAgfTsKICAgIHMudGltZW91dE1zID0gbm9ybVRpbWVvdXQocmF3ID8gcmF3LnRpbWVvdXRNcyA6IERFRkFVTFRfVElNRU9VVF9NUyk7CiAgICBzLmluaXRpYWxpemVkID0gISFyYXc/LmluaXRpYWxpemVkOwogICAgLy8gY3VzdG9tUHJvbXB0cyDmsr/nlKjlhaXlj6Plt7LmnInnmoTmt7HluqblkIjlubbpgLvovpHvvIzov5nph4zlj6rooaXmnIDlpJblsYLlhZzlupUKICAgIGlmICghaXNPYmoocy5jdXN0b21Qcm9tcHRzKSkgcy5jdXN0b21Qcm9tcHRzID0geyAuLi5ERUZBVUxUX1NFVFRJTkdTLmN1c3RvbVByb21wdHMgfTsKICAgIHJldHVybiBzOwp9CgovKioKICog6LaF5pe25b2S5LiA5YyW77ya6Z2e5rOVIC8g57y65aSxIOKGkiA1IOWIhumSn+m7mOiupOWAvO+8m+etieS6juaXp+eJiOm7mOiupOWAvCAzMDAwMCDnmoTop4bkuLrjgIzku47mnKrmlLnov4fjgI3vvIwKICog5Y2H57qn5ZCO6Ieq5Yqo5pS55Li6IDUg5YiG6ZKf77yI5ZCm5YiZ6ICB5a2Y5qGj5Lya5LiA55u05YGc5ZyoIDMwIOenku+8ieOAggogKi8KZnVuY3Rpb24gbm9ybVRpbWVvdXQodikgewogICAgY29uc3QgbiA9IE1hdGgucm91bmQoTnVtYmVyKHYpKTsKICAgIGlmICghTnVtYmVyLmlzRmluaXRlKG4pIHx8IG4gPD0gMCkgcmV0dXJuIERFRkFVTFRfVElNRU9VVF9NUzsKICAgIGlmIChuID09PSBMRUdBQ1lfVElNRU9VVF9NUykgcmV0dXJuIERFRkFVTFRfVElNRU9VVF9NUzsKICAgIHJldHVybiBuOwp9CgpmdW5jdGlvbiBjbGFtcExheWVycyh2LCBkZnQpIHsKICAgIGNvbnN0IG4gPSBOdW1iZXIodik7CiAgICBpZiAoIU51bWJlci5pc0Zpbml0ZShuKSkgcmV0dXJuIGRmdDsKICAgIHJldHVybiBNYXRoLm1heCgwLCBNYXRoLm1pbigxMiwgTWF0aC5yb3VuZChuKSkpOwp9CgpleHBvcnQgZnVuY3Rpb24gbmV3UHJlc2V0SWQoKSB7CiAgICByZXR1cm4gJ3BfJyArIERhdGUubm93KCkudG9TdHJpbmcoMzYpICsgJ18nICsgTWF0aC5yYW5kb20oKS50b1N0cmluZygzNikuc2xpY2UoMiwgNyk7Cn0KCmZ1bmN0aW9uIHByZXNldEJ5SWQobGlzdCwgaWQpIHsKICAgIGZvciAoY29uc3QgeCBvZiBsaXN0KSB7IGlmICh4LmlkID09PSBpZCkgcmV0dXJuIHg7IH0KICAgIHJldHVybiBudWxsOwp9CgovKioKICog5p+Q5Lu75Yqh5pyA57uI5L2/55So5ZOq5Liq6aKE6K6+77yI5LiN5ZCr44CM5YWo5bGA6buY6K6k6L+e5o6l44CN6L+Z5LiA5bGC77yJ44CCCiAqICAtIOW3suWIhumFjemihOiuvuS4lOmihOiuvuWtmOWcqCDihpIg6K+l6aKE6K6+77ybCiAqICAtIOacquWIhumFje+8jOS4lOeOqeWutuS7juacquWhq+i/h+WFqOWxgOaOpeWPo+WcsOWdgCDihpIg5rK/55So6aKE6K6+5rGg56ys5LiA5LiqCiAqICAgIO+8iOWFqOaWsOWuieijheWPquW7uuS6huS4gOS4qiBBUEkg5pe277yM5omA5pyJ5Lu75Yqh6Ieq54S26YO96LWw5a6D77yM5LiN5b+F5YaN6YCQ5Liq5YiG6YWN77yJ77ybCiAqICAtIOWFtuS9mSDihpIgbnVsbO+8iOi1sOWFqOWxgOm7mOiupOi/nuaOpe+8ieOAggogKi8KZnVuY3Rpb24gZWZmZWN0aXZlUHJlc2V0KHNldHRpbmdzLCB0YXNrS2V5KSB7CiAgICBjb25zdCBsaXN0ID0gQXJyYXkuaXNBcnJheShzZXR0aW5ncz8uYXBpUHJlc2V0cykgPyBzZXR0aW5ncy5hcGlQcmVzZXRzLmZpbHRlcihpc09iaikgOiBbXTsKICAgIGlmICghbGlzdC5sZW5ndGgpIHJldHVybiBudWxsOwogICAgY29uc3QgaWQgPSBzZXR0aW5ncy50YXNrUm91dGVzPy5bdGFza0tleV07CiAgICBjb25zdCByb3V0ZWQgPSBpZCA/IHByZXNldEJ5SWQobGlzdCwgaWQpIDogbnVsbDsKICAgIGlmIChyb3V0ZWQpIHJldHVybiByb3V0ZWQ7CiAgICBpZiAoIVN0cmluZyhzZXR0aW5ncy5iYXNlVXJsID8/ICcnKS50cmltKCkpIHJldHVybiBsaXN0WzBdOwogICAgcmV0dXJuIG51bGw7Cn0KCi8qKgogKiDmjInku7vliqHlj5blrp7pmYXnlJ/mlYjnmoTov57mjqXphY3nva7jgIIKICogQHJldHVybnMg5peg6aKE6K6+5Y+v55SoIC8g6LWw5YWo5bGA6buY6K6k6L+e5o6l5pe2ICoq5Y6f5qC36L+U5ZueIHNldHRpbmdzIOacrOi6qyoq77yI5Lil5qC8ID09Pe+8ieOAggogKi8KZXhwb3J0IGZ1bmN0aW9uIHJlc29sdmVTZXR0aW5nc0ZvclRhc2soc2V0dGluZ3MsIHRhc2tLZXkpIHsKICAgIGlmICghaXNPYmooc2V0dGluZ3MpIHx8ICFBcnJheS5pc0FycmF5KHNldHRpbmdzLmFwaVByZXNldHMpIHx8ICFzZXR0aW5ncy5hcGlQcmVzZXRzLmxlbmd0aCkgcmV0dXJuIHNldHRpbmdzOwogICAgY29uc3QgcCA9IGVmZmVjdGl2ZVByZXNldChzZXR0aW5ncywgdGFza0tleSk7CiAgICBpZiAoIXAgfHwgIXAuYmFzZVVybCkgcmV0dXJuIHNldHRpbmdzOwogICAgY29uc3QgZWZmID0gYXBwbHlQcmVzZXQoc2V0dGluZ3MsIHApOwogICAgcmV0dXJuIGVmZjsKfQoKZnVuY3Rpb24gYXBwbHlQcmVzZXQoc2V0dGluZ3MsIHApIHsKICAgIHJldHVybiB7CiAgICAgICAgLi4uc2V0dGluZ3MsCiAgICAgICAgYmFzZVVybDogcC5iYXNlVXJsLAogICAgICAgIGFwaUtleTogcC5hcGlLZXkgfHwgc2V0dGluZ3MuYXBpS2V5LAogICAgICAgIG1vZGVsOiBwLm1vZGVsIHx8IHNldHRpbmdzLm1vZGVsLAogICAgICAgIGNoYW5uZWw6IHAuY2hhbm5lbCB8fCBzZXR0aW5ncy5jaGFubmVsLAogICAgICAgIHByb3h5VGVtcGxhdGU6IHAucHJveHlUZW1wbGF0ZSB8fCBzZXR0aW5ncy5wcm94eVRlbXBsYXRlLAogICAgICAgIHRpbWVvdXRNczogTnVtYmVyKHAudGltZW91dE1zKSB8fCBzZXR0aW5ncy50aW1lb3V0TXMsCiAgICB9Owp9CgovKiogJ2EsYiwgYycg4oaSIFsnYScsJ2InLCdjJ13vvIzov4fmu6TpnZ7ms5XmoIfnrb7lkI3vvIjpmLLmraLmi7zov5vmraPliJnvvInjgIIgKi8KZXhwb3J0IGZ1bmN0aW9uIHNwbGl0VGFncyh0ZXh0KSB7CiAgICByZXR1cm4gU3RyaW5nKHRleHQgPz8gJycpCiAgICAgICAgLnNwbGl0KC9bLO+8jFxzXSsvKQogICAgICAgIC5tYXAodCA9PiB0LnRyaW0oKS5yZXBsYWNlKC9ePHw+JC9nLCAnJykpCiAgICAgICAgLmZpbHRlcih0ID0+IC9eW0EtWmEtel9dW0EtWmEtejAtOV8uOi1dKiQvLnRlc3QodCkpOwp9CgpmdW5jdGlvbiBlc2NhcGVSZShzKSB7IHJldHVybiBTdHJpbmcocykucmVwbGFjZSgvWy4qKz9eJHt9KCl8W1xdXFxdL2csICdcXCQmJyk7IH0KCi8qKgogKiDmraPmlofmoIfnrb7mjpLpmaTkuI7mkZjlj5bjgIIKICogIC0g5YWI5oq95Ye65omA5pyJIE1BUF9TSUdOQUwg5rOo6YeK77yI5ZCr5aSa6KGM77yJ77yM6L+H5ruk5ZCO5Y6f5qC35ou85Zue57uT5bC+IOKAlOKAlCDpm7bmsaHmn5PovrnnlYwgKyB2NC4wIOS/oeWPt+S4jeiDveS4ouOAggogKiAgLSBleHRyYWN0IOS4uuepuiDihpIg5LiN5pGY5Y+W77yM6K+75pW05q615q2j5paH77yI5a6J5YWo6buY6K6k77yJ44CCCiAqICAtIGV4dHJhY3Qg5ZG95LitIOKGkiDlj6rmi7zmjqXlkb3kuK3moIfnrb7nmoTlhoXlrrnvvJvkuIDkuKrpg73msqHlkb3kuK0g4oaSIOWbnuiQveaVtOauteato+aWh++8jOmBv+WFjeato+aWh+iiq+a4heepuuOAggogKiAgLSBleGNsdWRlIOKGkiDpgJDkuKrliZTpmaTmiJDlr7nmoIfnrb7lhoXlrrnvvIjlkKvoh6rpl63lkIjmoIfnrb7vvInjgIIKICovCmV4cG9ydCBmdW5jdGlvbiBhcHBseVRhZ0ZpbHRlcnModGV4dCwgY2ZnID0ge30pIHsKICAgIGNvbnN0IG9yaWdpbmFsID0gU3RyaW5nKHRleHQgPz8gJycpOwogICAgY29uc3Qgc2lnbmFscyA9IG9yaWdpbmFsLm1hdGNoKC88IS0tXHMqTUFQX1NJR05BTDpbXHNcU10qPy0tPi9nKSB8fCBbXTsKICAgIGxldCBib2R5ID0gb3JpZ2luYWwucmVwbGFjZSgvPCEtLVxzKk1BUF9TSUdOQUw6W1xzXFNdKj8tLT4vZywgJycpOwoKICAgIGNvbnN0IGV4dHJhY3QgPSBzcGxpdFRhZ3MoY2ZnPy5leHRyYWN0VGFncyk7CiAgICBpZiAoZXh0cmFjdC5sZW5ndGgpIHsKICAgICAgICBjb25zdCBwYXJ0cyA9IFtdOwogICAgICAgIGZvciAoY29uc3QgdGFnIG9mIGV4dHJhY3QpIHsKICAgICAgICAgICAgY29uc3QgcmUgPSBuZXcgUmVnRXhwKCc8JyArIGVzY2FwZVJlKHRhZykgKyAnXFxiW14+XSo+KFtcXHNcXFNdKj8pPFxcLycgKyBlc2NhcGVSZSh0YWcpICsgJ1xccyo+JywgJ2dpJyk7CiAgICAgICAgICAgIGxldCBtID0gbnVsbDsKICAgICAgICAgICAgd2hpbGUgKChtID0gcmUuZXhlYyhib2R5KSkgIT09IG51bGwpIHBhcnRzLnB1c2gobVsxXSk7CiAgICAgICAgfQogICAgICAgIGlmIChwYXJ0cy5sZW5ndGgpIGJvZHkgPSBwYXJ0cy5qb2luKCdcbicpOwogICAgfQogICAgY29uc3QgZXhjbHVkZSA9IHNwbGl0VGFncyhjZmc/LmV4Y2x1ZGVUYWdzKTsKICAgIGZvciAoY29uc3QgdGFnIG9mIGV4Y2x1ZGUpIHsKICAgICAgICBjb25zdCBwYWlyZWQgPSBuZXcgUmVnRXhwKCc8JyArIGVzY2FwZVJlKHRhZykgKyAnXFxiW14+XSo+W1xcc1xcU10qPzxcXC8nICsgZXNjYXBlUmUodGFnKSArICdcXHMqPicsICdnaScpOwogICAgICAgIGJvZHkgPSBib2R5LnJlcGxhY2UocGFpcmVkLCAnJyk7CiAgICAgICAgY29uc3Qgc2VsZkNsb3NlID0gbmV3IFJlZ0V4cCgnPCcgKyBlc2NhcGVSZSh0YWcpICsgJ1xcYltePl0qXFwvPz4nLCAnZ2knKTsKICAgICAgICBib2R5ID0gYm9keS5yZXBsYWNlKHNlbGZDbG9zZSwgJycpOwogICAgfQogICAgYm9keSA9IGJvZHkudHJpbSgpOwogICAgaWYgKHNpZ25hbHMubGVuZ3RoKSBib2R5ID0gKGJvZHkgPyBib2R5ICsgJ1xuJyA6ICcnKSArIHNpZ25hbHNbc2lnbmFscy5sZW5ndGggLSAxXTsKICAgIHJldHVybiBib2R5Owp9CgovKiog5L6b6K6+572u6aG15pi+56S677ya5p+Q5Lu75Yqh5b2T5YmN5a6e6ZmF55So5ZOq5Liq6aKE6K6+44CCICovCmV4cG9ydCBmdW5jdGlvbiByb3V0ZURpc3BsYXkoc2V0dGluZ3MsIHRhc2tLZXkpIHsKICAgIGNvbnN0IGlkID0gc2V0dGluZ3M/LnRhc2tSb3V0ZXM/Llt0YXNrS2V5XTsKICAgIGNvbnN0IGxpc3QgPSBBcnJheS5pc0FycmF5KHNldHRpbmdzPy5hcGlQcmVzZXRzKSA/IHNldHRpbmdzLmFwaVByZXNldHMgOiBbXTsKICAgIGlmIChpZCkgewogICAgICAgIGNvbnN0IHAgPSBwcmVzZXRCeUlkKGxpc3QsIGlkKTsKICAgICAgICByZXR1cm4gcCA/IChwLm5hbWUgfHwgJ+acquWRveWQjemihOiuvicpIDogJ+m7mOiupOmFjee9ru+8iOWOn+mihOiuvuW3suWIoOmZpO+8iSc7CiAgICB9CiAgICBpZiAoIWxpc3QubGVuZ3RoKSByZXR1cm4gJ+m7mOiupOmFjee9ric7CiAgICBpZiAoIVN0cmluZyhzZXR0aW5ncz8uYmFzZVVybCA/PyAnJykudHJpbSgpKSB7CiAgICAgICAgcmV0dXJuICfpu5jorqTphY3nva4gwrcg5rK/55So44CMJyArIChsaXN0WzBdLm5hbWUgfHwgJ+acquWRveWQjemihOiuvicpICsgJ+OAjSc7CiAgICB9CiAgICByZXR1cm4gJ+m7mOiupOmFjee9ric7Cn0KCi8qKiDlrp7pmYXnlJ/mlYjpooTorr7lr7nosaHvvIjorr7nva7pobXlsZXnpLogLyDor4rmlq3nlKjvvInvvJvotbDlhajlsYDpu5jorqTov57mjqXml7bov5Tlm54gbnVsbOOAgiAqLwpleHBvcnQgZnVuY3Rpb24gZWZmZWN0aXZlUHJlc2V0Rm9yKHNldHRpbmdzLCB0YXNrS2V5KSB7CiAgICByZXR1cm4gZWZmZWN0aXZlUHJlc2V0KHNldHRpbmdzLCB0YXNrS2V5KTsKfQoKZXhwb3J0IGRlZmF1bHQgewogICAgVEFTS19MQUJFTCwgVUlfREVGQVVMVFMsIG5vcm1hbGl6ZVVpU2V0dGluZ3MsIG5ld1ByZXNldElkLAogICAgcmVzb2x2ZVNldHRpbmdzRm9yVGFzaywgZWZmZWN0aXZlUHJlc2V0Rm9yLCBzcGxpdFRhZ3MsIGFwcGx5VGFnRmlsdGVycywgcm91dGVEaXNwbGF5LAp9Owo=
+/**
+ * core/task_settings.js — 设置页 v0.4 的真实数据契约
+ * ============================================================================
+ * 让原型里那些输入框不再是「假动作」：
+ *  - API 预设池 / 任务调用分配 → resolveSettingsForTask() 真正决定每个任务用哪套 API；
+ *  - 可见历史楼层 / 正文标签排除与摘取 → taskConfig 真正作用于拼给插件 AI 的文本；
+ *  - 破限头部 / 附加设定 → 沿用已有 customPrompts，不重复造字段。
+ *
+ * 兼容性红线：
+ *  - 未配置任何预设时 resolveSettingsForTask 必须 **原样返回同一个对象**（===），
+ *    保证 v4.0 管线行为零变化、selftest 断言不受影响。
+ *  - applyTagFilters 必须保留 MAP_SIGNAL 注释（v4.0 要求地图任务拿到原始正文）；
+ *    摘取标签找不到时回落整段正文，避免「配了标签反而把正文清空」。
+ *  - 不用 Array.at / Object.hasOwn / toSorted / structuredClone。
+ */
+import { DEFAULT_SETTINGS, DEFAULT_TIMEOUT_MS, LEGACY_TIMEOUT_MS } from './api_client.js';
+
+export const TASK_LABEL = Object.freeze({
+    filter: '世界助手分析筛选任务',
+    daily: '世界助手基础任务',
+    map: '地图与空间探索任务',
+});
+
+/** 设置页新增字段的默认值（合并进 DEFAULT_SETTINGS 的语义，不改旧字段）。 */
+export const UI_DEFAULTS = Object.freeze({
+    initialized: false,          // 首次引导是否完成（只弹一次）
+    apiPresets: [],              // [{id,name,baseUrl,apiKey,model,timeoutMs,channel,proxyTemplate}]
+    taskRoutes: { daily: '', map: '', filter: '', storage: '' },
+    bridgeText: '',              // 玩家自定义桥接协议正文；空 = 用 buildBridgePrompt() 默认
+    bridgeMode: 'prompt',        // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
+    // v1.5.2：世界书按任务加载。none / all / pick(+uids)
+    worldbookByTask: {
+        daily: { mode: 'none', uids: [] },
+        map: { mode: 'all', uids: [] },
+        filter: { mode: 'all', uids: [] },
+    },
+    regionMap: {                 // 地图页「区域地图」的底图（v1.4.1）
+        style: 'parchment',      //   parchment 羊皮纸（西幻）/ ink 水墨（修仙武侠）/ online 联网真实地图（现代都市）
+        tileTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',   // 仅 style=online 时用；{z} {x} {y}
+        online: false,           //   旧字段，仅用于迁移，等价于 style==='online'
+    },
+    taskConfig: {
+        daily: {
+            historyLayers: 4,
+            extractTags: '',
+            excludeTags: 'thought,img,image,Plugin_Director_Guide',
+        },
+        map: {
+            historyLayers: 1,
+            extractTags: '',
+            excludeTags: 'thought,img,image,Plugin_Director_Guide',
+        },
+    },
+});
+
+function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+/** 深合并 UI 字段，容忍旧版本备份缺字段 / 字段类型被改坏。 */
+export function normalizeUiSettings(raw) {
+    const s = isObj(raw) ? { ...DEFAULT_SETTINGS, ...raw } : { ...DEFAULT_SETTINGS };
+    s.apiPresets = Array.isArray(raw?.apiPresets)
+        ? raw.apiPresets.filter(isObj).map(p => ({
+            id: String(p.id ?? ''), name: String(p.name ?? '未命名预设'),
+            baseUrl: String(p.baseUrl ?? ''), apiKey: String(p.apiKey ?? ''),
+            model: String(p.model ?? ''),
+            timeoutMs: normTimeout(p.timeoutMs),
+            channel: String(p.channel ?? 'auto'),
+            proxyTemplate: String(p.proxyTemplate ?? ''),
+        }))
+        : [];
+    const r = isObj(raw?.taskRoutes) ? raw.taskRoutes : {};
+    s.taskRoutes = {
+        daily: String(r.daily ?? ''), map: String(r.map ?? ''),
+        filter: String(r.filter ?? ''), storage: String(r.storage ?? ''),
+    };
+    s.bridgeText = String(raw?.bridgeText ?? '');
+    // v1.4.2：桥接协议默认改为「角色卡世界书条目」——玩家能在世界书面板里看到并自行
+    // 调整。老配置存的是上一版的默认 'prompt'（玩家几乎不会主动去改），这里做一次性
+    // 迁移；之后玩家显式选过（bridgePrefSet=true）就尊重他的选择。
+    const prefSet = raw?.bridgePrefSet === true;
+    s.bridgeMode = raw?.bridgeMode === 'worldbook'
+        ? 'worldbook'
+        : (raw?.bridgeMode === 'prompt' && prefSet ? 'prompt' : 'worldbook');
+    s.bridgePrefSet = prefSet || raw?.bridgeMode === 'worldbook';
+    // 注入块显示开关：默认开（关闭后仍照常发送，只是聊天界面会露出注入文本）
+    s.hideInjection = raw?.hideInjection !== false;
+    // v1.5.2：世界书按任务加载。默认基础任务不加载（它只做位置与地图维护），
+    // 地图生成与开局筛选加载全部。旧版 worldbookSelectedUids 是「三任务共用一份勾选」，
+    // 这里是显式数组（玩家真的挑过）就迁成 pick；null/缺省则用新默认，不等同于「全不选」。
+    const wbt = isObj(raw?.worldbookByTask) ? raw.worldbookByTask : null;
+    const legacy = raw?.worldbookSelectedUids;
+    const mkWB = (key, dft) => {
+        const v = wbt?.[key];
+        if (isObj(v)) {
+            const mode = ['none', 'all', 'pick'].indexOf(String(v.mode)) !== -1 ? String(v.mode) : dft;
+            const uids = Array.isArray(v.uids) ? v.uids.map(String) : [];
+            return { mode: mode === 'pick' && !uids.length ? 'none' : mode, uids: mode === 'pick' ? uids : [] };
+        }
+        if (Array.isArray(legacy)) {
+            const uids = legacy.map(String);
+            return { mode: uids.length ? 'pick' : 'none', uids };
+        }
+        return { mode: dft, uids: [] };
+    };
+    s.worldbookByTask = {
+        daily: mkWB('daily', 'none'),
+        map: mkWB('map', 'all'),
+        filter: mkWB('filter', 'all'),
+    };
+    // v1.5.0 叙事节奏：默认快速（用户明确要求）；只有显式选 slow 才走前置简报。
+    // 老配置没有这两个字段，直接落 fast，不做迁移提示。
+    s.narrativeMode = raw?.narrativeMode === 'slow' ? 'slow' : 'fast';
+    const fm = isObj(raw?.fastMode) ? raw.fastMode : {};
+    const tmo = Number(fm.timeoutMs);
+    const dep = Number(fm.stageDepth);
+    s.fastMode = {
+        timeoutMs: Number.isFinite(tmo) ? Math.max(2000, Math.min(120000, tmo)) : 20000,
+        stageDepth: Number.isFinite(dep) ? Math.max(0, Math.min(20, Math.floor(dep))) : 1,
+    };
+    const rm = isObj(raw?.regionMap) ? raw.regionMap : {};
+    // 风格迁移：老配置只有 online 布尔。默认模板 = 用户没自己填过，说明只是吃了默认值，
+    // 直接归到羊皮纸（现代地图对西幻 / 修仙太违和）；自己填过瓦片模板的才认作真要联网。
+    const styleIds = ['parchment', 'ink', 'online'];
+    const rawStyle = String(rm.style ?? '').trim();
+    const tpl = String(rm.tileTemplate ?? '');
+    const customTpl = !!tpl && tpl !== UI_DEFAULTS.regionMap.tileTemplate;
+    const style = styleIds.indexOf(rawStyle) !== -1
+        ? rawStyle
+        : (rm.online === true && customTpl ? 'online' : 'parchment');
+    s.regionMap = {
+        style,
+        online: style === 'online',
+        tileTemplate: tpl || UI_DEFAULTS.regionMap.tileTemplate,
+    };
+    const c = isObj(raw?.taskConfig) ? raw.taskConfig : {};
+    const mk = (v, d) => ({
+        historyLayers: clampLayers(v?.historyLayers, d.historyLayers),
+        extractTags: String(v?.extractTags ?? d.extractTags),
+        excludeTags: String(v?.excludeTags ?? d.excludeTags),
+    });
+    s.taskConfig = {
+        daily: mk(c.daily, UI_DEFAULTS.taskConfig.daily),
+        map: mk(c.map, UI_DEFAULTS.taskConfig.map),
+    };
+    s.timeoutMs = normTimeout(raw ? raw.timeoutMs : DEFAULT_TIMEOUT_MS);
+    s.initialized = !!raw?.initialized;
+    // customPrompts 沿用入口已有的深度合并逻辑，这里只补最外层兜底
+    if (!isObj(s.customPrompts)) s.customPrompts = { ...DEFAULT_SETTINGS.customPrompts };
+    return s;
+}
+
+/**
+ * 超时归一化：非法 / 缺失 → 5 分钟默认值；等于旧版默认值 30000 的视为「从未改过」，
+ * 升级后自动改为 5 分钟（否则老存档会一直停在 30 秒）。
+ */
+function normTimeout(v) {
+    const n = Math.round(Number(v));
+    if (!Number.isFinite(n) || n <= 0) return DEFAULT_TIMEOUT_MS;
+    if (n === LEGACY_TIMEOUT_MS) return DEFAULT_TIMEOUT_MS;
+    return n;
+}
+
+function clampLayers(v, dft) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return dft;
+    return Math.max(0, Math.min(12, Math.round(n)));
+}
+
+export function newPresetId() {
+    return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function presetById(list, id) {
+    for (const x of list) { if (x.id === id) return x; }
+    return null;
+}
+
+/**
+ * 某任务最终使用哪个预设（不含「全局默认连接」这一层）。
+ *  - 已分配预设且预设存在 → 该预设；
+ *  - 未分配，且玩家从未填过全局接口地址 → 沿用预设池第一个
+ *    （全新安装只建了一个 API 时，所有任务自然都走它，不必再逐个分配）；
+ *  - 其余 → null（走全局默认连接）。
+ */
+function effectivePreset(settings, taskKey) {
+    const list = Array.isArray(settings?.apiPresets) ? settings.apiPresets.filter(isObj) : [];
+    if (!list.length) return null;
+    const id = settings.taskRoutes?.[taskKey];
+    const routed = id ? presetById(list, id) : null;
+    if (routed) return routed;
+    if (!String(settings.baseUrl ?? '').trim()) return list[0];
+    return null;
+}
+
+/**
+ * 按任务取实际生效的连接配置。
+ * @returns 无预设可用 / 走全局默认连接时 **原样返回 settings 本身**（严格 ===）。
+ */
+export function resolveSettingsForTask(settings, taskKey) {
+    if (!isObj(settings) || !Array.isArray(settings.apiPresets) || !settings.apiPresets.length) return settings;
+    const p = effectivePreset(settings, taskKey);
+    if (!p || !p.baseUrl) return settings;
+    const eff = applyPreset(settings, p);
+    return eff;
+}
+
+function applyPreset(settings, p) {
+    return {
+        ...settings,
+        baseUrl: p.baseUrl,
+        apiKey: p.apiKey || settings.apiKey,
+        model: p.model || settings.model,
+        channel: p.channel || settings.channel,
+        proxyTemplate: p.proxyTemplate || settings.proxyTemplate,
+        timeoutMs: Number(p.timeoutMs) || settings.timeoutMs,
+    };
+}
+
+/** 'a,b, c' → ['a','b','c']，过滤非法标签名（防止拼进正则）。 */
+export function splitTags(text) {
+    return String(text ?? '')
+        .split(/[,，\s]+/)
+        .map(t => t.trim().replace(/^<|>$/g, ''))
+        .filter(t => /^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(t));
+}
+
+function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/**
+ * 正文标签排除与摘取。
+ *  - 先抽出所有 MAP_SIGNAL 注释（含多行），过滤后原样拼回结尾 —— 零污染边界 + v4.0 信号不能丢。
+ *  - extract 为空 → 不摘取，读整段正文（安全默认）。
+ *  - extract 命中 → 只拼接命中标签的内容；一个都没命中 → 回落整段正文，避免正文被清空。
+ *  - exclude → 逐个剔除成对标签内容（含自闭合标签）。
+ */
+export function applyTagFilters(text, cfg = {}) {
+    const original = String(text ?? '');
+    const signals = original.match(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g) || [];
+    let body = original.replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, '');
+
+    const extract = splitTags(cfg?.extractTags);
+    if (extract.length) {
+        const parts = [];
+        for (const tag of extract) {
+            const re = new RegExp('<' + escapeRe(tag) + '\\b[^>]*>([\\s\\S]*?)<\\/' + escapeRe(tag) + '\\s*>', 'gi');
+            let m = null;
+            while ((m = re.exec(body)) !== null) parts.push(m[1]);
+        }
+        if (parts.length) body = parts.join('\n');
+    }
+    const exclude = splitTags(cfg?.excludeTags);
+    for (const tag of exclude) {
+        const paired = new RegExp('<' + escapeRe(tag) + '\\b[^>]*>[\\s\\S]*?<\\/' + escapeRe(tag) + '\\s*>', 'gi');
+        body = body.replace(paired, '');
+        const selfClose = new RegExp('<' + escapeRe(tag) + '\\b[^>]*\\/?>', 'gi');
+        body = body.replace(selfClose, '');
+    }
+    body = body.trim();
+    if (signals.length) body = (body ? body + '\n' : '') + signals[signals.length - 1];
+    return body;
+}
+
+/** 供设置页显示：某任务当前实际用哪个预设。 */
+export function routeDisplay(settings, taskKey) {
+    const id = settings?.taskRoutes?.[taskKey];
+    const list = Array.isArray(settings?.apiPresets) ? settings.apiPresets : [];
+    if (id) {
+        const p = presetById(list, id);
+        return p ? (p.name || '未命名预设') : '默认配置（原预设已删除）';
+    }
+    if (!list.length) return '默认配置';
+    if (!String(settings?.baseUrl ?? '').trim()) {
+        return '默认配置 · 沿用「' + (list[0].name || '未命名预设') + '」';
+    }
+    return '默认配置';
+}
+
+/** 实际生效预设对象（设置页展示 / 诊断用）；走全局默认连接时返回 null。 */
+export function effectivePresetFor(settings, taskKey) {
+    return effectivePreset(settings, taskKey);
+}
+
+export default {
+    TASK_LABEL, UI_DEFAULTS, normalizeUiSettings, newPresetId,
+    resolveSettingsForTask, effectivePresetFor, splitTags, applyTagFilters, routeDisplay,
+};
