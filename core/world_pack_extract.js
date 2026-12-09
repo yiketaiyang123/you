@@ -61,13 +61,15 @@ export function buildCardProfile(ctx) {
  * 从当前世界书里挑出可能含数值规则的条目正文。
  * 不调 AI：先按 comment 关键词过一遍，再去掉明显是地理/势力的。
  */
-export async function collectRuleEntries() {
+export async function collectRuleEntries(io = {}) {
+    const worldNameOf = typeof io.getWorldbookName === 'function' ? io.getWorldbookName : getActiveWorldbookName;
+    const readWorld = typeof io.worldInfoGet === 'function' ? io.worldInfoGet : worldInfoGet;
     let worldName = '';
-    try { worldName = getActiveWorldbookName() || ''; } catch (_) { worldName = ''; }
+    try { worldName = worldNameOf() || ''; } catch (_) { worldName = ''; }
     if (!worldName) return { worldName: '', text: '', picked: [] };
 
     let raw = null;
-    try { raw = await worldInfoGet(worldName); } catch (_) { raw = null; }
+    try { raw = await readWorld(worldName); } catch (_) { raw = null; }
     if (!raw) return { worldName, text: '', picked: [] };
 
     const entriesObj = raw.entries || raw;
@@ -144,6 +146,16 @@ export function parsePackJson(data) {
 export async function extractWorldPack(deps = {}) {
     const getCtx = typeof deps.getCtx === 'function' ? deps.getCtx : () => ({});
     const settings = deps.settings || {};
+    // 可注入：单测用假响应跑通成功路径，不必消耗真 API，也不必连酒馆。
+    const request = typeof deps.requestJson === 'function' ? deps.requestJson : requestJson;
+    const record = {
+        send: typeof deps.recordSend === 'function' ? deps.recordSend : recordSend,
+        recv: typeof deps.recordRecv === 'function' ? deps.recordRecv : recordRecv,
+        fail: typeof deps.recordFail === 'function' ? deps.recordFail : recordFail,
+    };
+    const ui = deps.ui !== false;      // node 里没有 document，测试会显式传 false
+    const readWorld = typeof deps.worldInfoGet === 'function' ? deps.worldInfoGet : worldInfoGet;
+    const worldNameOf = typeof deps.getWorldbookName === 'function' ? deps.getWorldbookName : getActiveWorldbookName;
 
     const ctx = getCtx() || {};
     const profile = buildCardProfile(ctx);
@@ -151,7 +163,7 @@ export async function extractWorldPack(deps = {}) {
         return { ok: false, errors: ['读不到角色卡（未选中角色或卡里没有设定文本）'], warnings: [] };
     }
 
-    const rules = await collectRuleEntries();
+    const rules = await collectRuleEntries({ worldInfoGet: readWorld, getWorldbookName: worldNameOf });
     if (!rules.text) {
         // 没有规则条目也能抽——全靠 CARD_PROFILE，抽出来的 quality/attr 多半是"generated"，
         // 但比完全没有强。这里只记 warning，不拦。
@@ -169,16 +181,17 @@ export async function extractWorldPack(deps = {}) {
 
     let thinkingShown = false;
     try {
-        showThinking('worldpack');
-        thinkingShown = true;
-        await recordSend('worldpack', messages, '模型 ' + (eff.model || '默认') + ' · ' + (eff.channel || 'auto'));
+        if (ui) {
+            try { showThinking('worldpack'); thinkingShown = true; } catch (_) { thinkingShown = false; }
+        }
+        await record.send('worldpack', messages, '模型 ' + (eff.model || '默认') + ' · ' + (eff.channel || 'auto'));
 
         let r = null;
         try {
-            r = await requestJson(messages, eff);
-            await recordRecv('worldpack', r && r.data, (r && r.latencyMs ? r.latencyMs + 'ms' : '?') + ' · 世界规则抽取');
+            r = await request(messages, eff);
+            await record.recv('worldpack', r && r.data, (r && r.latencyMs ? r.latencyMs + 'ms' : '?') + ' · 世界规则抽取');
         } catch (e) {
-            await recordFail('worldpack', e);
+            await record.fail('worldpack', e);
             return { ok: false, errors: ['调用插件 AI 失败：' + describeError(e)], warnings: [] };
         }
 

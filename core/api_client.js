@@ -53,6 +53,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
         TASK_ECONOMY: true,
         UI_STATUS: true,
     },
+    // 世界规则包：进角色会话时自动调一次插件 AI 解析本卡刻度（每张卡只抽一次，落盘后不再抽）。
+    // 关掉后仍可在设置页手动点「重新解析」，或用 WOA.worldpack.set() 灌一份。
+    worldpackAuto: true,
     // 世界书勾选集：null = 默认全选；数组 = 玩家勾选的 uid（旧版全任务共用，v1.5.2 起不再参与发送）
     worldbookSelectedUids: null,
     // v1.5.2：按任务决定加载哪些世界书条目

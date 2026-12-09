@@ -106,9 +106,10 @@ import { ensureHideRule } from './ui/hide_injection.js';
 import {
     installWorldPack, ensurePack as ensureWorldPack, getPack as getWorldPack,
     setPack as setWorldPack, clearPack as clearWorldPack, getPackDiag,
-    validatePack, mapAttrs, defaultPack,
+    validatePack, mapAttrs, defaultPack, isBuiltinPack,
 } from './core/world_pack.js';
 import { extractWorldPack } from './core/world_pack_extract.js';
+import { activeModules } from './core/schema_validator.js';
 
 const VERSION = '2.2.0';
 
@@ -188,6 +189,8 @@ function onChatChanged() {
     if (!itemMounted && hostRef) {
         try { mountItemLink(hostRef).catch(() => { /* noop */ }); } catch (_) { /* noop */ }
     }
+    // 世界规则包同理：进会话才拿得到角色卡与世界书，启动那次多半是空手。
+    try { maybeExtractWorldPack('chat'); } catch (_) { /* noop */ }
     try { if (isPanelOpen()) refreshAll(); } catch (_) { /* noop */ }
 }
 
@@ -240,6 +243,16 @@ const deps = {
     //   必须放进 deps：ui/character_page.js 读的是 ctx.mvuDiag，
     //   只挂在控制台调试对象上它读不到（上一版就栽在这）。
     mvuDiag: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
+    // 世界规则包（设置页要展示与手动重解析）
+    worldpack: {
+        diag: () => getPackDiag(),
+        get: () => getWorldPack(),
+        builtin: () => defaultPack(),
+        parse: () => extractWorldPack({ getCtx, settings }),
+        clear: () => clearWorldPack(),
+        maybe: () => maybeExtractWorldPack('settings'),
+        lastReason: () => wpLast,
+    },
     renderTail,
     refreshMinimap,
     refreshWorkbench,
@@ -314,6 +327,75 @@ function itemSalt() {
     const chid = ctx.characterId ?? ctx.this_chid ?? ctx.chid;
     const ch = Array.isArray(ctx.characters) ? ctx.characters[chid] : null;
     return String(ch?.name || ctx.name2 || 'unknown');
+}
+
+/* -------------------------------------------------- 世界规则包：自动解析 */
+
+let wpTries = 0;       // 本会话已尝试次数（失败重试也有上限，别一直烧 API）
+let wpBusy = false;
+// 最近一次「该抽没抽」的原因，给设置页显示用 —— 否则只能猜闸门卡在哪一条
+let wpLast = { reason: '', at: 0, errors: [] };
+function noteWp(reason, errors) {
+    wpLast = { reason, at: Date.now(), errors: errors || [] };
+    return { ok: false, reason, errors: errors || [] };
+}
+
+/** 配了 API 才自动抽；没配就静默等玩家去设置页配，不弹错。 */
+function apiReady() {
+    const has = (o) => !!(o && (o.baseUrl || o.apiKey));
+    if (has(settings)) return true;
+    try { return Array.isArray(settings.apiPresets) && settings.apiPresets.some(has); } catch (_) { return false; }
+}
+
+/**
+ * 为本卡抽一次世界规则包（一张卡一份数值刻度）。
+ *
+ * 时机是这里唯一的难点：插件在页面加载时就 boot，而角色卡与世界书要等进入会话才有。
+ * 启动那次大概率拿不到卡，所以真正的第一次通常由 onChatChanged 触发。
+ *
+ * 刻意不做的事：
+ *   - 不 await 进启动关键路径（一次 API 几百毫秒到几秒，会拖住整个 UI）
+ *   - 失败不无限重试（本会话最多 2 次，剩下交给设置页的「重新解析」）
+ *   - 模块全关时不抽（那两张表没人读，纯烧 token）
+ */
+async function maybeExtractWorldPack(reason) {
+    if (wpBusy) return noteWp('busy');
+    if (settings.worldpackAuto === false) return noteWp('off');
+    if (!settings.initialized) return noteWp('not-initialized');
+    if (!isBuiltinPack()) return noteWp('has-pack');
+    if (wpTries >= 2) return noteWp('tried');
+    if (!apiReady()) return noteWp('no-api');
+
+    const mods = activeModules(settings);
+    if (mods.indexOf('COMBAT_SYSTEM') < 0 && mods.indexOf('ITEM_CRAFT') < 0) {
+        return noteWp('no-module');
+    }
+
+    const ctx0 = getCtx() || {};
+    const chid = ctx0.characterId ?? ctx0.this_chid ?? ctx0.chid;
+    if (chid === undefined || chid === null || chid === '') return noteWp('no-char');
+
+    wpBusy = true;
+    wpTries += 1;
+    try {
+        console.info('[WOA] 开始为本卡解析世界规则包（第 ' + wpTries + ' 次 · ' + reason + '）');
+        const r = await extractWorldPack({ getCtx, settings });
+        if (r.ok) {
+            const p = r.pack || {};
+            console.info('[WOA] 世界规则包已就绪：属性 ' + (p.attrs || []).join('/')
+                + ' · 品质 ' + (p.qualities || []).join('/'));
+            try { toast('世界规则已解析：' + ((p.attrs || []).join(' / ') || '默认属性'), 'ok'); } catch (_) { /* noop */ }
+            try { refreshItemViews(); } catch (_) { /* noop */ }
+            return { ok: true, pack: p };
+        }
+        console.warn('[WOA] 世界规则解析失败：' + ((r.errors || []).join('；') || '未给原因'));
+        return noteWp('failed', r.errors || []);
+    } catch (e) {
+        console.warn('[WOA] 世界规则解析异常', e);
+        return noteWp('exception', [String(e && e.message || e)]);
+    } finally {
+        wpBusy = false;
+    }
 }
 
 async function mountItemLink(host) {
@@ -495,6 +577,9 @@ async function boot() {
                 + (wp.from === 'default'
                     ? '内置刻度（尚未为本卡解析）' + (ok ? '' : ' · 存储依赖未就绪')
                     : '已载入（来源 ' + wp.from + '）'));
+            // 已经进了角色会话（刷新页面后自动恢复上次聊天）就直接补一次；
+            // 否则等 onChatChanged 触发 —— 启动时还没选卡，硬调只会拿到空 profile。
+            if (wp.from === 'default') maybeExtractWorldPack('boot');
         } catch (e) { console.warn('[WOA] 世界规则包载入失败', e); }
 
         // 物品接管（v1.6.0）：只在 MVU 环境生效，无 MVU 时静默跳过，不影响地图功能
@@ -574,6 +659,16 @@ async function boot() {
                 builtin: () => defaultPack(),
                 // WOA.worldpack.extract() 手动重抽一次（会花一次插件 AI 调用）
                 extract: () => extractWorldPack({ getCtx, settings }),
+                // WOA.worldpack.auto() 看自动解析是否开着；.auto(false) 关掉
+                auto: (v) => {
+                    if (v === undefined) return settings.worldpackAuto !== false;
+                    settings = { ...settings, worldpackAuto: !!v };
+                    saveSettings(settings);
+                    return settings.worldpackAuto;
+                },
+                // WOA.worldpack.maybe() 手动触发一次「该抽就抽」（走同一套闸门，不强制）
+                maybe: () => maybeExtractWorldPack('manual'),
+                tries: () => wpTries,
             },
             // 物品 / 战斗数据：UI 与调试共用同一个入口
             items: {

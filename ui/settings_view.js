@@ -164,6 +164,18 @@ function skeleton() {
               '</div>' +
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">世界规则包</span>' +
+            '<span class="wx-sbadge" id="wx-wp-badge">读取中</span></summary>' +
+            '<div class="wx-subbody">' +
+              '<p class="wx-hintline" style="margin-top:0">这张卡怎么算数：属性原名、品质档位、层级系数、槽位词表。战斗 / 物品 / 生产共用同一份，按角色卡各存各的。</p>' +
+              '<div class="wx-code" id="wx-wp-body">读取中…</div>' +
+              '<div class="wx-actions">' +
+                '<button type="button" class="wx-btn primary sm" data-wx-act="parseWorldPack">重新解析本卡规则</button>' +
+                '<button type="button" class="wx-btn sm" data-wx-act="clearWorldPack">恢复内置刻度</button>' +
+              '</div>' +
+              '<p class="wx-hintline">解析会调用一次插件 AI，每张卡只需一次；进角色会话时会自动解析，失败不阻断任何功能。</p>' +
+            '</div></details>' +
+          '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span>' +
             '<span class="wx-sbadge" id="wx-rmap-badge">羊皮纸</span></summary>' +
             '<div class="wx-subbody">' +
@@ -614,6 +626,68 @@ async function renderLogs() {
     const cnt = $('#wx-log-count'); if (cnt) cnt.textContent = logs.length + ' 条记录';
 }
 
+async function renderWorldPack() {
+    const badge = $('#wx-wp-badge');
+    const body = $('#wx-wp-body');
+    if (!badge || !body) return;
+    let d = null;
+    let p = null;
+    try { d = ctx?.worldpack?.diag?.(); } catch (_) { d = null; }
+    try { p = ctx?.worldpack?.get?.(); } catch (_) { p = null; }
+    if (!d) {
+        badge.textContent = '未挂载';
+        body.textContent = '世界规则包模块没有装起来（core/world_pack.js 未初始化）。';
+        return;
+    }
+    const builtin = !d.loaded;
+    badge.textContent = builtin ? '内置刻度' : '已解析';
+    badge.classList.toggle('ok', !builtin);
+    const lines = [];
+    lines.push('来源      : ' + (builtin
+        ? '内置（命定之诗 v4.3 · 西幻五维）'
+        : (d.source === 'manual' ? '手动导入' : '本卡解析')));
+    if (!builtin && d.at) lines.push('解析时间  : ' + new Date(d.at).toLocaleString('zh-CN'));
+    if (p) {
+        // qualities 是 [{name, mods, effects, grade}]，slots 是 {weapon:[词...]}；
+        // 但玩家也可能用 WOA.worldpack.set() 灌字符串数组，这里两种都认。
+        const label = (x) => (typeof x === 'string' ? x : ((x && (x.name || x.label || x.key)) || ''));
+        lines.push('属性      : ' + ((p.attrs || []).map(label).filter(Boolean).join(' / ') || '—'));
+        const roles = p.attrRoles || {};
+        const map = Object.keys(roles).filter(k => roles[k]).map(k => k + '=' + roles[k]);
+        lines.push('语义映射  : ' + (map.join(' · ') || '无（引擎按层级补基准）'));
+        lines.push('品质      : ' + ((p.qualities || []).map(label).filter(Boolean).join(' → ') || '—'));
+        lines.push('层级系数  : ' + ((p.tierCoef || []).join(' / ') || '—'));
+        const slots = p.slots || {};
+        lines.push('槽位词表  : ' + (Object.keys(slots)
+            .map(k => k + ':' + (Array.isArray(slots[k]) ? slots[k].map(label).filter(Boolean).join('') : label(slots[k])))
+            .join(' · ') || '—'));
+    }
+    // 内置刻度时把「为什么没自动解析」写出来 —— 否则只能靠猜闸门卡在哪一条
+    if (builtin) {
+        let why = null;
+        try { why = ctx?.worldpack?.lastReason?.(); } catch (_) { why = null; }
+        if (why && why.reason) {
+            const T = {
+                busy: '正在解析中',
+                off: '自动解析已关闭',
+                'not-initialized': '尚未完成插件引导（初始化标记为假）',
+                'has-pack': '本卡已解析过',
+                tried: '本次会话已试过 2 次',
+                'no-api': '没有可用的 API 预设',
+                'no-module': '战斗与物品生产都关着，不抽',
+                'no-char': '还没进入角色会话',
+                failed: '解析失败',
+                exception: '解析异常',
+            };
+            lines.push('未自动解析: ' + (T[why.reason] || why.reason));
+            if (why.errors && why.errors.length) lines.push('原因      : ' + why.errors.join('；'));
+        }
+    }
+    if (d.errors && d.errors.length) lines.push('失败原因  : ' + d.errors.join('；'));
+    if (d.warnings && d.warnings.length) lines.push('提醒      : ' + d.warnings.join('；'));
+    body.textContent = lines.join('\n');
+}
+
 async function renderDiag() {
     const el = $('#wx-diag');
     if (!el) return;
@@ -725,6 +799,7 @@ export async function refreshSettings(c) {
     try { await renderWI(); } catch (_) { /* noop */ }
     try { await renderTranscript(); } catch (_) { /* noop */ }
     try { await renderLogs(); } catch (_) { /* noop */ }
+    try { await renderWorldPack(); } catch (_) { /* noop */ }
     try { await renderDiag(); } catch (_) { /* noop */ }
 }
 
@@ -1132,6 +1207,31 @@ async function onClick(e) {
             break;
         }
         case 'scanTakeover': await onScanTakeover(); break;
+        case 'parseWorldPack': {
+            ctx.confirmBox('重新解析会用插件 AI 读一次当前角色卡与世界书，覆盖本卡已存的刻度。继续？', async () => {
+                toast('正在解析本卡世界规则…');
+                let r;
+                try { r = await ctx.worldpack.parse(); } catch (e) { r = { ok: false, errors: [String(e?.message ?? e)] }; }
+                if (r.ok) {
+                    const p = r.pack || {};
+                    toast('已解析：' + ((p.attrs || []).join(' / ') || '默认属性'), 'ok');
+                } else {
+                    toast('解析失败：' + ((r.errors || []).join('；') || '未知原因'), 'err');
+                }
+                await renderWorldPack();
+                await renderDiag();
+            });
+            break;
+        }
+        case 'clearWorldPack': {
+            ctx.confirmBox('恢复内置刻度：删除本卡已解析的世界规则，回到命定之诗 v4.3 的西幻五维与品质表。', async () => {
+                try { await ctx.worldpack.clear(); toast('已恢复内置刻度', 'ok'); }
+                catch (e) { toast('恢复失败：' + String(e?.message ?? e), 'err'); }
+                await renderWorldPack();
+                await renderDiag();
+            });
+            break;
+        }
         case 'setMode': {
             const mode = arg === 'slow' ? 'slow' : 'fast';
             const cur = s.narrativeMode === 'slow' ? 'slow' : 'fast';
