@@ -33,6 +33,18 @@ const PLAN_ICONS = {
 function esc(s) { return ctx?.esc?.(s) ?? String(s ?? ''); }
 function toast(m, t) { ctx?.toast?.(m, t); }
 
+/** 与 manifest.json 的 version 保持同步；selftest 会断言两边一致，防止页脚漂移。 */
+const PLUGIN_VERSION = '2.1.0';
+
+/** 已开放但不需要在这里勾选的模块（跟随插件默认启用）。 */
+function openMod(name, desc, icon) {
+    return '<div class="wx-mod on">' +
+        '<span class="wx-check">' + SVG_CHECK + '</span>' +
+        '<span class="wx-mod-ic">' + icon + '</span>' +
+        '<span class="wx-mod-body"><strong>' + esc(name) + '</strong><small>' + esc(desc) + '</small></span>' +
+        '<span class="wx-badge">已开放</span></div>';
+}
+
 function planned(name, desc, icon) {
     return '<div class="wx-mod off">' +
         '<span class="wx-lock">&#x2298;</span>' +
@@ -46,7 +58,7 @@ function html() {
       '<div class="wx-hero">' +
         '<div class="wx-logo">' + SVG_MAP + '</div>' +
         '<div><h2>世界优化助手</h2><p>World Optimizer Assistant</p></div>' +
-        '<span class="wx-ver">v1.2.0</span>' +
+        '<span class="wx-ver">v' + PLUGIN_VERSION + '</span>' +
       '</div>' +
 
       '<section class="wx-welcome">' +
@@ -84,7 +96,7 @@ function html() {
 
       '<section class="wx-sec" id="wx-guide-mods">' +
         '<div class="wx-sec-head"><h4>02 · 启用功能模块</h4><span>需手动勾选</span></div>' +
-        '<p class="wx-sec-sub">架构预留独立功能插槽，首期开放 1 个，后续可无缝扩展。</p>' +
+        '<p class="wx-sec-sub">地图需要你在这里确认启用；战斗与物品生产已随插件默认开启，可在设置页单独关闭。</p>' +
         '<label class="wx-mod on" id="wx-guide-modmap">' +
           '<input type="checkbox" id="wx-guide-chkmap">' +
           '<span class="wx-check">' + SVG_CHECK + '</span>' +
@@ -92,13 +104,13 @@ function html() {
           '<span class="wx-mod-body"><strong>地图与空间探索</strong><small>封闭地图生成 / 探索 / 日常维护 / 路牌 / 小地图</small></span>' +
           '<span class="wx-badge">首期已开放</span>' +
         '</label>' +
-        planned('战斗结算', '预留插槽 · 后续版本开放', PLAN_ICONS.battle) +
-        planned('生产制造', '预留插槽 · 后续版本开放', PLAN_ICONS.craft) +
+        openMod('战斗结算', '已在 v2.0 / v2.1 开放：配牌卡池 · 本地结算 · 战报回灌', PLAN_ICONS.battle) +
+        openMod('物品与生产', '已在 v2.0 开放：物品接管 · 品质锻造 · 制作检定 · 配方', PLAN_ICONS.craft) +
         planned('任务经济', '预留插槽 · 后续版本开放', PLAN_ICONS.quest) +
       '</section>' +
 
       '<div class="wx-guide-foot">' +
-        '<div class="wx-progress"><span>已启用模块</span><span><b id="wx-guide-cnt">0</b> / 1</span></div>' +
+        '<div class="wx-progress"><span>可选模块（其余已默认启用）</span><span><b id="wx-guide-cnt">0</b> / 1</span></div>' +
         '<div class="wx-bar"><i id="wx-guide-bar"></i></div>' +
         '<button type="button" class="wx-skip" data-wx-init="skip">稍后再说，直接进入插件</button>' +
         '<p class="wx-fine">仅在首次安装后打开插件时出现 · 切换聊天不会重复弹出 · 可在维护中重新打开</p>' +
