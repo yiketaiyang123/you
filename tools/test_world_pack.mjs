@@ -10,6 +10,7 @@ import {
     SEMANTIC_SLOTS,
 } from '../core/world_pack.js';
 import ItemKeeper from '../src/item-keeper.js';
+import { GRADE_LIST } from '../src/combat-keeper.js';
 
 let pass = 0, fail = 0;
 function ok(cond, msg) {
@@ -65,6 +66,31 @@ group('1 内置包自身必须合法');
     const m = mapAttrs(d, { 力量: 18, 敏捷: 12, 体质: 20, 智力: 8, 精神: 6 });
     ok(m.str === 18 && m.agi === 12 && m.con === 20 && m.int === 8 && m.spi === 6, '内置包能把西幻五维映射进五个槽');
     ok(SEMANTIC_SLOTS.join(',') === 'str,agi,con,int,spi', '语义槽顺序固定');
+}
+
+/* ================================================================ 1.5 评级表等价 */
+// T7（战斗内核接 pack）的硬前置：内置包的评级表必须与 GRADE_TABLE 逐条相等。
+// 不先钉住这一条就动 strike()，等于一次改两边 —— 而测试用的是同一份包，还会全绿。
+group('1.5 内置包评级表 ≡ 战斗内核 GRADE_TABLE');
+{
+    const r = defaultPack().damageModel.rating || [];
+    ok(r.length === GRADE_LIST.length, '档数一致（' + r.length + ' vs ' + GRADE_LIST.length + '）');
+    let same = true;
+    const diff = [];
+    GRADE_LIST.forEach((g, i) => {
+        const p = r[i] || {};
+        if (p.min !== g.min || p.mult !== g.rate || p.label !== g.word) {
+            same = false;
+            diff.push('#' + i + ' 包[' + p.min + '/' + p.mult + '/' + p.label + '] 引擎[' + g.min + '/' + g.rate + '/' + g.word + ']');
+        }
+    });
+    ok(same, '逐条 min/mult(rate)/label(word) 相等' + (same ? '' : '：' + diff.join('；')));
+    ok(!r.some(x => x.min <= 0), '没有 min<=0 的条目（低于最后一档由引擎判失手）');
+    // 排序必须递减，查表才不需要每次 sort
+    ok(r.every((x, i) => i === 0 || r[i - 1].min > x.min), '按 min 递减且无重复');
+    // 校验器不许把评级表吃掉
+    const v = validatePack(defaultPack());
+    ok(v.ok && (v.pack.damageModel.rating || []).length === GRADE_LIST.length, '过一遍 validatePack 后评级表仍在');
 }
 
 /* ================================================================ 2 修仙包 */

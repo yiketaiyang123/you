@@ -319,7 +319,21 @@ const ItemKeeper = (function () {
                 material: ['矿', '草', '皮', '骨', '木', '石', '晶', '尘', '丝', '锭', '核']
             },
             world: { genre: '西幻', powerSystem: '生命层级', evidence: '' },
-            damageModel: { kind: 'attr_scale', attrMultiplier: 10, defenseK: 2000, rating: [] }
+            // 评级表：与 src/combat-keeper.js 的 GRADE_TABLE 逐条一致（{min, rate, word} → {min, mult, label}）。
+            // 这是 T7「战斗内核接 pack」的前置：谁先动都必须过 test_world_pack 的等价断言，
+            // 否则会出现「一次改两边，测试还全绿」，因为测试用的也是同一份包。
+            // 低于最后一档（min=4）一律失手，等于 rate 0、word「失手」。
+            damageModel: {
+                kind: 'attr_scale', attrMultiplier: 10, defenseK: 2000,
+                rating: [
+                    { min: 30, mult: 2.0, label: '暴击' },
+                    { min: 25, mult: 1.6, label: '重击' },
+                    { min: 20, mult: 1.3, label: '命中' },
+                    { min: 11, mult: 1.0, label: '命中' },
+                    { min: 8, mult: 0.8, label: '擦伤' },
+                    { min: 4, mult: 0.3, label: '擦伤' },
+                ],
+            }
         };
     }
 
