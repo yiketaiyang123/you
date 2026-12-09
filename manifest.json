@@ -1,11 +1,1 @@
-{
-  "display_name": "世界优化助手 · World Optimizer Assistant",
-  "author": "World Optimizer Assistant contributors",
-  "version": "1.5.2",
-  "description": "把 RPG 空间状态 / 封闭场所建图从正文主 AI 剥离到独立的轻量插件 AI。v1.5.2：区域地图按「区域层」分层（城/镇/村/山/野外/水域/遗迹），底图按地形换装饰，彻底移除坐标链里的「未知区域」占位；世界书改为按任务加载（基础任务默认 0 条，地图与筛选全部，可自定义）；状态块给每个敌人带上实力（等级/境界），相邻房间同样；桥接协议换成用户 4.0 修改版；发送全文可按消息 / 标签折叠查看，JSON 自动美化。v1.5.0 起的快速模式（默认）保持：正文先写、插件 AI 事后维护、常驻状态块每轮自动带上；慢速前置链路完整保留。兼容官方 SillyTavern 与 TauriTavern(含 Android)。API 超时默认 5 分钟；v1.5.0 快速维护链路与 v1.4.3 慢速前置链路并存。",
-  "homePage": "https://github.com/yiketaiyang123/you",
-  "js": "index.js",
-  "css": "style.css",
-  "loading_order": 20,
-  "generate_interceptor": "woaGenerateInterceptor"
-}
+ewogICJkaXNwbGF5X25hbWUiOiAi5LiW55WM5LyY5YyW5Yqp5omLIMK3IFdvcmxkIE9wdGltaXplciBBc3Npc3RhbnQiLAogICJhdXRob3IiOiAiV29ybGQgT3B0aW1pemVyIEFzc2lzdGFudCBjb250cmlidXRvcnMiLAogICJ2ZXJzaW9uIjogIjIuMC4wIiwKICAiZGVzY3JpcHRpb24iOiAidjIuMC4w77ya5Yqf6IO95o+S5qe95LuO44CM5Y+q5pyJ5Zyw5Zu+44CN5omp5Yiw5LqU5Liq77yI5Zyw5Zu+IC8g5oiY5paXIC8g54mp5ZOB55Sf5LqnIC8g5Lu75Yqh57uP5rWOIC8g54q25oCB5qCP77yJ77yM5LiW55WM5Lmm6L+H5ruk6buY6K6k5YWo5byA77yb5oiY5paX5YaF5qC45oyJ6KeS6Imy5Y2hIHY0LjMg5YWs5byP5pys5Zyw57uT566X77yI5ZG95LitID0gZDIwICsg5ZG95LitIOKIkiDpl6rpgb/vvIzkvKTlrrMgPSDlsZ7mgKfDlzEww5flsYLnuqfns7vmlbAgKyDlqIHlipsgKyDmrablmajmlLvlh7vvvIzlho3otbAgZGVmLyhkZWYrMjAwMCkg5YeP5YWN5LiO5Zub57G75oqX5oCn77yJ77yM5oiY5oql5oyJ5qGl5o6l5Y2P6K6uIHY0IOeahOihjOW8j+agvOW8j+S4gOasoeaAp+azqOWFpe+8m+aImOaWl+mhteS4ieWxj++8iOWHhuWkhyAvIOWbnuWQiCAvIOe7k+eul++8ie+8jOaMh+S7pOW8j+aOqOi/m++8jOmFjeeJjOWxgumihOeVmeaOpeWPo+OAguaImOaWl+eKtuaAgeS4juaPkuS7tuWtmOWCqOmalOemu++8jOeUn+WRveWPquWcqOaUtuaImOaXtuWGmeWbnuOAgueUn+S6p+OAgeeJqeWTgeOAgeazqOWFpeayv+eUqCB2MS4544CC5YW85a655a6Y5pa5IFNpbGx5VGF2ZXJuIOS4jiBUYXVyaVRhdmVybijlkKsgQW5kcm9pZCnjgIIiLAogICJob21lUGFnZSI6ICJodHRwczovL2dpdGh1Yi5jb20veWlrZXRhaXlhbmcxMjMveW91IiwKICAianMiOiAiaW5kZXguanMiLAogICJjc3MiOiAic3R5bGUuY3NzIiwKICAibG9hZGluZ19vcmRlciI6IDIwLAogICJnZW5lcmF0ZV9pbnRlcmNlcHRvciI6ICJ3b2FHZW5lcmF0ZUludGVyY2VwdG9yIgp9Cg==
