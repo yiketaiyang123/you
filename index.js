@@ -110,7 +110,7 @@ import {
 } from './core/world_pack.js';
 import { extractWorldPack } from './core/world_pack_extract.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;

@@ -1,8 +1,8 @@
-/**
+﻿/**
  * 纯逻辑端到端自测（Node 运行，无需浏览器 / 宿主）
  *   node tools/selftest.mjs
  *
- * v2.1.0 / 提示词 v6.0 + v6.1 + v6.2 口径（用户重构的三份提示词：外壳 / 地图与空间维护插槽 / 建图）：
+ * v2.2.0 / 提示词 v6.0 + v6.1 + v6.2 口径（用户重构的三份提示词：外壳 / 地图与空间维护插槽 / 建图）：
  *   [1] 世界助手基础任务 = 纯容器：功能开关短路、插槽全文拼入、{{INPUT_MAP_STATE}}
  *       在插槽内填成九键 JSON、<前文剧情> 与 <本轮用户输入> 分开、破限 / 附加设定锚点
  *   [2] 地图与空间探索任务（工具）+ 桥接协议（桥）：只传两项输入、保留尾部 MAP_SIGNAL
@@ -1474,7 +1474,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 8 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.1.0');
+    assert.equal(mf.version, '2.2.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.2'));
     // 引导页顶部版本号曾写死 v1.2.0，截图核对时才发现。这里锁住，别再漂。
@@ -1521,7 +1521,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.1.0 / 提示词 v6.0 + v6.1 + v6.2)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.2.0 / 提示词 v6.0 + v6.1 + v6.2)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.1.0 / 提示词 v6.0 + v6.1 + v6.2)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.2.0 / 提示词 v6.0 + v6.1 + v6.2)`);

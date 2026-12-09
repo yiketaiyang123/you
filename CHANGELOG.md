@@ -1,5 +1,64 @@
 # Changelog
 
+## v2.2.0（2026-12-09）
+
+**三件事：换卡不再算错、冲突条目真接管、1.19 下 MVU 读得到。**
+
+### 1. 世界规则包：一张卡一份数值刻度
+
+此前战斗 / 物品 / 生产三套内核各自内置《命定之诗 v4.3》的西幻刻度
+（力量/敏捷/体质/智力/精神、普通→神话六档）。换一张修仙卡进来，
+「根骨/悟性/神识」匹配不上 → 五维全 0 → 伤害只剩威力 + 武器 →
+双方一起残废，**而且不报错**。
+
+- 新增 `core/world_pack.js`：校验 + 存储（按 charScope，换卡各存各的）+ `mapAttrs` / `slotOfAttrName`。
+  品质档数、grade 单调、三张表键一致、区间合法、tierCoef、attrs、attrRoles 越界与重复、伤害模型全查；
+  失败一律降级内置包并留可读原因，**绝不抛异常**。
+- `prompts/world_pack_init` v1.0 → **v1.1**：新增 `attrRoles`（str/agi/con/int/spi → 卡内原词，
+  无对应概念填 null，禁止一词占两槽）。示例 B 是修仙卡。
+- 新增 `core/world_pack_extract.js`：调一次插件 AI；规则条目纯本地按 comment 关键词筛（不花 API）；
+  `parsePackJson` 容错 markdown 围栏与括号配平截取。
+- 新增 `tools/build_prompts.mjs`：Python 生成器的 node 等价实现（本机 python3 是 Store 占位符）。
+  关键坑：Python `read_text` 做 universal newlines，Node 不做 —— 不补这一步 8 个文件全 diff。
+  已通过「不改 source 跑一遍 git diff 为零」验证。
+- 物品内核 `forge` 按包取品质 / 槽位 / 特效；`getPack` 传函数而非快照，重新解析后立即生效。
+
+### 2. 冲突条目接管：由插件 AI 现场筛，不按编号
+
+原先写「关条目 45/46」，那只是《命定之诗 v4.3》的编号，换卡即失效 ——
+与「硬编码五维」同一类错误。
+
+- `scanRuleEntries()` 让插件 AI 分类当前卡绑定的那本世界书 → `detected_rule_entries[{uid, mapped_module}]`
+  → 弹窗按模块勾选 → `applyTakeover()` 只关勾选的 uid。
+- 顺序铁律：**快照先落盘，写不成功直接抛错**；只改 `disable` 一个字段；
+  一键还原按快照原值逐条写回（不是一律置 false）。
+- `filter_init` v2.0 → **v2.1**：原先 COMBAT_SYSTEM / ITEM_CRAFT 被标成「预留接口，禁止输出」，
+  分类器**永远不会返回战斗或生产的冲突条目**，接管逻辑再对也选不出东西。现五模块全开。
+- 新增 `schema_validator.activeModules(settings)`：分类器与校验器改用当前激活模块，
+  不再是恒为全集的 `ENABLED_MODULES`（旧行为 = 开关只关了 UI）。
+
+### 3. MVU 读取修复（1.19 实机）
+
+现象：角色卡状态栏正常（HP 628/628、MP/SP 550、力量 5 敏捷 6），
+插件面板却一直「未检测到 MVU」，装备 / 背包 / 生产台 / 战斗全部不可用。
+
+- 真因一：`Mvu` 挂在**消息 iframe** 的 window 上（酒馆助手 4.x 用 srcdoc iframe 跑卡内脚本），
+  插件只查 window/parent/top/globalThis，一个都命中不了。
+- 真因二：诊断挂在 `globalThis.WOA`，而角色页读 `ctx.mvuDiag`，**诊断从来没显示过**。
+- `resolveMvu()` 改四层：直接候选 → iframe 扫描（含一层嵌套）→ 酒馆助手变量 API 适配器（同接口）→ 诊断。
+- 设置页「运行状态」新增「MVU 接管」一行，写明是原生 Mvu 还是变量 API 适配、命中哪个位置。
+- 切聊天时若仍未挂载，自动补挂一次（等待窗口只有 1 分钟，隔久了进聊天不会永久关死）。
+
+### 4. 引导页两处与现实不符
+
+- 顶部版本号写死 `v1.2.0`，实际已 2.1.0 → 改 `PLUGIN_VERSION` 常量，selftest 锁住。
+- 「战斗结算」「生产制造」标着「预留插槽 · 后续版本开放」，而两者 v2.0/v2.1 就已落地。
+  改为「已开放」并写明能力范围；任务经济仍是规划中。
+
+### 测试
+
+**698 项全绿**（新增 `test_world_pack` 101 / `test_world_pack_prompt` 17 / `test_module_switch` 39；
+原 541 项零回归）。selftest 版本表补 `filter_init v2.1`、`world_pack_init v1.1`。
 ## v2.1.0（2026-12-10）
 
 **战斗页从「指令式三屏」升级为 v5 的配牌卡池，顺手修掉三个真缺陷。**
