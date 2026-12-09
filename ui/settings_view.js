@@ -277,8 +277,8 @@ function skeleton() {
             '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div>' +
             '</div></details>' +
           '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">无损还原</span></summary>' +
-            '<div class="wx-subbody"><p>移除插件注入的桥接协议、清空接管清单，回到安装之前的状态。不消耗 Token，配置与地图记录保留。</p>' +
+            '<span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">按快照还原</span></summary>' +
+            '<div class="wx-subbody"><p>把接管时关掉的条目按快照恢复原样（原本关着的仍关着），并移除插件注入的桥接协议。不消耗 Token，配置与地图记录保留。</p>' +
             '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div>' +
             '</div></details>' +
           '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
@@ -853,6 +853,14 @@ function bridgeModal() {
     });
 }
 
+const MODULE_LABEL = {
+    MAP_EXPLORE: '地图与空间探索',
+    COMBAT_SYSTEM: '战斗结算',
+    ITEM_CRAFT: '物品与生产',
+    TASK_ECONOMY: '任务与经济',
+    UI_STATUS: '状态栏格式',
+};
+
 async function onScanTakeover() {
     toast('正在扫描世界书并调用世界助手分析筛选任务…');
     let scan;
@@ -860,26 +868,62 @@ async function onScanTakeover() {
         toast('扫描失败：' + String(e?.message ?? e), 'err'); return;
     }
     if (scan.error) { toast(scan.error, 'err'); return; }
+
     const detected = {};
     for (const d of scan.detected ?? []) detected[d.uid] = d;
-    const items = (scan.entries ?? []).map(e => {
+
+    // 只列 AI 判定为「规则 / 结算」类的条目 —— 它们才是会跟插件抢活的那批。
+    // 普通条目（设定、地理、人物）不列、不动、不勾。
+    const rules = (scan.entries ?? []).filter(e => detected[e.uid]);
+    const otherCount = (scan.entries ?? []).length - rules.length;
+
+    const byModule = {};
+    rules.forEach(e => {
+        const m = detected[e.uid].mapped_module || 'OTHER';
+        if (!byModule[m]) byModule[m] = [];
+        byModule[m].push(e);
+    });
+
+    const rowOf = (e) => {
         const d = detected[e.uid];
-        return '<label class="wx-wi sel" style="display:flex"><span class="wx-box">✓</span>' +
-            '<span class="nm"><input type="checkbox" data-wx-uid="' + esc(e.uid) + '" checked style="opacity:0;width:0;height:0">' +
-            esc(e.name) + '</span><span class="st">' + (d ? 'AI 判定：规则条目' : '普通条目') + '</span></label>';
+        const label = MODULE_LABEL[d.mapped_module] || d.mapped_module || '其他';
+        return '<label class="wx-wi sel" style="display:flex">'
+            + '<span class="wx-box">✓</span>'
+            + '<span class="nm"><input type="checkbox" data-wx-uid="' + esc(e.uid) + '" checked style="opacity:0;width:0;height:0">'
+            + esc(e.name) + '</span>'
+            + '<span class="st">' + esc(label) + (d.reason ? ' · ' + esc(d.reason) : '') + '</span>'
+            + '</label>';
+    };
+
+    const groupsHtml = Object.keys(byModule).map(m => {
+        return '<div style="margin:8px 0 2px;font-weight:600;font-size:12px">'
+            + esc(MODULE_LABEL[m] || m) + '（' + byModule[m].length + ' 条）</div>'
+            + byModule[m].map(rowOf).join('');
     }).join('');
+
+    const head = '<p class="wx-hintline">下列条目由世界助手判定为「规则 / 结算」类，与已激活的功能冲突。'
+        + '<b>应用接管会把这些条目的开关关掉</b>（只改 disable，不改内容），再用桥接协议替换；随时可「一键还原」按快照恢复。</p>';
+
     ctx.openModal({
-        title: '接管清单 · ' + esc(scan.worldName ?? '') + '（' + (scan.entries?.length ?? 0) + ' 条）',
-        bodyHtml: '<p class="wx-hintline">默认勾选 AI 识别出的规则条目，可自由增删。应用接管只记录清单并注入桥接协议，不会修改任何原世界书条目。</p>' +
-            '<div class="wx-checkbox-list" style="max-height:240px;overflow-y:auto;border:1px solid var(--wx-line);border-radius:7px;padding:8px">' + items + '</div>',
+        title: '冲突条目 · ' + esc(scan.worldName ?? '') + '（' + rules.length + ' 条规则 / 共 ' + (scan.entries?.length ?? 0) + ' 条）',
+        bodyHtml: head
+            + '<div class="wx-checkbox-list" style="max-height:260px;overflow-y:auto;border:1px solid var(--wx-line);border-radius:7px;padding:8px">'
+            + (groupsHtml || '<p class="wx-hintline">没有识别到规则类条目。可能是这本世界书本来就没有战斗/生产规则，或对应功能模块没开。</p>')
+            + '</div>'
+            + (otherCount > 0 ? '<p class="wx-hintline">另有 ' + otherCount + ' 条普通条目未列出，也不会被改动。</p>' : ''),
         buttons: [
             { label: '取消', cls: '' },
             { label: '应用接管', cls: 'primary', onClick: async (ov) => {
                 const uids = Array.prototype.slice.call(ov.querySelectorAll('input[data-wx-uid]:checked'))
                     .map(i => i.getAttribute('data-wx-uid'));
+                if (!uids.length) { toast('没有勾选任何条目，未做改动', 'err'); return; }
                 try {
-                    await applyTakeover({ ...ctx.getCtx(), state: await ctx.getState() }, scan, uids);
-                    toast('已接管 ' + uids.length + ' 条规则条目，桥接协议已注入', 'ok');
+                    const r = await applyTakeover({ ...ctx.getCtx(), state: await ctx.getState() }, scan, uids);
+                    let msg = '已关闭 ' + r.closed + ' 条冲突条目';
+                    if (r.alreadyOff > 0) msg += '（' + r.alreadyOff + ' 条原本就是关的）';
+                    if (r.skipped && r.skipped.length) msg += '；' + r.skipped.length + ' 条未找到';
+                    if (r.verified === false) msg += ' · 读回核对不一致，请刷新世界书面板确认';
+                    toast(msg, r.verified === false ? 'err' : 'ok');
                     await renderDiag();
                 } catch (e) { toast('接管失败：' + String(e?.message ?? e), 'err'); }
             } },
@@ -1175,11 +1219,15 @@ async function onClick(e) {
         }
         case 'reGuide': ctx.reopenGuide?.(); break;
         case 'restore': {
-            ctx.confirmBox('一键还原：移除插件注入的桥接协议并清空接管清单，回到安装之前的状态。', async () => {
+            ctx.confirmBox('一键还原：按接管前的快照，把世界书条目的开关恢复成原样（原本关着的仍关着），并移除插件注入的桥接协议。', async () => {
                 await removeBridge();
                 const r = await restoreWorldbook(ctx.getCtx());
                 setBridgeMode('prompt');
-                await save({ bridgeMode: 'prompt', bridgePrefSet: true }, '已还原 · 0 Token，世界书原条目未改动');
+                const extra = (r && r.failed && r.failed.length) ? ('，' + r.failed.length + ' 条未找到') : '';
+                const msg = (r && r.ok === false)
+                    ? ('还原未完成：' + (r.error || '未知原因'))
+                    : ('已还原 · 恢复 ' + ((r && r.restored) || 0) + ' 条条目开关' + extra);
+                await save({ bridgeMode: 'prompt', bridgePrefSet: true }, msg);
                 await renderDiag();
             });
             break;

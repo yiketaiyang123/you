@@ -1,24 +1,32 @@
 /**
- * core/worldbook.js — 初始化扫描、接管清单、一键无损还原
+ * core/worldbook.js — 初始化扫描、冲突条目接管、一键还原
  * ============================================================================
- * 【重要决策（用户确认第 3 项「按你来」）】
- * 采用「只注入 Extension Prompt 桥接协议、不改原世界书条目 disable」的方案：
- *   - 官方 ST 的世界书是全局共享文件，直接改 disable 会污染同一世界书下的所有角色卡；
- *   - TauriTavern 的 worldinfo get/edit 直写磁盘并保留键顺序，写操作风险更高；
- *   - 桥接协议改为每轮由 setExtensionPrompt 动态挂载（pipeline_interceptor），
- *     位置由代码保证，不靠「高优先级条目」措辞争优先级。
- * 因此「智能识别规则条目」仍完整保留 PRD 模块一的扫描 / 勾选清单能力，
- * 但「应用接管」只记录用户勾选的规则条目清单（供提示词拼装与还原用），
- * 不触碰任何原条目；「一键还原」清空清单并移除注入，全程 0 Token、0 磁盘写入。
+ * 【策略变更 · 2026-12-09 用户拍板】
+ * 旧策略：只注入桥接协议，从不改原世界书条目 disable（当初「按你来」时的选择）。
+ * 新策略：**关掉与已激活功能冲突的原生条目，用桥接协议替换**，并支持一键还原。
  *
- * 仅在宿主完全不支持 setExtensionPrompt 时，st_adapter 才会降级为
- * 「新增一条 [WOA] 标记的常驻世界书条目」，且同样不改任何原条目。
+ * 为什么必须关：角色卡自带的《战斗协议》把结算权交给正文 AI，并要求它输出
+ * <action_info> 面板；插件要在本地结算，两者不可能并存 —— 不关就一定打架，
+ * 而且谁赢取决于提示词顺序，不是我们能控制的。
+ *
+ * 关哪些不由编号决定：每张卡的规则条目编号、名称都不一样（有的在 45/46，
+ * 有的叫「战斗规则」「修为体系」），所以一律由**初始化任务让插件 AI 现场筛**：
+ *   scanRuleEntries() → detected_rule_entries[{uid, entry_name, mapped_module}]
+ *   → 玩家在弹窗里按模块勾选 → applyTakeover() 只关勾选的那些 uid。
+ *
+ * 安全边界（用户口径）：
+ *   - 只操作**当前角色卡绑定的那本世界书**（酒馆通常一卡一书），不碰全局世界书、
+ *     不碰额外绑定；
+ *   - 改之前先把「每条的 disable 原值」落盘成快照，快照写不成功就绝不往下走；
+ *   - 一键还原按快照逐条写回，并读回核对；
+ *   - 只改 disable 一个字段，不碰 content / key / position。
  */
 
 import {
     getActiveWorldbookName,
     getActiveWorldbookText,
     worldInfoGet,
+    worldInfoSave,
     worldInfoList,
     clearAllPrompts,
 } from './st_adapter.js';
@@ -28,7 +36,7 @@ import { showThinking, hideThinking } from '../ui/thinking.js';
 import { requestJson, describeError } from './api_client.js';
 import { resolveSettingsForTask } from './task_settings.js';
 import { recordSend, recordRecv, recordFail } from './transcript.js';
-import { validateFilterResult, ENABLED_MODULES, summarizeWarnings } from './schema_validator.js';
+import { validateFilterResult, activeModules, summarizeWarnings } from './schema_validator.js';
 import { charScope, read, write } from './storage_manager.js';
 
 /** 把世界书条目对象归一化为资产一需要的轻量数组（只取前 200 字）。 */
@@ -78,9 +86,11 @@ export async function scanRuleEntries(settings, ctx = {}) {
 
     const payload = entries.map(e => ({ uid: e.uid, name: e.name, content_excerpt: e.content_excerpt }));
     const knownUids = new Set(payload.map(e => e.uid));
+    // 只让分类器输出【当前激活】的模块：玩家关掉战斗，就不该有条目被归到 COMBAT_SYSTEM
+    const modules = activeModules(settings);
     let thinkingShown = false;
     try {
-        const messages = buildFilterMessages({ entries: payload, enabledModules: ENABLED_MODULES });
+        const messages = buildFilterMessages({ entries: payload, enabledModules: modules });
         const eff = resolveSettingsForTask(settings, 'filter');
         showThinking('scan'); thinkingShown = true;
         await recordSend('filter', messages, `模型 ${eff.model || '默认'} · ${eff.channel || 'auto'}`);
@@ -92,7 +102,7 @@ export async function scanRuleEntries(settings, ctx = {}) {
             await recordFail('filter', e);
             throw e;
         }
-        const v = validateFilterResult(r.data, { knownUids, enabledModules: ENABLED_MODULES });
+        const v = validateFilterResult(r.data, { knownUids, enabledModules: modules });
         if (!v.ok) {
             return { worldName, entries, detected: [], warnings: v.warnings, error: '分类结果不合格：' + v.errors.join('；') };
         }
@@ -102,34 +112,142 @@ export async function scanRuleEntries(settings, ctx = {}) {
             detected: v.value.detected_rule_entries,
             warnings: v.warnings,
             error: null,
+            modules,
         };
     } catch (e) {
-        return { worldName, entries, detected: [], warnings: [], error: describeError(e) };
+        return { worldName, entries, detected: [], warnings: [], error: describeError(e), modules };
     } finally {
         if (thinkingShown) hideThinking();
     }
 }
 
-/** 保存「接管前快照」与用户勾选清单；不修改世界书条目本身。 */
-export async function applyTakeover(ctx, scan, selectedUids) {
+/* ------------------------------------------------------------------ 关闭/还原 */
+
+/**
+ * 世界书读取结果可能是 { entries: {...} } 也可能是扁平的 { "0": {...} }。
+ * 这里统一取出「条目映射表」，写回时仍交给 worldInfoSave（它内部会包成 { entries }）。
+ */
+function entryMapOf(raw) {
+    if (!raw || typeof raw !== 'object') return {};
+    if (raw.entries && typeof raw.entries === 'object' && !Array.isArray(raw.entries)) return raw.entries;
+    return raw;
+}
+
+/** 按 uid 找条目的 key。条目自带 uid 优先，否则退回 key 本身（与 normalizeEntries 同口径）。 */
+function findEntryKey(map, uid) {
+    const target = String(uid);
+    const keys = Object.keys(map || {});
+    for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const e = map[k];
+        if (!e || typeof e !== 'object') continue;
+        if (String(e.uid ?? k) === target) return k;
+    }
+    return null;
+}
+
+/**
+ * 应用接管：**真的把勾选条目关掉**，然后用桥接协议替换。
+ *
+ * 顺序不能变：先落盘快照 → 再改条目 → 读回核对。
+ * 快照写不成功就抛错退出，绝不出现「关了但还原不回来」。
+ *
+ * @param {object} ctx
+ * @param {object} scan   scanRuleEntries 的返回
+ * @param {string[]} selectedUids 玩家勾选的条目 uid（不是条目名，uid 才能唯一命中）
+ * @param {object} [opts] { dryRun: true 只算不改 }
+ * @returns {Promise<object>} { ok, world_name, closed, skipped, verified, snapshot }
+ */
+export async function applyTakeover(ctx, scan, selectedUids, opts = {}) {
     const scope = charScope(ctx);
+    const worldName = String((scan && scan.worldName) || '');
+    const uids = Array.isArray(selectedUids) ? selectedUids.map(String) : [];
+
+    if (!worldName) throw new Error('当前角色卡没有绑定世界书，无法接管');
+    if (!scan || !Array.isArray(scan.entries)) throw new Error('扫描结果为空，请先重新扫描');
+
+    // 1) 快照先落盘。里面必须含「每条的 disable 原值」，这是还原的唯一依据。
     const snapshot = {
-        world_name: scan.worldName,
+        world_name: worldName,
         taken_at: new Date().toISOString(),
-        // 原样记录开关状态，满足 PRD「接管前自动保存原世界书条目的开关快照」
-        entries: scan.entries.map(e => ({ uid: e.uid, name: e.name, disable: !!e.disable })),
-        selected_uids: Array.isArray(selectedUids) ? selectedUids.slice() : [],
-        modules: ENABLED_MODULES.slice(),
-        // 明确标记：本插件未修改任何原条目 disable
-        modified_original_entries: false,
+        entries: scan.entries.map(e => ({ uid: String(e.uid), name: e.name, disable: !!e.disable })),
+        selected_uids: uids,
+        modules: Array.isArray(scan.modules) ? scan.modules.slice() : [],
+        modified_original_entries: false,   // 真正改成功后置 true
     };
     await write(scope, 'worldbook_snapshot', snapshot);
-    await write(scope, 'takeover', snapshot);
 
-    // 立即常驻一次纯静态桥接协议（v6.0：无坐标注入，只讲 <地图节点信息> / <场景信息> 的用法）。
-    // v1.2.0 按注入模式走：真实世界书条目已写入时不再重复 setExtensionPrompt。
+    const result = {
+        ok: true,
+        world_name: worldName,
+        selected: uids.length,
+        closed: 0,
+        skipped: [],     // 条目已找不到 / uid 对不上
+        alreadyOff: 0,   // 本来就是禁用的，不用改
+        verified: false,
+        dryRun: opts.dryRun === true,
+    };
+    if (!uids.length) {
+        result.verified = true;
+        await write(scope, 'takeover', Object.assign({}, snapshot, { modified_original_entries: false }));
+        await keepBridge(null);
+        return Object.assign({ snapshot }, result);
+    }
+
+    // 2) 读出条目、按 uid 精确改 disable
+    let map = {};
+    try {
+        map = entryMapOf(await worldInfoGet(worldName));
+    } catch (e) {
+        throw new Error('读取世界书失败：' + String(e?.message ?? e));
+    }
+
+    for (let i = 0; i < uids.length; i++) {
+        const uid = uids[i];
+        const key = findEntryKey(map, uid);
+        if (key === null) { result.skipped.push(uid); continue; }
+        const e = map[key];
+        if (e.disable === true) { result.alreadyOff++; continue; }
+        if (opts.dryRun !== true) e.disable = true;
+        result.closed++;
+    }
+
+    // 3) 写回。宿主不支持写回时如实报错，不假装成功。
+    if (!result.dryRun && result.closed > 0) {
+        try {
+            await worldInfoSave(worldName, map);
+        } catch (e) {
+            throw new Error('写回世界书失败（条目未改动）：' + String(e?.message ?? e));
+        }
+
+        // 4) 读回核对：确认勾选的条目确实变成 disable=true
+        let after = {};
+        try { after = entryMapOf(await worldInfoGet(worldName)); } catch (_) { after = {}; }
+        let offOk = 0;
+        for (let i = 0; i < uids.length; i++) {
+            const k = findEntryKey(after, uids[i]);
+            if (k !== null && after[k] && after[k].disable === true) offOk++;
+        }
+        result.verified = offOk === result.closed + result.alreadyOff;
+        if (!result.verified) {
+            result.note = '写回后读回核对不一致：可能宿主用了缓存。刷新世界书面板再看一次，或用「一键还原」回滚。';
+        }
+    } else {
+        result.verified = true;
+    }
+
+    const finalSnap = Object.assign({}, snapshot, {
+        modified_original_entries: !result.dryRun && result.closed > 0,
+        closed_uids: uids.slice(),
+        closed_at: new Date().toISOString(),
+    });
+    await write(scope, 'worldbook_snapshot', finalSnap);
+    await write(scope, 'takeover', finalSnap);
+
+    // 5) 关完才算接管完成：常驻一次桥接协议（世界书模式会写 [WOA] 条目）
     await keepBridge(null);
-    return snapshot;
+
+    return Object.assign({ snapshot: finalSnap }, result);
 }
 
 export async function loadTakeover(ctx) {
@@ -141,20 +259,73 @@ export async function loadSnapshot(ctx) {
 }
 
 /**
- * 一键无损还原：移除桥接/导演注入、清空接管清单。
- * 由于从未修改过原条目，无需回写世界书 —— 这就是「无损」的含义。
+ * 一键还原：把快照里每条条目的 disable 原值逐条写回。
+ *
+ * 注意：这里必须按快照恢复，而不是「全部设成 false」——
+ * 有的条目在接管前本来就是禁用的（作者自己关掉的），一律置 false 会把它打开，
+ * 反而污染了原来的世界书。
  */
 export async function restoreWorldbook(ctx) {
-    await clearAllPrompts();
     const scope = charScope(ctx);
+    let snap = null;
+    try { snap = await read(scope, 'worldbook_snapshot', null); } catch (_) { snap = null; }
+    if (!snap) { try { snap = await read(scope, 'takeover', null); } catch (_) { snap = null; } }
+
+    const out = { ok: true, restored: 0, failed: [], worldbookModified: false, tokenCost: 0 };
+    if (!snap || !snap.world_name || !Array.isArray(snap.entries)) {
+        await clearAllPrompts();
+        await write(scope, 'takeover', null);
+        return out;
+    }
+
+    try {
+        const map = entryMapOf(await worldInfoGet(snap.world_name));
+        for (let i = 0; i < snap.entries.length; i++) {
+            const rec = snap.entries[i];
+            const key = findEntryKey(map, rec.uid);
+            if (key === null) { out.failed.push(rec.uid); continue; }
+            const want = !!rec.disable;
+            if (map[key].disable !== want) {
+                map[key].disable = want;
+                out.restored++;
+            }
+        }
+        if (out.restored > 0) {
+            await worldInfoSave(snap.world_name, map);
+            out.worldbookModified = true;
+
+            // 读回核对
+            const after = entryMapOf(await worldInfoGet(snap.world_name));
+            let bad = 0;
+            for (let i = 0; i < snap.entries.length; i++) {
+                const rec = snap.entries[i];
+                const k = findEntryKey(after, rec.uid);
+                if (k !== null && !!after[k].disable !== !!rec.disable) bad++;
+            }
+            out.verified = bad === 0;
+            if (bad > 0) out.note = '有 ' + bad + ' 条还原后与快照不一致，刷新世界书面板确认。';
+        } else {
+            out.verified = true;
+        }
+    } catch (e) {
+        out.ok = false;
+        out.error = '还原世界书失败：' + String(e?.message ?? e);
+        return out;
+    }
+
+    await clearAllPrompts();
     await write(scope, 'takeover', null);
-    return { ok: true, worldbookModified: false, tokenCost: 0 };
+    return out;
 }
 
 /** 供 UI 展示的诊断文本。 */
 export function takeoverSummary(snapshot) {
     if (!snapshot) return '尚未接管（未修改任何世界书条目）';
-    return `已接管 ${snapshot.selected_uids?.length ?? 0} 条规则条目；世界书原条目未改动；快照时间 ${snapshot.taken_at ?? '未知'}`;
+    const n = Array.isArray(snapshot.selected_uids) ? snapshot.selected_uids.length : 0;
+    const changed = snapshot.modified_original_entries === true;
+    return '已关闭 ' + n + ' 条冲突条目'
+        + (changed ? '（原条目 disable 已改写，可一键还原）' : '（仅记录清单，未改动原条目）')
+        + '；世界书「' + (snapshot.world_name || '未知') + '」；快照时间 ' + (snapshot.taken_at || '未知');
 }
 
 export { describeError, summarizeWarnings, getActiveWorldbookText };

@@ -382,7 +382,13 @@ export function buildFilterMessages({ entries, enabledModules }) {
         content_excerpt: String(e.content_excerpt ?? e.content ?? '').slice(0, 200),
     }));
     const vars = {
-        ENABLED_MODULES_JSON: safeJson(Array.isArray(enabledModules) ? enabledModules : ['MAP_EXPLORE']),
+        // 不传时按全模块处理：漏传导致分类器只会输出 MAP_EXPLORE，
+        // 战斗与生产的冲突条目就永远选不出来（v2.1 前的真实故障）。
+        ENABLED_MODULES_JSON: safeJson(
+            Array.isArray(enabledModules) && enabledModules.length
+                ? enabledModules
+                : ['MAP_EXPLORE', 'COMBAT_SYSTEM', 'ITEM_CRAFT', 'TASK_ECONOMY', 'UI_STATUS']
+        ),
         WORLDBOOK_ENTRIES_JSON: safeJson(list),
     };
     return [

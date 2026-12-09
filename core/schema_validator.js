@@ -42,6 +42,20 @@ export const MODULE_KEYS = Object.freeze([
 /** 分类器允许输出的模块集合（= 全集）。 */
 export const ENABLED_MODULES = MODULE_KEYS;
 
+/**
+ * 当前【真正激活】的模块集合。
+ *
+ * 为什么要这个函数：分类器与校验器此前一律传全集 ENABLED_MODULES，
+ * 结果玩家在设置页关掉战斗模块之后，世界书条目照样被归到 COMBAT_SYSTEM、
+ * 战斗规则照样被读取 —— 开关只关了界面，没关逻辑。
+ *
+ * 判定口径：settings.modules[key] 显式 false 才算关，缺省视为开（与界面默认全开一致）。
+ */
+export function activeModules(settings) {
+    const m = (settings && typeof settings === 'object' && settings.modules) || {};
+    return MODULE_KEYS.filter(k => m[k] !== false);
+}
+
 export const ENUMS = Object.freeze({
     scene_mode: ['OPEN', 'CLOSED'],
     alert_level: ['平静', '局部骚动', '全面戒备合围'],

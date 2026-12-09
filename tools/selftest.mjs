@@ -1472,12 +1472,12 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
     assert.ok(h.includes('我往东走'));
 });
 
-test('版本：manifest / index.js / 设置页页脚 / 7 份提示词生成物', () => {
+test('版本：manifest / index.js / 设置页页脚 / 8 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
     assert.equal(mf.version, '2.1.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.2'));
-    const expected = { filter_init: 'v2.0', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1', world_pack_init: 'v1.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }

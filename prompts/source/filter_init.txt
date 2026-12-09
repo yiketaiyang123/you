@@ -1,6 +1,6 @@
 <<<META>>>
 asset_id   : filter_init
-version    : v2.0
+version    : v2.1
 source     : 资产一「原生世界书规则条目分类筛选器」改进版
 target     : 插件 AI（独立轻量模型）；单次调用
 call_when  : 用户点击「智能识别规则条目」时（工程规格书 管线 A 第 1 步）
@@ -9,10 +9,13 @@ placeholders (由 JS 替换，不得交给模型生成):
   {{WORLDBOOK_ENTRIES_JSON}} : JSON 数组，元素为
         {"uid":"<string>","name":"<string>","content_excerpt":"<string>"}
         （content_excerpt 取条目正文前 200 字，勿全量传）
-  {{ENABLED_MODULES_JSON}}   : JSON 数组，首期固定 ["MAP_EXPLORE"]
+  {{ENABLED_MODULES_JSON}}   : JSON 数组，当前【激活】的模块键（由 settings.modules 计算）
 output     : 单一合法 JSON 对象；建议配合 response_format=json_object 或预填充 "{"
 changelog  : v2.0 修复 G1/G2/G3/G12：纯文本化、补输入区与启用模块过滤、
              enum 声明、合法示例、空结果与反例 few-shot、uid 原样回传
+             v2.1 五个功能模块全部开放分类。原先 COMBAT_SYSTEM / ITEM_CRAFT 等被
+                  标成「预留接口，禁止输出」，结果战斗与生产的冲突条目永远选不出来，
+                  插件只能接管地图，战斗生产照旧和角色卡规则打架。
 <<<END_META>>>
 
 <<<SYSTEM>>>
@@ -32,17 +35,24 @@ changelog  : v2.0 修复 G1/G2/G3/G12：纯文本化、补输入区与启用模�
 1. 判定依据是条目的 content_excerpt（正文）与 name；仅凭名称不足以判定。
 2. 属于「规则 / 机制 / 检定 / 生成 / 结算 / 输出格式」的条目才列入；
    纯背景设定、人物设定、阵营历史、文风要求、角色台词示例一律忽略，不得列入。
-3. 只输出 <ENABLED_MODULES> 中出现的模块键名。未启用的模块（含所有预留接口）
-   即使识别到相关条目，也【不得】输出——插件首期只实现 MAP_EXPLORE。
+3. 只输出 <ENABLED_MODULES> 中出现的模块键名。未启用的模块即使识别到相关条目，
+   也【不得】输出。
 4. uid 必须原样回传，禁止改写、重新编号或生成新 uid（这是一键还原正确性的前提）。
 5. 若无任何符合条件的条目，输出空数组，不得编造条目。
 </Classification_Rules>
 
 <Module_Category_Definitions>
-- "MAP_EXPLORE"：地图探索、地牢/遗迹生成、区域移动、环境遭遇、战利品/宝箱投放规则。
-（以下为预留接口，当前不在 ENABLED_MODULES 中，仅供理解分类边界，禁止输出：
-  COMBAT_SYSTEM 战斗检定/伤害结算；ITEM_CRAFT 生产制造；
-  TASK_ECONOMY 任务与物价；UI_STATUS 状态栏/尾框格式）
+- "MAP_EXPLORE"：地图探索、地牢/遗迹生成、区域移动、环境遭遇，以及战利品/宝箱在房间层的投放。
+- "COMBAT_SYSTEM"：战斗检定与行动顺序、伤害与减免公式、暴击/评级阶梯、状态与战意判定、
+  战斗面板格式、敌人属性与生成规则、经验与战利品结算。
+- "ITEM_CRAFT"：物品品质阶梯、装备/道具/技能生成规则、战斗属性词条与战斗特效、
+  生产制作 DC 与材料消耗、配方与产物数值。
+- "TASK_ECONOMY"：任务接取与完成条件、物价与交易、货币与结算。
+- "UI_STATUS"：状态栏/HUD 的字段与排版、变量输出格式、尾框与正文格式约束。
+
+以上五类只是分类边界，实际输出哪些键由 <ENABLED_MODULES> 决定。
+同一份条目若同时约束多个模块（例如一份协议既管战斗又管生产），按其主要约束对象归一类，
+不要拆成两条输出。
 </Module_Category_Definitions>
 
 <Output_Schema>
@@ -69,15 +79,19 @@ enum 约束（字段值必须严格取自集合之一，禁止把集合列表原
 <Examples>
 以下仅为格式示例，其中的条目不是本次真实输入，不得出现在输出结果中。
 
-示例 A（含规则条目与纯背景条目）：
+示例 A（含规则条目与纯背景条目；本例 <ENABLED_MODULES> 为五个模块全开）：
 输入：
 <INPUT_WORLDBOOK_ENTRIES>
 [{"uid":"w_001","name":"地图生成规则","content_excerpt":"进入矿洞时生成 3-9 个房间……"},
  {"uid":"w_002","name":"灰岩镇志","content_excerpt":"灰岩镇百年前因采矿而兴，民风淳朴……"},
- {"uid":"w_003","name":"战利品投放","content_excerpt":"按场所等级投放战利品，禁止出现制式宝箱……"}]
+ {"uid":"w_003","name":"战利品投放","content_excerpt":"按场所等级投放战利品，禁止出现制式宝箱……"},
+ {"uid":"w_004","name":"战斗协议","content_excerpt":"攻击检定 = d20 + 命中 - 闪避；伤害 =（关联属性+属性修正）×10×层级系数 + 技能威力……"},
+ {"uid":"w_005","name":"技能装备道具生成规则","content_excerpt":"品质分唯一/普通/优良/稀有/史诗/传说/神话；主动技必填消耗与威力标签……"},
+ {"uid":"w_006","name":"女仆长的人设","content_excerpt":"她说话总是轻声细语，喜欢在午后整理花园……"}]
 </INPUT_WORLDBOOK_ENTRIES>
 输出：
-{"detected_rule_entries":[{"uid":"w_001","entry_name":"地图生成规则","mapped_module":"MAP_EXPLORE","reason":"规定房间生成规则"},{"uid":"w_003","entry_name":"战利品投放","mapped_module":"MAP_EXPLORE","reason":"规定战利品投放"}]}
+{"detected_rule_entries":[{"uid":"w_001","entry_name":"地图生成规则","mapped_module":"MAP_EXPLORE","reason":"规定房间生成规则"},{"uid":"w_003","entry_name":"战利品投放","mapped_module":"MAP_EXPLORE","reason":"规定战利品投放"},{"uid":"w_004","entry_name":"战斗协议","mapped_module":"COMBAT_SYSTEM","reason":"规定战斗检定与伤害公式"},{"uid":"w_005","entry_name":"技能装备道具生成规则","mapped_module":"ITEM_CRAFT","reason":"规定品质与装备生成"}]}
+（w_002 是地理设定、w_006 是人物设定，均不列入。）
 
 示例 B（全部为设定类，空结果）：
 输出：
