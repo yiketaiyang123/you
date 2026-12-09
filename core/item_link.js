@@ -20,16 +20,91 @@ let salt = '';
 let persist = null;
 let installed = false;
 let lastError = '';
+let mvuFrom = '';          // 命中的候选名（window.Mvu / parent.Mvu …），诊断用
+let lastSeen = [];         // 最后一次探测看到过哪些候选
 
+/**
+ * 找 MVU。注意这是**时序敏感**的：插件在页面加载时就执行，而 MVU 由角色卡脚本
+ * 在进入会话后才注入。1.19 把扩展激活提前到 hooks.activate，于是插件更容易
+ * 「先跑一步」，一次查不到就永久放弃 —— 表现为面板一直提示「未检测到 MVU」。
+ *
+ * 所以这里只负责「查」，能不能查到由调用方用 startMvuWatch() 反复来问。
+ */
 function resolveMvu() {
-    const tries = [];
-    try { if (typeof window !== 'undefined') tries.push(window.Mvu); } catch (e) {}
-    try { if (window.parent && window.parent !== window) tries.push(window.parent.Mvu); } catch (e) {}
-    try { if (window.top && window.top !== window && window.top !== window.parent) tries.push(window.top.Mvu); } catch (e) {}
-    for (const m of tries) {
-        if (m && typeof m.getCurrentMvuData === 'function') return m;
+    const cands = [];
+    const push = (obj, label) => { if (obj) cands.push({ obj, label }); };
+    try { push(window.Mvu, 'window.Mvu'); } catch (e) { /* 跨域 */ }
+    try { if (window.parent && window.parent !== window) push(window.parent.Mvu, 'parent.Mvu'); } catch (e) { /* noop */ }
+    try { if (window.top && window.top !== window) push(window.top.Mvu, 'top.Mvu'); } catch (e) { /* noop */ }
+    try { push(globalThis.Mvu, 'globalThis.Mvu'); } catch (e) { /* noop */ }
+    // 酒馆助手 4.x 可能把它挂在 TavernHelper 命名空间下
+    try { push(window.TavernHelper && window.TavernHelper.Mvu, 'TavernHelper.Mvu'); } catch (e) { /* noop */ }
+    try { push(window.parent && window.parent.TavernHelper && window.parent.TavernHelper.Mvu, 'parent.TavernHelper.Mvu'); } catch (e) { /* noop */ }
+
+    for (let i = 0; i < cands.length; i++) {
+        const c = cands[i];
+        if (c.obj && typeof c.obj.getCurrentMvuData === 'function') return { mvu: c.obj, from: c.label };
     }
-    return null;
+    // 没找到也把「看到过哪些候选」带回去，方便诊断
+    return { mvu: null, from: '', seen: cands.map(c => c.label) };
+}
+
+/** 诊断用：当前能看到的 MVU 候选与最终命中。 */
+export function probeMvu() {
+    const r = resolveMvu();
+    return { hit: r.from || null, seen: r.seen || [] };
+}
+
+/* ---------------------------------------------------------------- MVU 等待 */
+
+let watchTimer = null;
+let watchCount = 0;
+
+/**
+ * MVU 由角色卡脚本在进入会话后才注入，而插件在页面加载时就跑完了。
+ * 所以「查一次查不到就永久放弃」是错的 —— 1.19 把扩展激活提前后尤其明显。
+ *
+ * 这里轮询等待：发现 MVU 就停表并回调，让调用方补装物品 / 生产 / 战斗。
+ *
+ * @param {(from:string)=>void} onReady
+ * @param {object} [opts] { intervalMs=1500, maxTries=40 }
+ */
+export function startMvuWatch(onReady, opts = {}) {
+    if (watchTimer) return { ok: true, already: true };
+    const intervalMs = Math.max(500, Number(opts.intervalMs) || 1500);
+    const maxTries = Math.max(1, Number(opts.maxTries) || 40);   // 40 × 1.5s ≈ 1 分钟
+
+    watchCount = 0;
+
+    const tick = () => {
+        watchCount += 1;
+        const r = resolveMvu();
+        if (r.mvu) {
+            stopMvuWatch();
+            mvuFrom = r.from || '';
+            console.info('[WOA] 检测到 MVU（' + mvuFrom + '），补装物品与生产');
+            try { if (onReady) onReady(mvuFrom); } catch (e) { console.warn('[WOA] MVU 就绪回调失败', e); }
+            return;
+        }
+        lastSeen = r.seen || [];
+        if (watchCount >= maxTries) {
+            stopMvuWatch();
+            console.info('[WOA] 等待 MVU 超时（' + maxTries + ' 次），物品与生产保持关闭。'
+                + (lastSeen.length ? '探测到的候选：' + lastSeen.join(' / ') : '一个候选都没看到'));
+        }
+    };
+
+    watchTimer = setInterval(tick, intervalMs);
+    tick();   // 已就绪就别等这一拍
+    return { ok: true, intervalMs, maxTries };
+}
+
+export function stopMvuWatch() {
+    if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+}
+
+export function getMvuWatchDiag() {
+    return { watching: !!watchTimer, tries: watchCount, from: mvuFrom, seen: lastSeen.slice() };
 }
 
 /**
@@ -41,10 +116,13 @@ function resolveMvu() {
  */
 export function installItemLink(deps = {}) {
     if (installed) return { ok: true, already: true, keeper };
-    MvuRef = deps.Mvu || resolveMvu();
+    const probe = resolveMvu();
+    MvuRef = deps.Mvu || probe.mvu;
+    mvuFrom = deps.Mvu ? 'injected' : (probe.from || '');
+    lastSeen = probe.seen || [];
     if (!MvuRef) {
         lastError = 'no-mvu';
-        return { ok: false, reason: 'no-mvu' };
+        return { ok: false, reason: 'no-mvu', seen: lastSeen };
     }
 
     let cache = {};

@@ -64,6 +64,10 @@ import {
     getItemLinkDiag,
     getKeeper,
     getMvu,
+    startMvuWatch,
+    stopMvuWatch,
+    probeMvu,
+    getMvuWatchDiag,
 } from './core/item_link.js';
 import {
     installCraftLink,
@@ -304,68 +308,90 @@ function itemSalt() {
 
 async function mountItemLink(host) {
     const scope = storage.chatScope(getCtx());
-    try { itemStore = (await storage.read(scope, 'itemkeeper')) || {}; } catch (_) { itemStore = {}; }
 
-    const link = installItemLink({
-        bus: host.bus,
-        load: () => itemStore,
-        save: (v) => {
-            itemStore = v;
-            try { storage.write(scope, 'itemkeeper', v); } catch (_) { /* noop */ }
-        },
-        getSalt: itemSalt,
-        // 传函数不传快照：玩家重新解析世界规则后，新物品立刻按新刻度锻造，
-        // 老物品因为有生成快照，不会被重算。
-        getPack: () => getWorldPack(),
-        onReconcile: () => { try { refreshItemViews(); } catch (_) { /* noop */ } },
-    });
+    /**
+     * 真正挂载一次。返回是否成功。
+     *
+     * 为什么包成函数：MVU 是角色卡脚本在「进入会话后」才注入的，而插件在页面
+     * 加载时就跑完了。1.19 把扩展激活提前到 hooks.activate 之后，这个时间差
+     * 变成了必然失败 —— 面板会一直显示「未检测到 MVU」。
+     * 所以查不到不是终点，只是「还没到时候」，交给 startMvuWatch 继续等。
+     */
+    const tryMount = async (fromWatch) => {
+        try { itemStore = (await storage.read(scope, 'itemkeeper')) || {}; } catch (_) { itemStore = {}; }
 
-    if (!link.ok) {
-        console.info('[WOA] 未检测到 MVU，物品接管跳过（' + link.reason + '）');
-        return;
-    }
-    configureActionBridge({ execute: executeItemAction });
-    installActionBridge(host.bus, host.eventTypes ?? EVENT_TYPES);
-    itemMounted = true;
-    console.info('[WOA] 物品接管已启用（' + (link.mode || '') + '）');
-
-    // 生产系统：契约与物品同一套（keeper + Mvu），只是多一份配方存档
-    try {
-        try { craftStore = (await storage.read(scope, 'craftrecipes')) || {}; } catch (_) { craftStore = {}; }
-        const c = installCraftLink({
-            Mvu: getMvu(),
-            keeper: getKeeper(),
-            salt: itemSalt(),
-            reportMode: settings.craftReportMode || 'queue',
-            load: () => craftStore,
+        const link = installItemLink({
+            bus: host.bus,
+            load: () => itemStore,
             save: (v) => {
-                craftStore = v;
-                try { storage.write(scope, 'craftrecipes', v); } catch (_) { /* noop */ }
+                itemStore = v;
+                try { storage.write(scope, 'itemkeeper', v); } catch (_) { /* noop */ }
             },
+            getSalt: itemSalt,
+            // 传函数不传快照：玩家重新解析世界规则后，新物品立刻按新刻度锻造，
+            // 老物品因为有生成快照，不会被重算。
+            getPack: () => getWorldPack(),
+            onReconcile: () => { try { refreshItemViews(); } catch (_) { /* noop */ } },
         });
-        craftMounted = !!c.ok;
-        console.info('[WOA] 生产系统' + (c.ok ? '已启用' : '未启用（' + c.reason + '）'));
-    } catch (e) {
-        console.warn('[WOA] 生产系统挂载失败', e);
-    }
 
-    // 战斗系统：数值本地算，战报走注入队列；生命在收战时一次性写回
-    try {
-        try { combatStore = await storage.read(scope, 'combat') || null; } catch (_) { combatStore = null; }
-        const b = installCombatLink({
-            load: () => combatStore,
-            save: (v) => {
-                combatStore = v;
-                try { storage.write(scope, 'combat', v); } catch (_) { /* noop */ }
-            },
-            snapshot: () => getItemSnapshot(),
-            commit: (allies) => { try { commitCombatPools(allies); } catch (e) { /* noop */ } },
-        });
-        combatMounted = !!b.ok;
-        console.info('[WOA] 战斗系统' + (b.ok ? '已启用' : '未启用'));
-    } catch (e) {
-        console.warn('[WOA] 战斗系统挂载失败', e);
-    }
+        if (!link.ok) return false;
+
+        configureActionBridge({ execute: executeItemAction });
+        installActionBridge(host.bus, host.eventTypes ?? EVENT_TYPES);
+        itemMounted = true;
+        console.info('[WOA] 物品接管已启用（' + (link.mode || '') + (fromWatch ? ' · 等待后接入' : '') + '）');
+
+        // 生产系统：契约与物品同一套（keeper + Mvu），只是多一份配方存档
+        try {
+            try { craftStore = (await storage.read(scope, 'craftrecipes')) || {}; } catch (_) { craftStore = {}; }
+            const c = installCraftLink({
+                Mvu: getMvu(),
+                keeper: getKeeper(),
+                salt: itemSalt(),
+                reportMode: settings.craftReportMode || 'queue',
+                load: () => craftStore,
+                save: (v) => {
+                    craftStore = v;
+                    try { storage.write(scope, 'craftrecipes', v); } catch (_) { /* noop */ }
+                },
+            });
+            craftMounted = !!c.ok;
+            console.info('[WOA] 生产系统' + (c.ok ? '已启用' : '未启用（' + c.reason + '）'));
+        } catch (e) {
+            console.warn('[WOA] 生产系统挂载失败', e);
+        }
+
+        // 战斗系统：数值本地算，战报走注入队列；生命在收战时一次性写回
+        try {
+            try { combatStore = await storage.read(scope, 'combat') || null; } catch (_) { combatStore = null; }
+            const b = installCombatLink({
+                load: () => combatStore,
+                save: (v) => {
+                    combatStore = v;
+                    try { storage.write(scope, 'combat', v); } catch (_) { /* noop */ }
+                },
+                snapshot: () => getItemSnapshot(),
+                commit: (allies) => { try { commitCombatPools(allies); } catch (e) { /* noop */ } },
+            });
+            combatMounted = !!b.ok;
+            console.info('[WOA] 战斗系统' + (b.ok ? '已启用' : '未启用'));
+        } catch (e) {
+            console.warn('[WOA] 战斗系统挂载失败', e);
+        }
+        return true;
+    };
+
+    if (await tryMount(false)) return;
+
+    // 没查到：进入等待。角色卡加载完成、MVU 注入之后会自动接上。
+    const p = probeMvu();
+    console.info('[WOA] 暂未检测到 MVU（候选：' + (p.seen.length ? p.seen.join(' / ') : '无')
+        + '），转入等待，最多 1 分钟；进入任意角色会话后会自动接上');
+    startMvuWatch(async () => {
+        if (await tryMount(true)) {
+            try { refreshItemViews(); } catch (_) { /* noop */ }
+        }
+    }, { intervalMs: 1500, maxTries: 40 });
 }
 
 /**
@@ -519,6 +545,9 @@ async function boot() {
                 return { task: taskKey || 'map', send: t.send || '', recv: t.recv || '', sendAt: t.sendAt || 0, recvAt: t.recvAt || 0, ok: !!t.ok, meta: t.meta || '' };
             },
             stopThinking: clearThinking,
+            // MVU 探测与等待状态（排查「未检测到 MVU」用）
+            //   WOA.mvu() → { hit, seen, watching, tries, from }
+            mvu: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
             // 世界规则包（v2.2）：一张卡一份刻度，战斗 / 物品 / 生产共用
             //   WOA.worldpack.diag()        看当前是内置还是已为本卡解析
             //   WOA.worldpack.validate(j)   只校验不落盘
