@@ -22,6 +22,7 @@ import { queueSection } from './injector.js';
 
 let MvuRef = null;
 let keeper = null;
+let packRef = null;        // () => 世界规则包：属性原名要从卡里来，不能写死五维
 let persist = null;
 let loadRecipes = null;
 let salt = '';
@@ -40,6 +41,7 @@ export function installCraftLink(deps = {}) {
     persist = typeof deps.save === 'function' ? deps.save : null;
     loadRecipes = typeof deps.load === 'function' ? deps.load : null;
     salt = deps.salt || '';
+    packRef = typeof deps.getPack === 'function' ? deps.getPack : null;
     reportMode = deps.reportMode || 'queue';
     if (!MvuRef) { lastError = 'no-mvu'; return { ok: false, reason: 'no-mvu' }; }
     if (!keeper) { lastError = 'no-keeper'; return { ok: false, reason: 'no-keeper' }; }
@@ -232,10 +234,16 @@ function buildContext(statData, useSkills) {
     let items = {};
     try { items = keeper.reconcile(statData).items || {}; } catch (e) { items = {}; }
 
+    const pack = (function () { try { return typeof packRef === 'function' ? packRef() : null; } catch (_) { return null; } })();
     let hero = {};
-    try { hero = ItemKeeper.derive(statData, items); } catch (e) { hero = {}; }
+    try { hero = ItemKeeper.derive(statData, items, pack); } catch (e) { hero = {}; }
 
-    const attrs = Object.assign({ 力量: 0, 敏捷: 0, 体质: 0, 智力: 0, 精神: 0 }, hero.attrs || {});
+    // 属性名用卡里的原词（修仙是根骨/悟性/神识），写死五维会让换卡后的检定恒为 0
+    const attrNames = (pack && Array.isArray(pack.attrs) && pack.attrs.length)
+        ? pack.attrs : ['力量', '敏捷', '体质', '智力', '精神'];
+    const attrs = {};
+    attrNames.forEach(n => { attrs[n] = 0; });
+    Object.assign(attrs, hero.attrs || {});
     // derive().tierIndex 是 0-based 数组下标（0=一层），骰池要的是 1-7
     const tier = Math.max(1, Math.min(7, Number(hero.tierIndex || 0) + 1));
 

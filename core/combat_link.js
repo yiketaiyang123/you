@@ -74,7 +74,11 @@ export function heroFighter() {
         side: 'ally',
         level: h.level,
         tier: h.tier,
-        attrs: Combat.normAttrs(h.attrs),   // 中文键（力量/敏捷…）在这里统一成 str/agi…
+        // 属性优先用快照算好的语义槽（str/agi/con/int/spi）：
+        // 卡里写「根骨/悟性/神识」时，normAttrs 只认中文五维，会全归零。
+        attrs: (h.attrSlots && typeof h.attrSlots === 'object')
+            ? Combat.normAttrs(h.attrSlots)
+            : Combat.normAttrs(h.attrs),
         atk: h.equipAtk || 0,
         def: h.equipDef || 0,
         hit: h.equipCheck || 0,

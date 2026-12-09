@@ -22,6 +22,12 @@ let installed = false;
 let lastError = '';
 let mvuFrom = '';          // 命中的候选名（window.Mvu / parent.Mvu …），诊断用
 let lastSeen = [];         // 最后一次探测看到过哪些候选
+let packRef = null;        // () => 当前世界规则包（属性原名、品质、槽位都从这里来）
+
+/** 当前世界规则包；没接就返回 null，调用方各自回落内置刻度。 */
+function packNow() {
+    try { return typeof packRef === 'function' ? packRef() : null; } catch (_) { return null; }
+}
 
 /**
  * 找 MVU。注意这是**时序敏感**的：插件在页面加载时就执行，而 MVU 由角色卡脚本
@@ -243,6 +249,8 @@ export function installItemLink(deps = {}) {
     try { cache = (typeof deps.load === 'function' ? deps.load() : {}) || {}; } catch (e) { cache = {}; }
     persist = typeof deps.save === 'function' ? deps.save : null;
     salt = (typeof deps.getSalt === 'function' ? deps.getSalt() : '') || '';
+    // 传函数不传快照：玩家重新解析世界规则后，属性名 / 品质立刻跟着变。
+    packRef = typeof deps.getPack === 'function' ? deps.getPack : null;
 
     keeper = ItemKeeper.install({
         Mvu: MvuRef,
@@ -337,7 +345,7 @@ export function getSnapshot() {
     let rec = { items: {} };
     try { rec = keeper.reconcile(data.stat_data); } catch (e) {}
     const items = rec.items || {};
-    const d = ItemKeeper.derive(data.stat_data, items);
+    const d = ItemKeeper.derive(data.stat_data, items, packNow());
 
     const view = (list, bucket) => list
         .filter(n => items[bucket + ':' + n] && !items[bucket + ':' + n].archived)

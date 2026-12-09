@@ -548,19 +548,44 @@ const ItemKeeper = (function () {
         var hp = hero['生命值'] || {}, mp = hero['法力值'] || {}, sp = hero['体力值'] || {};
         var up = function (o) { return Number((o && o['上限'] && o['上限']['_基础']) || 0) + Number((o && o['上限'] && o['上限']['额外']) || 0); };
 
+        /**
+         * 属性名必须用卡里的原词。
+         *
+         * 曾经这里写死 {力量,敏捷,体质,智力,精神} 逐字段直读 hero['属性']，
+         * 换一张修仙卡（根骨/悟性/神识）就全部读成 0 —— 而且不报错，只是安静地
+         * 把伤害削到只剩「威力 + 武器攻击」。现在按 pack.attrs 取，包没给才退回五维。
+         */
+        var attrNames = (pack && pack.attrs && pack.attrs.length) ? pack.attrs.slice() : DEFAULT_ATTRS.slice();
+        var src = hero['属性'] || {};
+        var attrs = {};
+        attrNames.forEach(function (n) { attrs[n] = Number(src[n] || 0); });
+        // 卡里还有别的纯数值属性（不在包里）也带上：只用于展示，不参与语义映射
+        Object.keys(src).forEach(function (n) {
+            if (attrs[n] !== undefined) return;
+            var v = src[n];
+            if (v === null || typeof v === 'object') return;
+            var num = Number(v);
+            if (isFinite(num)) attrs[n] = num;
+        });
+        // 语义槽：引擎只认这五个键，卡里没有对应概念就留 0（战斗内核用它，不认中文词）
+        // 没有包时退回内置五维映射；有包但 attrRoles 全 null 时如实留 0，不猜。
+        var roles = (pack && pack.attrRoles && Object.keys(pack.attrRoles).length)
+            ? pack.attrRoles
+            : { str: '力量', agi: '敏捷', con: '体质', int: '智力', spi: '精神' };
+        var attrSlots = {};
+        ['str', 'agi', 'con', 'int', 'spi'].forEach(function (k) {
+            var w = roles[k];
+            attrSlots[k] = (w && attrs[w] !== undefined) ? attrs[w] : 0;
+        });
+
         return {
             level: lv,
             tier: tierName,
             tierIndex: tierIndexByLevel(lv),
             tierCoef: tierCoefByName(tierName, pack) !== null ? tierCoefByName(tierName, pack) : tierCoefByLevel(lv, pack),
             attrPoints: Number(hero['属性点'] || 0),
-            attrs: {
-                力量: Number((hero['属性'] || {})['力量'] || 0),
-                敏捷: Number((hero['属性'] || {})['敏捷'] || 0),
-                体质: Number((hero['属性'] || {})['体质'] || 0),
-                智力: Number((hero['属性'] || {})['智力'] || 0),
-                精神: Number((hero['属性'] || {})['精神'] || 0)
-            },
+            attrs: attrs,
+            attrSlots: attrSlots,
             equipAtk: atk, equipDef: def, equipCheck: check,
             hpMax: up(hp), mpMax: up(mp), spMax: up(sp),
             hpExtra: Number((hp['上限'] && hp['上限']['额外']) || 0),

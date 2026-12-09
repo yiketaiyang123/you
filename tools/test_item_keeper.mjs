@@ -228,5 +228,33 @@ console.log('\n[20] 默认词表下「幡」落到兜底（对照组）');
   ok(r3.items['bag:玄天幡'].slot === 'material', '没有词表时只能兜底，证明词表确实在起作用', r3.items['bag:玄天幡'].slot);
 }
 
+console.log('\n[21] derive 的属性必须按卡里的原词读（换卡不归零）');
+{
+  // 修仙卡：属性叫根骨/悟性/神识/气运，没有「力量」
+  const s2 = { 主角: {
+    等级: 6, 生命层级: '第二境', 属性点: 0,
+    属性: { 根骨: 12, 悟性: 8, 神识: 15, 气运: 5 },
+    生命值: { 当前: 100, 上限: { _基础: 100, 额外: 0 } }, 法力值: {}, 体力值: {},
+  } };
+  const pk = JSON.parse(JSON.stringify(xiXia));
+  pk.attrs = ['根骨', '悟性', '神识', '气运'];
+  pk.attrRoles = { str: '根骨', agi: null, con: null, int: '悟性', spi: '神识' };
+
+  const d = derive(s2, {}, pk);
+  ok(d.attrs['根骨'] === 12 && d.attrs['神识'] === 15, '按原词读到根骨/神识', d.attrs);
+  ok(d.attrs['力量'] === undefined, '不再凭空造出「力量」');
+  ok(d.attrs['气运'] === 5, '包里没参与映射的属性也照读（展示用）');
+  ok(d.attrSlots.str === 12, '语义槽 str = 根骨');
+  ok(d.attrSlots.int === 8, '语义槽 int = 悟性');
+  ok(d.attrSlots.spi === 15, '语义槽 spi = 神识');
+  ok(d.attrSlots.agi === 0 && d.attrSlots.con === 0, '卡里没有的概念留 0（不猜）');
+
+  // 西幻卡（不传包）：退回内置五维，行为与改动前一致
+  const s3 = { 主角: { 等级: 1, 属性: { 力量: 5, 敏捷: 6, 体质: 6, 智力: 6, 精神: 5 }, 生命值: {} } };
+  const d3 = derive(s3, {});
+  ok(d3.attrs['力量'] === 5 && d3.attrs['精神'] === 5, '不传包时仍读五维（零回归）');
+  ok(d3.attrSlots.str === 5 && d3.attrSlots.spi === 5, '不传包时语义槽也按五维兜底');
+}
+
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
 process.exit(fail ? 1 : 0);

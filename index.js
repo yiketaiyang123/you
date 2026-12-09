@@ -441,6 +441,8 @@ async function mountItemLink(host) {
                 keeper: getKeeper(),
                 salt: itemSalt(),
                 reportMode: settings.craftReportMode || 'queue',
+                // 属性原名要从当前卡的世界规则包来（修仙是根骨/悟性/神识）
+                getPack: () => getWorldPack(),
                 load: () => craftStore,
                 save: (v) => {
                     craftStore = v;
