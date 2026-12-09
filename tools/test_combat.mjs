@@ -142,7 +142,7 @@ ok(/治疗 \+/.test(Combat.report(heal)), '治疗行带 +N', Combat.report(heal)
 ok(heal.allies[0].hp.cur > 100, '治疗回血生效');
 
 /* ---------------------------------------------------------------- 6 */
-group('[6] 战报格式（对照桥接协议 v4）');
+group('[6] 战报格式（一击一行）');
 const sample = Combat.buildEncounter({
     seed: 'fmt-1',
     allies: [{ name: '卡恩', tier: '三', attrs: { str: 20 }, atk: 200, hit: 30, hp: { cur: 900, max: 900 } }],
