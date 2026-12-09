@@ -1,6 +1,6 @@
 <<<META>>>
 asset_id   : world_pack_init
-version    : v1.0
+version    : v1.1
 target     : 插件 AI（独立轻量模型）；每张角色卡一次
 call_when  : 首次启用战斗 / 物品 / 生产模块，或玩家在设置页点「重新解析世界规则」
 runtime    : 代码剥离本 META 段后，按 <<<SYSTEM>>> / <<<USER>>> 拆分发送
@@ -10,6 +10,8 @@ placeholders (由 JS 替换，不得交给模型生成):
                      单条 ≤800 字，最多 12 条；无则传「（无）」
 output     : 单一合法 JSON 对象；建议 response_format=json_object 或预填充 "{"
 changelog  : v1.0 首版。核心是「照抄优先、生成有据、不确定留空」。
+             v1.1 增 attrRoles：把卡内属性原词映射到引擎的五个固定语义槽，
+                  解决「根骨 / 神识」这类命名无法直接参与数值计算的问题。
 <<<END_META>>>
 
 <<<SYSTEM>>>
@@ -107,6 +109,7 @@ damageModel.kind 三选一，按卡里的公式选：
   "tierCoef": [2.0, 2.8, 4.0],
   "levelsPerTier": 4,
   "attrs": ["力量", "敏捷", "体质", "智力", "精神"],
+  "attrRoles": { "str": "力量", "agi": "敏捷", "con": "体质", "int": "智力", "spi": "精神" },
   "slots": {
     "weapon":     ["剑", "刀", "斧", "枪", "弓", "杖"],
     "armor":      ["甲", "袍", "衣", "靴", "盔"],
@@ -141,6 +144,17 @@ damageModel.kind 三选一，按卡里的公式选：
   值必须是 [下限, 上限] 两个整数，下限 ≤ 上限。
 - tierCoef 长度与层级数一致；卡里只有层级名没有系数时，按 2.0 × 1.75^i 生成。
 - attrs 是卡里的基础属性名，2~8 个。这决定了「XX检定」怎么命名。
+- attrRoles 把五个固定语义槽映射到 attrs 里的原词。五个槽是引擎内部固定的，不许增删：
+    str  物理主属性（挥砍、穿刺的力量来源，决定物理伤害的主体）
+    agi  敏捷（先攻、闪避、逃跑对抗）
+    con  体质（生命与物理抗性）
+    int  智力（法术、知识类检定）
+    spi  精神（意志、感知、精神抗性）
+  **值必须逐字取自 attrs 数组**，不许换成通用五维，不许自造新词，不许同一个原词占两个槽。
+  卡里没有对应概念时填 null（引擎会按层级基准补），但键名五个必须齐全。
+  例：卡写「根骨/身法/体魄/悟性/神识」→ str=根骨、agi=身法、con=体魄、int=悟性、spi=神识。
+  例：卡只有「根骨/悟性/神识/气运」四个 → 气运无槽可放，attrRoles 里对不上的填 null，
+      attrs 仍照抄全部四个原词。
 - slots 里每个数组是「类型关键词」，用于把正文 AI 写的物品归到 5 个槽位。
   卡里有独特武器类型（如「法器」「符箓」）必须加进 weapon。
 - confidence 的值只能是 "high" / "medium" / "generated" 之一。
@@ -154,12 +168,12 @@ damageModel.kind 三选一，按卡里的公式选：
 五维「力量/敏捷/体质/智力/精神」；伤害 =（属性+修正）×10×层级系数 + 技能威力 + 武器攻击力；
 减免 = 伤害 × 防御/(防御+2000)。
 输出：
-{"world":{"genre":"西幻","powerSystem":"生命层级","evidence":"伤害=（关联属性+属性修正）×10×层级系数"},"qualities":[{"name":"普通","mods":0,"effects":0,"grade":0},{"name":"优良","mods":1,"effects":0,"grade":0},{"name":"稀有","mods":2,"effects":1,"grade":1},{"name":"史诗","mods":2,"effects":1,"grade":2},{"name":"传说","mods":3,"effects":1,"grade":3},{"name":"神话","mods":3,"effects":2,"grade":4}],"qualityAlias":{},"equipValue":{"普通":[5,25],"优良":[45,85],"稀有":[120,180],"史诗":[220,450],"传说":[600,1100],"神话":[1400,2500]},"skillPower":{"普通":[50,100],"优良":[120,200],"稀有":[250,600],"史诗":[800,1500],"传说":[2000,4000],"神话":[5000,8000]},"skillCost":{"普通":[10,100],"优良":[50,500],"稀有":[200,1000],"史诗":[800,4000],"传说":[2400,10000],"神话":[7200,25000]},"tierCoef":[2.0,2.8,4.0,8.0,15,35,80],"levelsPerTier":4,"attrs":["力量","敏捷","体质","智力","精神"],"slots":{"weapon":["剑","刀","枪","斧","锤","弓","弩","杖","法器","符"],"armor":["甲","袍","衣","服","靴","盔","盾","披风"],"trinket":["戒","项链","护符","镯","徽章"],"consumable":["药","丹","卷轴","炸弹"],"material":["矿","草","皮","骨","晶"]},"damageModel":{"kind":"attr_scale","attrMultiplier":10,"defenseK":2000,"rating":[{"min":30,"mult":2.0,"label":"超暴击"},{"min":25,"mult":1.6,"label":"强暴击"},{"min":20,"mult":1.3,"label":"暴击"},{"min":11,"mult":1.0,"label":"有效"},{"min":8,"mult":0.8,"label":"勉强"},{"min":4,"mult":0.3,"label":"擦伤"},{"min":0,"mult":0,"label":"失手"}]},"bonusRatio":{"armor":{"hpPerDef":0},"trinket":{"mpPerCheck":0}},"confidence":{"qualities":"high","equipValue":"high","tierCoef":"high","attrs":"high","damageModel":"high"},"notes":"全部字段照抄卡内数值总表"}
+{"world":{"genre":"西幻","powerSystem":"生命层级","evidence":"伤害=（关联属性+属性修正）×10×层级系数"},"qualities":[{"name":"普通","mods":0,"effects":0,"grade":0},{"name":"优良","mods":1,"effects":0,"grade":0},{"name":"稀有","mods":2,"effects":1,"grade":1},{"name":"史诗","mods":2,"effects":1,"grade":2},{"name":"传说","mods":3,"effects":1,"grade":3},{"name":"神话","mods":3,"effects":2,"grade":4}],"qualityAlias":{},"equipValue":{"普通":[5,25],"优良":[45,85],"稀有":[120,180],"史诗":[220,450],"传说":[600,1100],"神话":[1400,2500]},"skillPower":{"普通":[50,100],"优良":[120,200],"稀有":[250,600],"史诗":[800,1500],"传说":[2000,4000],"神话":[5000,8000]},"skillCost":{"普通":[10,100],"优良":[50,500],"稀有":[200,1000],"史诗":[800,4000],"传说":[2400,10000],"神话":[7200,25000]},"tierCoef":[2.0,2.8,4.0,8.0,15,35,80],"levelsPerTier":4,"attrs":["力量","敏捷","体质","智力","精神"],"attrRoles":{"str":"力量","agi":"敏捷","con":"体质","int":"智力","spi":"精神"},"slots":{"weapon":["剑","刀","枪","斧","锤","弓","弩","杖","法器","符"],"armor":["甲","袍","衣","服","靴","盔","盾","披风"],"trinket":["戒","项链","护符","镯","徽章"],"consumable":["药","丹","卷轴","炸弹"],"material":["矿","草","皮","骨","晶"]},"damageModel":{"kind":"attr_scale","attrMultiplier":10,"defenseK":2000,"rating":[{"min":30,"mult":2.0,"label":"超暴击"},{"min":25,"mult":1.6,"label":"强暴击"},{"min":20,"mult":1.3,"label":"暴击"},{"min":11,"mult":1.0,"label":"有效"},{"min":8,"mult":0.8,"label":"勉强"},{"min":4,"mult":0.3,"label":"擦伤"},{"min":0,"mult":0,"label":"失手"}]},"bonusRatio":{"armor":{"hpPerDef":0},"trinket":{"mpPerCheck":0}},"confidence":{"qualities":"high","equipValue":"high","tierCoef":"high","attrs":"high","attrRoles":"high","damageModel":"high"},"notes":"全部字段照抄卡内数值总表"}
 
 示例 B（卡里只有品质名，没有数值表）：
 输入摘要：品质为「凡品/灵品/宝品/仙品/神品」；属性为「根骨/悟性/神识/气运」；无伤害公式。
 输出：
-{"world":{"genre":"修仙","powerSystem":"境界","evidence":"凡品、灵品、宝品、仙品、神品"},"qualities":[{"name":"凡品","mods":0,"effects":0,"grade":0},{"name":"灵品","mods":1,"effects":0,"grade":0},{"name":"宝品","mods":2,"effects":1,"grade":1},{"name":"仙品","mods":3,"effects":1,"grade":2},{"name":"神品","mods":3,"effects":2,"grade":3}],"qualityAlias":{},"equipValue":{"凡品":[8,12],"灵品":[15,23],"宝品":[29,43],"仙品":[54,82],"神品":[103,155]},"skillPower":{"凡品":[48,72],"灵品":[90,138],"宝品":[174,258],"仙品":[324,492],"神品":[618,930]},"skillCost":{"凡品":[16,24],"灵品":[30,46],"宝品":[58,86],"仙品":[108,164],"神品":[206,310]},"tierCoef":[2.0,3.5,6.13,10.72,18.76],"levelsPerTier":4,"attrs":["根骨","悟性","神识","气运"],"slots":{"weapon":["剑","刀","枪","幡","印","符"],"armor":["袍","甲","冠","靴"],"trinket":["戒","佩","环","珠"],"consumable":["丹","散","符"],"material":["草","矿","骨","玉"]},"damageModel":{"kind":"attr_scale","attrMultiplier":10,"defenseK":2000,"rating":[]},"bonusRatio":{"armor":{"hpPerDef":0},"trinket":{"mpPerCheck":0}},"confidence":{"qualities":"high","equipValue":"generated","tierCoef":"generated","attrs":"high","damageModel":"generated"},"notes":"品质与属性照抄，数值与层级系数按基准法生成"}
+{"world":{"genre":"修仙","powerSystem":"境界","evidence":"凡品、灵品、宝品、仙品、神品"},"qualities":[{"name":"凡品","mods":0,"effects":0,"grade":0},{"name":"灵品","mods":1,"effects":0,"grade":0},{"name":"宝品","mods":2,"effects":1,"grade":1},{"name":"仙品","mods":3,"effects":1,"grade":2},{"name":"神品","mods":3,"effects":2,"grade":3}],"qualityAlias":{},"equipValue":{"凡品":[8,12],"灵品":[15,23],"宝品":[29,43],"仙品":[54,82],"神品":[103,155]},"skillPower":{"凡品":[48,72],"灵品":[90,138],"宝品":[174,258],"仙品":[324,492],"神品":[618,930]},"skillCost":{"凡品":[16,24],"灵品":[30,46],"宝品":[58,86],"仙品":[108,164],"神品":[206,310]},"tierCoef":[2.0,3.5,6.13,10.72,18.76],"levelsPerTier":4,"attrs":["根骨","悟性","神识","气运"],"attrRoles":{"str":"根骨","agi":null,"con":null,"int":"悟性","spi":"神识"},"slots":{"weapon":["剑","刀","枪","幡","印","符"],"armor":["袍","甲","冠","靴"],"trinket":["戒","佩","环","珠"],"consumable":["丹","散","符"],"material":["草","矿","骨","玉"]},"damageModel":{"kind":"attr_scale","attrMultiplier":10,"defenseK":2000,"rating":[]},"bonusRatio":{"armor":{"hpPerDef":0},"trinket":{"mpPerCheck":0}},"confidence":{"qualities":"high","equipValue":"generated","tierCoef":"generated","attrs":"high","attrRoles":"medium","damageModel":"generated"},"notes":"品质、属性与映射照抄，气运无对应槽留 null；数值与层级系数按基准法生成"}
 </Examples>
 </World_Pack_Extractor>
 <<<SYSTEM_END>>>

@@ -58,6 +58,9 @@ export function installItemLink(deps = {}) {
         bus: deps.bus,
         salt,
         debug: !!deps.debug,
+        // 世界规则包：传函数而不是快照，玩家重新解析规则后不必重装 keeper。
+        // 不传时 item-keeper 内部退回内置的命定之诗刻度。
+        pack: typeof deps.getPack === 'function' ? deps.getPack : deps.pack,
         // 内存缓存 + 异步落盘：数值本身由确定性种子决定，丢了也能从 stat_data 重算，
         // 持久化只为记住 archived / uid，所以不必强一致。
         store: {

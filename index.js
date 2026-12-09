@@ -99,6 +99,12 @@ import {
 } from './ui/settings_panel.js';
 import { refreshMap, teardownMap } from './ui/map_page.js';
 import { ensureHideRule } from './ui/hide_injection.js';
+import {
+    installWorldPack, ensurePack as ensureWorldPack, getPack as getWorldPack,
+    setPack as setWorldPack, clearPack as clearWorldPack, getPackDiag,
+    validatePack, mapAttrs, defaultPack,
+} from './core/world_pack.js';
+import { extractWorldPack } from './core/world_pack_extract.js';
 
 const VERSION = '2.1.0';
 
@@ -308,6 +314,9 @@ async function mountItemLink(host) {
             try { storage.write(scope, 'itemkeeper', v); } catch (_) { /* noop */ }
         },
         getSalt: itemSalt,
+        // 传函数不传快照：玩家重新解析世界规则后，新物品立刻按新刻度锻造，
+        // 老物品因为有生成快照，不会被重算。
+        getPack: () => getWorldPack(),
         onReconcile: () => { try { refreshItemViews(); } catch (_) { /* noop */ } },
     });
 
@@ -436,6 +445,21 @@ async function boot() {
             console.info('[WOA] 注入通道' + (inj.ok ? '已就绪' : '不可用（' + inj.reason + '）'));
         } catch (e) { console.warn('[WOA] 注入通道安装失败', e); }
 
+        // 世界规则包（v2.2）：先读回本卡上一轮抽好的那份。
+        // 读不到就用内置的命定之诗刻度 —— 这一步绝不能失败，失败整个插件就废了。
+        try {
+            const ok = installWorldPack({
+                getScope: () => storage.chatScope(getCtx()),
+                read: (sc, k) => storage.read(sc, k),
+                write: (sc, k, v) => storage.write(sc, k, v),
+            }).ok;
+            const wp = await ensureWorldPack();
+            console.info('[WOA] 世界规则包：'
+                + (wp.from === 'default'
+                    ? '内置刻度（尚未为本卡解析）' + (ok ? '' : ' · 存储依赖未就绪')
+                    : '已载入（来源 ' + wp.from + '）'));
+        } catch (e) { console.warn('[WOA] 世界规则包载入失败', e); }
+
         // 物品接管（v1.6.0）：只在 MVU 环境生效，无 MVU 时静默跳过，不影响地图功能
         try { await mountItemLink(host); } catch (e) { console.warn('[WOA] 物品接管未启用', e); }
         // 双保险：installPipeline 里已挂过；这里再确认一次并留下可检索的日志，
@@ -495,6 +519,22 @@ async function boot() {
                 return { task: taskKey || 'map', send: t.send || '', recv: t.recv || '', sendAt: t.sendAt || 0, recvAt: t.recvAt || 0, ok: !!t.ok, meta: t.meta || '' };
             },
             stopThinking: clearThinking,
+            // 世界规则包（v2.2）：一张卡一份刻度，战斗 / 物品 / 生产共用
+            //   WOA.worldpack.diag()        看当前是内置还是已为本卡解析
+            //   WOA.worldpack.validate(j)   只校验不落盘
+            //   WOA.worldpack.set(j)        手动灌一份（走同一套校验）
+            //   WOA.worldpack.clear()       回到内置刻度
+            worldpack: {
+                get: () => getWorldPack(),
+                diag: () => getPackDiag(),
+                validate: (json) => validatePack(json),
+                set: (json) => setWorldPack(json, 'manual'),
+                clear: () => clearWorldPack(),
+                attrs: (raw) => mapAttrs(getWorldPack(), raw),
+                builtin: () => defaultPack(),
+                // WOA.worldpack.extract() 手动重抽一次（会花一次插件 AI 调用）
+                extract: () => extractWorldPack({ getCtx, settings }),
+            },
             // 物品 / 战斗数据：UI 与调试共用同一个入口
             items: {
                 mounted: () => itemMounted,

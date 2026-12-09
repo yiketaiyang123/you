@@ -308,6 +308,9 @@ const ItemKeeper = (function () {
             bonusRatio: BONUS_RATIO,
             levelsPerTier: 4,
             attrs: DEFAULT_ATTRS,
+            // 语义槽 → 卡内原词。内置包对应命定之诗 v4.3 的五维。
+            // 没有这一层，world_pack.mapAttrs() 拿不到任何数值（换卡时尤其致命）。
+            attrRoles: { str: '力量', agi: '敏捷', con: '体质', int: '智力', spi: '精神' },
             slots: {
                 weapon: ['剑', '刀', '斧', '锤', '枪', '矛', '戟', '弓', '弩', '杖', '棍', '鞭', '匕', '刃', '拳套', '法器', '符'],
                 armor: ['甲', '衣', '袍', '服', '靴', '鞋', '盔', '帽', '盾', '护腕', '披风', '斗篷'],
@@ -748,6 +751,21 @@ const ItemKeeper = (function () {
         var store = opts.store || { get: function () { return {}; }, set: function () {} };
         var log = opts.log || function () {};
 
+        /**
+         * 世界规则包（可选）。允许两种形态：
+         *   opts.pack     直接给一份包对象
+         *   opts.pack     给一个函数，每次现算 —— 玩家重新解析规则后立刻生效，
+         *                 不用重装 keeper（install 是幂等的，装了就改不了）
+         * 都不给就退回内置的命定之诗刻度（defaultPack）。
+         */
+        function packNow() {
+            var p = opts.pack;
+            if (typeof p === 'function') {
+                try { return p(); } catch (e) { return undefined; }
+            }
+            return p;
+        }
+
         function state() {
             var s = store.get() || {};
             if (!s.items) s.items = {};
@@ -793,7 +811,7 @@ const ItemKeeper = (function () {
                 // 卡里的物品名是 map 的 key，条目本身没有「名称」字段；
                 // 补进去，否则 rec.name 为空，UI 与日志全是一串空白。
                 var src = Object.assign({}, x.item, { 名称: x.name });
-                var rec = forge(src, x.bucket, opts.salt, opts.pack);
+                var rec = forge(src, x.bucket, opts.salt, packNow());
                 rec.uid = [x.bucket, x.name].join(':');
                 rec.firstSeen = Date.now();
                 rec.count = Number(x.item['数量'] || 1);
@@ -1025,7 +1043,9 @@ const ItemKeeper = (function () {
         var keeper = createKeeper({
             salt: options.salt || '',
             log: options.debug ? function (m) { console.info('[ItemKeeper]', m); } : function () {},
-            store: store
+            store: store,
+            // 世界规则包直通：对象或 () => pack 都行，不给就退回内置刻度
+            pack: options.pack
         });
 
         var lastFp = '';

@@ -18,6 +18,7 @@ const TASK_LABEL = {
     map: '世界助手正在绘制地图…',
     filter: '世界助手正在分析世界书…',
     scan: '世界助手正在识别规则条目…',
+    worldpack: '世界助手正在解析世界规则…',
 };
 
 function ensureEl() {
