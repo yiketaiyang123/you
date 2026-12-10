@@ -119,7 +119,7 @@ import {
 import { extractWorldPack } from './core/world_pack_extract.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;

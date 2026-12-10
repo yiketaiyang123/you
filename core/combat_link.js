@@ -112,6 +112,10 @@ export function normalizeBattle(b) {
         if (!f.cd) f.cd = {};
         if (!f.uses) f.uses = {};
         if (f.guardBeat == null) f.guardBeat = -1;
+        // v2.5 新增字段：旧存档没有它们，缺一个就会在结算时崩在 undefined 上
+        if (f.shield == null) f.shield = 0;
+        if (!Array.isArray(f.status)) f.status = [];
+        if (!Array.isArray(f.mods)) f.mods = [];
         f._cards = null;          // 解析缓存不跨档，读档后重算
     });
     return b;
@@ -195,6 +199,9 @@ export function heroFighter() {
         def: h.equipDef || 0,
         hit: h.equipCheck || 0,
         eva: h.equipEva || 0,
+        // 装备的战斗属性（check.* / flat.* / pct.*）：战斗里由 modsFor() 汇总生效。
+        // 漏这一行的话，面板上写着「命中检定 +2」，掷骰时却不加。
+        mods: Array.isArray(h.equipMods) ? h.equipMods : [],
         hp: p.hp ? { cur: p.hp.cur, max: p.hp.max } : undefined,
         mp: p.mp ? { cur: p.mp.cur, max: p.mp.max } : undefined,
         sp: p.sp ? { cur: p.sp.cur, max: p.sp.max } : undefined,

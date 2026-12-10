@@ -1586,7 +1586,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.4.0');
+    assert.equal(mf.version, '2.5.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页顶部版本号曾写死 v1.2.0，截图核对时才发现。这里锁住，别再漂。
@@ -1633,7 +1633,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.4.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.5.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.4.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.5.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0)`);

@@ -186,7 +186,9 @@ function createFighter(spec) {
         mp: { cur: pool(s.mp && s.mp.cur, mpMax), max: mpMax },
         sp: { cur: pool(s.sp && s.sp.cur, spMax), max: spMax },
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
-        status: [],
+        mods: Array.isArray(s.mods) ? s.mods.map(m => ({ ...m })) : [],   // 装备/常驻战斗属性
+        shield: Math.max(0, Number(s.shield) || 0),                      // 护盾池（先扣它再扣血）
+        status: Array.isArray(s.status) ? s.status.map(x => ({ ...x })) : [],
         cd: {},
         uses: {},
         alive: true,
@@ -213,7 +215,214 @@ function resistOf(f, type, dmg) {
     return dmg * r;
 }
 
-/* ============================ 四、命中与伤害 ============================ */
+/* ============================ 三点五、mods（战斗属性） ============================ */
+/*
+ * 为什么需要这一层：
+ *   物品与技能的战斗属性不是「一个攻一个防」那么简单。卡里写的是
+ *   「命中检定 +1」「先攻 −2」「敌方命中 −1」这类**修正**，落点是 check.* 键。
+ *   以前这些记录生成出来只用于 UI 展示，战斗里完全不读 —— 玩家看到「命中 +2」
+ *   但掷骰时没有加，等于装饰。
+ *
+ * 叠加规则（照抄卡里的判定，见 docs/DESIGN_COMBAT_DATA_v2.md §3.4）：
+ *   命中 / 闪避 / 先攻 / 豁免：多来源**取最高**，不叠加
+ *   五维检定、固伤、百分比、资源：**相加**
+ * 负向词条（如「敌方命中 −1」）由施加方写在 scope:'enemy' 上，
+ * 生效时在**受击方**的 eva/hit 里减去，而不是去改攻方的值。
+ */
+const MOD_MAX_KEYS = { 'check.hit': 1, 'check.eva': 1, 'check.init': 1, 'check.save': 1 };
+
+function num0(v) { return Number.isFinite(Number(v)) ? Number(v) : 0; }
+
+/** 把 [{k,v,scope}] 聚合成一组可用的修正。scope='enemy' 的项单独归到 foe*。 */
+function aggMods(list) {
+    const out = {
+        hit: 0, eva: 0, init: 0, resist: 0, flee: 0, save: 0,
+        dmgOut: 0, dmgIn: 0, cost: 0, flatAdd: 0, flatReduce: 0,
+        foeHit: 0, foeEva: 0, criteria: 0,
+    };
+    const maxHit = [], maxEva = [], maxInit = [], maxSave = [];
+    (list || []).forEach(m => {
+        if (!m) return;
+        const k = String(m.k || '');
+        const v = num0(m.v);
+        const toEnemy = m.scope === 'enemy' || m.scope === 'foe';
+        if (k === 'check.hit') (toEnemy ? (out.foeHit += v) : maxHit.push(v));
+        else if (k === 'check.eva') (toEnemy ? (out.foeEva += v) : maxEva.push(v));
+        else if (k === 'check.init') maxInit.push(v);
+        else if (k === 'check.save') maxSave.push(v);
+        else if (k === 'check.resist') out.resist += v;
+        else if (k === 'check.flee') out.flee += v;
+        else if (k === 'check.crit') out.criteria += v;
+        else if (k === 'flat.add') out.flatAdd += v;
+        else if (k === 'flat.reduce') out.flatReduce += v;
+        else if (k === 'pct.dmgOut') out.dmgOut += v;
+        else if (k === 'pct.dmgIn') out.dmgIn += v;
+        else if (k === 'pct.cost') out.cost += v;
+        // check.str/agi/... 与 res.* 不进战斗结算：五维只读卡里的值，
+        // 资源上限由 item-keeper.derive 汇总，这里不重复处理。
+    });
+    const maxOf = a => (a.length ? Math.max.apply(null, a) : 0);
+    out.hit = maxOf(maxHit);
+    out.eva = maxOf(maxEva);
+    out.init = maxOf(maxInit);
+    out.save = maxOf(maxSave);
+    return out;
+}
+
+/** 战斗者的常驻修正（装备）+ 当前状态带来的修正。每次重算，数组很小。 */
+function modsFor(f) {
+    const list = (f && f.mods ? f.mods.slice() : []);
+    ((f && f.status) || []).forEach(s => {
+        if (s && Array.isArray(s.mods)) list.push.apply(list, s.mods);
+    });
+    return aggMods(list);
+}
+
+/** 临时卡牌的修正（技能自带）叠加在常驻之上。 */
+function modsWith(f, extra) {
+    const base = (f && f.mods ? f.mods.slice() : []);
+    ((f && f.status) || []).forEach(s => { if (s && Array.isArray(s.mods)) base.push.apply(base, s.mods); });
+    if (Array.isArray(extra)) base.push.apply(base, extra);
+    return aggMods(base);
+}
+
+/* ============================ 三、六、护盾与状态 ============================ */
+
+/** 护盾吸收：先扣盾，再扣血。返回被吸收的量。 */
+function absorbShield(target, dmg) {
+    if (!target || !(target.shield > 0) || !(dmg > 0)) return 0;
+    const take = Math.min(target.shield, dmg);
+    target.shield = Math.round(target.shield - take);
+    return take;
+}
+
+/** 施加一个状态（同名状态刷新持续，不叠层 —— 卡里「多项同源不叠加」的口径）。 */
+function addStatus(f, s) {
+    if (!f || !s || !s.id) return;
+    const turns = Math.max(1, num0(s.t));
+    f.status = f.status.filter(x => x && x.id !== s.id);
+    f.status.push({ ...s, turns, t: turns });
+}
+
+/** 回合开始结算：持续伤害 / 回复 / 是否被跳过。返回 true = 本击不能行动。 */
+function turnStartFor(st, f) {
+    if (!f || !f.alive) return false;
+    const lines = [];
+    // 1) 先按「当前」状态结算（这一下是状态生效的最后一次）
+    f.status.slice().forEach(s => {
+        if (s.dot > 0) {
+            const dmg = Math.max(1, Math.round(s.dot));
+            const real = applyHp(f, -dmg);
+            if (real < 0) lines.push(`${f.name} 受【${s.id}】${Math.abs(real)}`);
+        }
+        if (s.regen > 0) {
+            const heal = Math.max(1, Math.round(s.regen));
+            const real = applyHp(f, heal);
+            if (real > 0) lines.push(`${f.name} 因【${s.id}】回复 ${real}`);
+        }
+    });
+    // 2) 眩晕类：本击直接失去行动
+    const stunned = f.status.some(s => s.skip);
+    // 3) 递减并清理
+    f.status = f.status.map(s => ({ ...s, turns: s.turns - 1 })).filter(s => s.turns > 0);
+    // 护盾状态到期 → 池子清零，避免「过期护盾还在挡伤害」
+    if (!f.status.some(s => s.id === 'shield')) f.shield = 0;
+    if (lines.length) lines.forEach(l => pushLine(st, `${roundTag(st)} ${l}`));
+    if (stunned) pushLine(st, `${roundTag(st)} ${f.name} 处于控制状态，本击无法行动`);
+    return stunned;
+}
+
+/**
+ * 效果参数兜底。
+ * 卡/插件生成的特效记录里往往只有 id 与 grade（文本是给人看的），
+ * 没有可结算的数值。这里按 grade 给一组**与血量成比例**的默认值：
+ * 用比例而不是绝对值，换卡改刻度也不会出现「护盾 45 挡 4000 伤害」这种笑话。
+ */
+function effectParams(id, e, actor, target) {
+    const g = Math.max(0, num0(e && e.grade));
+    const hp = (target && target.hp && target.hp.max) || 100;
+    const t = num0(e && e.t) || (g >= 3 ? 2 : 3);
+    const v0 = num0(e && e.v);
+    switch (id) {
+        case 'shield':
+            return { v: v0 || Math.round(hp * (0.06 + 0.04 * g)), t: num0(e && e.p) || 2 };
+        case 'regen':
+            return { v: v0 || Math.round(hp * (0.015 + 0.01 * g)), t };
+        case 'bleed': case 'burn': case 'poison': case 'frostbite':
+            return { v: v0 || Math.max(1, Math.round(hp * (0.02 + 0.015 * g))), t };
+        case 'stun': case 'imprison':
+            return { v: 0, t: Math.max(1, Math.min(2, 1 + (g >= 3 ? 1 : 0))) };
+        case 'slow': case 'hit_down': case 'blind':
+            return { v: v0 || (1 + Math.min(3, g)), t };
+        case 'crit_amp':
+            return { v: v0 || 0.05 * (1 + g), t: 99 };
+        case 'lifesteal':
+            return { v: v0 || (0.12 + 0.03 * g), t: 1 };
+        default:
+            return { v: 0, t: 1 };
+    }
+}
+
+/**
+ * 命中后的效果结算。
+ * 只做「引擎真的算得出来」的几种；其余留在卡里当叙事，不假装生效。
+ */
+function applyOnHit(st, actor, target, card, res) {
+    const list = (card && Array.isArray(card.effects)) ? card.effects : [];
+    if (!list.length || !target) return;
+    list.forEach(e => {
+        if (!e) return;
+        const id = String(e.id || '');
+        if (!id) return;
+        // 概率：p 若给了（0~1），按 d20 阈值折算，复用本次命中的骰子
+        if (e.p != null && num0(e.p) > 0 && num0(e.p) < 1) {
+            const need = Math.max(1, Math.min(20, Math.round(num0(e.p) * 20)));
+            if (res && res._roll != null && res._roll > need) return;
+        }
+        const par = effectParams(id, e, actor, target);
+        const v = num0(par.v);
+        const t = Math.max(1, num0(par.t));
+        switch (id) {
+            case 'shield':
+                target.shield = Math.round((target.shield || 0) + v);
+                addStatus(target, { id: 'shield', t });
+                pushLine(st, `${roundTag(st)} ${target.name} 获得护盾 ${v}（${t} 回合）`);
+                break;
+            case 'regen':
+                addStatus(target, { id: 'regen', t, regen: v });
+                pushLine(st, `${roundTag(st)} ${target.name} 获得【regen】每击回复 ${v}`);
+                break;
+            case 'bleed': case 'burn': case 'poison': case 'frostbite':
+                addStatus(target, { id, t, dot: v });
+                pushLine(st, `${roundTag(st)} ${target.name} 陷入【${id}】每击 ${v}`);
+                break;
+            case 'stun': case 'imprison':
+                addStatus(target, { id, t, skip: true });
+                pushLine(st, `${roundTag(st)} ${target.name} 被【${id}】控制 ${t} 击`);
+                break;
+            case 'slow':
+                addStatus(target, { id, t, mods: [{ k: 'check.init', v: -Math.max(1, v) }] });
+                pushLine(st, `${roundTag(st)} ${target.name} 先攻 -${Math.max(1, v)}`);
+                break;
+            case 'hit_down': case 'blind':
+                addStatus(target, { id, t, mods: [{ k: 'check.hit', v: -Math.max(1, v) }] });
+                pushLine(st, `${roundTag(st)} ${target.name} 命中 -${Math.max(1, v)}`);
+                break;
+            case 'crit_amp':
+                addStatus(actor, { id, t: 99, mods: [{ k: 'check.crit', v: Math.max(0, v) }] });
+                break;
+            case 'lifesteal': {
+                const heal = Math.round((res ? res.dmg : 0) * (v > 1 ? v / 100 : v));
+                if (heal > 0) { applyHp(actor, heal); pushLine(st, `${roundTag(st)} ${actor.name} 汲取 ${heal}`); }
+                break;
+            }
+            default:
+                // 未实现的特效：不产生数值，也不写日志（避免战报里出现没发生的效果）
+                break;
+        }
+    });
+}
+
 
 /**
  * 评级：命中检定总值 → {rate, word}。低于最低档判失手。
@@ -247,7 +456,10 @@ function strike(attacker, defender, action, rng) {
     const act = action || {};
     const scale = scaleOf(attacker) || scaleOf(defender) || null;
     const d20 = rng.d20();
-    const total = d20 + attacker.hit - defender.eva;
+    // 修正：自身装备/状态 + 对方「敌方命中 −N」这一类负向词条（scope:'enemy'）
+    const am = modsWith(attacker, act.mods);
+    const dm = modsFor(defender);
+    const total = d20 + attacker.hit + am.hit + dm.foeHit - (defender.eva + dm.eva + am.foeEva);
     const g = rate(total, scale);
     const out = {
         hit: g.rate > 0,
@@ -256,6 +468,7 @@ function strike(attacker, defender, action, rng) {
         word: g.word,
         dmg: 0,
         parts: [],
+        _roll: d20,          // 概率特效要用同一颗骰子，避免「命中判定一次、特效又掷一次」
     };
     if (!out.hit) return out;
 
@@ -268,8 +481,15 @@ function strike(attacker, defender, action, rng) {
 
     out.parts.push({ label: '基础', value: Math.round(base) });
 
-    // 评级倍率
-    base *= g.rate;
+    // 评级倍率（暴击类加成作用在评级系数上：+0.1 = 暴击更狠）
+    base *= g.rate * (1 + Math.max(0, am.criteria));
+
+    // 伤害增减（百分比）与固伤：先乘百分比，再加固伤，与卡里 §6.4 的顺序一致
+    const beforeMods = base;
+    if (am.dmgOut) base *= (1 + am.dmgOut / 100);
+    if (dm.dmgIn) base *= (1 - Math.min(95, Math.max(0, dm.dmgIn)) / 100);
+    if (am.flatAdd || dm.flatReduce) base += (am.flatAdd - dm.flatReduce);
+    if (base !== beforeMods) out.parts.push({ label: '词条', value: Math.round(base - beforeMods) });
 
     // 防御减免：伤害 × def/(def+分母)
     const k = (scale && Number.isFinite(scale.defenseK)) ? scale.defenseK : DEF_K;
@@ -344,10 +564,14 @@ function allFighters(st) { return st.allies.concat(st.enemies).filter(f => f.ali
 
 /** 先攻序。 */
 function initiativeOrder(st, rng) {
-    return allFighters(st).map(f => ({
-        f,
-        init: (f.attrs.agi * (1 + 0)) + rng.d20(),
-    })).sort((a, b) => b.init - a.init).map(x => x.f);
+    return allFighters(st).map(f => {
+        // 先攻修正：装备/状态里的 check.init（多来源取最高），负值就是「先攻 −2」
+        const m = modsFor(f);
+        return {
+            f,
+            init: (f.attrs.agi * (1 + 0)) + m.init + rng.d20(),
+        };
+    }).sort((a, b) => b.init - a.init).map(x => x.f);
 }
 
 /** 找目标：给了 targetId 就打它，否则按战术挑。 */
@@ -479,6 +703,10 @@ function toCard(spec) {
         twoSlots: s.slotCost === 'both',
         quality: q,
         desc: String(s.desc || s.text || ''),
+        // 战斗属性与特效必须跟着卡走：以前这两项在这里被丢掉，
+        // 于是「命中 +2」「攻击附带中毒」全部只在 UI 上显示、战斗里不存在。
+        mods: Array.isArray(s.mods) ? s.mods.map(m => ({ ...m })) : [],
+        effects: Array.isArray(s.effects) ? s.effects.map(e => ({ ...e })) : [],
     };
 }
 
@@ -730,8 +958,11 @@ function checkAndSpend(f, card, st) {
     const r = checkCard(f, card, { mp: f.mp.cur, sp: f.sp.cur }, f.cd || {}, f.uses || {}, beat);
     if (r.status !== 'ok') return r;
     if (card.basic || card.kind === 'defend' || card.kind === 'flee') return r;
-    f.mp.cur = Math.max(0, f.mp.cur - card.cost.mp);
-    f.sp.cur = Math.max(0, f.sp.cur - card.cost.sp);
+    // 消耗减免（pct.cost）：卡里「消耗 −20%」这类词条在这里生效
+    const cm = modsFor(f);
+    const k = 1 - Math.min(90, Math.max(0, cm.cost)) / 100;
+    f.mp.cur = Math.max(0, f.mp.cur - Math.round(card.cost.mp * k));
+    f.sp.cur = Math.max(0, f.sp.cur - Math.round(card.cost.sp * k));
     if (card.cd > 0) f.cd[card.name] = beat + card.cd + 1;
     f.uses[card.name] = num(f.uses[card.name]) + 1;
     return r;
@@ -862,20 +1093,28 @@ function resolveCard(st, actor, card, rng) {
         return;
     }
 
-    const real = applyHp(target, -res.dmg);
+    // 护盾先吃伤害，剩下的才扣血（卡里「临时护盾」照此实现）
+    const absorbed = absorbShield(target, res.dmg);
+    const real = applyHp(target, -(res.dmg - absorbed));
     const tail = target.alive ? '' : ' 击倒';
     const crit = res.rate >= 2.0 ? '暴击' : '';
-    pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} ${crit || res.word} -${Math.abs(real)}${tail}`);
+    const shieldNote = absorbed > 0 ? `（护盾吸收 ${absorbed}）` : '';
+    pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} ${crit || res.word} -${Math.abs(real)}${shieldNote}${tail}`);
     st.log.push({
         round: st.round, beat: st.beat, actor: actor.name, target: target.name,
         skill: card.name, word: crit || res.word, value: -Math.abs(real), killed: !target.alive,
+        shield: absorbed || 0,
     });
     pushEvent(st, {
         kind: 'hit', actorId: actor.id, actor: actor.name,
         targetId: target.id, target: target.name, skill: card.name,
         word: crit || res.word, value: -Math.abs(real), crit: !!crit, killed: !target.alive,
-        glyph: card.glyph, dmgType: card.dmgType,
+        glyph: card.glyph, dmgType: card.dmgType, shieldHit: absorbed || 0,
     });
+
+    // 命中后触发特效：护盾/回复/持续伤害/控制/减命中/吸血…
+    // 只结算引擎实现了的 id，其余留空（不假装生效）。
+    applyOnHit(st, actor, target, card, res);
 }
 
 /**
@@ -903,7 +1142,10 @@ function advance(st, orders, legacy) {
     order.forEach(actor => {
         if (!actor.alive || st.over) return;
 
-        tickStatus(actor);                                   // 状态按击递减
+        // 回合开始：持续伤害/回复先结算，随后状态递减；
+        // 被眩晕/禁锢的单位本击直接失去行动（资源照常不扣，因为它没出牌）。
+        const stunned = turnStartFor(st, actor);
+        if (stunned) return;
         // 冷却不用递减：cd 存的是「最早可用的击号」，出牌时直接比 st.beat（v2.1 修复死字段）
         if (actor.guard > 0 && actor.guardBeat >= 0 && st.beat > actor.guardBeat) actor.guard = 0;
 
@@ -941,12 +1183,6 @@ function runRound(st) {
     let guard = 0;
     while (!st.over && num(st.round) === r0 && guard++ < 12) advance(st, null, false);
     return st;
-}
-
-function tickStatus(f) {
-    if (!f.status.length) return;
-    f.status.forEach(s => { s.turns -= 1; });
-    f.status = f.status.filter(s => s.turns > 0);
 }
 
 function pushLine(st, line) {
@@ -1005,4 +1241,6 @@ export default {
     toCard, basicCard, defendCard, fleeCard, cardsOf, cardByName, asCard,
     normalizeSlot, normalizeDeck, validateDeck, checkCard, plan, autoDeal,
     ensurePlans, findFighter, pickPlayTarget,
+    // v2.5 词条与特效（mods / effects）
+    aggMods, modsFor, modsWith, absorbShield, addStatus, turnStartFor, applyOnHit,
 };

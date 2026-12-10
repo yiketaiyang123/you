@@ -547,6 +547,9 @@ const ItemKeeper = (function () {
         var buckets = readBuckets(statData);
 
         var atk = 0, def = 0, check = 0, hpAdd = 0, mpAdd = 0, spAdd = 0;
+        // 已装备物品的战斗属性（check.*/flat.*/pct.*）要带进战斗，
+        // 否则「命中检定 +2」只出现在面板上，掷骰时根本没有。
+        var equipMods = [];
         Object.keys(buckets.equip).forEach(function (n) {
             // 穿戴后记录可能还挂在 bag: 下（换桶不重掷），按名字回退即可
             var rec = items && (items['equip:' + n] || items['bag:' + n]);
@@ -555,6 +558,7 @@ const ItemKeeper = (function () {
             atk += b.atk || 0;
             def += b.def || 0;
             check += b.check || 0;
+            if (Array.isArray(rec.mods)) equipMods.push.apply(equipMods, rec.mods);
             var x = rec.bonus || {};
             hpAdd += x.hp || 0; mpAdd += x.mp || 0; spAdd += x.sp || 0;
         });
@@ -600,7 +604,7 @@ const ItemKeeper = (function () {
             attrPoints: Number(hero['属性点'] || 0),
             attrs: attrs,
             attrSlots: attrSlots,
-            equipAtk: atk, equipDef: def, equipCheck: check,
+            equipAtk: atk, equipDef: def, equipCheck: check, equipMods: equipMods,
             hpMax: up(hp), mpMax: up(mp), spMax: up(sp),
             hpExtra: Number((hp['上限'] && hp['上限']['额外']) || 0),
             mpExtra: Number((mp['上限'] && mp['上限']['额外']) || 0),
