@@ -115,17 +115,23 @@ function heroHtml(s) {
         // 升级 1.19 后出现过「MVU 明明加载成功、插件却读不到」的情况。
         // 把探测结果直接印在这里，省得让玩家开 F12。
         const d = mvuDiag;
+        const emptyHits = (d && Array.isArray(d.emptyHits)) ? d.emptyHits : [];
+        const head = emptyHits.length
+            ? ('找到了 MVU 对象（' + emptyHits.join(' / ') + '），但读不到变量。'
+                + '通常是还没进入角色会话，或卡内变量尚未初始化；插件会继续等待并自动接入。')
+            : '未检测到 MVU 变量，角色数据不可用。';
         const diag = d
             ? '<div style="margin-top:8px;font-size:11px;line-height:1.7;opacity:.72">'
                 + 'MVU 命中：' + esc(d.hit || '无') + (d.adapted ? '（变量 API 适配）' : '') + '<br>'
                 + '候选：' + esc((d.seen || []).join(' / ') || '一个都没看到') + '<br>'
+                + (emptyHits.length ? ('对象在但读不到：' + esc(emptyHits.join(' / ')) + '<br>') : '')
                 + 'iframe：' + (d.frames || 0) + ' 个，其中带 Mvu ' + (d.frameHits || 0) + ' 个<br>'
                 + '酒馆助手：' + esc(d.th || '未探测') + ' · API ' + esc(d.thApi || '无') + '<br>'
                 + '等待：' + (d.watching ? ('进行中（第 ' + d.tries + ' 次）') : '未启动或已结束')
                 + (d.from ? '（来源 ' + esc(d.from) + '）' : '')
                 + '</div>'
             : '';
-        return '<div class="wx-char-empty">未检测到 MVU 变量，角色数据不可用。' + diag + '</div>';
+        return '<div class="wx-char-empty">' + esc(head) + diag + '</div>';
     }
     const h = s.hero || {};
     const attrs = h.attrs || {};

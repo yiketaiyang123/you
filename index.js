@@ -522,7 +522,13 @@ async function mountItemLink(host) {
             onReconcile: () => { try { refreshItemViews(); } catch (_) { /* noop */ } },
         });
 
-        if (!link.ok) return false;
+        if (!link.ok) {
+            if (link.reason === 'no-data') {
+                console.info('[WOA] 找到 MVU 对象（' + ((link.emptyHits || []).join(' / ') || '未知')
+                    + '）但读不到变量，转入等待；进入角色会话后会自动接上');
+            }
+            return false;
+        }
 
         configureActionBridge({ execute: executeItemAction });
         installActionBridge(host.bus, host.eventTypes ?? EVENT_TYPES);

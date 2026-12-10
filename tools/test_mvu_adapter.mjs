@@ -6,7 +6,7 @@
  * 这个适配器一旦「把空变量当成读到了」，下游 getSnapshot() 会拿到一个空壳 hero，
  * 表现是面板全是 0、还能开出一场 0 血的战斗 —— 没有任何报错。
  */
-import { makeVarAdapter } from '../core/item_link.js';
+import { makeVarAdapter, probeMvu } from '../core/item_link.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m, x) => {
@@ -82,6 +82,49 @@ group('[5] 读时带 message/latest 选项（变量在最新一楼）');
     ok(call && call[1] && call[1].type === 'message' && call[1].message_id === 'latest',
         '选项是 {type:message, message_id:latest}', call && call[1]);
 }
+
+/* ============================================================ 对象在≠读得到
+ * 手机 TT 上出现过「MVU 命中：window.Mvu」与「未检测到 MVU 变量」同时出现：
+ * window.Mvu 只是个空壳（函数在、返回 null），旧代码只看函数存在就认定命中，
+ * 于是既不回落变量 API，也不启动等待。
+ */
+group('[6] 有 Mvu 对象但读不到变量时，必须回落 / 不算命中');
+
+const realWindow = globalThis.window;
+const realDocument = globalThis.document;
+function setEnv(win) {
+    globalThis.window = win;
+    // scanFrames 在 node 里找不到 document，给个最小桩
+    globalThis.document = { querySelectorAll: () => [], querySelector: () => null, getElementById: () => null };
+}
+
+{
+    setEnv({
+        Mvu: { getCurrentMvuData: () => null },
+        TavernHelper: { getVariables: () => ({ stat_data: { 生命值: { 当前: 10 } } }) },
+    });
+    const r = probeMvu();
+    eq(r.hit, 'tavern-variables', '空壳 Mvu 不再算命中，回落到变量 API');
+    ok(r.emptyHits.includes('window.Mvu'), '诊断要写清「对象在但读不到」', r.emptyHits);
+    eq(r.thApi, 'getVariables', '命中路径也要带上酒馆助手的 API 能力', r.thApi);
+}
+
+{
+    setEnv({ Mvu: { getCurrentMvuData: () => ({ stat_data: {} }) } });
+    const r = probeMvu();
+    eq(r.hit, null, '空 stat_data 不算命中');
+    ok(r.emptyHits.includes('window.Mvu'), 'emptyHits 仍要记录', r.emptyHits);
+}
+
+{
+    setEnv({ Mvu: { getCurrentMvuData: () => ({ stat_data: { 生命值: { 当前: 5 } } }) } });
+    const r = probeMvu();
+    eq(r.hit, 'window.Mvu', '真能读到变量时照常命中');
+    eq(r.th, '无', '诊断仍给出酒馆助手有无', r.th);
+}
+
+globalThis.window = realWindow;
+if (realDocument === undefined) delete globalThis.document; else globalThis.document = realDocument;
 
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
 process.exit(fail ? 1 : 0);

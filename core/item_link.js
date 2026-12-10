@@ -126,8 +126,29 @@ export function makeVarAdapter(th, caps) {
     };
 }
 
+/**
+ * 真的能读到变量吗？
+ *
+ * 「有 getCurrentMvuData 函数」不等于「读得到数据」：手机 TT / 酒馆助手兼容层
+ * 上 window.Mvu 常常只是个空壳（对象在、函数在，但返回 null 或空 stat_data）。
+ * 旧代码只看函数存在就认定命中，于是既不回落变量 API，也不启动等待 ——
+ * 表现出来就是「MVU 命中：window.Mvu」和「未检测到 MVU 变量」同时出现。
+ */
+function readStatData(mvu) {
+    try {
+        if (!mvu || typeof mvu.getCurrentMvuData !== 'function') return null;
+        const d = mvu.getCurrentMvuData();
+        if (!d || typeof d !== 'object') return null;
+        const sd = d.stat_data;
+        if (!sd || typeof sd !== 'object') return null;
+        if (!Object.keys(sd).length) return null;
+        return d;
+    } catch (_) { return null; }
+}
+
 function resolveMvu() {
     const cands = [];
+    const emptyHits = [];    // 对象在、但读不到变量的候选（诊断用）
     const push = (obj, label) => { if (obj) cands.push({ obj, label }); };
     try { push(window.Mvu, 'window.Mvu'); } catch (e) { /* 跨域 */ }
     try { if (window.parent && window.parent !== window) push(window.parent.Mvu, 'parent.Mvu'); } catch (e) { /* noop */ }
@@ -141,30 +162,34 @@ function resolveMvu() {
     try { push(window.TavernHelper, 'TavernHelper'); } catch (e) { /* noop */ }
     try { push(window.parent && window.parent.TavernHelper, 'parent.TavernHelper'); } catch (e) { /* noop */ }
 
+    // 诊断信息一律带上：命中路径也要能看出「酒馆助手有没有 API」
+    const caps = tavernCaps();
+    const seen = cands.map(x => x.label);
+
     for (let i = 0; i < cands.length; i++) {
         const c = cands[i];
-        if (c.obj && typeof c.obj.getCurrentMvuData === 'function') {
-            return { mvu: c.obj, from: c.label, seen: cands.map(x => x.label) };
-        }
+        if (!c.obj || typeof c.obj.getCurrentMvuData !== 'function') continue;
+        if (readStatData(c.obj)) return { mvu: c.obj, from: c.label, seen, caps, emptyHits };
+        emptyHits.push(c.label);
     }
 
-    // 第二层：消息 iframe
+    // 第二层：消息 iframe（同样要能读到数据才算命中）
     const fr = scanFrames();
-    if (fr.hits.length) {
-        return { mvu: fr.hits[0].obj, from: fr.hits[0].label, seen: cands.map(x => x.label), frames: fr };
+    for (const h of (fr.hits || [])) {
+        if (readStatData(h.obj)) return { mvu: h.obj, from: h.label, seen, frames: fr, caps, emptyHits };
+        emptyHits.push(h.label);
     }
 
     // 第三层：酒馆助手的变量 API 适配器
-    const caps = tavernCaps();
     let th = null;
     try { th = window.TavernHelper || (window.parent && window.parent.TavernHelper) || null; } catch (e) { th = null; }
     const adapter = makeVarAdapter(th, caps);
     if (adapter) {
-        return { mvu: adapter, from: 'tavern-variables', seen: cands.map(x => x.label), frames: fr, caps, adapted: true };
+        return { mvu: adapter, from: 'tavern-variables', seen, frames: fr, caps, adapted: true, emptyHits };
     }
 
     // 没找到也把「看到过哪些候选」带回去，方便诊断
-    return { mvu: null, from: '', seen: cands.map(x => x.label), frames: fr, caps };
+    return { mvu: null, from: '', seen, frames: fr, caps, emptyHits };
 }
 
 /** 诊断用：当前能看到的 MVU 候选与最终命中。 */
@@ -175,6 +200,8 @@ export function probeMvu() {
     return {
         hit: r.from || null,
         seen: r.seen || [],
+        // 对象在但读不到变量：面板要能把这句话显示出来，否则只会看到「没检测到」
+        emptyHits: r.emptyHits || [],
         frames: fr.total,
         frameHits: fr.hits.length,
         adapted: !!r.adapted,
@@ -207,7 +234,9 @@ export function startMvuWatch(onReady, opts = {}) {
     const tick = () => {
         watchCount += 1;
         const r = resolveMvu();
-        if (r.mvu) {
+        // 与 installItemLink 同一把尺子：必须真的读得到 stat_data 才算就绪。
+        // 空壳 Mvu 命中时不触发回调，继续等，避免每 1.5 秒白装一次。
+        if (r.mvu && readStatData(r.mvu)) {
             stopMvuWatch();
             mvuFrom = r.from || '';
             console.info('[WOA] 检测到 MVU（' + mvuFrom + '），补装物品与生产');
@@ -250,7 +279,15 @@ export function installItemLink(deps = {}) {
     lastSeen = probe.seen || [];
     if (!MvuRef) {
         lastError = 'no-mvu';
-        return { ok: false, reason: 'no-mvu', seen: lastSeen };
+        return { ok: false, reason: 'no-mvu', seen: lastSeen, emptyHits: probe.emptyHits || [] };
+    }
+    // 找到了对象、但读不到变量 → 视为「还没就绪」，不能当成成功挂载。
+    // 否则面板会一直是空角色，而且因为 installed 已置位，等待也不会再启动。
+    if (!readStatData(MvuRef)) {
+        lastError = 'no-data';
+        MvuRef = null;
+        mvuFrom = '';
+        return { ok: false, reason: 'no-data', seen: lastSeen, emptyHits: probe.emptyHits || [] };
     }
 
     let cache = {};
