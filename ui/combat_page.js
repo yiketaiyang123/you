@@ -112,15 +112,21 @@ function cardSlotLabel(card) { return cardSlot(card) === 'action' ? '动' : '攻
 
 function cardDesc(card) {
     if (!card) return '';
-    if (card.desc) return card.desc;
-    if (card.kind === 'defend') return '减伤五成，挡到下次行动前';
-    if (card.kind === 'flee') return '敏捷对抗，成功即撤离';
-    if (card.basic) return '不耗资源，占攻槽';
-    if (num(card.heal) > 0) return '治疗 ' + num(card.heal);
-    if (num(card.power) > 0) {
-        return '威力 ' + num(card.power) + (num(card.hits, 1) > 1 ? ' ×' + num(card.hits, 1) : '');
+    // 卡里写了描述就用它；没写才退回机制文案
+    let base = String(card.desc || '').trim();
+    if (!base) {
+        if (card.kind === 'defend') base = '减伤五成，挡到下次行动前';
+        else if (card.kind === 'flee') base = '敏捷对抗，成功即撤离';
+        else if (card.basic) base = '不耗资源，占攻槽';
+        else if (num(card.heal) > 0) base = '治疗 ' + num(card.heal) + (num(card.mp) > 0 ? ' · MP ' + num(card.mp) : '');
+        else if (num(card.power) > 0) base = '威力 ' + num(card.power) + (num(card.hits, 1) > 1 ? ' ×' + num(card.hits, 1) : '');
+        else base = card.target === 'self' ? '自身增益' : '常规攻击';
     }
-    return card.target === 'self' ? '自身增益' : '常规攻击';
+    // 特效也上卡面：光有描述、看不到「附带什么」，玩家没法判断这张牌值不值得占槽
+    const eff = (card.effects || [])
+        .map(e => (e && (e.name || e.text || e.id)) || '')
+        .filter(Boolean);
+    return eff.length ? base + ' ｜ ' + eff.join(' / ') : base;
 }
 
 function cardCost(card) {

@@ -380,6 +380,31 @@ export async function executeAction(act) {
 }
 
 /**
+ * 收战结算：把本场用掉的消耗品从背包扣掉。
+ * 只扣数量、不结算治疗/回蓝 —— 战斗里已经按卡面数值算过一次，
+ * 这里再算就是双份；战斗结束时生命值本来也会整块写回。
+ */
+export function consumeByName(names) {
+    if (!isReady()) return { ok: false, reason: 'not-ready' };
+    const data = currentData();
+    if (!data || !data.stat_data) return { ok: false, reason: 'no-data' };
+    const items = itemsOf(data);
+    const done = [];
+    (Array.isArray(names) ? names : []).forEach((n) => {
+        try {
+            const r = ItemKeeper.useItem(data.stat_data, items, n, 1, { silent: true });
+            if (r && r.ok) done.push(n);
+        } catch (_) { /* noop */ }
+    });
+    if (done.length) {
+        try {
+            if (typeof MvuRef.replaceCurrentMvuData === 'function') MvuRef.replaceCurrentMvuData(data);
+        } catch (e) { console.warn('[WOA] 消耗品写回失败', e); }
+    }
+    return { ok: true, consumed: done.length };
+}
+
+/**
  * 只读快照：给角色页 / 背包页。
  * 返回的都是「派生后的视图」，不含原始 stat_data 引用。
  */
@@ -408,6 +433,13 @@ export function getSnapshot() {
                 effects: it.effects,
                 parsed: it.parsed !== false,
                 raw: it.raw || '',
+                // 卡里写的原文：类型 / 标签 / 描述 / 效果文本。
+                // 卡面与物品详情要靠它们，不带着就只能显示品质和随机词条。
+                type: it.type || '',
+                tags: Array.isArray(it.tags) ? it.tags : [],
+                desc: it.desc || '',
+                effectText: it.effectText || '',
+                fields: it.fields || null,
             };
         });
 
@@ -417,6 +449,8 @@ export function getSnapshot() {
         bag: view(Object.keys(buckets.bag), 'bag'),
         equip: view(Object.keys(buckets.equip), 'equip'),
         skills: view(Object.keys(buckets.skill), 'skill'),
+        // 消耗品 → 战斗卡（卡池用）：治疗/回蓝能抠出来的才进来
+        items: ItemKeeper.consumableCards(data.stat_data, items),
         pools: readPools(data.stat_data),
         discovered: ItemKeeper.discover(data.stat_data),
     };

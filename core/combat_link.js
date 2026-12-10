@@ -19,6 +19,7 @@ let battle = null;         // 当前遭遇（Combat.buildEncounter 的产物）
 let persist = null;        // (v) => void
 let snapFn = null;         // () => snapshot（item_link.getSnapshot）
 let commitFn = null;       // (allies) => void  写回 HP/MP/SP
+let consumeFn = null;      // (names[]) => void 收战时扣掉用掉的消耗品
 let packRef = null;        // () => 世界规则包（评级表 / 层级系数 / 减伤分母从这来）
 let installed = false;
 let lastError = '';
@@ -76,6 +77,7 @@ export function installCombatLink(deps = {}) {
         if (typeof deps.getPack === 'function') packRef = deps.getPack;
         if (typeof deps.snapshot === 'function') snapFn = deps.snapshot;
         if (typeof deps.commit === 'function') commitFn = deps.commit;
+        if (typeof deps.consume === 'function') consumeFn = deps.consume;
         if (typeof deps.save === 'function') persist = deps.save;
         if (typeof deps.boardSave === 'function') boardSave = deps.boardSave;
         if (typeof deps.pendingSave === 'function') pendingSave = deps.pendingSave;
@@ -84,6 +86,7 @@ export function installCombatLink(deps = {}) {
     persist = typeof deps.save === 'function' ? deps.save : null;
     snapFn = typeof deps.snapshot === 'function' ? deps.snapshot : null;
     commitFn = typeof deps.commit === 'function' ? deps.commit : null;
+    consumeFn = typeof deps.consume === 'function' ? deps.consume : null;
     packRef = typeof deps.getPack === 'function' ? deps.getPack : null;
     boardSave = typeof deps.boardSave === 'function' ? deps.boardSave : null;
     pendingSave = typeof deps.pendingSave === 'function' ? deps.pendingSave : null;
@@ -107,6 +110,7 @@ export function normalizeBattle(b) {
     if (b.beatInRound == null) b.beatInRound = 0;
     if (!b.beatsPerRound) b.beatsPerRound = Combat.BEATS_PER_ROUND;
     if (!b.plans || typeof b.plans !== 'object') b.plans = {};
+    if (!Array.isArray(b.itemUses)) b.itemUses = [];
     b.allies.concat(b.enemies).forEach(f => {
         if (!f) return;
         if (!f.cd) f.cd = {};
@@ -116,6 +120,7 @@ export function normalizeBattle(b) {
         if (f.shield == null) f.shield = 0;
         if (!Array.isArray(f.status)) f.status = [];
         if (!Array.isArray(f.mods)) f.mods = [];
+        if (!Array.isArray(f.items)) f.items = [];
         f._cards = null;          // 解析缓存不跨档，读档后重算
     });
     return b;
@@ -208,6 +213,8 @@ export function heroFighter() {
         // 技能在快照的 snap.skills（技能桶视图）上，不在 hero 上。
         // v2.0 读的是 h.skills（永远是 undefined）→ 主角整场只有普攻，配牌也就无从谈起。
         skills: (snap.skills && snap.skills.length) ? snap.skills : (h.skills || []),
+        // 消耗品也进卡池（v2.7）：从背包里按可结算数值筛出来的
+        items: Array.isArray(snap.items) ? snap.items : [],
     };
 }
 
@@ -302,6 +309,12 @@ export function finishBattle(opts = {}) {
         try { queued = queueSection('battle', [text]); } catch (e) { lastError = String(e && e.message || e); }
     }
     try { if (commitFn) commitFn(battle.allies); } catch (e) { lastError = String(e && e.message || e); }
+    // 用掉的消耗品：收战统一扣数量（战斗中途写 MVU 会和战斗副本打架）
+    try {
+        const uses = Array.isArray(battle.itemUses) ? battle.itemUses : [];
+        if (uses.length && consumeFn) consumeFn(uses);
+        battle.itemUses = [];
+    } catch (e) { lastError = String(e && e.message || e); }
 
     const done = { report: text, state: battle, queued };
     // 结果牌：玩家打完就把「胜利 / 失败 + 战报」留在原地，点开就能看。

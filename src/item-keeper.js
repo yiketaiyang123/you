@@ -415,6 +415,39 @@ const ItemKeeper = (function () {
 
     function forgetCrafted() { CRAFTED = {}; }
 
+    /** 效果 → 可读文本（对象 {名:文本} / 数组 / 字符串 都认）。 */
+    function effectTextOf(item) {
+        var eff = fld(item, EFFECT_KEYS, null);
+        if (!eff) return '';
+        if (typeof eff === 'string') return eff;
+        if (Array.isArray(eff)) {
+            return eff.map(function (x) {
+                if (typeof x === 'string') return x;
+                return (x && (x.text || x.name || x.desc)) || '';
+            }).filter(Boolean).join('；');
+        }
+        if (typeof eff === 'object') {
+            return Object.keys(eff).map(function (k) { return k + '：' + eff[k]; }).join('；');
+        }
+        return String(eff);
+    }
+
+    /**
+     * 原样快照：卡里写了什么就存什么。
+     * 为什么要留全量：字段别名总会有漏的（今天漏「制作域」，明天可能漏「耐久」），
+     * 只要原文在，后面补解析就不用重新读卡；反过来说，丢了就永远补不回来。
+     */
+    function snapshotFields(item) {
+        var out = {};
+        Object.keys(item || {}).forEach(function (k) {
+            if (k.charAt(0) === '_') return;
+            var v = item[k];
+            if (v === null || typeof v !== 'object') { out[k] = v; return; }
+            try { out[k] = JSON.parse(JSON.stringify(v)); } catch (_) { out[k] = String(v); }
+        });
+        return out;
+    }
+
     function forge(item, bucket, salt, pack, opts) {
         opts = opts || {};
         var name = String(fld(item, NAME_KEYS, '') || '').trim();
@@ -427,6 +460,8 @@ const ItemKeeper = (function () {
             return Object.assign({}, JSON.parse(JSON.stringify(made)), {
                 unique: false,
                 raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
+                effectText: effectTextOf(item),
+                fields: snapshotFields(item),
                 fromCraft: true
             });
         }
@@ -440,6 +475,8 @@ const ItemKeeper = (function () {
                 type: String(fld(item, TYPE_KEYS, '') || ''),
                 tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
                 desc: String(fld(item, DESC_KEYS, '') || ''),
+                effectText: effectTextOf(item),
+                fields: snapshotFields(item),
                 base: null, mods: [], effects: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
                 parsed: false
             };
@@ -461,6 +498,8 @@ const ItemKeeper = (function () {
             type: String(fld(item, TYPE_KEYS, '') || ''),
             tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
             desc: String(fld(item, DESC_KEYS, '') || ''),
+            effectText: effectTextOf(item),
+            fields: snapshotFields(item),
             base: base,
             bonus: bonus,
             mods: [],
@@ -804,9 +843,12 @@ const ItemKeeper = (function () {
 
     /* 使用消耗品：扣数量；能从「效果」文本里读出的数值顺手结算，读不出就只扣数量 */
     var HEAL_RE = /(?:恢复|回复|治疗|愈合)[^0-9]{0,6}(\d+)/;
-    var MANA_RE = /(?:法力|魔力|灵力|MP|mp)[^0-9]{0,6}(\d+)/;
+    // 语序两种都要认：「法力 80」和「80 点法力」。
+    // 只认第一种的话，卡里写「恢复 80 点法力」会被当成没有数值。
+    var MANA_RE = /(?:法力|魔力|灵力|MP|mp)[^0-9]{0,8}(\d+)|(\d+)\s*点?\s*(?:法力|魔力|灵力)/i;
 
-    function useItem(statData, items, name, times) {
+    function useItem(statData, items, name, times, opts) {
+        opts = opts || {};
         var buckets = readBuckets(statData);
         var bag = buckets.bag;
         if (!Object.prototype.hasOwnProperty.call(bag, name)) {
@@ -830,17 +872,19 @@ const ItemKeeper = (function () {
         var blob = texts.join('；');
 
         var heal = blob.match(HEAL_RE);
-        if (heal && hero['生命值'] && hero['生命值']['上限']) {
+        // silent：只扣数量，不结算效果。战斗收尾用它 —— 数值已经在战斗里算过，
+        // 这里再治一次就是双份。
+        if (!opts.silent && heal && hero['生命值'] && hero['生命值']['上限']) {
             var cap = Number(hero['生命值']['上限']['_基础'] || 0) + Number(hero['生命值']['上限']['额外'] || 0);
             var before = Number(hero['生命值']['当前'] || 0);
             hero['生命值']['当前'] = Math.min(cap, before + Number(heal[1]));
             applied.hp = hero['生命值']['当前'] - before;
         }
         var mana = blob.match(MANA_RE);
-        if (mana && hero['法力值'] && hero['法力值']['上限']) {
+        if (!opts.silent && mana && hero['法力值'] && hero['法力值']['上限']) {
             var mcap = Number(hero['法力值']['上限']['_基础'] || 0) + Number(hero['法力值']['上限']['额外'] || 0);
             var mb = Number(hero['法力值']['当前'] || 0);
-            hero['法力值']['当前'] = Math.min(mcap, mb + Number(mana[1]));
+            hero['法力值']['当前'] = Math.min(mcap, mb + Number(mana[1] || mana[2]));
             applied.mp = hero['法力值']['当前'] - mb;
         }
 
@@ -854,6 +898,39 @@ const ItemKeeper = (function () {
             effectText: blob.slice(0, 120),
             parsed: Object.keys(applied).length > 0
         };
+    }
+
+    /**
+     * 背包里的消耗品 → 战斗卡（卡池用）。
+     * 每场可用次数 = 当前数量；真正的数量扣减在收战时统一结算（避免战斗中途写 MVU）。
+     * 治疗/回蓝从「效果」与「描述」里抠，抠不到数值的纯叙事道具不进卡池——
+     * 放进去也只能占一个动作槽空放，反而更差。
+     */
+    function consumableCards(statData, items) {
+        var buckets = readBuckets(statData);
+        var out = [];
+        Object.keys(buckets.bag).forEach(function (n) {
+            var it = buckets.bag[n];
+            if (!it || typeof it !== 'object') return;
+            var rec = items && items['bag:' + n];
+            var slot = rec ? rec.slot : slotOf(it, 'bag', null);
+            if (slot !== 'consumable') return;
+            var effTxt = (rec && rec.effectText) ? rec.effectText : effectTextOf(it);
+            var descTxt = String(fld(it, DESC_KEYS, '') || '');
+            var blob = effTxt + ' ' + descTxt;
+            var heal = Number((blob.match(HEAL_RE) || [])[1]) || 0;
+            var mm = blob.match(MANA_RE) || [];
+            var mp = Number(mm[1] || mm[2]) || 0;
+            if (!heal && !mp) return;
+            out.push({
+                name: n, kind: 'heal', item: true,
+                heal: heal, mp: mp, sp: 0,
+                uses: countOf(it),
+                desc: descTxt,
+                effectText: effTxt,
+            });
+        });
+        return out;
     }
 
     var ATTR_ALIAS = {
@@ -1366,6 +1443,7 @@ const ItemKeeper = (function () {
         unequipItem: unequipItem,
         recalcExtra: recalcExtra,
         useItem: useItem,
+        consumableCards: consumableCards,
         addAttrPoint: addAttrPoint,
         describeAction: describeAction,
         tierCoefByLevel: tierCoefByLevel,
@@ -1387,5 +1465,6 @@ export const derive = ItemKeeper.derive;
 export const equipItem = ItemKeeper.equipItem;
 export const unequipItem = ItemKeeper.unequipItem;
 export const useItem = ItemKeeper.useItem;
+export const consumableCards = ItemKeeper.consumableCards;
 export const addAttrPoint = ItemKeeper.addAttrPoint;
 export const describeAction = ItemKeeper.describeAction;

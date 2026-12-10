@@ -186,6 +186,8 @@ function createFighter(spec) {
         mp: { cur: pool(s.mp && s.mp.cur, mpMax), max: mpMax },
         sp: { cur: pool(s.sp && s.sp.cur, spMax), max: spMax },
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
+        // 背包里的消耗品（只带能结算治疗/回蓝的那些）
+        items: Array.isArray(s.items) ? s.items.map(x => ({ ...x })) : [],
         mods: Array.isArray(s.mods) ? s.mods.map(m => ({ ...m })) : [],   // 装备/常驻战斗属性
         shield: Math.max(0, Number(s.shield) || 0),                      // 护盾池（先扣它再扣血）
         status: Array.isArray(s.status) ? s.status.map(x => ({ ...x })) : [],
@@ -552,6 +554,7 @@ function buildEncounter(opts) {
         allies,
         enemies,
         log: [],          // [{round, actor, target, skill, word, value, note}]
+        itemUses: [],     // 本场用掉的消耗品名字（收战时统一扣数量）
         events: [],       // 结构化事件：UI 逐条演出用（战报仍走 lines）
         lines: [],        // 战报行（原样给 AI）
         over: false,
@@ -703,6 +706,10 @@ function toCard(spec) {
         twoSlots: s.slotCost === 'both',
         quality: q,
         desc: String(s.desc || s.text || ''),
+        // 消耗品：背包里的一件，出牌即消耗（数量在收战时结算）
+        mp: Math.max(0, num(s.mp)),
+        item: !!s.item,
+        effectText: String(s.effectText || ''),
         // 战斗属性与特效必须跟着卡走：以前这两项在这里被丢掉，
         // 于是「命中 +2」「攻击附带中毒」全部只在 UI 上显示、战斗里不存在。
         mods: Array.isArray(s.mods) ? s.mods.map(m => ({ ...m })) : [],
@@ -725,6 +732,8 @@ function cardsOf(f) {
     if (f._cards && f._cards.length) return f._cards;
     const out = [];
     (f.skills || []).forEach(s => { const c = toCard(s); if (c && !out.some(x => x.name === c.name)) out.push(c); });
+    // 消耗品：和技能同池，占动作槽。同名物品不与技能混（技能优先）
+    (f.items || []).forEach(it => { const c = toCard(it); if (c && !out.some(x => x.name === c.name)) out.push(c); });
     if (!out.length && f.side === 'enemy') {
         genericSpecs(f).forEach(s => { const c = toCard(s); if (c) out.push(c); });
     }
@@ -1058,7 +1067,8 @@ function resolveCard(st, actor, card, rng) {
     // 自身增益 / 领域这类牌：没有威力也没有治疗，只是「摆一个姿态」。
     // 必须在这里截住——它们的 target 是 self，继续往下走会拿 strike 打自己
     // 一记（伤害公式里属性部分照样生效），等于每放一次 buff 就自残一次。
-    if (!card.basic && card.kind === 'act' && !(card.power > 0) && !(card.heal > 0)) {
+    if (!card.basic && card.kind === 'act' && !(card.power > 0) && !(card.heal > 0)
+        && !(card.item && card.mp > 0)) {
         pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 生效`);
         st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: actor.name, skill: card.name, word: '生效', value: 0 });
         pushEvent(st, {
@@ -1069,16 +1079,37 @@ function resolveCard(st, actor, card, rng) {
         return;
     }
 
-    // 治疗
-    if (card.heal > 0) {
-        const heal = Math.round(card.heal * actor.coef + actor.attrs.spi * 10);
-        const real = applyHp(target, heal);
-        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} 治疗 +${real}`);
-        st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: target.name, skill: card.name, word: '治疗', value: real });
+    // 治疗 / 回复资源（消耗品也走这里）
+    if (card.heal > 0 || (card.item && card.mp > 0)) {
+        // 技能的治疗吃属性与层级；消耗品是卡面写死的绝对量，不再放大
+        const heal = card.item
+            ? Math.round(card.heal)
+            : Math.round(card.heal * actor.coef + actor.attrs.spi * 10);
+        const real = heal > 0 ? applyHp(target, heal) : 0;
+        let mpReal = 0;
+        if (card.item && card.mp > 0 && target.mp) {
+            const before = target.mp.cur;
+            target.mp.cur = Math.min(target.mp.max, before + Math.round(card.mp));
+            mpReal = target.mp.cur - before;
+        }
+        const bits = [];
+        if (real > 0) bits.push('治疗 +' + real);
+        if (mpReal > 0) bits.push('MP +' + mpReal);
+        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} ${bits.join(' · ') || '已使用'}`);
+        st.log.push({
+            round: st.round, beat: st.beat, actor: actor.name, target: target.name,
+            skill: card.name, word: real > 0 ? '治疗' : '回复', value: real,
+        });
         pushEvent(st, {
             kind: 'heal', actorId: actor.id, actor: actor.name,
-            targetId: target.id, target: target.name, skill: card.name, word: '治疗', value: real,
+            targetId: target.id, target: target.name, skill: card.name,
+            word: real > 0 ? '治疗' : '回复', value: real, mp: mpReal,
         });
+        // 记一笔「这件消耗品被用了」，收战时统一扣数量（战中途不写 MVU）
+        if (card.item) {
+            if (!Array.isArray(st.itemUses)) st.itemUses = [];
+            st.itemUses.push(card.name);
+        }
         return;
     }
 

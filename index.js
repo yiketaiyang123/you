@@ -65,6 +65,7 @@ import {
     executeAction as executeItemAction,
     getSnapshot as getItemSnapshot,
     resync as resyncItems,
+    consumeByName,
     getItemLinkDiag,
     getKeeper,
     getMvu,
@@ -119,7 +120,7 @@ import {
 import { extractWorldPack } from './core/world_pack_extract.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -642,6 +643,8 @@ async function mountItemLink(host) {
                 },
                 snapshot: () => getItemSnapshot(),
                 commit: (allies) => { try { commitCombatPools(allies); } catch (e) { /* noop */ } },
+                // 收战时把本场用掉的消耗品从背包扣掉（只扣数量，效果已在战斗里结算）
+                consume: (names) => { try { consumeByName(names); } catch (e) { /* noop */ } },
                 // 评级表 / 层级系数 / 减伤分母都从这张卡的刻度来（修仙卡与西幻不是一套）
                 getPack: () => getWorldPack(),
             });

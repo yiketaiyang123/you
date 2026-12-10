@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-v2.6.0 无头浏览器烟测（模拟 SillyTavern / TauriTavern 宿主）
+v2.7.0 无头浏览器烟测（模拟 SillyTavern / TauriTavern 宿主）
 
     python3 tools/smoke_test.py <bundle_dir> <shots_dir> [--tt]
 
@@ -384,8 +384,8 @@ def main():
 
         print("\n[1] 启动 + 首次引导")
         page.goto(f"http://127.0.0.1:{port}/")
-        page.wait_for_function("window.WOA && window.WOA.version === '2.6.0'", timeout=20000)
-        check("WOA.version = 2.6.0", page.evaluate("WOA.version === '2.6.0'"))
+        page.wait_for_function("window.WOA && window.WOA.version === '2.7.0'", timeout=20000)
+        check("WOA.version = 2.7.0", page.evaluate("WOA.version === '2.7.0'"))
         check("拦截器已挂到 window（宿主按 manifest 里的名字查找）",
               page.evaluate("typeof window.woaGenerateInterceptor === 'function'"))
         check("诊断里能看到拦截器与注入通道",
@@ -881,7 +881,7 @@ def main():
         print("\n[13] 刷新：引导不再弹，世界书模式恢复")
         page.evaluate("window.eventSource.emit('app_ready')")
         page.reload()
-        page.wait_for_function("window.WOA && window.WOA.version === '2.6.0'", timeout=20000)
+        page.wait_for_function("window.WOA && window.WOA.version === '2.7.0'", timeout=20000)
         page.wait_for_timeout(600)
         check("刷新后引导页不再弹出（只弹一次）", not page.is_visible(".wx-guide.show"))
         check("桥接模式从设置恢复", page.evaluate("WOA.diag().bridgeMode") == "worldbook")

@@ -1,0 +1,126 @@
+/**
+ * 物品进卡池（v2.7）
+ *   node tools/test_item_cards.mjs
+ *
+ * 验四件事：
+ *   1. 背包里的消耗品能被筛成「可结算的卡」（治疗/回蓝抠得出数值）
+ *   2. 材料、装备、纯叙事道具不进卡池
+ *   3. 消耗品卡在战斗里能出牌、回血、记一次使用
+ *   4. 收战扣数量走 silent（只扣数、不重复治疗）
+ */
+import IK from '../src/item-keeper.js';
+import Combat from '../src/combat-keeper.js';
+
+let pass = 0, fail = 0;
+const ok = (c, m, x) => {
+    if (c) { pass++; console.log('  ✓', m); }
+    else { fail++; console.log('  ✗', m, x !== undefined ? '  → ' + JSON.stringify(x) : ''); }
+};
+const eq = (a, b, m) => ok(a === b, m, { got: a, want: b });
+const group = (t) => console.log('\n' + t);
+
+const heroAttrs = { str: 5, agi: 6, con: 6, int: 6, spi: 5 };
+
+/* ---------------------------------------------------------------- 1 */
+group('[1] 消耗品 → 卡');
+{
+    const sd = {
+        主角: {
+            生命值: { 当前: 100, 上限: { _基础: 1000, 额外: 0 } },
+            法力值: { 当前: 0, 上限: { _基础: 500, 额外: 0 } },
+            背包: {
+                治疗药水: { 品质: '优良', 类型: '消耗品', 数量: 3, 效果: { 回春: '恢复 250 点生命' }, 描述: '淡红色的药液' },
+                魔力药水: { 品质: '普通', 类型: '消耗品', 数量: 2, 描述: '恢复 80 点法力' },
+                干粮: { 品质: '普通', 类型: '材料', 数量: 5, 描述: '恢复少量饥饿值' },
+                生锈铁剑: { 品质: '普通', 类型: '武器', 数量: 1 },
+                旧地图: { 品质: '普通', 类型: '消耗品', 数量: 1, 描述: '标注了一条密道' },
+            },
+            装备: {}, 技能: {},
+        },
+    };
+    const cards = IK.consumableCards(sd, {});
+    eq(cards.length, 2, '只有两件能算出数值的消耗品进卡池');
+    const heal = cards.find(c => c.name === '治疗药水');
+    eq(heal.heal, 250, '治疗量从「效果」里抠出来');
+    eq(heal.uses, 3, '可用次数 = 数量');
+    eq(heal.item, true, '标记为物品卡');
+    const mp = cards.find(c => c.name === '魔力药水');
+    eq(mp.mp, 80, '回蓝从「描述」里抠出来');
+    ok(!cards.some(c => c.name === '旧地图'), '没有数值的叙事道具不进卡池');
+    ok(!cards.some(c => c.name === '干粮'), '材料不进卡池');
+    ok(!cards.some(c => c.name === '生锈铁剑'), '装备不进卡池');
+}
+
+/* ---------------------------------------------------------------- 2 */
+group('[2] 卡池里能看到消耗品');
+{
+    const f = Combat.createFighter({
+        name: '测试者', level: 4, attrs: heroAttrs,
+        hp: { cur: 500, max: 1000 }, mp: { cur: 100, max: 500 },
+        items: [{ name: '治疗药水', kind: 'heal', item: true, heal: 250, mp: 0, uses: 3, desc: '淡红色的药液' }],
+    });
+    const cards = Combat.cardsOf(f);
+    const c = cards.find(x => x.name === '治疗药水');
+    ok(!!c, '物品卡出现在卡池里');
+    eq(c.kind, 'act', '占动作槽');
+    eq(c.heal, 250, '治疗量带进来了');
+    eq(c.item, true, 'item 标记保留');
+    eq(c.uses, 3, '每场次数 = 数量');
+}
+
+/* ---------------------------------------------------------------- 3 */
+group('[3] 战斗里出牌：回血 + 记一次使用');
+{
+    const st = Combat.buildEncounter({
+        seed: 'item#1',
+        allies: [{
+            name: '主角', level: 4, attrs: heroAttrs,
+            hp: { cur: 300, max: 1000 }, mp: { cur: 0, max: 500 },
+            items: [{ name: '治疗药水', kind: 'heal', item: true, heal: 250, mp: 0, uses: 3 }],
+        }],
+        enemies: [{ name: '木桩', level: 1, attrs: { str: 0, agi: 0, con: 0, int: 0, spi: 0 }, hp: { cur: 50, max: 50 } }],
+    });
+    Combat.plan(st, [{ attack: null, action: { name: '治疗药水' } }]);
+    const before = st.allies[0].hp.cur;
+    Combat.step(st);
+    const after = st.allies[0].hp.cur;
+    ok(after > before, '用药后生命值上升', { before, after });
+    eq((st.itemUses || []).length, 1, '记下了 1 次消耗品使用');
+    eq(st.itemUses[0], '治疗药水', '记的是药名');
+}
+
+/* ---------------------------------------------------------------- 4 */
+group('[4] 收战扣数量：只扣数、不重复治疗');
+{
+    const sd = {
+        主角: {
+            生命值: { 当前: 300, 上限: { _基础: 1000, 额外: 0 } },
+            法力值: { 当前: 0, 上限: { _基础: 500, 额外: 0 } },
+            背包: { 治疗药水: { 品质: '优良', 类型: '消耗品', 数量: 4, 效果: { 回春: '恢复 250 点生命' } } },
+            装备: {}, 技能: {},
+        },
+    };
+    const r = IK.useItem(sd, {}, '治疗药水', 1, { silent: true });
+    eq(r.ok, true, 'silent 用法成功');
+    eq(sd.主角.背包['治疗药水']['数量'], 3, '数量 -1');
+    eq(sd.主角.生命值.当前, 300, '生命值没被二次治疗（仍由战斗写回）');
+    const r2 = IK.useItem(sd, {}, '治疗药水', 1);
+    eq(sd.主角.生命值.当前, 550, '非 silent 时才结算治疗');
+}
+
+/* ---------------------------------------------------------------- 5 */
+group('[5] 记录带全量字段');
+{
+    const rec = IK.forge({
+        名称: '治疗药水', 品质: '优良', 类型: '消耗品',
+        标签: ['药水', '一次性'],
+        效果: { 回春: '恢复 250 点生命' },
+        描述: '淡红色的药液', 制作域: '炼丹', 数量: 3,
+    }, 'bag', 's', null);
+    ok(rec.fields && rec.fields['制作域'] === '炼丹', '没解析过的字段也原样留着', rec.fields && rec.fields['制作域']);
+    eq(rec.effectText, '回春：恢复 250 点生命', '效果转成可读文本');
+    eq(rec.fields['数量'], 3, '数量也在快照里');
+}
+
+console.log(`\n===== ${pass} passed, ${fail} failed =====`);
+process.exit(fail ? 1 : 0);
