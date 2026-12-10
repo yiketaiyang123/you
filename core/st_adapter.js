@@ -583,6 +583,24 @@ export function hasSendTextareaInput() {
     return !!stripInjection(readSendTextarea()).trim();
 }
 
+/**
+ * 宿主是否正在生成回复。
+ *
+ * 为什么不读 script.js 里的 isGenerating：它是模块内变量，1.19 只导出给同包代码，
+ * 没有挂到 window（已核 script.js:604）。能跨扩展用的稳定信号是「停止按钮」：
+ * 生成开始时酒馆把 #mes_stop 置为 display:flex（script.js:3529），结束再隐藏（3535）。
+ * 取不到该元素时按「没在生成」处理——宁可多发一次，也不要在能发的时候卡住。
+ */
+export function isHostGenerating() {
+    try {
+        const el = document.querySelector('#mes_stop');
+        if (!el) return false;
+        const cs = globalThis.getComputedStyle ? globalThis.getComputedStyle(el) : null;
+        if (cs) return cs.display !== 'none' && cs.visibility !== 'hidden';
+        return el.offsetParent !== null;
+    } catch (_) { return false; }
+}
+
 // ---------------------------------------------------------------------------
 // 世界书原语（跨版本 HTTP，ST 与 TT 均支持）
 // ---------------------------------------------------------------------------
@@ -998,15 +1016,52 @@ export function getLastCharacterMessageElement() {
     return list[list.length - 1] ?? null;
 }
 
-/** 把文本填入输入框并触发发送（路牌点击 / 离开副本用）。 */
+/**
+ * 把文本填入输入框并触发发送（路牌 / 交战牌 / 战报自动回灌共用）。
+ *
+ * 关于按钮 id（1.19 实机核对）：
+ *   官方 1.19 的发送按钮是 **#send_but**（public/index.html:8122），
+ *   而旧代码找的是 #send_butoon / #send_button / #option_send —— 三个都不存在，
+ *   于是一直退化成「模拟回车」。
+ *   而回车这条路在 1.19 有两道硬门槛（script.js: RossAscends-mods.js:999-1004）：
+ *     ① 必须 document.activeElement === #send_textarea（旧代码没 focus，必失败）
+ *     ② 必须 shouldSendOnEnter()：移动端 AUTO 模式返回 false，回车是换行
+ *   结果就是手机上「点路牌/交战牌没反应」，桌面上也时灵时不灵。
+ *
+ * 现在的顺序：真实按钮 → 旧版按钮 → 聚焦后回车（只作最后兜底）。
+ * 未连接 API 时直接返回 false（#send_form.no-connection），让调用方保留队列、
+ * 给出可读提示，而不是假装发出去了。
+ *
+ * @returns {boolean} 是否已把发送动作交出去（不代表宿主一定接受）
+ */
 export function sendUserMessage(text) {
-    const area = document.querySelector('#send_textarea') || document.querySelector('textarea[name="send_textarea"]');
-    const btn = document.querySelector('#send_butoon') || document.querySelector('#send_button') || document.querySelector('#option_send');
+    let area = null;
+    try { area = document.querySelector(SEND_AREA_SELECTOR); } catch (_) { area = null; }
     if (!area) return false;
+
+    // 没连 API 时点发送只会弹错误提示，消息根本不会入列 → 如实返回失败
+    try {
+        const form = document.querySelector('#send_form');
+        if (form && form.classList && form.classList.contains('no-connection')) return false;
+    } catch (_) { /* noop */ }
+
     area.value = String(text);
     try { area.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) { /* noop */ }
-    if (btn) { btn.click(); return true; }
-    try { area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; } catch (_) { return false; }
+
+    const btn = document.querySelector('#send_but')
+        || document.querySelector('#send_button')
+        || document.querySelector('#send_butoon')
+        || document.querySelector('#option_send');
+    if (btn) {
+        try { btn.click(); return true; } catch (_) { /* 落到回车兜底 */ }
+    }
+
+    // 兜底：必须先聚焦，酒馆只认 activeElement 上的 Enter；移动端默认回车是换行
+    try {
+        if (typeof area.focus === 'function') area.focus();
+        area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        return true;
+    } catch (_) { return false; }
 }
 
 export const PROMPT_CONSTANTS = { PROMPT_TYPES, PROMPT_ROLES };
@@ -1048,6 +1103,9 @@ export default {
     getChatId,
     readPromptSlot,
     sendUserMessage,
+    readSendTextarea,
+    hasSendTextareaInput,
+    isHostGenerating,
     injectIntoUserTurn,
     injectIntoPromptArray,
     PROMPT_CONSTANTS,

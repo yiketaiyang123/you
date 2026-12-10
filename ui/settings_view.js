@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ui/settings_view.js — 设置页 v0.4（真实落地版，非演示原型）
  * ============================================================================
  * 五个顶层抽屉（千千结骨架 × 引导页配色）：
@@ -247,6 +247,16 @@ function skeleton() {
               '<p class="wx-hintline" style="margin:0">快速：正文 AI 先写，插件 AI 在写完后维护地图，你只等正文一次；进入新场所的那一轮地图可能慢一拍。慢速：每轮先让插件 AI 出简报再写正文，地图永远最新，但每轮多等 1~3 秒。</p>' +
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">战报回灌</span>' +
+            '<span class="wx-sbadge ok" id="wx-autoreport-badge">自动</span></summary>' +
+            '<div class="wx-subbody">' +
+              '<div class="wx-master" style="margin:0">' +
+                '<div><strong>收战后自动续写</strong><small>打完不用打字：插件替你发一条「（战斗结束）」，战报随它交给正文 AI 接着写</small></div>' +
+                '<button type="button" class="wx-switch on" id="wx-auto-report" aria-label="战报自动回灌"></button>' +
+              '</div>' +
+              '<p class="wx-hintline" style="margin:8px 0 0">三种情况不会替你发：宿主正在生成、输入框里已有你打的字、距上次不足 3 秒。此时战报留在队列里，等你下次发言自动带上，不会丢。</p>' +
+            '</div></details>' +
+          '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">聊天界面</span>' +
             '<span class="wx-sbadge ok" id="wx-hide-badge">已隐藏</span></summary>' +
             '<div class="wx-subbody">' +
@@ -314,7 +324,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.2.0 · 提示词 v6.3 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.3.0 · 提示词 v6.3 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {
@@ -400,6 +410,12 @@ function writeForm() {
     $('#wx-mode-slow')?.classList.toggle('ok', slowMode);
     const hi = $('#wx-hide-inj');
     if (hi) hi.classList.toggle('on', s.hideInjection !== false);
+    // 战报自动回灌（默认开）
+    const arOn = s.combatAutoReport !== false;
+    const ar = $('#wx-auto-report');
+    if (ar) ar.classList.toggle('on', arOn);
+    const arb = $('#wx-autoreport-badge');
+    if (arb) { arb.textContent = arOn ? '自动' : '手动'; arb.classList.toggle('ok', arOn); }
     const hb = $('#wx-hide-badge');
     if (hb) {
         // 快速模式的注入走常驻提示位、不写聊天记录，这条规则无事可做
@@ -1142,6 +1158,13 @@ async function onClick(e) {
             }
             await save({ hideInjection: on },
                 on ? '已开启隐藏（慢速模式下生效；发送内容不变）' : '已关闭隐藏（慢速模式下会显示注入块；发送内容不变）');
+        } else if (t?.closest?.('#wx-auto-report')) {
+            const on = !$('#wx-auto-report').classList.contains('on');
+            $('#wx-auto-report').classList.toggle('on', on);
+            const arb = $('#wx-autoreport-badge');
+            if (arb) { arb.textContent = on ? '自动' : '手动'; arb.classList.toggle('ok', on); }
+            await save({ combatAutoReport: on },
+                on ? '已开启：收战后自动发一条消息接续写' : '已关闭：战报等你下次发言时一起带上');
         } else if (t?.closest?.('#wx-activate')) {
             const on = !$('#wx-activate').classList.contains('on');
             $('#wx-activate').classList.toggle('on', on);

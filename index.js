@@ -1,4 +1,4 @@
-﻿/**
+/**
  * index.js — 世界优化助手 · 生命周期入口（唯一的 ESM 入口）
  * ============================================================================
  * manifest.json 的 js 字段只指向本文件；其余模块通过 ESM 相对导入加载。
@@ -31,6 +31,10 @@ import {
     setWorldbookRules,
     getWorldbookFilterMode,
     EVENT_TYPES,
+    // 战报自动回灌：判空、判生成中、真正发出，都用宿主同一条路
+    hasSendTextareaInput,
+    isHostGenerating,
+    sendUserMessage,
 } from './core/st_adapter.js';
 import * as storage from './core/storage_manager.js';
 import { DEFAULT_SETTINGS } from './core/api_client.js';
@@ -97,8 +101,9 @@ import {
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
-    queueSection, peekPending, compose as composeInjection,
+    queueSection, peekPending, pendingCount, compose as composeInjection,
 } from './core/injector.js';
+import { autoSendReport, getAutoReportDiag, decideAutoReport } from './core/auto_report.js';
 import {
     mountSettingsPanel, teardownShell, openPanel, isPanelOpen, switchTab, refreshAll,
 } from './ui/settings_panel.js';
@@ -112,7 +117,7 @@ import {
 import { extractWorldPack } from './core/world_pack_extract.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -232,6 +237,52 @@ function toast(msg, type = 'info') {
     }, 4500);
 }
 
+/**
+ * 收战 + 战报自动回灌（P2-7）。
+ *
+ * finishBattle() 只把战报放进注入队列，而队列的落点是「最后一条玩家消息」——
+ * 所以原先打完不说话，战报就一直躺着。这里补上缺的那一环：由插件自己发一条
+ * 最短的用户消息，战报贴在它后面一起发出去，正文 AI 随即接写。
+ *
+ * 发不出去也不吞战报：所有「不发」的理由都带一句可读说明回给 UI。
+ * UI 与调试接口共用本函数，避免两条路走出两种行为。
+ */
+function finishWithReport(opts) {
+    const r = finishBattle(opts);
+    if (!r || !r.ok) return r;
+    if (!r.queued) {
+        r.auto = { ok: false, reason: 'no-pending', note: '没有待发战报（本次未入队）' };
+        return r;
+    }
+    r.auto = autoSendReport({
+        enabled: settings.combatAutoReport !== false,
+        pending: () => pendingCount() > 0,
+        generating: () => isHostGenerating(),
+        inputDirty: () => hasSendTextareaInput(),
+        send: (text) => sendUserMessage(text),
+    });
+    return r;
+}
+
+/** 战斗页要按这个开关决定收战提示怎么写。 */
+function combatAutoEnabled() {
+    return settings.combatAutoReport !== false;
+}
+
+/**
+ * 现场诊断：现在这一秒，自动回灌会不会发、卡在哪一条闸门上。
+ * 玩家问「打完为什么没自动续写」时看这一条就够了，不用翻日志。
+ */
+function combatAutoDiag() {
+    const env = {
+        enabled: combatAutoEnabled(),
+        pending: pendingCount() > 0,
+        generating: isHostGenerating(),
+        inputDirty: hasSendTextareaInput(),
+    };
+    return { ...getAutoReportDiag(), ...env, probe: decideAutoReport(env) };
+}
+
 const deps = {
     getSettings,
     saveSettings,
@@ -290,7 +341,8 @@ const deps = {
         state: () => getBattleState(),
         start: (opts) => startBattle(opts),
         act: (orders) => actBattle(orders),
-        finish: (opts) => finishBattle(opts),
+        finish: (opts) => finishWithReport(opts),
+        autoEnabled: () => combatAutoEnabled(),
         abort: () => abortBattle(),
         hero: () => heroFighter(),
         suggest: (spec) => suggestEnemy(spec),
@@ -732,8 +784,11 @@ async function boot() {
                 mounted: () => combatMounted,
                 start: (o) => startBattle(o),
                 act: (o) => actBattle(o || []),
-                finish: (o) => finishBattle(o),
+                finish: (o) => finishWithReport(o),
                 abort: () => abortBattle(),
+                // 战报自动回灌：autoReport() 回答「现在会不会发、卡在哪条闸门」
+                autoReport: () => combatAutoDiag(),
+                autoEnabled: () => combatAutoEnabled(),
                 state: () => getBattleState(),
                 report: () => battleReport(),
                 preview: () => battleReport(),

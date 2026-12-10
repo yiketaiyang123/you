@@ -639,6 +639,11 @@ function blogRows(c, st) {
 function endScreen(c, st) {
     const text = U.lastReport || safe(() => c.combat.preview(), '') || '';
     const beats = Math.max(1, num(st.beat, st.round));
+    // 自动回灌开着时，玩家什么都不用打；关掉才回落到「贴在下一条消息后」
+    const auto = safe(() => c.combat.autoEnabled(), true) !== false;
+    const hint = auto
+        ? '点「写入正文」后插件会替你发一条消息，战报随之交给正文 AI 展开叙事。'
+        : '战报会贴在你下一条消息后面，交由正文 AI 展开叙事。';
     return `
 <div class="wx-b2">
   <div class="b2-end">
@@ -652,7 +657,7 @@ function endScreen(c, st) {
         </div>`).join('')}
     </div>
     <pre class="b2-log">${esc(c, text || '（没有战报）')}</pre>
-    <p class="b2-hint b2-hint-c">战报会贴在你下一条消息后面，交由正文 AI 展开叙事。</p>
+    <p class="b2-hint b2-hint-c">${esc(c, hint)}</p>
     <div class="b2-btns">
       <button type="button" class="b2-main" data-b2-commit>写入正文</button>
       <button type="button" class="b2-ghost" data-b2-again>再打一场</button>
@@ -1179,8 +1184,12 @@ function doCommit(c, rootEl) {
     }
     const r = c.combat.finish();
     U.lastReport = (r && r.report) || '';
-    if (r && r.queued) U.note = '战报已入队，发送消息时贴在末尾。';
-    else U.note = U.lastReport ? '战报已生成。' : '没有战报。';
+    if (r && r.queued) {
+        // 自动回灌的成败都要如实说：没发出去时战报仍在队列里，下次发言照样带上
+        U.note = (r.auto && r.auto.note) || '战报已入队，发送消息时贴在末尾。';
+    } else {
+        U.note = U.lastReport ? '战报已生成（未入队）。' : '没有战报。';
+    }
     U.view = T.foe;
     U.deck = newDeck();
     U.sel = null;
