@@ -958,6 +958,8 @@ async function onMessageReceived() {
         const sig = parseBattleSignal(msg.mes, getPack());
         if (sig.ok) {
             setPendingEncounter(sig, msg.mes);
+            // 落盘 + 让战牌进入「待战」态：刷新页面后按钮要能自己回来
+            try { deps?.onBattlePending?.(sig); } catch (_) { /* noop */ }
             const names = sig.enemies.slice(0, 3).map(e => e.name + '(Lv.' + e.level + ')').join('、');
             toast('检测到战斗信号：' + sig.enemies.length + ' 名敌人 · ' + names
                 + (sig.enemies.length > 3 ? ' …' : ''), 'ok');
@@ -966,11 +968,10 @@ async function onMessageReceived() {
             // 有信号但解析不出来：明确告诉玩家，别静默
             toast('BATTLE_SIGNAL 解析失败：' + (sig.errors[0] || '未知原因'), 'err');
             console.warn('[WOA] 战斗信号解析失败：' + (sig.errors || []).join('；') + ' · 原文 ' + sig.raw.slice(0, 200));
-        } else if (getPendingEncounter()) {
-            // 新一楼的正文里没有战斗信号：上一楼的待战作废。
-            // 不作废的话，那张交战牌会一直挂在最新一楼底下，跟着剧情跑。
-            clearPendingEncounter();
         }
+        // 注意：新一楼没有信号时【不再】清掉待战。
+        // 用户明确要求「玩家没完成战斗之前，这张牌一直在」；待战的作废只有三个出口：
+        // 开战（startPendingBattle）、打完（finishBattle）、逃跑成功（attemptFlee）。
     } catch (e) {
         console.warn('[WOA] 战斗信号处理异常', e);
     }

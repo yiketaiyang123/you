@@ -98,6 +98,7 @@ import {
     heroCards, cardsOfUnit, previewDeck, planBattle, stepBattle, runRoundBattle,
     setTactic, autoDeck,
     pendingEncounter, startPendingBattle, dropPendingEncounter, feedSignal,
+    getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
@@ -108,6 +109,7 @@ import {
     mountSettingsPanel, teardownShell, openPanel, isPanelOpen, switchTab, refreshAll,
 } from './ui/settings_panel.js';
 import { refreshMap, teardownMap } from './ui/map_page.js';
+import { showText } from './ui/shell.js';
 import { ensureHideRule } from './ui/hide_injection.js';
 import {
     installWorldPack, ensurePack as ensureWorldPack, getPack as getWorldPack,
@@ -212,6 +214,11 @@ function onChatChanged() {
     // 世界规则包【不】在这里自动解析。
     // 它是战斗 / 物品 / 生产的前置任务，地图探索用不到；进聊天就调一次纯属浪费 token。
     // 正确时机是玩家在设置里激活战斗或物品模块时，由插件询问、玩家同意后才调一次。
+    // 战牌与待战按聊天隔离：切过来要重新读，否则会沿用上一个聊天的战斗状态。
+    try {
+        const sc = storage.chatScope(getCtx());
+        hydrateBattle(sc).then(() => { try { renderTail(); } catch (_) { /* noop */ } }).catch(() => { /* noop */ });
+    } catch (_) { /* noop */ }
     try { if (isPanelOpen()) refreshAll(); } catch (_) { /* noop */ }
 }
 
@@ -285,6 +292,29 @@ function combatAutoEnabled() {
 }
 
 /**
+ * 玩家没点交战牌就直接发言 → 视为尝试脱离，做一次逃跑检定。
+ *
+ * 规则与卡内「逃跑」动作牌一致（d20 + 敏捷 > 12 + 目标敏捷），本地算。
+ * 每场待战只判一次：判完打标记，避免玩家每说一句都被播一次逃跑。
+ */
+function maybeAutoFlee() {
+    if (settings.modules && settings.modules.COMBAT_SYSTEM === false) return { ok: false, reason: 'off' };
+    const p = pendingEncounter();
+    if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
+    if (isBattling()) return { ok: false, reason: 'in-battle' };
+    if (p.fleeTried) return { ok: false, reason: 'tried' };
+
+    p.fleeTried = true;
+    try { persistPending(p); } catch (_) { /* noop */ }
+    const r = attemptFlee();
+    if (r && r.ok) {
+        try { toast(r.escape ? '未进入战斗，已尝试脱离：成功' : '未进入战斗，已尝试脱离：失败', r.escape ? 'ok' : 'warn'); } catch (_) { /* noop */ }
+        try { renderTail(); } catch (_) { /* noop */ }
+    }
+    return r;
+}
+
+/**
  * 现场诊断：现在这一秒，自动回灌会不会发、卡在哪一条闸门上。
  * 玩家问「打完为什么没自动续写」时看这一条就够了，不用翻日志。
  */
@@ -310,6 +340,22 @@ const deps = {
     //   必须放进 deps：ui/character_page.js 读的是 ctx.mvuDiag，
     //   只挂在控制台调试对象上它读不到（上一版就栽在这）。
     mvuDiag: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
+    // 战牌：待战 / 战斗中 / 战果。刷新后由持久化恢复，不再靠内存。
+    battleBoard: () => getBoard(),
+    /** 正文 AI 发来新的战斗信号：顶掉上一张战果牌，并把待战落盘（刷新后能回来）。 */
+    onBattlePending: (sig) => {
+        try {
+            if (isBattling()) return;      // 打到一半时不顶掉当前局面
+            setBoard(null);
+            persistPending(sig);
+        } catch (_) { /* noop */ }
+    },
+    showBattleReport: () => {
+        const b = getBoard();
+        if (!b || !b.report) { toast('还没有战报可看', 'warn'); return; }
+        try { showText('战报 · ' + (b.outcome || '战斗结束'), b.report, { copyable: true }); }
+        catch (_) { toast('战报：' + String(b.report).slice(0, 80), 'warn'); }
+    },
     // 世界规则包（设置页要展示与手动重解析）
     worldpack: {
         diag: () => getPackDiag(),
@@ -413,6 +459,8 @@ let itemStore = {};
 let itemMounted = false;
 let hostRef = null;        // 宿主引用（切聊天时补挂物品要用）
 let combatStore = null;
+/** 战牌状态：{kind:'pending'|'fighting'|'result', ...}（持久化，刷新后要能恢复） */
+let combatBoard = null;
 let combatMounted = false;
 let craftStore = {};
 let craftMounted = false;
@@ -494,6 +542,17 @@ async function maybeExtractWorldPack(reason, opts = {}) {
     }
 }
 
+/** 读回本聊天的战牌与待战（不依赖 MVU：没 MVU 时战牌也要在）。 */
+async function hydrateBattle(scope) {
+    try {
+        combatBoard = (await storage.read(scope, 'battle_board')) || null;
+        hydrateBoard(combatBoard);
+    } catch (_) { /* noop */ }
+    try {
+        restorePending(await storage.read(scope, 'battle_pending'));
+    } catch (_) { /* noop */ }
+}
+
 async function mountItemLink(host) {
     const scope = storage.chatScope(getCtx());
 
@@ -560,11 +619,23 @@ async function mountItemLink(host) {
         // 战斗系统：数值本地算，战报走注入队列；生命在收战时一次性写回
         try {
             try { combatStore = await storage.read(scope, 'combat') || null; } catch (_) { combatStore = null; }
+            // 战牌状态与待战遭遇都要落盘：刷新页面后按钮要能回来
+            try { combatBoard = await storage.read(scope, 'battle_board') || null; } catch (_) { combatBoard = null; }
+            try { restorePending(await storage.read(scope, 'battle_pending')); } catch (_) { /* noop */ }
             const b = installCombatLink({
                 load: () => combatStore,
                 save: (v) => {
                     combatStore = v;
                     try { storage.write(scope, 'combat', v); } catch (_) { /* noop */ }
+                },
+                boardLoad: () => combatBoard,
+                boardSave: (v) => {
+                    combatBoard = v;
+                    try { storage.write(scope, 'battle_board', v); } catch (_) { /* noop */ }
+                    try { renderTail(); } catch (_) { /* noop */ }
+                },
+                pendingSave: (v) => {
+                    try { storage.write(scope, 'battle_pending', v); } catch (_) { /* noop */ }
                 },
                 snapshot: () => getItemSnapshot(),
                 commit: (allies) => { try { commitCombatPools(allies); } catch (e) { /* noop */ } },
@@ -654,6 +725,27 @@ async function boot() {
         setActiveSettings(settings);
         setWorldbookRules(settings.worldbookByTask);
 
+        // 战牌/待战与本聊天绑定，且不依赖 MVU —— 刷新后按钮必须自己回来
+        try { await hydrateBattle(storage.chatScope(getCtx())); } catch (_) { /* noop */ }
+        // 战斗接线提前到启动：只装「存档 + 战牌」，此时没有角色快照，
+        // 所以开战仍会被 no-hero 挡住；等 MVU 就绪后 mountItemLink 再热更新 snapshot。
+        try {
+            const sc = storage.chatScope(getCtx());
+            try { combatStore = (await storage.read(sc, 'combat')) || null; } catch (_) { combatStore = null; }
+            installCombatLink({
+                load: () => combatStore,
+                save: (v) => { combatStore = v; try { storage.write(sc, 'combat', v); } catch (_) { /* noop */ } },
+                boardLoad: () => combatBoard,
+                boardSave: (v) => {
+                    combatBoard = v;
+                    try { storage.write(sc, 'battle_board', v); } catch (_) { /* noop */ }
+                    try { renderTail(); } catch (_) { /* noop */ }
+                },
+                pendingSave: (v) => { try { storage.write(sc, 'battle_pending', v); } catch (_) { /* noop */ } },
+                getPack: () => getWorldPack(),
+            });
+        } catch (e) { console.warn('[WOA] 战斗接线未完成', e); }
+
         // 视觉层剥离 MAP_SIGNAL 注释（聊天文件里保留，按用户确认的零污染边界）
         await installSignalCommentHook();
         // 视觉层隐藏注入块（借用宿主正则扩展的 markdownOnly 规则：只改显示，不改发送）
@@ -661,6 +753,18 @@ async function boot() {
 
         configurePipeline(deps);
         installPipeline(host.bus, host.eventTypes ?? EVENT_TYPES);
+
+        // 未点交战牌就发言 = 视为脱离。
+        // 必须注册在注入通道【之前】：注入器在 MESSAGE_SENT 里立即 flush，
+        // 晚注册就只能排到下一轮，逃跑结果贴不到这句话上。
+        try {
+            const ET = host.eventTypes ?? EVENT_TYPES;
+            if (host.bus && typeof host.bus.on === 'function') {
+                host.bus.on(ET.MESSAGE_SENT || 'message_sent', () => {
+                    try { maybeAutoFlee(); } catch (e) { /* noop */ }
+                });
+            }
+        } catch (_) { /* noop */ }
 
         // 统一注入通道（v1.7）：所有插件动作都贴到玩家消息尾部，格式一致、正则一条盖住
         try {
@@ -815,6 +919,10 @@ async function boot() {
                 // 战报自动回灌：autoReport() 回答「现在会不会发、卡在哪条闸门」
                 autoReport: () => combatAutoDiag(),
                 autoEnabled: () => combatAutoEnabled(),
+                // 战牌状态：board() 读；board(rec) 写（'result' 可直接预览战果牌）
+                board: (v) => (v === undefined ? getBoard() : setBoard(v)),
+                // 手动试一次逃跑检定（不改待战，除非成功）
+                flee: () => maybeAutoFlee(),
                 state: () => getBattleState(),
                 report: () => battleReport(),
                 preview: () => battleReport(),

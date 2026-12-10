@@ -14,7 +14,9 @@ import Combat from '../src/combat-keeper.js';
 import {
     installCombatLink, heroFighter, suggestEnemy, startBattle, act, finishBattle,
     getBattleState, isBattling, abortBattle,
+    getBoard, setBoard, hydrateBoard, attemptFlee,
 } from '../core/combat_link.js';
+import { setPendingEncounter, getPendingEncounter, clearPendingEncounter } from '../core/battle_signal.js';
 import { takePending, clearPending } from '../core/injector.js';
 
 let pass = 0, fail = 0;
@@ -293,6 +295,63 @@ group('[10] 没有可战之身时不许开战（0 血战斗是 bug，不是玩�
     eq(heroFighter(), null, 'snapshot 为 null 时也不崩');
     installCombatLink({ snapshot: () => null });
     eq(startBattle({ enemies: [{ name: '木人', level: 3 }] }).reason, 'no-hero', '没有快照同样拒绝');
+}
+
+/* ---------------------------------------------------------------- 11 */
+group('[11] 战牌持久化 + 没点按钮就发言 = 逃跑检定');
+{
+    let saved = null;
+    installCombatLink({
+        boardSave: (v) => { saved = v; },
+        pendingSave: () => {},
+    });
+    hydrateBoard(null);
+    eq(getBoard(), null, '起始为空');
+
+    setBoard({ kind: 'result', outcome: '战斗胜利', win: true, report: '战报正文' });
+    eq(saved && saved.kind, 'result', '结果牌立即落盘');
+    eq(getBoard().outcome, '战斗胜利', '读回一致');
+
+    hydrateBoard({ kind: 'pending', at: 1, enemies: [{ name: '灰骨守卫', level: 3 }] });
+    eq(getBoard().kind, 'pending', 'hydrate 能恢复待战（且不触发回写）');
+
+    // 逃跑：公式 d20 + 敏捷 > 12 + 目标敏捷
+    installCombatLink({
+        snapshot: () => ({
+            hero: { level: 5, tier: '二', attrs: { 力量: 10, 敏捷: 12, 体质: 10, 智力: 10, 精神: 10 } },
+            pools: { hp: { cur: 500, max: 500 }, mp: { cur: 100, max: 100 }, sp: { cur: 100, max: 100 } },
+            skills: [], bag: [], equip: [],
+        }),
+    });
+
+    clearPendingEncounter();
+    eq(attemptFlee().reason, 'no-signal', '没有待战时拒绝');
+
+    setPendingEncounter({ enemies: [{ name: '灰骨守卫', level: 1, attrs: { 敏捷: 1 }, atk: 10, def: 0 }] }, '');
+    const realRandom = Math.random;
+    Math.random = () => 0.999;                 // d20 = 20 → 必定成功
+    const okFlee = attemptFlee();
+    Math.random = realRandom;
+    eq(okFlee.ok, true, '逃跑检定跑通');
+    eq(okFlee.escape, true, '敏捷 12 + d20 20 > DC 13 → 成功');
+    ok(/逃跑检定/.test(okFlee.line) && /DC/.test(okFlee.line), '战报行含公式与 DC', okFlee.line);
+    eq(getPendingEncounter(), null, '成功后待战作废');
+    eq(getBoard().kind, 'result', '成功后落一张结果牌');
+    eq(getBoard().escaped, true, '结果牌标记为撤离');
+
+    installCombatLink({
+        snapshot: () => ({
+            hero: { level: 5, tier: '二', attrs: { 力量: 10, 敏捷: 0, 体质: 10, 智力: 10, 精神: 10 } },
+            pools: { hp: { cur: 500, max: 500 }, mp: { cur: 1, max: 1 }, sp: { cur: 1, max: 1 } },
+            skills: [], bag: [], equip: [],
+        }),
+    });
+    setPendingEncounter({ enemies: [{ name: '铁卫', level: 5, attrs: { 敏捷: 20 } }] }, '');
+    Math.random = () => 0;                     // d20 = 1 → 1 > 32 不成立
+    const badFlee = attemptFlee();
+    Math.random = realRandom;
+    eq(badFlee.escape, false, '敏捷 0 + d20 1 不可能过 DC 32');
+    ok(!!getPendingEncounter(), '失败后待战保留（还能进战斗）');
 }
 
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);

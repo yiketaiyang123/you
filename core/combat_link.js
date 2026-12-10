@@ -24,6 +24,33 @@ let installed = false;
 let lastError = '';
 
 /**
+ * 战牌面板（持久化，刷新后要能恢复）：
+ *   { kind:'pending', at, enemies:[{name,level}] }   待战 —— 按钮一直挂着
+ *   { kind:'fighting', at, name }                    战斗中
+ *   { kind:'result', at, outcome, win, report }      已结束 —— 牌子改成结果
+ * 为什么单独存：待战遭遇原先只在内存里，刷新页面就没了，玩家得重新等 AI 发信号。
+ */
+let board = null;
+let boardSave = null;      // (board|null) => void
+let pendingSave = null;    // (encounter|null) => void
+
+export function getBoard() { return board; }
+
+/** 从存储读回（不触发回写，避免读一次就写一次）。 */
+export function hydrateBoard(rec) { board = rec || null; return board; }
+
+export function setBoard(rec) {
+    board = rec || null;
+    try { if (boardSave) boardSave(board); } catch (_) { /* noop */ }
+    return board;
+}
+
+/** 待战遭遇也落盘：刷新后交战牌要能自己回来。 */
+export function persistPending(enc) {
+    try { if (pendingSave) pendingSave(enc || null); } catch (_) { /* noop */ }
+}
+
+/**
  * 把世界规则包压成战斗内核认的「刻度」。
  * 只取四个数：评级表、层级系数、减伤分母、属性乘数 —— 其余的包内容（品质、槽位）
  * 战斗用不到，塞进战斗存档只是浪费。
@@ -50,12 +77,17 @@ export function installCombatLink(deps = {}) {
         if (typeof deps.snapshot === 'function') snapFn = deps.snapshot;
         if (typeof deps.commit === 'function') commitFn = deps.commit;
         if (typeof deps.save === 'function') persist = deps.save;
+        if (typeof deps.boardSave === 'function') boardSave = deps.boardSave;
+        if (typeof deps.pendingSave === 'function') pendingSave = deps.pendingSave;
         return { ok: true, already: true };
     }
     persist = typeof deps.save === 'function' ? deps.save : null;
     snapFn = typeof deps.snapshot === 'function' ? deps.snapshot : null;
     commitFn = typeof deps.commit === 'function' ? deps.commit : null;
     packRef = typeof deps.getPack === 'function' ? deps.getPack : null;
+    boardSave = typeof deps.boardSave === 'function' ? deps.boardSave : null;
+    pendingSave = typeof deps.pendingSave === 'function' ? deps.pendingSave : null;
+    try { board = typeof deps.boardLoad === 'function' ? (deps.boardLoad() || null) : null; } catch (_) { board = null; }
     try { battle = normalizeBattle(typeof deps.load === 'function' ? deps.load() : null); } catch (e) { battle = null; }
     installed = true;
     return { ok: true };
@@ -104,12 +136,21 @@ export function feedSignal(text) {
     const r = parseBattleSignal(text, (function () {
         try { return typeof packRef === 'function' ? packRef() : null; } catch (_) { return null; }
     })());
-    if (r.ok) setPendingEncounter(r, text);
+    if (r.ok) { setPendingEncounter(r, text); persistPending(r); }
     return r;
 }
 
+/** 刷新/换聊天后把落盘的待战恢复回内存（战牌要能自己回来）。 */
+export function restorePending(enc) {
+    if (!enc || !Array.isArray(enc.enemies) || !enc.enemies.length) return false;
+    setPendingEncounter(enc, enc.raw || '');
+    return true;
+}
+
 export function dropPendingEncounter() {
-    return clearPendingEncounter();
+    const r = clearPendingEncounter();
+    persistPending(null);
+    return r;
 }
 
 /**
@@ -224,6 +265,10 @@ export function startBattle(opts = {}) {
     });
     save();
     lastError = '';
+    setBoard({
+        kind: 'fighting', at: Date.now(), name: battle.name,
+        enemies: (battle.enemies || []).map(e => ({ name: e.name, level: e.level })),
+    });
     return { ok: true, state: battle };
 }
 
@@ -252,15 +297,71 @@ export function finishBattle(opts = {}) {
     try { if (commitFn) commitFn(battle.allies); } catch (e) { lastError = String(e && e.message || e); }
 
     const done = { report: text, state: battle, queued };
+    // 结果牌：玩家打完就把「胜利 / 失败 + 战报」留在原地，点开就能看。
+    const outcome = String(battle.outcome || opts.outcome || '战斗结束');
+    const aliveFoes = (battle.enemies || []).filter(e => e && e.alive).length;
+    setBoard({
+        kind: 'result', at: Date.now(), outcome,
+        win: aliveFoes === 0, report: text || '',
+        enemies: (battle.enemies || []).map(e => ({ name: e.name, level: e.level })),
+    });
+    persistPending(null);          // 这场已经结算，待战作废
     battle = null;
     save();
     return { ok: true, ...done };
 }
 
 export function abortBattle() {
+    // 放弃 ≠ 打完：待战恢复成「可再次进入」，牌子继续挂着
+    const name = battle ? battle.name : '';
     battle = null;
     save();
+    setBoard({ kind: 'pending', at: Date.now(), name, resumed: true });
     return { ok: true };
+}
+
+/**
+ * 逃跑检定（玩家没点交战牌就直接回复时由事件层调用）。
+ *
+ * 公式与卡内「逃跑」动作牌完全一致：d20 + 敏捷 > 12 + 目标敏捷。
+ * 本地算，不问 AI（核心原则第 1 条）。
+ *
+ * @returns {{ok:boolean, escape?:boolean, line?:string, reason?:string}}
+ */
+export function attemptFlee() {
+    const p = getPendingEncounter();
+    if (battle) return { ok: false, reason: 'in-battle' };
+    if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
+
+    const hero = heroFighter();
+    if (!hero) return { ok: false, reason: 'no-hero' };
+
+    const agiOf = (f, fallback) => {
+        const a = (f && f.attrs) || {};
+        const v = a.agi != null ? a.agi : (a['敏捷'] != null ? a['敏捷'] : null);
+        return v == null ? fallback : (Number(v) || 0);
+    };
+    const heroAgi = agiOf(hero, 0);
+    const foeAgi = p.enemies.reduce((m, e) => Math.max(m, agiOf(e, Math.ceil((Number(e.level) || 1) / 2))), 0);
+    const dc = 12 + foeAgi;
+    const d20 = 1 + Math.floor(Math.random() * 20);
+    const total = heroAgi + d20;
+    const escape = total > dc;
+
+    const line = '逃跑检定：敏捷 ' + heroAgi + ' + d20 ' + d20 + ' = ' + total + ' ／ DC ' + dc
+        + ' → ' + (escape ? '成功' : '失败');
+    try {
+        queueSection('battle', [escape
+            ? ('玩家未进入战斗，尝试脱离：' + line + '。脱离成功，玩家已离开战场，敌人未能拦住。')
+            : ('玩家未进入战斗，尝试脱离：' + line + '。脱离失败，敌人拦住了退路，战斗仍可开始。')]);
+    } catch (e) { lastError = String(e && e.message || e); }
+
+    if (escape) {
+        clearPendingEncounter();
+        persistPending(null);
+        setBoard({ kind: 'result', at: Date.now(), outcome: '已脱离战斗', win: false, escaped: true, report: line });
+    }
+    return { ok: true, escape, line, total, dc };
 }
 
 export function getBattleState() { return battle; }

@@ -2124,3 +2124,60 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
     .woa-battlecard { transition: none; }
 }
 
+
+/* ---------------------------------------------------------------- 战果牌
+ * 打完不消失：牌子在原地变成「战斗胜利 / 战斗失败 / 已脱离战斗」，
+ * 点一下看战报。视觉上沿用交战牌的骨架，只换语气色，避免多出一套组件。
+ */
+.woa-battlecard.woa-bc-result { cursor: pointer; }
+
+/* 胜：赤金（中国习惯，胜利用红金，不用绿） */
+.woa-battlecard.woa-bc-result.win {
+    border-color: rgba(226, 176, 92, .85);
+    box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, .55),
+        0 8px 24px rgba(0, 0, 0, .5),
+        0 0 26px rgba(226, 176, 92, .28);
+}
+.woa-battlecard.woa-bc-result.win .woa-bc-crest {
+    background: linear-gradient(140deg, rgba(150, 96, 30, .95), rgba(70, 40, 16, .95));
+    box-shadow: 0 0 16px rgba(226, 176, 92, .5), inset 0 0 10px rgba(0, 0, 0, .5);
+}
+
+/* 负：褪色的赤，不刺眼 */
+.woa-battlecard.woa-bc-result.lose {
+    border-color: rgba(150, 92, 84, .7);
+    background:
+        radial-gradient(120% 160% at 8% -20%, rgba(120, 60, 52, .28), transparent 58%),
+        linear-gradient(180deg, rgba(34, 24, 23, .97), rgba(18, 14, 14, .99));
+}
+.woa-battlecard.woa-bc-result.lose .woa-bc-crest {
+    color: #e6b3a8;
+    background: linear-gradient(140deg, rgba(110, 52, 44, .95), rgba(46, 24, 20, .95));
+}
+.woa-battlecard.woa-bc-result.lose .woa-bc-title { color: #e9cfc7; }
+
+/* 撤离：冷色，表示「不打了」 */
+.woa-battlecard.woa-bc-result.escape {
+    border-color: rgba(120, 152, 176, .7);
+    background:
+        radial-gradient(120% 160% at 8% -20%, rgba(80, 118, 146, .26), transparent 58%),
+        linear-gradient(180deg, rgba(22, 30, 36, .97), rgba(14, 18, 22, .99));
+}
+.woa-battlecard.woa-bc-result.escape .woa-bc-crest {
+    color: #cfe0ea;
+    background: linear-gradient(140deg, rgba(54, 84, 104, .95), rgba(24, 36, 44, .95));
+}
+.woa-battlecard.woa-bc-result.escape .woa-bc-title { color: #d7e6ef; }
+
+/* 进行中：不可点，压暗 */
+.woa-battlecard.woa-bc-result.fighting {
+    cursor: default;
+    opacity: .82;
+    border-color: rgba(180, 160, 120, .45);
+}
+.woa-battlecard.woa-bc-result.fighting .woa-bc-go {
+    background: linear-gradient(180deg, #8d7c5c, #6d5f45);
+    color: #f0e6d2;
+}
+

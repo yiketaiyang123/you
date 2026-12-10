@@ -96,7 +96,40 @@ function buildTailHtml(vm) {
  * 设计取向：不要做成提示条 —— 它是一张战书。暗红底 + 赤金描边 + 流光，
  * 与路牌（信息条）在视觉上必须一眼可分。
  */
-function buildBattleCardHtml(p) {
+function buildBattleCardHtml(p, board) {
+    // 战果优先：打完就把牌子改成结果，点开看战报。
+    // 这样玩家不用去翻面板，也不会因为刷新把「刚打赢/打输」这件事丢掉。
+    if (board && board.kind === 'result') {
+        const outcome = String(board.outcome || (board.win ? '战斗胜利' : '战斗失败'));
+        const cls = board.escaped ? 'escape' : (board.win ? 'win' : 'lose');
+        const crest = board.escaped ? '⤺' : (board.win ? '✦' : '✖');
+        const foes = (board.enemies || []).slice(0, 3)
+            .map(e => '<b>' + esc(e.name) + '</b> Lv.' + esc(String(e.level ?? 1)))
+            .join(' · ');
+        return '<div class="woa-root woa-battlecard woa-bc-result ' + cls + '" role="button" tabindex="0"' +
+            ' aria-label="查看战报" data-woa-action="battle-report">' +
+            '<span class="woa-bc-crest"><span>' + crest + '</span></span>' +
+            '<span class="woa-bc-main">' +
+                '<span class="woa-bc-kicker">战 果</span>' +
+                '<span class="woa-bc-title">' + esc(outcome) + '</span>' +
+                '<span class="woa-bc-foes">' + (foes || '本场战斗已结算') + ' · 点击查看战报</span>' +
+            '</span>' +
+            '<span class="woa-bc-go">看战报<i>›</i></span>' +
+        '</div>';
+    }
+    // 战斗中：牌子留着但不可点，避免重复开战
+    if (board && board.kind === 'fighting') {
+        return '<div class="woa-root woa-battlecard woa-bc-result fighting">' +
+            '<span class="woa-bc-crest"><span>⚔</span></span>' +
+            '<span class="woa-bc-main">' +
+                '<span class="woa-bc-kicker">交 战</span>' +
+                '<span class="woa-bc-title">战斗进行中</span>' +
+                '<span class="woa-bc-foes">打开「战斗」页继续编排与推演</span>' +
+            '</span>' +
+            '<span class="woa-bc-go">进行中</span>' +
+        '</div>';
+    }
+
     const foes = (p && Array.isArray(p.enemies)) ? p.enemies : [];
     if (!foes.length) return '';
     const shown = foes.slice(0, 3)
@@ -134,7 +167,8 @@ export async function renderTail() {
         }
 
         // 交战牌先入，尾框后入 —— 顺序即视觉顺序（牌在上、路牌在下）
-        const cardHtml = buildBattleCardHtml(getPendingEncounter());
+        const board = (typeof deps.battleBoard === 'function') ? deps.battleBoard() : null;
+        const cardHtml = buildBattleCardHtml(getPendingEncounter(), board);
         if (cardHtml) {
             const card = document.createElement('div');
             card.innerHTML = cardHtml;
@@ -179,6 +213,11 @@ export async function refreshMinimap(force = false) {
 // ---------------------------------------------------------------------------
 
 function onGlobalClick(e) {
+    // 战果牌：点开看战报
+    if (e.target?.closest?.('[data-woa-action="battle-report"]')) {
+        deps?.showBattleReport?.();
+        return;
+    }
     // 交战牌：进入战斗准备阶段（开战 + 切到战斗页）
     const card = e.target?.closest?.('[data-woa-action="battle-prep"]');
     if (card) {
