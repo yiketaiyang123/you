@@ -32,7 +32,7 @@ import {
 import { ASSETS } from '../prompts/index.js';
 import { normalizeState } from '../core/state_machine.js';
 import {
-    getTranscript, getLogs, clearLogs, clearTranscript, estimateTokens, TASKS,
+    getTranscript, getLogs, clearLogs, clearTranscript, estimateTokens, TASKS, TASK_KEYS,
 } from '../core/transcript.js';
 import { exportAll, importAll, getBackendInfo, loadMap } from '../core/storage_manager.js';
 import {
@@ -355,7 +355,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.7.0 · 提示词 v6.4 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.8.0 · 提示词 v6.4 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {
@@ -640,7 +640,9 @@ async function renderTranscript() {
     let d;
     try { d = await getTranscript(); } catch (_) { d = { tasks: {} }; }
     let html = '';
-    for (const k of ['filter', 'daily', 'map', 'worldpack']) {
+    // 任务清单以 transcript.TASK_KEYS 为唯一来源：
+    // 以前这里手写四个 key，新增任务忘了同步就会漏显示（worldpack 就这样漏过）。
+    for (const k of TASK_KEYS) {
         const t = d.tasks?.[k] ?? {};
         const state = t.ok ? '已完成' : (t.send ? '待返回' : '未触发');
         const chip = t.ok ? 'ok' : '';

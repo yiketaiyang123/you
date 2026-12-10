@@ -1056,11 +1056,26 @@ const ItemKeeper = (function () {
 
             // 新增：锻造 + 绑定
             d.added.forEach(function (x) {
+                var uid = [x.bucket, x.name].join(':');
+                // 「新增」只代表这次快照里没有它，不代表以前没有记录。
+                // seen 丢失、存档迁移、archived 记录重新出现都会走到这里；
+                // 无条件重铸会让同一件装备的数值漂移（玩家会当成「装备被暗改」）。
+                var old = s.items[uid];
+                if (old) {
+                    old.archived = false;
+                    old.count = countOf(x.item);
+                    if (!old.desc) { var d0 = fld(x.item, DESC_KEYS, ''); if (d0) old.desc = String(d0); }
+                    if (!old.type) { var t0 = fld(x.item, TYPE_KEYS, ''); if (t0) old.type = String(t0); }
+                    if (!old.effectText) { var e0 = effectTextOf(x.item); if (e0) old.effectText = e0; }
+                    if (!old.fields) old.fields = snapshotFields(x.item);
+                    bound++;
+                    return;
+                }
                 // 卡里的物品名是 map 的 key，条目本身没有「名称」字段；
                 // 补进去，否则 rec.name 为空，UI 与日志全是一串空白。
                 var src = Object.assign({}, x.item, { 名称: x.name });
                 var rec = forge(src, x.bucket, opts.salt, packNow());
-                rec.uid = [x.bucket, x.name].join(':');
+                rec.uid = uid;
                 rec.firstSeen = Date.now();
                 rec.count = countOf(x.item);
                 s.items[rec.uid] = rec;
@@ -1077,6 +1092,22 @@ const ItemKeeper = (function () {
                 var q2 = fld(x.item, QUALITY_KEYS, '');
                 if (q2 && q2 !== rec.quality) rec.qualityDrift = q2;
                 updated++;
+            });
+
+            // 全量补展示字段：老版本锻造的记录没有 desc/type/effectText。
+            // 必须脱离 diff 做（diff 只在数量/品质变了才报 changed），
+            // 否则「重进会话后卡面描述消失」永远修不掉。
+            // 只补缺的，绝不重掷数值。
+            BUCKETS.forEach(function (b) {
+                Object.keys(curr[b.key] || {}).forEach(function (n) {
+                    var rec = s.items[b.key + ':' + n];
+                    if (!rec) return;
+                    var it0 = curr[b.key][n];
+                    if (!rec.desc) { var dsc = fld(it0, DESC_KEYS, ''); if (dsc) rec.desc = String(dsc); }
+                    if (!rec.type) { var tp = fld(it0, TYPE_KEYS, ''); if (tp) rec.type = String(tp); }
+                    if (!rec.effectText) { var et = effectTextOf(it0); if (et) rec.effectText = et; }
+                    if (!rec.fields) rec.fields = snapshotFields(it0);
+                });
             });
 
             // 移除：不删除记录，只标记，防止同名重获时数值漂移

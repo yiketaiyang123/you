@@ -16,8 +16,12 @@ export const TASKS = Object.freeze({
     filter: '世界助手分析筛选任务',
     daily: '世界助手基础任务',
     map: '地图与空间探索任务',
+    // v2.8 补：这两个任务一直在跑，却没有登记名字，
+    // 于是「本轮收发全文」里出现一行空白（label 为 undefined）。
+    worldpack: '世界规则解析任务',
+    lexicon: '物品词表编译任务',
 });
-export const TASK_KEYS = Object.freeze(['filter', 'daily', 'map']);
+export const TASK_KEYS = Object.freeze(['filter', 'daily', 'map', 'worldpack', 'lexicon']);
 
 const KEY = 'transcript_v1';
 const MAX_LOGS = 200;

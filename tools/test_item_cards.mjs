@@ -122,5 +122,70 @@ group('[5] 记录带全量字段');
     eq(rec.fields['数量'], 3, '数量也在快照里');
 }
 
+/* ---------------------------------------------------------------- 6 */
+group('[6] 老记录补描述（重进会话后卡面不掉描述）');
+{
+    let mem = {};
+    const keeper = IK.createKeeper({
+        store: { get: () => mem, set: (v) => { mem = v; } },
+        salt: 's',
+        log: () => {},
+    });
+    const sd = {
+        主角: {
+            背包: { 旧剑: { 品质: '普通', 类型: '武器', 描述: '一柄蒙尘的旧剑', 效果: { 锋锐: '挥砍 +10' } } },
+            装备: {}, 技能: {},
+        },
+    };
+    // 伪造 v2.6 时代的旧记录：有数值、没有 desc/type/effectText
+    mem = {
+        items: {
+            'bag:旧剑': {
+                name: '旧剑', slot: 'weapon', quality: '普通', unique: false,
+                base: { atk: 37 }, mods: [], effects: [], parsed: true,
+            },
+        },
+        seen: {},
+    };
+    keeper.reconcile(sd);
+    const rec = mem.items['bag:旧剑'];
+    eq(rec.desc, '一柄蒙尘的旧剑', '描述被补上了');
+    eq(rec.type, '武器', '类型被补上了');
+    eq(rec.effectText, '锋锐：挥砍 +10', '效果文本被补上了');
+    eq(rec.base.atk, 37, '数值没有重掷（还是原来那个 37）');
+}
+
+/* ---------------------------------------------------------------- 7 */
+group('[7] 卡池描述取当前快照（旧战斗存档也能显示）');
+{
+    const { installCombatLink, heroCards } = await import('../core/combat_link.js');
+    installCombatLink({
+        load: () => ({
+            // 旧存档：技能副本里没有 desc
+            allies: [{
+                id: 'hero', name: '你', side: 'ally', level: 4,
+                attrs: { str: 10, agi: 10, con: 10, int: 10, spi: 10 },
+                atk: 0, def: 0, hit: 0, eva: 0,
+                hp: { cur: 500, max: 1000 }, mp: { cur: 100, max: 500 }, sp: { cur: 100, max: 500 },
+                skills: [{ name: '领域展开!', power: 100, cost: { mp: 10 }, kind: 'atk', cd: 0, uses: 0 }],
+                cd: {}, uses: {}, status: [], mods: [], shield: 0,
+            }],
+            enemies: [], lines: [], log: [], plans: {},
+        }),
+        save: () => {},
+        snapshot: () => ({
+            hero: { level: 4 },
+            skills: [{ name: '领域展开!', power: 100, desc: '以自身为圆心轰然铺开的复合魔法阵' }],
+            items: [],
+            pools: {},
+        }),
+    });
+    const cards = heroCards();
+    const c = cards.find(x => x.name === '领域展开!');
+    ok(!!c, '卡池里能找到这个技能');
+    eq(c.desc, '以自身为圆心轰然铺开的复合魔法阵', '描述从当前快照补上（不再退回「常规攻击」）');
+    eq(c.power, 100, '数值仍用战斗副本，不被快照改');
+}
+
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
 process.exit(fail ? 1 : 0);

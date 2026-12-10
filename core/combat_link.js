@@ -391,8 +391,30 @@ export function getBattleState() { return battle; }
 /** 主角可用的卡（卡池用）。没开战也能取，准备屏要它。 */
 export function heroCards() {
     const me = battle && battle.allies && battle.allies[0];
+    // 卡面文案必须取「当前」的快照：
+    // 战斗存档里存的是开战那一刻的技能副本，旧档 / 重进会话后它们没有描述，
+    // 卡池就会退回「常规攻击 / 自身增益」——玩家会以为描述丢了。
+    // 只补展示字段（desc / effects / type / tags），数值仍用战斗副本，避免中途改数。
+    const live = {};
+    try {
+        const snap = snapFn ? snapFn() : null;
+        ((snap && snap.skills) || []).forEach(s => { if (s && s.name) live[s.name] = s; });
+        ((snap && snap.items) || []).forEach(s => { if (s && s.name) live[s.name] = s; });
+    } catch (_) { /* noop */ }
+
     const f = me || heroFighter();
-    return f ? Combat.cardsOf(f).map(c => Object.assign({}, c)) : [];
+    if (!f) return [];
+    return Combat.cardsOf(f).map(c => {
+        const s = live[c.name];
+        const card = Object.assign({}, c);
+        if (!s) return card;
+        if (!card.desc) card.desc = s.desc || '';
+        if (!card.effectText) card.effectText = s.effectText || '';
+        if (!card.type) card.type = s.type || '';
+        if (!card.effects || !card.effects.length) card.effects = s.effects || [];
+        if (!card.tags || !card.tags.length) card.tags = s.tags || [];
+        return card;
+    });
 }
 
 /** 某个单位当前可用的卡（队友/敌人自动配牌展示用）。 */

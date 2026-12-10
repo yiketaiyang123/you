@@ -1,6 +1,6 @@
 {
   "name": "world-optimizer-assistant",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
   "type": "module",
   "description": "SillyTavern 扩展「世界优化助手」——地图 / 战斗 / 生产 / 物品 / 注入。本文件只为让 node 按 ESM 解析 tools/ 下的测试与预览脚本，插件本体不走 npm 构建。",
