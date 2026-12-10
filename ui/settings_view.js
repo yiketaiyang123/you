@@ -91,7 +91,7 @@ function skeleton() {
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span>' +
-            '<span class="wx-sbadge">2 项</span></summary>' +
+            '<span class="wx-sbadge">3 项</span></summary>' +
             '<div class="wx-subbody">' +
               '<div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line">' +
                 '<select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select>' +
@@ -101,7 +101,11 @@ function skeleton() {
                 '<select class="wx-select" id="wx-route-map" data-wx-route="map"></select>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button>' +
               '</div></div>' +
-              '<p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p>' +
+              '<div class="wx-route-row"><h4>世界规则解析任务</h4><div class="wx-route-line">' +
+                '<select class="wx-select" id="wx-route-worldpack" data-wx-route="worldpack"></select>' +
+                '<button type="button" class="wx-btn sm" data-wx-act="editRoute:worldpack">编辑</button>' +
+              '</div></div>' +
+              '<p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。世界规则解析是战斗 / 物品 / 生产的前置任务，单独一档。</p>' +
             '</div></details>' +
         '</div></details>' +
 
@@ -123,6 +127,7 @@ function skeleton() {
                 '<button type="button" class="wx-btn sm" data-wx-act="wiTask:daily">基础任务</button>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="wiTask:map">地图任务</button>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="wiTask:filter">筛选任务</button>' +
+                '<button type="button" class="wx-btn sm" data-wx-act="wiTask:worldpack">规则解析</button>' +
               '</div>' +
               '<div class="wx-toolbar" id="wx-wi-modes">' +
                 '<button type="button" class="wx-btn sm" data-wx-act="wiMode:none">不加载</button>' +
@@ -149,6 +154,17 @@ function skeleton() {
                   '<button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button>' +
                 '</div></div>' +
               '<div class="wx-divider"></div>' +
+              '<h4 class="wx-h4">战斗 / 物品与生产</h4>' +
+              '<div class="wx-master" style="margin:0 0 6px">' +
+                '<div><strong>战斗系统</strong><small>战斗结算由插件本地算；需要先知道这张卡的属性原名与层级刻度</small></div>' +
+                '<button type="button" class="wx-switch" id="wx-mod-combat" aria-label="战斗系统"></button>' +
+              '</div>' +
+              '<div class="wx-master" style="margin:0">' +
+                '<div><strong>物品与生产</strong><small>物品锻造与制作检定按本卡的品质档位与属性走</small></div>' +
+                '<button type="button" class="wx-switch" id="wx-mod-item" aria-label="物品与生产"></button>' +
+              '</div>' +
+              '<p class="wx-hintline">这两项共用同一份「世界规则包」。首次开启时插件会先问你要不要现在解析（调用一次插件 AI，每张卡只做一次）；不解析也能用内置刻度，但换一张非西幻卡会算错。</p>' +
+              '<div class="wx-divider"></div>' +
               '<h4 class="wx-h4">桥接协议条目</h4>' +
               '<div class="wx-bridge" data-wx-act="openBridge">' +
                 '<strong>' + esc(BRIDGE_NAME) + '</strong>' +
@@ -163,18 +179,6 @@ function skeleton() {
                 '<button type="button" class="wx-btn sm" id="wx-bridge-legacy" data-wx-act="restoreLegacyBridge" style="display:none">找回迁移前的旧稿</button>' +
                 '<button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button>' +
               '</div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">世界规则包</span>' +
-            '<span class="wx-sbadge" id="wx-wp-badge">读取中</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin-top:0">这张卡怎么算数：属性原名、品质档位、层级系数、槽位词表。战斗 / 物品 / 生产共用同一份，按角色卡各存各的。</p>' +
-              '<div class="wx-code" id="wx-wp-body">读取中…</div>' +
-              '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="parseWorldPack">重新解析本卡规则</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="clearWorldPack">恢复内置刻度</button>' +
-              '</div>' +
-              '<p class="wx-hintline">解析会调用一次插件 AI，每张卡只需一次；进角色会话时会自动解析，失败不阻断任何功能。</p>' +
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span>' +
@@ -198,16 +202,28 @@ function skeleton() {
           '<p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' +
           taskBlock('daily', '世界助手基础任务配置', true) +
           taskBlock('map', '地图与空间探索任务配置', false) +
+          '<details class="wx-sub"><summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">世界规则包（战斗 / 物品 / 生产的前置任务）</span>' +
+            '<span class="wx-sbadge" id="wx-wp-badge">读取中</span></summary>' +
+            '<div class="wx-subbody">' +
+              '<p class="wx-hintline" style="margin-top:0">这张卡怎么算数：属性原名、品质档位、层级系数、槽位词表。只有战斗系统、物品生成与生产制作需要它，地图探索用不到。</p>' +
+              '<div class="wx-code" id="wx-wp-body">读取中…</div>' +
+              '<div class="wx-actions">' +
+                '<button type="button" class="wx-btn primary sm" data-wx-act="parseWorldPack">现在解析本卡规则</button>' +
+                '<button type="button" class="wx-btn sm" data-wx-act="clearWorldPack">恢复内置刻度</button>' +
+              '</div>' +
+              '<p class="wx-hintline">不会自动解析。正常路径是：到「功能与数据输入」开启战斗系统或物品与生产，插件问过你之后才调一次插件 AI（每张卡一次）。它的 API 预设在「连接与模型 → 调用分配」里单独指定，世界书放行在「功能与数据输入 → 世界书条目选择 → 规则解析」里单独设置。</p>' +
+            '</div></details>' +
         '</div></details>' +
 
       /* 4 数据与诊断 */
       '<details class="wx-group" id="grpData"><summary>' +
         '<span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span>' +
-        '<span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary>' +
+        '<span class="wx-gbadge" id="wx-data-badge">4 个任务 · 持续记录</span></summary>' +
         '<div class="wx-gbody">' +
           '<details class="wx-sub" open><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span>' +
-            '<span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary>' +
+            '<span class="wx-sbadge ok">4 个任务 · 持续记录</span></summary>' +
             '<div class="wx-subbody">' +
               '<p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p>' +
               '<div id="wx-taskcards"></div>' +
@@ -420,6 +436,11 @@ function writeForm() {
     // 迁移出来的旧协议稿：有才显示「找回」按钮，避免摆一个点了没用的按钮
     const lg = $('#wx-bridge-legacy');
     if (lg) lg.style.display = String(s.bridgeTextLegacy ?? '').trim() ? '' : 'none';
+    // 战斗 / 物品模块开关（默认开；关掉后相关功能不参与）
+    const mc = $('#wx-mod-combat');
+    if (mc) mc.classList.toggle('on', s.modules?.COMBAT_SYSTEM !== false);
+    const mi = $('#wx-mod-item');
+    if (mi) mi.classList.toggle('on', s.modules?.ITEM_CRAFT !== false);
     const hb = $('#wx-hide-badge');
     if (hb) {
         // 快速模式的注入走常驻提示位、不写聊天记录，这条规则无事可做
@@ -486,7 +507,7 @@ function renderPresets() {
 }
 
 function renderRoutes() {
-    for (const key of ['daily', 'map']) {
+    for (const key of ['daily', 'map', 'worldpack']) {
         const sel = $('#wx-route-' + key);
         if (!sel) continue;
         const cur = s.taskRoutes?.[key] ?? '';
@@ -605,7 +626,7 @@ async function renderTranscript() {
     let d;
     try { d = await getTranscript(); } catch (_) { d = { tasks: {} }; }
     let html = '';
-    for (const k of ['filter', 'daily', 'map']) {
+    for (const k of ['filter', 'daily', 'map', 'worldpack']) {
         const t = d.tasks?.[k] ?? {};
         const state = t.ok ? '已完成' : (t.send ? '待返回' : '未触发');
         const chip = t.ok ? 'ok' : '';
@@ -1173,6 +1194,27 @@ async function onClick(e) {
             if (arb) { arb.textContent = on ? '自动' : '手动'; arb.classList.toggle('ok', on); }
             await save({ combatAutoReport: on },
                 on ? '已开启：收战后自动发一条消息接续写' : '已关闭：战报等你下次发言时一起带上');
+        } else if (t?.closest?.('#wx-mod-combat') || t?.closest?.('#wx-mod-item')) {
+            const isCombat = !!t.closest('#wx-mod-combat');
+            const key = isCombat ? 'COMBAT_SYSTEM' : 'ITEM_CRAFT';
+            const el = $(isCombat ? '#wx-mod-combat' : '#wx-mod-item');
+            const on = !el.classList.contains('on');
+            el.classList.toggle('on', on);
+            await save({ modules: { ...(s.modules ?? {}), [key]: on } },
+                on ? ('已开启「' + (isCombat ? '战斗系统' : '物品与生产') + '」') : ('已关闭「' + (isCombat ? '战斗系统' : '物品与生产') + '」'));
+            // 首次开启且这张卡还没解析过世界规则 → 先问，玩家同意才调一次插件 AI
+            if (on && ctx?.worldpack?.needsInit?.()) {
+                ctx.confirmBox(
+                    '「' + (isCombat ? '战斗系统' : '物品与生产') + '」需要先知道这张卡怎么算数：属性原名、品质档位、层级系数。'
+                    + '现在调用一次插件 AI 解析世界规则吗？每张卡只解析一次。'
+                    + '不解析也能用内置刻度，但换一张非西幻卡（如修仙的根骨 / 神识）会算错。',
+                    async () => {
+                        const r = await ctx.worldpack.consent();
+                        if (r && r.ok) toast('世界规则已解析', 'ok');
+                        else toast('解析未完成：' + ((r && r.errors && r.errors[0]) || (r && r.reason) || '未知原因'), 'warn');
+                        try { await renderWorldPack(); } catch (_) { /* noop */ }
+                    });
+            }
         } else if (t?.closest?.('#wx-activate')) {
             const on = !$('#wx-activate').classList.contains('on');
             $('#wx-activate').classList.toggle('on', on);

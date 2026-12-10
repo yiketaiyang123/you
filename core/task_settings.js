@@ -19,13 +19,16 @@ export const TASK_LABEL = Object.freeze({
     filter: '世界助手分析筛选任务',
     daily: '世界助手基础任务',
     map: '地图与空间探索任务',
+    // 世界规则解析是战斗 / 物品 / 生产的【前置任务】，必须有自己的 API 预设与世界书放行策略
+    // （核心原则第 12 条：每种功能都要独立开关、独立桥接协议、独立 API 接口与放行策略）
+    worldpack: '世界规则解析任务',
 });
 
 /** 设置页新增字段的默认值（合并进 DEFAULT_SETTINGS 的语义，不改旧字段）。 */
 export const UI_DEFAULTS = Object.freeze({
     initialized: false,          // 首次引导是否完成（只弹一次）
     apiPresets: [],              // [{id,name,baseUrl,apiKey,model,timeoutMs,channel,proxyTemplate}]
-    taskRoutes: { daily: '', map: '', filter: '', storage: '' },
+    taskRoutes: { daily: '', map: '', filter: '', worldpack: '', storage: '' },
     bridgeText: '',              // 玩家自定义桥接协议正文；空 = 用 buildBridgePrompt() 默认
     bridgeMode: 'prompt',        // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
     // v1.5.2：世界书按任务加载。none / all / pick(+uids)
@@ -33,6 +36,8 @@ export const UI_DEFAULTS = Object.freeze({
         daily: { mode: 'none', uids: [] },
         map: { mode: 'all', uids: [] },
         filter: { mode: 'all', uids: [] },
+        // 世界规则解析要读卡内的数值总表 / 品质表 / 层级表，默认放行全部
+        worldpack: { mode: 'all', uids: [] },
     },
     regionMap: {                 // 地图页「区域地图」的底图（v1.4.1）
         style: 'parchment',      //   parchment 羊皮纸（西幻）/ ink 水墨（修仙武侠）/ online 联网真实地图（现代都市）
@@ -72,6 +77,7 @@ export function normalizeUiSettings(raw) {
     s.taskRoutes = {
         daily: String(r.daily ?? ''), map: String(r.map ?? ''),
         filter: String(r.filter ?? ''), storage: String(r.storage ?? ''),
+        worldpack: String(r.worldpack ?? ''),
     };
     s.bridgeText = String(raw?.bridgeText ?? '');
     // v1.4.2：桥接协议默认改为「角色卡世界书条目」——玩家能在世界书面板里看到并自行
@@ -106,6 +112,7 @@ export function normalizeUiSettings(raw) {
         daily: mkWB('daily', 'none'),
         map: mkWB('map', 'all'),
         filter: mkWB('filter', 'all'),
+        worldpack: mkWB('worldpack', 'all'),
     };
     // v1.5.0 叙事节奏：默认快速（用户明确要求）；只有显式选 slow 才走前置简报。
     // 老配置没有这两个字段，直接落 fast，不做迁移提示。

@@ -209,8 +209,9 @@ function onChatChanged() {
     if (!itemMounted && hostRef) {
         try { mountItemLink(hostRef).catch(() => { /* noop */ }); } catch (_) { /* noop */ }
     }
-    // 世界规则包同理：进会话才拿得到角色卡与世界书，启动那次多半是空手。
-    try { maybeExtractWorldPack('chat'); } catch (_) { /* noop */ }
+    // 世界规则包【不】在这里自动解析。
+    // 它是战斗 / 物品 / 生产的前置任务，地图探索用不到；进聊天就调一次纯属浪费 token。
+    // 正确时机是玩家在设置里激活战斗或物品模块时，由插件询问、玩家同意后才调一次。
     try { if (isPanelOpen()) refreshAll(); } catch (_) { /* noop */ }
 }
 
@@ -317,6 +318,10 @@ const deps = {
         parse: () => extractWorldPack({ getCtx, settings }),
         clear: () => clearWorldPack(),
         maybe: () => maybeExtractWorldPack('settings'),
+        // 这张卡是否还没解析过世界规则（激活战斗 / 物品模块时用它决定要不要询问）
+        needsInit: () => isBuiltinPack(),
+        // 玩家在弹窗里点了「同意」：强制解析一次，不受自动闸门与重试上限约束
+        consent: () => maybeExtractWorldPack('consent', { force: true }),
         lastReason: () => wpLast,
     },
     renderTail,
@@ -448,12 +453,13 @@ function apiReady() {
  *   - 失败不无限重试（本会话最多 2 次，剩下交给设置页的「重新解析」）
  *   - 模块全关时不抽（那两张表没人读，纯烧 token）
  */
-async function maybeExtractWorldPack(reason) {
+async function maybeExtractWorldPack(reason, opts = {}) {
+    const force = !!opts.force;      // 玩家在弹窗里明确同意 → 不受「自动」闸门与重试上限约束
     if (wpBusy) return noteWp('busy');
-    if (settings.worldpackAuto === false) return noteWp('off');
-    if (!settings.initialized) return noteWp('not-initialized');
+    if (!force && settings.worldpackAuto === false) return noteWp('off');
+    if (!force && !settings.initialized) return noteWp('not-initialized');
     if (!isBuiltinPack()) return noteWp('has-pack');
-    if (wpTries >= 2) return noteWp('tried');
+    if (!force && wpTries >= 2) return noteWp('tried');
     if (!apiReady()) return noteWp('no-api');
 
     const mods = activeModules(settings);
@@ -673,9 +679,7 @@ async function boot() {
                 + (wp.from === 'default'
                     ? '内置刻度（尚未为本卡解析）' + (ok ? '' : ' · 存储依赖未就绪')
                     : '已载入（来源 ' + wp.from + '）'));
-            // 已经进了角色会话（刷新页面后自动恢复上次聊天）就直接补一次；
-            // 否则等 onChatChanged 触发 —— 启动时还没选卡，硬调只会拿到空 profile。
-            if (wp.from === 'default') maybeExtractWorldPack('boot');
+            // 不在启动时自动解析：见 onChatChanged 的说明。
         } catch (e) { console.warn('[WOA] 世界规则包载入失败', e); }
 
         // 物品接管（v1.6.0）：只在 MVU 环境生效，无 MVU 时静默跳过，不影响地图功能

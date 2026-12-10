@@ -60,17 +60,26 @@ export function buildCardProfile(ctx) {
 /**
  * 从当前世界书里挑出可能含数值规则的条目正文。
  * 不调 AI：先按 comment 关键词过一遍，再去掉明显是地理/势力的。
+ *
+ * 放行策略按任务走（settings.worldbookByTask.worldpack）：
+ *   none → 一条都不给（尊重玩家选择，结果会退回内置刻度并给出原因）
+ *   pick → 只给玩家勾选的 uid
+ *   all  → 全部（默认）
  */
 export async function collectRuleEntries(io = {}) {
     const worldNameOf = typeof io.getWorldbookName === 'function' ? io.getWorldbookName : getActiveWorldbookName;
     const readWorld = typeof io.worldInfoGet === 'function' ? io.worldInfoGet : worldInfoGet;
+    const rule = io.worldbookRule || { mode: 'all', uids: [] };
+    const mode = String(rule.mode || 'all');
+    const allow = new Set((Array.isArray(rule.uids) ? rule.uids : []).map(String));
     let worldName = '';
     try { worldName = worldNameOf() || ''; } catch (_) { worldName = ''; }
-    if (!worldName) return { worldName: '', text: '', picked: [] };
+    if (!worldName) return { worldName: '', text: '', picked: [], note: 'no-worldbook' };
+    if (mode === 'none') return { worldName, text: '', picked: [], note: 'wb-none' };
 
     let raw = null;
     try { raw = await readWorld(worldName); } catch (_) { raw = null; }
-    if (!raw) return { worldName, text: '', picked: [] };
+    if (!raw) return { worldName, text: '', picked: [], note: 'read-failed' };
 
     const entriesObj = raw.entries || raw;
     const keys = Array.isArray(entriesObj) ? entriesObj.map((_, i) => i) : Object.keys(entriesObj);
@@ -79,6 +88,8 @@ export async function collectRuleEntries(io = {}) {
         const e = entriesObj[keys[i]];
         if (!e || typeof e !== 'object') continue;
         if (e.disable === true) continue;
+        const uid = String(e.uid ?? keys[i]);
+        if (mode === 'pick' && !allow.has(uid)) continue;
         const name = String(e.comment || e.name || '');
         if (NOISE.test(name)) continue;
         if (!RULE_HINTS.test(name)) continue;
@@ -88,7 +99,7 @@ export async function collectRuleEntries(io = {}) {
         if (picked.length >= MAX_ENTRIES) break;
     }
     const text = picked.map(p => '【' + p.name + '】\n' + p.body).join('\n\n');
-    return { worldName, text, picked: picked.map(p => ({ name: p.name, len: p.len })) };
+    return { worldName, text, picked: picked.map(p => ({ name: p.name, len: p.len })), note: mode === 'pick' && !picked.length ? 'wb-pick-empty' : '' };
 }
 
 /* ------------------------------------------------------------------ 解析 */
@@ -163,7 +174,15 @@ export async function extractWorldPack(deps = {}) {
         return { ok: false, errors: ['读不到角色卡（未选中角色或卡里没有设定文本）'], warnings: [] };
     }
 
-    const rules = await collectRuleEntries({ worldInfoGet: readWorld, getWorldbookName: worldNameOf });
+    const rules = await collectRuleEntries({
+        worldInfoGet: readWorld,
+        getWorldbookName: worldNameOf,
+        // 世界规则解析有自己独立的世界书放行策略（none / all / pick+uid）
+        worldbookRule: (settings && settings.worldbookByTask && settings.worldbookByTask.worldpack) || { mode: 'all', uids: [] },
+    });
+    if (rules.note === 'wb-none') {
+        return { ok: false, errors: ['世界规则解析任务的世界书放行被设成了「不加载」，没有可读的规则条目。请到设置 → 世界书条目选择里给该任务放行。'], warnings: [] };
+    }
     if (!rules.text) {
         // 没有规则条目也能抽——全靠 CARD_PROFILE，抽出来的 quality/attr 多半是"generated"，
         // 但比完全没有强。这里只记 warning，不拦。
@@ -175,9 +194,9 @@ export async function extractWorldPack(deps = {}) {
         ruleEntries: rules.text || '（无）',
     });
 
-    // 模型配置复用「世界助手分析筛选任务」：两者都是一次性的初始化分析，
-    // 不值得为它单独加一个任务槽（设置页会多一整套 UI）。
-    const eff = resolveSettingsForTask(settings, 'filter');
+    // 世界规则解析是战斗 / 物品 / 生产的前置任务，按核心原则必须有自己独立的
+    // API 预设槽（settings.taskRoutes.worldpack），不与筛选任务共用。
+    const eff = resolveSettingsForTask(settings, 'worldpack');
 
     let thinkingShown = false;
     try {
