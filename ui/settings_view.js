@@ -24,8 +24,11 @@ import {
 } from '../core/worldbook.js';
 import {
     injectBridge, removeBridge, locateBridge, resetBridge, getBridgeText,
-    setBridgeMode, getBridgeMode, getBridgeInfo, BRIDGE_NAME,
+    setBridgeMode, getBridgeMode, getBridgePref, getBridgeInfo, BRIDGE_NAME,
 } from '../core/bridge_entry.js';
+import {
+    COMBAT_BRIDGE_NAME, injectCombatBridge, removeCombatBridge, getCombatBridgeInfo,
+} from '../core/combat_bridge.js';
 import { ASSETS } from '../prompts/index.js';
 import { normalizeState } from '../core/state_machine.js';
 import {
@@ -214,6 +217,17 @@ function skeleton() {
               '</div>' +
               '<p class="wx-hintline">不会自动解析。正常路径是：到「功能与数据输入」开启战斗系统或物品与生产，插件问过你之后才调一次插件 AI（每张卡一次）。它的 API 预设在「连接与模型 → 调用分配」里单独指定，世界书放行在「功能与数据输入 → 世界书条目选择 → 规则解析」里单独设置。</p>' +
             '</div></details>' +
+          '<details class="wx-sub"><summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗系统 · 桥接协议（独立条目）</span>' +
+            '<span class="wx-sbadge" id="wx-cb-badge">随模块启停</span></summary>' +
+            '<div class="wx-subbody">' +
+              '<p class="wx-hintline" style="margin-top:0">战斗规则单独一条常驻条目，不再并在地图协议里。关闭「战斗系统」模块时它会自动移除，所以地图和战斗可以分开启停。</p>' +
+              '<div class="wx-code" id="wx-cb-state">读取中…</div>' +
+              '<div class="wx-actions">' +
+                '<button type="button" class="wx-btn primary sm" data-wx-act="reinjectCombat">重新注入战斗协议</button>' +
+                '<button type="button" class="wx-btn danger sm" data-wx-act="delCombatBridge">删除战斗协议条目</button>' +
+              '</div>' +
+            '</div></details>' +
         '</div></details>' +
 
       /* 4 数据与诊断 */
@@ -341,7 +355,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.3.0 · 提示词 v6.3 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.4.0 · 提示词 v6.4 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {
@@ -729,7 +743,31 @@ async function renderWorldPack() {
     body.textContent = lines.join('\n');
 }
 
+/** 战斗协议独立条目的状态（设置页显示用，不需要玩家去翻世界书）。 */
+function renderCombatBridge() {
+    const el = $('#wx-cb-state');
+    const badge = $('#wx-cb-badge');
+    if (!el) return;
+    const on = s.modules?.COMBAT_SYSTEM !== false;
+    const info = getCombatBridgeInfo();
+    const where = on
+        ? (info.effective === 'worldbook'
+            ? ('已写入角色卡世界书' + (info.worldbook ? '「' + info.worldbook + '」' : ''))
+            : (info.effective === 'prompt' ? '扩展提示位（世界书写入不可用时的回落）' : '尚未注入'))
+        : '未注入（战斗系统模块已关闭）';
+    el.textContent = [
+        '条目名    : ' + COMBAT_BRIDGE_NAME,
+        '生效方式  : ' + where,
+        '跟随开关  : ' + (on ? '战斗系统已开启' : '战斗系统已关闭 → 协议已移除'),
+    ].join('\n') + (info.lastError ? '\n注意      : ' + info.lastError : '');
+    if (badge) {
+        badge.textContent = on ? (info.effective === 'worldbook' ? '已写入世界书' : '提示位') : '随模块关闭';
+        badge.classList.toggle('ok', on);
+    }
+}
+
 async function renderDiag() {
+    try { renderCombatBridge(); } catch (_) { /* noop */ }
     const el = $('#wx-diag');
     if (!el) return;
     try {
@@ -1202,6 +1240,10 @@ async function onClick(e) {
             el.classList.toggle('on', on);
             await save({ modules: { ...(s.modules ?? {}), [key]: on } },
                 on ? ('已开启「' + (isCombat ? '战斗系统' : '物品与生产') + '」') : ('已关闭「' + (isCombat ? '战斗系统' : '物品与生产') + '」'));
+            // 立刻维护桥接条目：关掉战斗，世界书里那条协议应当当场消失（可插拔），
+            // 而不是等下一轮生成才生效。
+            try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
+            try { await renderDiag(); } catch (_) { /* noop */ }
             // 首次开启且这张卡还没解析过世界规则 → 先问，玩家同意才调一次插件 AI
             if (on && ctx?.worldpack?.needsInit?.()) {
                 ctx.confirmBox(
@@ -1328,6 +1370,35 @@ async function onClick(e) {
         }
         case 'showFullMap': await showFullMap(); break;
         case 'openBridge': bridgeModal(); break;
+        case 'reinjectCombat': {
+            if (s.modules?.COMBAT_SYSTEM === false) {
+                toast('战斗系统模块已关闭，先开启它再注入协议', 'warn');
+                break;
+            }
+            if (getBridgePref() === 'worldbook') {
+                const r = await injectCombatBridge();
+                toast(r.ok
+                    ? ('战斗协议已写入「' + (r.name || '角色卡世界书') + '」' + (r.verified ? '' : '（读回核对不到，刷新世界书面板确认）'))
+                    : ('注入失败：' + (r.reason || '未知原因')), r.ok ? 'ok' : 'err');
+            } else {
+                // 当前注入方式是扩展提示位：不要往世界书写条目，否则两处都注入
+                try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
+                const info = getCombatBridgeInfo();
+                toast(info.effective === 'prompt'
+                    ? '战斗协议已写入扩展提示位（当前注入方式是提示位）'
+                    : ('未能注入：' + (info.lastError || '先进入角色会话再试')), info.effective === 'prompt' ? 'ok' : 'err');
+            }
+            await renderDiag();
+            break;
+        }
+        case 'delCombatBridge': {
+            ctx.confirmBox('删除「战斗系统 · 桥接协议」条目？战斗模块仍开着的话，下一轮会被自动补写回来。', async () => {
+                const r = await removeCombatBridge();
+                toast(r.removed ? '已删除战斗协议条目' : '已移除战斗协议注入', 'ok');
+                await renderDiag();
+            });
+            break;
+        }
         case 'reinject': {
             const r = await injectBridge(s);
             setBridgeMode(r.mode);
@@ -1361,7 +1432,7 @@ async function onClick(e) {
             break;
         }
         case 'delBridge': {
-            ctx.confirmBox('删除已注入的桥接协议条目？功能停用后可在维护中重新初始化。', async () => {
+            ctx.confirmBox('删除已注入的桥接协议条目（地图 + 战斗两条常驻协议）？功能停用后可在维护中重新初始化。', async () => {
                 const r = await removeBridge();
                 setBridgeMode('prompt');
                 await save({ bridgeMode: 'prompt', bridgePrefSet: true }, r.removed ? '已删除桥接协议条目' : '已移除桥接协议注入');

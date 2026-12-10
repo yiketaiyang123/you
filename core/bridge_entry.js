@@ -20,7 +20,8 @@ import {
     setPrompt, clearPrompt, tryOpenWorldbookPanel,
     WOA_BRIDGE_NAME, WOA_BRIDGE_UID,
 } from './st_adapter.js';
-import { buildBridgePrompt } from '../prompts/index.js';
+import { buildBridgePrompt, getActiveSettings } from '../prompts/index.js';
+import { keepCombatBridge, getCombatBridgeInfo, removeCombatBridge } from './combat_bridge.js';
 
 export const BRIDGE_NAME = WOA_BRIDGE_NAME;
 export const BRIDGE_UID = WOA_BRIDGE_UID;
@@ -75,7 +76,10 @@ const hasBridgeCache = {}; // { 世界书名: true|false }，避免每轮生成�
 export function getBridgeMode() { return lastEffective ?? bridgeMode; }
 /** 诊断用：偏好 / 实际生效 / 最近写入的世界书。 */
 export function getBridgeInfo() {
-    return { pref: bridgeMode, effective: lastEffective ?? bridgeMode, worldbook: lastWrittenName };
+    return {
+        pref: bridgeMode, effective: lastEffective ?? bridgeMode, worldbook: lastWrittenName,
+        combat: getCombatBridgeInfo(),
+    };
 }
 /** 配置的注入偏好；由入口从 settings.bridgeMode 恢复，或由设置页动作切换。 */
 export function getBridgePref() { return bridgeMode; }
@@ -174,6 +178,14 @@ export function sameBridgeText(a, b) {
 let ensureFailUntil = 0;
 
 export async function keepBridge(settings) {
+    // 战斗协议是独立条目：跟着同一个入口统一维护，避免 8 个调用点各写一遍。
+    // 模块关掉时它会被移除，这就是「可插拔」的落点。
+    try {
+        const st = settings || getActiveSettings();
+        // 战斗协议跟随玩家选的注入方式：提示位模式下不再往世界书写条目
+        await keepCombatBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
+    } catch (e) { console.warn('[WOA] 战斗协议维护失败', e); }
+
     let effective = 'prompt';
     if (bridgeMode === 'worldbook') {
         // 没进角色会话 / 这张卡没绑世界书时，绝不写盘。
@@ -310,6 +322,13 @@ export async function injectBridge(settings) {
 /** 删除注入的桥接协议条目（世界书 + 扩展提示位都清）。 */
 export async function removeBridge() {
     let removed = false;
+    // 战斗协议也一起摘掉：它是常驻条目，留着一条「交手前停笔、等插件结算」的协议
+    // 而没有引擎接单，正文 AI 会在每场战斗前停住不动——插件被停用/重置时最坏的情况。
+    let combatRemoved = false;
+    try {
+        const rc = await removeCombatBridge();
+        combatRemoved = !!(rc && rc.removed);
+    } catch (_) { /* noop */ }
     try {
         const name = await resolveName();
         if (name) {
@@ -327,7 +346,7 @@ export async function removeBridge() {
     try { await clearPrompt('WOA_BRIDGE'); } catch (_) { /* noop */ }
     bridgeMode = 'prompt';
     lastEffective = 'prompt';
-    return { ok: true, removed };
+    return { ok: true, removed: removed || combatRemoved, removedCombat: combatRemoved };
 }
 
 /** 在世界书中定位：尝试打开宿主世界书面板，返回是否成功。 */

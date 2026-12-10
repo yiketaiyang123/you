@@ -24,6 +24,7 @@ import slotMapExplore from './slot_map_explore.js';
 import slotMapExploreFast from './slot_map_explore_fast.js';
 import closedMapGen from './closed_map_gen.js';
 import worldbookBridge from './worldbook_bridge.js';
+import bridgeCombat from './bridge_combat.js';
 import worldPackInit from './world_pack_init.js';
 import { buildDirectionLines, nearbyOf, bfsReachable, nodeHasRemaining, directionBetween } from '../core/state_machine.js';
 import { renderGuide, resolveContentMarks } from '../core/schema_validator.js';
@@ -55,6 +56,7 @@ export const ASSETS = {
     slot_map_explore_fast: slotMapExploreFast,
     closed_map_gen: closedMapGen,
     worldbook_bridge: worldbookBridge,
+    bridge_combat: bridgeCombat,
     world_pack_init: worldPackInit,
 };
 
@@ -529,6 +531,15 @@ export function buildBridgePrompt({ settings } = {}) {
         );
     }
     return out;
+}
+
+/**
+ * 战斗系统 · 桥接协议（独立资产，可插拔）。
+ * 与地图协议分开的原因：核心原则要求「每个功能任务都有独立开关与独立桥接协议」，
+ * 捆在一起时，关战斗仍会把战斗规则喂给正文 AI，换地图协议也会牵连战斗。
+ */
+export function buildCombatBridgePrompt() {
+    return String(bridgeCombat.PROMPT ?? '').trim();
 }
 
 export default {

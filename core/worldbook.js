@@ -29,9 +29,12 @@ import {
     worldInfoSave,
     worldInfoList,
     clearAllPrompts,
+    WOA_BRIDGE_NAME,
+    WOA_BRIDGE_UID,
 } from './st_adapter.js';
 import { buildFilterMessages } from '../prompts/index.js';
 import { keepBridge } from './bridge_entry.js';
+import { isCombatBridgeName } from './combat_bridge.js';
 import { showThinking, hideThinking } from '../ui/thinking.js';
 import { requestJson, describeError } from './api_client.js';
 import { resolveSettingsForTask } from './task_settings.js';
@@ -62,6 +65,17 @@ export function normalizeEntries(raw) {
 }
 
 /**
+ * 我们插件自己写的常驻条目（地图协议 / 战斗协议）不算「可接管的原生规则」。
+ * 它们本身就是替换品：被分类器选中再关掉，等于接管刚装的协议把自己关了。
+ */
+function isOwnResidentEntry(e) {
+    const name = String(e?.name ?? '');
+    if (!name) return false;
+    if (name === WOA_BRIDGE_NAME || isCombatBridgeName(name)) return true;
+    return String(e?.uid ?? '') === WOA_BRIDGE_UID;
+}
+
+/**
  * 扫描当前角色绑定的世界书，并调用资产一分类。
  * @returns {{worldName:string|null, entries:Array, detected:Array, warnings:string[], error:string|null}}
  */
@@ -84,7 +98,9 @@ export async function scanRuleEntries(settings, ctx = {}) {
         };
     }
 
-    const payload = entries.map(e => ({ uid: e.uid, name: e.name, content_excerpt: e.content_excerpt }));
+    const payload = entries
+        .filter(e => !isOwnResidentEntry(e))
+        .map(e => ({ uid: e.uid, name: e.name, content_excerpt: e.content_excerpt }));
     const knownUids = new Set(payload.map(e => e.uid));
     // 只让分类器输出【当前激活】的模块：玩家关掉战斗，就不该有条目被归到 COMBAT_SYSTEM
     const modules = activeModules(settings);

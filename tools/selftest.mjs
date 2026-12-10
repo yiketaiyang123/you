@@ -2,7 +2,7 @@
  * 纯逻辑端到端自测（Node 运行，无需浏览器 / 宿主）
  *   node tools/selftest.mjs
  *
- * v2.3.0 / 提示词 v6.0 + v6.1 + v6.3 口径（用户重构的三份提示词：外壳 / 地图与空间维护插槽 / 建图）：
+ * v2.3.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0 口径（用户重构的三份提示词：外壳 / 地图与空间维护插槽 / 建图）：
  *   [1] 世界助手基础任务 = 纯容器：功能开关短路、插槽全文拼入、{{INPUT_MAP_STATE}}
  *       在插槽内填成九键 JSON、<前文剧情> 与 <本轮用户输入> 分开、破限 / 附加设定锚点
  *   [2] 地图与空间探索任务（工具）+ 桥接协议（桥）：只传两项输入、保留尾部 MAP_SIGNAL
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import {
     fill, safeJson, sanitizeCustom, customVars, setActiveSettings, preserveTail,
     buildDailyMessages, buildMapMessages, buildFilterMessages,
-    buildBridgePrompt,
+    buildBridgePrompt, buildCombatBridgePrompt,
     INJECT_HEADER, NOTICE_HEADER, stripInjection, buildMainInjection, buildStageView,
 } from '../prompts/index.js';
 import { sameBridgeText } from '../core/bridge_entry.js';
@@ -405,28 +405,66 @@ test('桥接协议过期判定：只比内容，容忍行尾差异', () => {
     assert.ok(!sameBridgeText(want, want + '\n<Combat_Bridge></Combat_Bridge>'), '多出段落也算变化');
     assert.ok(sameBridgeText('', ''), '空串之间相同');
     assert.ok(!sameBridgeText(null, 'x'), 'null 与有内容不同');
-    // v6.2 的老条目必须被判为过期（它没有战斗段）
-    const v62 = want.slice(0, want.indexOf('<Combat_Bridge>'));
-    assert.ok(!sameBridgeText(v62, want), '缺战斗段的老条目 → 过期');
+    // v6.3 的老条目（地图段后面还挂着战斗段）必须被判为过期：
+    // v6.4 起战斗段拆成独立条目，地图条目里多出这一段就是旧版。
+    assert.ok(!sameBridgeText(want + '\n<Combat_Bridge>旧战斗段</Combat_Bridge>', want), '多出战斗段的老条目 → 过期');
 });
 
-test('桥接协议含战斗段：停笔条件 / 信号样例可解析 / 有战报不再结算', () => {
-    const b = buildBridgePrompt({ settings: null });
-    assert.ok(b.includes('<Combat_Bridge>'), '必须有战斗段');
-    assert.ok(b.includes('交手前停笔'), '必须约束何时停笔');
-    assert.ok(b.includes('BATTLE_SIGNAL'), '必须给出信号名');
-    assert.ok(b.includes('<战斗数据与结果>'), '必须告诉它战报块的名字');
-    assert.ok(b.includes('<action_info>'), '必须明确「有战报就别再输出 action_info」');
-    assert.ok(b.includes('夹紧'), '必须说明虚报数值无效');
-    // 样例 JSON 必须能解析，且字段与代码解析器对得上
-    const m = b.match(/<!--\s*BATTLE_SIGNAL:\s*(\{[\s\S]*?\})\s*-->/);
+test('战斗桥接协议已独立：地图协议不得再含战斗段', () => {
+    const map = buildBridgePrompt({ settings: null });
+    const combat = buildCombatBridgePrompt();
+    assert.ok(!map.includes('<Combat_Bridge>'), '地图协议里不能再有战斗段（否则不可插拔）');
+    assert.ok(!map.includes('BATTLE_SIGNAL'), '地图协议里不能再出现战斗信号');
+    assert.ok(combat.includes('<Combat_Bridge>'), '独立资产必须有战斗段');
+    assert.ok(combat.includes('交手前停笔'));
+    assert.ok(combat.includes('BATTLE_SIGNAL'));
+    assert.ok(combat.includes('<战斗数据与结果>'));
+    assert.ok(combat.includes('<action_info>'), '必须明确「有战报就别再输出 action_info」');
+    assert.ok(combat.includes('夹紧'), '必须说明虚报数值无效');
+    const m = combat.match(/<!--\s*BATTLE_SIGNAL:\s*(\{[\s\S]*?\})\s*-->/);
     assert.ok(m, '协议里要有可复制的信号样例');
     const json = JSON.parse(m[1]);
     assert.ok(Array.isArray(json.foes) && json.foes.length, '样例含 foes 数组');
     assert.ok(json.foes[0].name, '样例敌人有 name');
-    // 地图段的老规矩不能被战斗段带坏
-    assert.ok(b.indexOf('</Map_And_Space_Exploration_Bridge>') < b.indexOf('<Combat_Bridge>'),
-        '地图段在前、战斗段在后（顺序反了会让正文 AI 先读战斗规则）');
+});
+
+test('战斗协议跟着模块开关走：关掉就不再维持', () => {
+    const src = readText('core/combat_bridge.js');
+    assert.ok(src.includes('COMBAT_SYSTEM === false'), '必须读战斗模块开关');
+    assert.ok(src.includes('removeCombatBridge'), '关闭时要能移除条目');
+    const be = readText('core/bridge_entry.js');
+    assert.ok(be.includes('keepCombatBridge'), '必须由统一入口维护，避免 8 个调用点各写一遍');
+    // 入口必须把「玩家选的注入方式」传下去：否则选了提示位模式，战斗协议仍会往
+    // 世界书写条目 —— 删掉条目后下一轮又被写回来，玩家会当成「删不掉」的 bug。
+    assert.ok(/keepCombatBridge\([^)]*preferPrompt/.test(be), '必须把注入方式传给战斗协议');
+    const cb = readText('core/combat_bridge.js');
+    assert.ok(cb.includes('removeOwnEntry'), '进提示位前必须先摘掉世界书里那条，避免两处重复注入');
+});
+
+test('自家常驻协议不算「可接管的原生规则」', () => {
+    const wb = readText('core/worldbook.js');
+    assert.ok(wb.includes('isOwnResidentEntry'), '扫描候选里必须剔除自家条目');
+    assert.ok(wb.includes('COMBAT_BRIDGE_NAME') || wb.includes('isCombatBridgeName'), '战斗协议也要剔除');
+    // 剔除必须发生在构造 payload 的那一步（knownUids 由 payload 推出，跟着一起收紧）
+    const i = wb.indexOf('isOwnResidentEntry(e)');
+    const j = wb.indexOf('const knownUids');
+    assert.ok(i > 0 && i < j, '剔除必须早于 knownUids，否则分类器仍能返回自家 uid');
+});
+
+test('删除桥接 / 重置：战斗条目必须一起摘掉', () => {
+    const be = readText('core/bridge_entry.js');
+    const i = be.indexOf('export async function removeBridge');
+    const seg = be.slice(i, i + 900);
+    assert.ok(seg.includes('removeCombatBridge'), 'removeBridge 必须连带移除战斗协议（否则留下无人结算的停笔协议）');
+    // 战斗协议是常驻条目：插件停用后它还在的话，正文 AI 会在每场战斗前停笔等结算
+    assert.ok(readText('core/st_adapter.js').includes('WOA_COMBAT_PROMPT_KEY'), '提示位键要集中定义，clearAllPrompts 才能清干净');
+    assert.ok(readText('core/st_adapter.js').includes("clearPrompt(WOA_COMBAT_PROMPT_KEY)"), '完全清除必须覆盖战斗提示位');
+});
+
+test('两个协议条目命名一致：全角【WOA】前缀，且兼容早期半角写法', () => {
+    const cb = readText('core/combat_bridge.js');
+    assert.ok(cb.includes("'【WOA】战斗系统 · 桥接协议'"), '与地图条目同款前缀，玩家在世界书列表里认得出');
+    assert.ok(cb.includes('LEGACY_NAMES'), '早期用半角括号写过的条目要能认领，否则变成孤儿常驻条目');
 });
 
 test('桥接协议是用户 4.0 修改版：含 MAP_SIGNAL 与 <空间状态参考> 规则，无 B13 坐标注入占位符', () => {
@@ -1312,7 +1350,7 @@ test('地图页：两个页面切换、始终只有一个；完整结构不在�
     assert.ok(readText('ui/map_art.js').includes('REGION_ART_STYLES'), '缺少底图风格清单');
     // 页脚版本号不写死：跟着 manifest 走，省得每次发版漏掉一处
     const svVer = JSON.parse(readText('manifest.json')).version;
-    assert.ok(sv.includes('世界优化助手 v' + svVer + ' · 提示词 v6.3'), '设置页页脚版本号与 manifest 不一致');
+    assert.ok(sv.includes('世界优化助手 v' + svVer + ' · 提示词 v6.4'), '设置页页脚版本号与 manifest 不一致');
     const css = readText('style.css');
     for (const t of ['.wx-ptab', '.wx-rmap', '.wx-art', '.wx-marker', '.wx-plist', '.wx-place', '.wx-cap', '.wx-tiles']) assert.ok(css.includes(t), 'style.css 缺少 ' + t);
 });
@@ -1546,17 +1584,17 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
     assert.ok(h.includes('我往东走'));
 });
 
-test('版本：manifest / index.js / 设置页页脚 / 8 份提示词生成物', () => {
+test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.3.0');
+    assert.equal(mf.version, '2.4.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
-    assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.3'));
+    assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页顶部版本号曾写死 v1.2.0，截图核对时才发现。这里锁住，别再漂。
     assert.ok(readText('ui/onboarding.js').includes("const PLUGIN_VERSION = '" + mf.version + "';"), '引导页版本常量未同步 manifest');
     // 引导页曾把「战斗结算 / 生产制造」标成"规划中"，而它们 v2.0 就已开放。
     assert.ok(!readText('ui/onboarding.js').includes("planned('战斗结算'"), '引导页不应再把战斗标成规划中');
     assert.ok(!readText('ui/onboarding.js').includes("planned('生产制造'"), '引导页不应再把生产标成规划中');
-    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.3', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1', world_pack_init: 'v1.1' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.0', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1', world_pack_init: 'v1.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }
@@ -1595,7 +1633,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.3.0 / 提示词 v6.0 + v6.1 + v6.3)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.4.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.3.0 / 提示词 v6.0 + v6.1 + v6.3)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.4.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.0)`);

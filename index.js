@@ -43,7 +43,7 @@ import { setActiveSettings } from './prompts/index.js';
 import { clearThinking } from './ui/thinking.js';
 import { normalizeUiSettings } from './core/task_settings.js';
 import { getTranscript } from './core/transcript.js';
-import { keepBridge, setBridgeMode, getBridgePref, getBridgeMode } from './core/bridge_entry.js';
+import { keepBridge, setBridgeMode, getBridgePref, getBridgeMode, getBridgeInfo } from './core/bridge_entry.js';
 import {
     configurePipeline,
     installPipeline,
@@ -119,7 +119,7 @@ import {
 import { extractWorldPack } from './core/world_pack_extract.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -331,6 +331,9 @@ function combatAutoDiag() {
 const deps = {
     getSettings,
     saveSettings,
+    // 「可插拔」的落点：模块开关一变就立刻维护世界书条目（关战斗→协议条目当场移除），
+    // 而不是等下一轮生成时由拦截器顺带维护。设置页点完开关就能看到结果。
+    syncBridge: () => keepBridge(settings),
     getState,
     saveState,
     getCtx,
@@ -816,6 +819,9 @@ async function boot() {
         // 供控制台排查：WOA.diag() / WOA.teardown()
         globalThis.WOA = {
             version: VERSION,
+            // 地图协议 / 战斗协议各自生效在哪（世界书条目 or 提示位）。
+            // 手机上排查「协议是不是旧版」不用翻世界书面板，控制台一句就够。
+            bridge: () => getBridgeInfo(),
             diag: () => ({
                 bridgeMode: getBridgePref(),
                 ui: 'wx-shell',
