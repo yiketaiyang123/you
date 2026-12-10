@@ -99,16 +99,24 @@ function scanFrames() {
 /**
  * 变量 API 适配器：与 Mvu 对象同接口（getCurrentMvuData / replaceCurrentMvuData），
  * 底下走酒馆助手的 getVariables / replaceVariables。只在拿不到 Mvu 对象时才用。
+ *
+ * 导出是为了单测：这段逻辑决定「到底算不算读到变量」，错了会让下游拿到空壳角色。
  */
-function makeVarAdapter(th, caps) {
+export function makeVarAdapter(th, caps) {
     if (!th || !caps.getVariables) return null;
     const opt = { type: 'message', message_id: 'latest' };
     return {
         __woaAdapter: 'tavern-variables',
         getCurrentMvuData() {
-            const v = th.getVariables(opt) || {};
-            if (v && v.stat_data) return v;
-            return { stat_data: (v && v.stat_data) || v || {} };
+            const v = th.getVariables(opt);
+            if (!v || typeof v !== 'object') return null;
+            const sd = v.stat_data;
+            // 只有真的拿到本卡的 stat_data 才算读到。
+            // 早期版本在拿不到时返回 { stat_data: {} }，下游 getSnapshot() 只判
+            // 「有没有 stat_data」，于是把一个空壳当成「有主角」——面板显示全 0，
+            // 开战还能开出一场 0 血的战斗。宁可返回 null，让上层走「没有 MVU」分支。
+            if (sd && typeof sd === 'object' && Object.keys(sd).length) return v;
+            return null;
         },
         replaceCurrentMvuData(data) {
             if (typeof th.replaceVariables === 'function') return th.replaceVariables(data, opt);
