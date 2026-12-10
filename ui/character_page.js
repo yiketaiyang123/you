@@ -93,6 +93,9 @@ function itemCard(it, bucket, actions) {
     if (bl) meta.push(bl);
     if (!it.parsed) meta.push('未解析');
     const extra = [modLine(it), effectLine(it)].filter(Boolean).join(' ｜ ');
+    // 卡里本来就写了描述，以前只在数据里躺着。直接显示出来，
+    // 玩家才知道这玩意是什么、有什么用（也顺手证明「读到了」）。
+    const desc = String(it.desc || '').trim();
     const cnt = bucket === 'bag' && num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
     const btns = (actions || []).map(a =>
         `<button type="button" class="wx-mini ${a.primary ? 'primary' : ''}" data-wx-act="${esc(a.act)}" data-name="${esc(it.name)}">${esc(a.label)}</button>`
@@ -103,6 +106,7 @@ function itemCard(it, bucket, actions) {
         <span class="wx-item-name">${esc(it.name)}${esc(cnt)}</span>
       </div>
       <div class="wx-item-meta">${esc(meta.join(' · '))}</div>
+      ${desc ? `<div class="wx-item-desc">${esc(desc.length > 80 ? desc.slice(0, 80) + '…' : desc)}</div>` : ''}
       ${extra ? `<div class="wx-item-extra">${esc(extra)}</div>` : ''}
       ${btns ? `<div class="wx-item-acts">${btns}</div>` : ''}
     </div>`;

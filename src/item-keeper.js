@@ -56,13 +56,13 @@ const ItemKeeper = (function () {
 
     /* ============================ 二、槽位判定 ============================ */
 
-    // 卡里的「类型」字段是作者/正文 AI 填的，优先信它；认不出再用名字兜底
+    // 卡里的「类型」字段是作者/正文 AI 填的，优先信它；认不出再看标签细类，最后用名字兜底
     var SLOT_RULES = [
-        { slot: 'weapon', re: /剑|刀|斧|锤|枪|矛|戟|弓|弩|杖|棍|鞭|爪|匕|刃|镰|拳套|法器|水晶球|魔导书|符|扇|轮|链|钩|刺|针|sword|blade|axe|hammer|spear|lance|bow|staff|wand|dagger|scythe|mace|claw|whip|gun|rifle|pistol/i },
-        { slot: 'armor', re: /甲|衣|袍|服|靴|鞋|盔|帽|盾|护腕|护手|臂|披风|斗篷|面罩|腰带|护腿|armor|armour|robe|cloak|boots|shoe|helmet|helm|shield|glove|gauntlet|belt|mail|greave/i },
-        { slot: 'trinket', re: /戒|项链|吊坠|护符|坠|镯|环|饰|徽章|印记|耳|冠|面具|眼|ring|amulet|necklace|pendant|bracelet|talisman|charm|brooch|crown|mask/i },
-        { slot: 'consumable', re: /药|丹|剂|卷轴|炸弹|雷|食|饮|酒|肉|果|香|粉|油|potion|elixir|scroll|bomb|food|drink|wine|meat|herb mix/i },
-        { slot: 'material', re: /矿|草|皮|骨|木|石|晶|尘|丝|锭|核|材料|源质|羽毛|鳞|牙|血|精华|ore|ingot|leather|bone|wood|stone|crystal|dust|silk|essence|feather|scale|hide/i }
+        { slot: 'weapon', re: /剑|刀|斧|锤|枪|矛|戟|弓|弩|杖|棍|鞭|爪|匕|刃|镰|拳套|法器|水晶球|魔导书|符|扇|轮|链|钩|刺|针|武器|兵刃|兵器|sword|blade|axe|hammer|spear|lance|bow|staff|wand|dagger|scythe|mace|claw|whip|gun|rifle|pistol|weapon/i },
+        { slot: 'armor', re: /甲|衣|袍|服|靴|鞋|盔|帽|盾|护腕|护手|臂|披风|斗篷|面罩|腰带|护腿|防具|护具|armor|armour|robe|cloak|boots|shoe|helmet|helm|shield|glove|gauntlet|belt|mail|greave/i },
+        { slot: 'trinket', re: /戒|项链|吊坠|护符|坠|镯|环|饰|徽章|印记|耳|冠|面具|眼|饰品|首饰|ring|amulet|necklace|pendant|bracelet|talisman|charm|brooch|crown|mask|trinket|accessory/i },
+        { slot: 'consumable', re: /药|丹|剂|卷轴|炸弹|雷|食|饮|酒|肉|果|香|粉|油|消耗品|消耗|道具|potion|elixir|scroll|bomb|food|drink|wine|meat|herb mix|consumable/i },
+        { slot: 'material', re: /矿|草|皮|骨|木|石|晶|尘|丝|锭|核|材料|素材|源质|羽毛|鳞|牙|血|精华|ore|ingot|leather|bone|wood|stone|crystal|dust|silk|essence|feather|scale|hide|material/i }
     ];
 
     // 技能条目按「类型」区分，不参与槽位判定
@@ -72,13 +72,13 @@ const ItemKeeper = (function () {
 
     function slotOf(item, bucket, pack) {
         if (bucket === 'skill') return 'skill';
-        var type = String(item && item['类型'] || '');
+        var type = String(fld(item, TYPE_KEYS, '') || '');
         if (SKILL_KINDS.test(type)) return 'skill';
 
         // 卡自己的类型词表优先（worldPack.slots）—— 换卡时不用改正则
         var words = pack && pack.slots;
         if (words) {
-            var nm0 = String(item && (item['名称'] || item['名字']) || '');
+            var nm0 = String(fld(item, NAME_KEYS, '') || '');
             for (var a = 0; a < SLOT_KEYS.length; a++) {
                 var list = words[SLOT_KEYS[a]] || [];
                 for (var b = 0; b < list.length; b++) {
@@ -96,7 +96,21 @@ const ItemKeeper = (function () {
         for (var i = 0; i < SLOT_RULES.length; i++) {
             if (SLOT_RULES[i].re.test(type)) return SLOT_RULES[i].slot;
         }
-        var name = String(item && (item['名称'] || item['名字']) || '');
+
+        // 类型只写了粗分类（「武器」「道具」）时，细类在标签里：标签[0] 通常是「单手剑 / 重甲 / 戒指」。
+        // 这一步必须在名字之前 —— 否则「狼牙包铁重骨朵」会先被名字里的「牙/骨」判成材料。
+        var tg = fld(item, TAG_KEYS, null);
+        var tagText = '';
+        if (Array.isArray(tg)) tagText = tg.join(' ');
+        else if (tg && typeof tg === 'object') tagText = Object.keys(tg).join(' ');
+        else if (tg != null) tagText = String(tg);
+        if (tagText) {
+            for (var t = 0; t < SLOT_RULES.length; t++) {
+                if (SLOT_RULES[t].re.test(tagText)) return SLOT_RULES[t].slot;
+            }
+        }
+
+        var name = String(fld(item, NAME_KEYS, '') || '');
         for (var j = 0; j < SLOT_RULES.length; j++) {
             if (SLOT_RULES[j].re.test(name)) return SLOT_RULES[j].slot;
         }
@@ -403,8 +417,8 @@ const ItemKeeper = (function () {
 
     function forge(item, bucket, salt, pack, opts) {
         opts = opts || {};
-        var name = String(item && (item['名称'] || item['名字']) || '').trim();
-        var quality = String(item && item['品质'] || '').trim();
+        var name = String(fld(item, NAME_KEYS, '') || '').trim();
+        var quality = String(fld(item, QUALITY_KEYS, '') || '').trim();
         var slot = opts.slot || slotOf(item, bucket, pack);
 
         // 制作过的：直接还原那件成品（跨槽位一致，重开存档一致）
@@ -412,7 +426,7 @@ const ItemKeeper = (function () {
         if (made) {
             return Object.assign({}, JSON.parse(JSON.stringify(made)), {
                 unique: false,
-                raw: String(item && item['效果'] ? JSON.stringify(item['效果']) : ''),
+                raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
                 fromCraft: true
             });
         }
@@ -423,7 +437,10 @@ const ItemKeeper = (function () {
         if (!tier) {
             return {
                 name: name, slot: slot, quality: quality, unique: true,
-                base: null, mods: [], effects: [], raw: String(item['效果'] ? JSON.stringify(item['效果']) : ''),
+                type: String(fld(item, TYPE_KEYS, '') || ''),
+                tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
+                desc: String(fld(item, DESC_KEYS, '') || ''),
+                base: null, mods: [], effects: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
                 parsed: false
             };
         }
@@ -439,6 +456,11 @@ const ItemKeeper = (function () {
         }
         var out = {
             name: name, slot: slot, quality: quality, unique: false,
+            // 卡里写的东西要留着：类型/标签/描述以前全丢，
+            // 结果 UI 上只剩品质与随机词条，玩家看不到「这是什么、有什么用」。
+            type: String(fld(item, TYPE_KEYS, '') || ''),
+            tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
+            desc: String(fld(item, DESC_KEYS, '') || ''),
             base: base,
             bonus: bonus,
             mods: [],
@@ -468,17 +490,109 @@ const ItemKeeper = (function () {
 
     // 字段别名：不为某一张卡写死；按顺序取第一个存在的
     var BUCKETS = [
-        { key: 'bag', labels: ['背包', '行囊', '物品', '物品栏', 'inventory', 'items', 'bag'] },
-        { key: 'equip', labels: ['装备', '装备栏', 'equipment', 'equips', 'gear'] },
-        { key: 'skill', labels: ['技能', '技能栏', 'abilities', 'skills', 'skill'] }
+        { key: 'bag', labels: ['背包', '行囊', '物品', '物品栏', '储物袋', '次元袋', 'inventory', 'items', 'bag'] },
+        { key: 'equip', labels: ['装备', '装备栏', '穿戴', 'equipment', 'equips', 'gear'] },
+        { key: 'skill', labels: ['技能', '技能栏', '功法', '法术', '术法', 'abilities', 'skills', 'skill'] }
     ];
     var HERO_KEYS = ['主角', '角色', '玩家', '我', 'player', 'character', 'protagonist'];
+
+    /*
+     * 字段别名表。
+     * 卡的作者不同，同一个概念可能写成「名称/名字/物品名」「品质/稀有度/品阶」
+     * 「数量/数目/count」。以前只认第一种，换一张英文卡或另一种写法就整条读空，
+     * 而且**不报错**——最坏的一种失效方式。
+     */
+    var NAME_KEYS = ['名称', '名字', '物品名', '装备名', '技能名', 'name', 'title'];
+    var QUALITY_KEYS = ['品质', '品质等级', '稀有度', '品阶', '品级', 'quality', 'rarity', 'tier', 'grade'];
+    var TYPE_KEYS = ['类型', '类别', '分类', '部位', 'type', 'category', 'kind'];
+    var COUNT_KEYS = ['数量', '数目', '个数', 'count', 'qty', 'quantity'];
+    var DESC_KEYS = ['描述', '介绍', '简介', '说明', 'desc', 'description', 'flavor'];
+    var EFFECT_KEYS = ['效果', 'effect', 'effects'];
+    var TAG_KEYS = ['标签', 'tags', 'label', 'labels'];
 
     function pick(obj, labels) {
         for (var i = 0; i < labels.length; i++) {
             if (obj && Object.prototype.hasOwnProperty.call(obj, labels[i])) return obj[labels[i]];
         }
         return undefined;
+    }
+
+    /** 按别名表取字段（含 0 / '' 这类合法值，不能用 || 兜）。 */
+    function fld(obj, keys, dflt) {
+        var v = pick(obj, keys);
+        return v === undefined ? dflt : v;
+    }
+
+    /** 按别名表写字段：已有哪个键就写哪个，没有就补第一个键。 */
+    function setFld(obj, keys, v) {
+        if (!obj || typeof obj !== 'object') return;
+        for (var i = 0; i < keys.length; i++) {
+            if (Object.prototype.hasOwnProperty.call(obj, keys[i])) { obj[keys[i]] = v; return; }
+        }
+        obj[keys[0]] = v;
+    }
+
+    /** 数量：缺失按 1（卡里不写数量就是单件）。 */
+    function countOf(item) {
+        var v = fld(item, COUNT_KEYS, undefined);
+        var n = Number(v);
+        return isFinite(n) && n > 0 ? n : 1;
+    }
+
+    /**
+     * 把容器归一成 { 名字: 条目 }。
+     * 数组形态（[{名称:'干粮',数量:5}]）在 MVU 卡里很常见，它没有「键即名字」这个前提，
+     * 直接按对象读会得到 0 件——这就是「换了张卡背包全空」最常见的原因。
+     * 注意：返回的条目仍是**原对象**（活引用），写数量才能写回 MVU。
+     */
+    function toItemMap(v) {
+        if (!v || typeof v !== 'object') return {};
+        if (!Array.isArray(v)) return v;
+        var out = {};
+        for (var i = 0; i < v.length; i++) {
+            var it = v[i];
+            if (!it || typeof it !== 'object') continue;
+            var nm = String(fld(it, NAME_KEYS, '') || '').trim() || ('#' + (i + 1));
+            var k = nm, n = 2;
+            while (Object.prototype.hasOwnProperty.call(out, k)) { k = nm + '#' + n; n++; }
+            out[k] = it;
+        }
+        // 记住源数组：删条目时要 splice 原数组，光 delete 键不会同步回 MVU
+        try { Object.defineProperty(out, '__src', { value: v, enumerable: false, configurable: true }); } catch (_) { /* noop */ }
+        return out;
+    }
+
+    /** 从桶里删一件（数组桶要 splice，否则 MVU 里还在）。 */
+    function removeFromBucket(bucket, name) {
+        if (!bucket) return;
+        var src = bucket.__src;
+        if (Array.isArray(src)) {
+            for (var i = src.length - 1; i >= 0; i--) {
+                var it = src[i];
+                if (it && typeof it === 'object' && (String(fld(it, NAME_KEYS, '')) === name || String(it.name || '') === name)) {
+                    src.splice(i, 1);
+                }
+            }
+        }
+        delete bucket[name];
+    }
+
+    /** 往桶里加一件（数组桶直接 push）。 */
+    function addToBucket(bucket, name, item) {
+        if (!bucket) return;
+        var src = bucket.__src;
+        if (Array.isArray(src)) src.push(item);
+        bucket[name] = item;
+    }
+
+    /** 逐层取路径（支持把背包放在「物品.背包」这种嵌套里）。 */
+    function getPath(obj, path) {
+        var cur = obj;
+        for (var i = 0; i < path.length; i++) {
+            if (!cur || typeof cur !== 'object') return undefined;
+            cur = cur[path[i]];
+        }
+        return cur;
     }
 
     // 发现的字段名缓存：同一棵 stat_data 反复取（derive/recalc/tick）时不必重扫
@@ -501,8 +615,11 @@ const ItemKeeper = (function () {
         var out = {};
         BUCKETS.forEach(function (b) {
             var found = d.buckets[b.key];
-            var v = found ? hero[found.label] : pick(hero, b.labels);
-            out[b.key] = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+            var v;
+            if (found && found.path && found.path.length) v = getPath(hero, found.path);
+            else if (found) v = hero[found.label];
+            else v = pick(hero, b.labels);
+            out[b.key] = toItemMap(v);
         });
         return out;
     }
@@ -530,7 +647,17 @@ const ItemKeeper = (function () {
 
     /* ============================ 七点五、派生与穿戴 ============================ */
 
-    function heroOf(statData) { return pick(statData, HERO_KEYS) || {}; }
+    /**
+     * 取「角色」那一层。
+     * 不能只用 HERO_KEYS 猜：有的卡叫「角色数据 / 玩家信息 / 档案」，
+     * 别名表列不全就会把整棵数据读成 {}，然后所有数值安静地变成 0。
+     * discover() 已经能靠结构找出它，这里直接复用。
+     */
+    function heroOf(statData) {
+        var d = discovered(statData || {});
+        if (d && d.heroKey && statData && statData[d.heroKey]) return statData[d.heroKey];
+        return pick(statData, HERO_KEYS) || {};
+    }
 
     function slotDefaultPos(slot) {
         return slot === 'weapon' ? '右手' : slot === 'armor' ? '躯干' : slot === 'trinket' ? '饰品' : '随身';
@@ -650,16 +777,16 @@ const ItemKeeper = (function () {
         }
         var item = bag[name];
         var rec = items && (items['bag:' + name] || items['equip:' + name]);
-        var pos = position || item['位置'] || slotDefaultPos(rec && rec.slot);
+        var pos = position || fld(item, POS_KEYS, '') || slotDefaultPos(rec && rec.slot);
 
         var displaced = null;
         Object.keys(equip).forEach(function (k) {
-            var kpos = equip[k]['位置'] || '随身';
-            if (kpos === pos) { bag[k] = equip[k]; delete equip[k]; displaced = k; }
+            var kpos = fld(equip[k], POS_KEYS, '') || '随身';
+            if (kpos === pos) { addToBucket(bag, k, equip[k]); removeFromBucket(equip, k); displaced = k; }
         });
 
-        equip[name] = Object.assign({}, item, { 位置: pos });
-        delete bag[name];
+        addToBucket(equip, name, Object.assign({}, item, { 位置: pos }));
+        removeFromBucket(bag, name);
         return { ok: true, name: name, position: pos, displaced: displaced };
     }
 
@@ -670,8 +797,8 @@ const ItemKeeper = (function () {
         if (!Object.prototype.hasOwnProperty.call(equip, name)) {
             return { ok: false, reason: 'not_equipped', name: name };
         }
-        bag[name] = equip[name];
-        delete equip[name];
+        addToBucket(bag, name, equip[name]);
+        removeFromBucket(equip, name);
         return { ok: true, name: name };
     }
 
@@ -687,7 +814,7 @@ const ItemKeeper = (function () {
         }
         var n = Math.max(1, Number(times) || 1);
         var entry = bag[name];
-        var have = Number(entry['数量'] == null ? 1 : entry['数量']);
+        var have = countOf(entry);
         if (have < n) return { ok: false, reason: 'not_enough', name: name, have: have, need: n };
 
         var rec = items && (items['bag:' + name] || items['equip:' + name]);
@@ -696,9 +823,10 @@ const ItemKeeper = (function () {
 
         // 效果文本 → 数值（卡的效果是纯文本 map，能解析就解析，不能就算了）
         var texts = [];
-        var eff = entry['效果'];
+        var eff = fld(entry, EFFECT_KEYS, null);
         if (eff && typeof eff === 'object') Object.keys(eff).forEach(function (k) { texts.push(k + '：' + eff[k]); });
-        if (entry['描述']) texts.push(String(entry['描述']));
+        var descTxt = fld(entry, DESC_KEYS, '');
+        if (descTxt) texts.push(String(descTxt));
         var blob = texts.join('；');
 
         var heal = blob.match(HEAL_RE);
@@ -717,7 +845,7 @@ const ItemKeeper = (function () {
         }
 
         var left = have - n;
-        if (left <= 0) delete bag[name]; else entry['数量'] = left;
+        if (left <= 0) removeFromBucket(bag, name); else setFld(entry, COUNT_KEYS, left);
 
         return {
             ok: true, name: name, used: n, left: Math.max(0, left),
@@ -822,7 +950,7 @@ const ItemKeeper = (function () {
                 out[b.key] = {};
                 Object.keys(buckets[b.key] || {}).forEach(function (n) {
                     var it = buckets[b.key][n] || {};
-                    out[b.key][n] = { q: it['品质'] || '', t: it['类型'] || '', n: it['数量'] || 1 };
+                    out[b.key][n] = { q: fld(it, QUALITY_KEYS, '') || '', t: fld(it, TYPE_KEYS, '') || '', n: countOf(it) };
                 });
             });
             return out;
@@ -857,7 +985,7 @@ const ItemKeeper = (function () {
                 var rec = forge(src, x.bucket, opts.salt, packNow());
                 rec.uid = [x.bucket, x.name].join(':');
                 rec.firstSeen = Date.now();
-                rec.count = Number(x.item['数量'] || 1);
+                rec.count = countOf(x.item);
                 s.items[rec.uid] = rec;
                 bound++;
                 log('绑定 ' + x.name + ' → ' + rec.slot + (rec.effects.length ? ' · ' + rec.effects.map(function (e) { return e.name; }).join('/') : ''));
@@ -868,8 +996,9 @@ const ItemKeeper = (function () {
                 var uid = [x.bucket, x.name].join(':');
                 var rec = s.items[uid];
                 if (!rec) return;
-                rec.count = Number(x.item['数量'] || 1);
-                if (x.item['品质'] && x.item['品质'] !== rec.quality) rec.qualityDrift = x.item['品质'];
+                rec.count = countOf(x.item);
+                var q2 = fld(x.item, QUALITY_KEYS, '');
+                if (q2 && q2 !== rec.quality) rec.qualityDrift = q2;
                 updated++;
             });
 
@@ -906,44 +1035,86 @@ const ItemKeeper = (function () {
 
     /**
      * 不预设字段名，运行时发现「这一张卡」把背包/装备/技能放在哪。
-     * 三级：别名命中 → 形状启发 → 放弃（返回 null，调用方走默认路径）。
+     * 四级：别名命中 → 嵌套一层 → 形状启发 → 放弃（调用方走默认路径）。
      *
-     * 形状启发的依据：MVU 卡的容器一定是 `{ 物品名: { 品质|quality, 类型|type, ... } }`。
-     * 这和命名无关，所以能通吃中文卡、英文卡、以及把背包塞在「行囊/储物袋/次元袋」里的卡。
+     * v2.6 起不再要求「条目必须带品质」：
+     *   很多卡的道具只有 数量 + 描述（干粮、绷带、火绒盒），按旧规则会被判成
+     *   「不是物品容器」，整包读出 0 件且不报错。现在认得信号更宽：
+     *   品质 / 类型 / 数量 / 描述 / 效果 / 标签，任一即可。
      */
-    var QUALITY_KEYS = ['品质', '品质等级', '稀有度', 'quality', 'rarity', 'tier', 'grade'];
     var POS_KEYS = ['位置', '部位', 'slot', 'position', 'equipped'];
 
-    function looksLikeItemContainer(v) {
-        if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
-        var names = Object.keys(v);
-        if (!names.length) return false;
+    /** 明显不是物品容器的字段：状态、任务、关系、资产、登神长阶… */
+    var CONTAINER_DENY = /状态|buff|debuff|任务|quest|关系|好感|资产|地产|登神|要素|权能|法则|神位|神国|日志|记录|log|设置|setting|标记|flag|统计|成就|已完成/i;
+    /** 名字命中这些词的容器，即使空着、即使条目不像物品，也认。 */
+    var BUCKET_NAME_RE = /背包|行囊|物品|储物|次元袋|装备|穿戴|技能|功法|法术|术法|inventory|bag|items|equip|skill|spell/i;
+
+    /** 单条像不像物品：任一信号即可（不再强制品质）。 */
+    function looksLikeItem(it) {
+        if (!it || typeof it !== 'object' || Array.isArray(it)) return false;
+        if (pick(it, QUALITY_KEYS) !== undefined) return true;
+        if (pick(it, TYPE_KEYS) !== undefined) return true;
+        if (pick(it, COUNT_KEYS) !== undefined) return true;
+        if (pick(it, DESC_KEYS) !== undefined) return true;
+        if (pick(it, EFFECT_KEYS) !== undefined) return true;
+        if (pick(it, TAG_KEYS) !== undefined) return true;
+        if (pick(it, POS_KEYS) !== undefined) return true;
+        return false;
+    }
+
+    function itemsOf(v) {
+        if (!v || typeof v !== 'object') return [];
+        return Array.isArray(v) ? v : Object.keys(v).map(function (k) { return v[k]; });
+    }
+
+    function looksLikeItemContainer(v, name) {
+        if (!v || typeof v !== 'object') return false;
+        var nm = String(name || '');
+        if (CONTAINER_DENY.test(nm)) return false;
+        var list = itemsOf(v);
+        if (!list.length) {
+            // 空对象/空数组：只有名字像背包时才认（新开局背包就是 {}）
+            return BUCKET_NAME_RE.test(nm);
+        }
+        // 名字像背包：不再看内容（有些卡把背包做成「分类名: 内容」的二级结构）
+        if (BUCKET_NAME_RE.test(nm)) return true;
         var hit = 0, total = 0;
-        for (var i = 0; i < Math.min(names.length, 8); i++) {
-            var it = v[names[i]];
+        for (var i = 0; i < Math.min(list.length, 8); i++) {
+            var it = list[i];
             if (!it || typeof it !== 'object' || Array.isArray(it)) continue;
             total++;
-            if (pick(it, QUALITY_KEYS) !== undefined) hit++;
+            if (looksLikeItem(it)) hit++;
         }
-        if (!total) {
-            // 空对象也算候选：新开局背包常常是 {}
-            return names.length === 0;
-        }
-        return hit / total >= 0.6;
+        if (!total) return false;
+        return hit / total >= 0.5;
     }
 
     function hasPos(v) {
-        var names = Object.keys(v || {});
-        for (var i = 0; i < Math.min(names.length, 8); i++) {
-            var it = v[names[i]];
+        var list = itemsOf(v);
+        for (var i = 0; i < Math.min(list.length, 8); i++) {
+            var it = list[i];
             if (it && typeof it === 'object' && pick(it, POS_KEYS) !== undefined) return true;
         }
         return false;
     }
 
     /**
+     * 这个对象是不是「分类节点」：键里还套着 背包/装备/技能。
+     * 例：{ 物品: { 背包: {...}, 装备: {...} } } —— 别名会先命中「物品」，
+     * 但真正的背包在它下面一层，直接当背包读会把整包读成一件叫「背包」的东西。
+     */
+    function isCategoryNode(v) {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+        var ks = Object.keys(v);
+        if (ks.length > 24) return false;
+        return ks.some(function (k) {
+            return BUCKETS.some(function (b) { return b.labels.indexOf(k) >= 0; });
+        });
+    }
+
+    /**
      * @returns {{heroKey:string|null, buckets:Object, via:string}}
-     *   buckets[key] = { label, weak } —— label 是真实字段名
+     *   buckets[key] = { label, path?, weak } —— label 是真实字段名，path 用于嵌套
      */
     function discover(statData) {
         statData = statData || {};
@@ -954,27 +1125,62 @@ const ItemKeeper = (function () {
         for (var i = 0; i < HERO_KEYS.length; i++) {
             if (statData[HERO_KEYS[i]] && typeof statData[HERO_KEYS[i]] === 'object') { heroKey = HERO_KEYS[i]; break; }
         }
+        // 一级半：根上没人叫「主角」，就找「哪个对象里装着物品容器」。
+        // 有的卡把角色数据叫「角色数据 / 玩家信息 / 档案」，别名表永远列不全，
+        // 但「它里面有个背包」这件事是结构事实，不依赖命名。
+        if (!heroKey) {
+            var roots = Object.keys(statData).filter(function (k) {
+                return statData[k] && typeof statData[k] === 'object' && !Array.isArray(statData[k]);
+            });
+            for (var r = 0; r < roots.length && !heroKey; r++) {
+                var cand = statData[roots[r]];
+                var ck = Object.keys(cand);
+                for (var q = 0; q < ck.length; q++) {
+                    if (looksLikeItemContainer(cand[ck[q]], ck[q])) { heroKey = roots[r]; out.via = 'hero-shape'; break; }
+                }
+            }
+        }
+
         if (heroKey) {
             out.heroKey = heroKey;
             var hero = statData[heroKey];
             BUCKETS.forEach(function (b) {
                 for (var j = 0; j < b.labels.length; j++) {
-                    if (hero[b.labels[j]] && typeof hero[b.labels[j]] === 'object') {
+                    var v0 = hero[b.labels[j]];
+                    // 命中别名但它是分类节点（里面还套着背包）→ 交给下面的嵌套扫描
+                    if (v0 && typeof v0 === 'object' && !isCategoryNode(v0)) {
                         out.buckets[b.key] = { label: b.labels[j], weak: false };
                         break;
                     }
                 }
             });
+            // 嵌套一层：如「物品: { 背包: {...} }」「装备: { 当前: {...} }」
+            if (Object.keys(out.buckets).length < 3) {
+                Object.keys(hero).forEach(function (k) {
+                    var sub = hero[k];
+                    if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return;
+                    var subKeys = Object.keys(sub);
+                    if (subKeys.length > 24) return;      // 太大，不像分类节点
+                    subKeys.forEach(function (k2) {
+                        var b = BUCKETS.filter(function (x) { return !out.buckets[x.key]; })
+                            .filter(function (x) { return x.labels.indexOf(k2) >= 0; })[0];
+                        if (!b) return;
+                        if (!sub[k2] || typeof sub[k2] !== 'object') return;
+                        out.buckets[b.key] = { label: k2, path: [k, k2], weak: true };
+                        out.via = 'nested';
+                    });
+                });
+            }
             // 技能栏最常见的别名是「功法/法术」，别名表兜不住时靠形状
         }
 
         // 二级：形状启发，补上别名没找到的桶
         var need = ['bag', 'equip', 'skill'].filter(function (k) { return !out.buckets[k]; });
         if (need.length && heroKey) {
-            out.via = out.via === 'alias' ? 'alias+shape' : 'shape';
+            out.via = out.via === 'alias' ? 'alias+shape' : (out.via === 'hero-shape' ? 'hero-shape+shape' : 'shape');
             var h = statData[heroKey] || {};
             var cands = Object.keys(h).filter(function (k) {
-                return k.charAt(0) !== '_' && looksLikeItemContainer(h[k]);
+                return k.charAt(0) !== '_' && looksLikeItemContainer(h[k], k);
             });
             // 带「位置」字段的是装备栏，其余按名字/内容分
             need.forEach(function (k) {
@@ -986,7 +1192,7 @@ const ItemKeeper = (function () {
                     if (k === 'equip' && hasPos(v)) { out.buckets.equip = { label: name, weak: true }; break; }
                     if (k !== 'equip' && !hasPos(v)) {
                         if (k === 'skill' && /技能|功法|法术|术法|ability|skill|spell/i.test(name)) { out.buckets.skill = { label: name, weak: true }; break; }
-                        if (k === 'bag' && /背包|行囊|物品|储物|袋|inventory|bag|item/i.test(name)) { out.buckets.bag = { label: name, weak: true }; break; }
+                        if (k === 'bag' && BUCKET_NAME_RE.test(name)) { out.buckets.bag = { label: name, weak: true }; break; }
                     }
                 }
             });
