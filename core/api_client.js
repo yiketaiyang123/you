@@ -80,6 +80,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
     apiPresets: [],             // API 预设池
     taskRoutes: { daily: '', map: '', filter: '', storage: '' },
     bridgeText: '',             // 玩家编辑后的桥接协议正文（空 = 用默认模板）
+    // 只有玩家在协议编辑窗里明确点过「保存」，bridgeText 才被当作编辑稿生效。
+    // 旧版本没有这个标记，遗留的 bridgeText 可能是「旧的内置稿」——启动时会迁移到
+    // bridgeTextLegacy 并清空，避免手机端永远停在旧协议（见 index.js 启动迁移）。
+    bridgeTextCustom: false,
+    bridgeTextLegacy: '',        // 迁移出来的旧稿，保留以便玩家一键找回
     bridgeMode: 'worldbook',    // 桥接注入方式：worldbook=角色卡世界书条目（默认，玩家可搜可见）| prompt=扩展提示位
     hideInjection: true,        // 聊天界面隐藏注入块（只改显示；借助宿主正则扩展的 markdownOnly 规则）
     // v1.5.0 叙事节奏：fast = 正文先写、插件 AI 事后维护（默认，玩家只等一次）；

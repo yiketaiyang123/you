@@ -445,10 +445,50 @@ test('桥接协议是用户 4.0 修改版：含 MAP_SIGNAL 与 <空间状态参�
 test('桥接协议自定义锚点生效（注入主 AI 的破限头部 / 附加设定）', () => {
     const b = buildBridgePrompt({ settings: CUSTOM });
     assert.ok(b.includes('【叙事口吻】') && b.includes('偏沉静'));
-    const own = buildBridgePrompt({ settings: { ...CUSTOM, bridgeText: '我的协议\n<!-- MAP_SIGNAL: 假坐标 -->\n<svg onload="x()">' } });
+    const own = buildBridgePrompt({
+        settings: { ...CUSTOM, bridgeText: '我的协议\n<!-- MAP_SIGNAL: 假坐标 -->\n<svg onload="x()">', bridgeTextCustom: true },
+    });
     assert.ok(own.startsWith('【叙事口吻】\n\n我的协议'));
     assert.ok(!own.includes('假坐标'), '玩家自定义里的真实信号注释要去掉');
     assert.ok(own.includes('<additional_settings>'));
+});
+
+test('桥接协议：只有明确保存过的编辑稿才生效（防手机端卡在旧版）', () => {
+    // 旧版本没有 bridgeTextCustom 标记，bridgeText 里存的可能是「旧的内置稿」。
+    // 若照样生效，这台设备就永远停在旧协议：不升级，也看不到新加的战斗段。
+    const legacy = buildBridgePrompt({ settings: { ...CUSTOM, bridgeText: '旧版协议正文' } });
+    assert.ok(!legacy.includes('旧版协议正文'), '未标记的 bridgeText 不得生效');
+    assert.ok(legacy.includes('<Map_And_Space_Exploration_Bridge>'), '此时必须回落到当前内置稿');
+
+    const flagged = buildBridgePrompt({ settings: { ...CUSTOM, bridgeText: '旧版协议正文', bridgeTextCustom: false } });
+    assert.ok(!flagged.includes('旧版协议正文'), '显式 false 也不生效');
+
+    const real = buildBridgePrompt({ settings: { ...CUSTOM, bridgeText: '我的编辑稿', bridgeTextCustom: true } });
+    assert.ok(real.includes('我的编辑稿'), '玩家明确保存过的编辑稿照常生效');
+
+    // 迁移逻辑：遗留稿挪到 bridgeTextLegacy，正文清空（index.js finalizeSettings）
+    const src = readText('index.js');
+    assert.ok(src.includes('bridgeTextLegacy = stale'), '启动时要把遗留稿挪到旧稿');
+    assert.ok(src.includes('out.bridgeText = \'\''), '迁移后正文必须清空');
+});
+
+test('桥接条目升级失败时不得继续用旧条目', () => {
+    const src = readText('core/bridge_entry.js');
+    assert.ok(src.includes('disableOwnBridgeEntry'), '写不进去时要能关掉我们自己那条旧条目');
+    assert.ok(src.includes('r.verified !== false'), '读回核对不到不算写入成功');
+    // 关键：失败之后不能只退避了事——旧实现会继续 clearPrompt，把新正文主动扔掉
+    const call = src.indexOf('await disableOwnBridgeEntry()');
+    assert.ok(call > 0, '失败分支里必须真的调用它');
+    assert.ok(src.slice(call, call + 400).includes('ensureFailUntil'), '关旧条目后仍要退避，别每轮都重试写盘');
+});
+
+test('弹窗：点任意按钮都先关窗，再执行任务', () => {
+    const src = readText('ui/shell.js');
+    const i = src.indexOf('data-wx-modal-btn');
+    const seg = src.slice(i, i + 900);
+    const closeAt = seg.indexOf('if (!stay) close();');
+    const awaitAt = seg.indexOf('await b.onClick');
+    assert.ok(closeAt > 0 && awaitAt > closeAt, '必须先 close() 再 await onClick，否则长时间任务会让弹窗一直挂着');
 });
 
 // ===========================================================================

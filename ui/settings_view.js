@@ -160,6 +160,7 @@ function skeleton() {
                 '<button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button>' +
+                '<button type="button" class="wx-btn sm" id="wx-bridge-legacy" data-wx-act="restoreLegacyBridge" style="display:none">找回迁移前的旧稿</button>' +
                 '<button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button>' +
               '</div>' +
             '</div></details>' +
@@ -416,6 +417,9 @@ function writeForm() {
     if (ar) ar.classList.toggle('on', arOn);
     const arb = $('#wx-autoreport-badge');
     if (arb) { arb.textContent = arOn ? '自动' : '手动'; arb.classList.toggle('ok', arOn); }
+    // 迁移出来的旧协议稿：有才显示「找回」按钮，避免摆一个点了没用的按钮
+    const lg = $('#wx-bridge-legacy');
+    if (lg) lg.style.display = String(s.bridgeTextLegacy ?? '').trim() ? '' : 'none';
     const hb = $('#wx-hide-badge');
     if (hb) {
         // 快速模式的注入走常驻提示位、不写聊天记录，这条规则无事可做
@@ -941,7 +945,9 @@ function apiModal(preset) {
 // ---------------------------------------------------------------------------
 
 function bridgeModal() {
-    const text = String(s.bridgeText ?? '').trim() || getBridgeText(s);
+    // 只有玩家明确保存过的编辑稿才算「我的版本」；遗留的 bridgeText 已在启动时迁移走
+    const mine = (s.bridgeTextCustom === true) ? String(s.bridgeText ?? '').trim() : '';
+    const text = mine || getBridgeText(s);
     ctx.openModal({
         title: '桥接协议条目',
         bodyHtml: '<p style="margin-bottom:10px">' + esc(BRIDGE_NAME) + '</p>' +
@@ -951,7 +957,9 @@ function bridgeModal() {
             { label: '取消', cls: '' },
             { label: '保存', cls: 'primary', onClick: async (ov) => {
                 const v = String(ov.querySelector('#wx-bridge-text')?.value ?? '');
-                await save({ bridgeText: v }, '内容已保存 · 请点击「重新注入」使其生效');
+                // 明确标记为「玩家编辑稿」：只有打了这个标记，正文才会用编辑稿而不是内置稿。
+                // 否则插件升级后会被判成「旧的内置稿」而迁移走（手机端卡在旧版就是这么来的）。
+                await save({ bridgeText: v, bridgeTextCustom: true }, '内容已保存 · 请点击「重新注入」使其生效');
             } },
         ],
     });
@@ -1296,7 +1304,16 @@ async function onClick(e) {
             ctx.confirmBox('恢复桥接协议为默认内容？你在插件或世界书里的修改会被覆盖。', async () => {
                 const r = await resetBridge(s);
                 setBridgeMode(r.mode);
-                await save({ bridgeText: '', bridgeMode: r.mode, bridgePrefSet: true }, '已恢复默认 · 请点击「重新注入」使其生效');
+                await save({ bridgeText: '', bridgeTextCustom: false, bridgeMode: r.mode, bridgePrefSet: true }, '已恢复默认 · 请点击「重新注入」使其生效');
+                writeForm(); await renderDiag();
+            });
+            break;
+        }
+        case 'restoreLegacyBridge': {
+            const legacy = String(s.bridgeTextLegacy ?? '');
+            if (!legacy) { toast('没有可找回的旧稿', 'warn'); break; }
+            ctx.confirmBox('把迁移前的旧协议正文恢复为「我的编辑稿」？恢复后协议升级不会再自动覆盖它。', async () => {
+                await save({ bridgeText: legacy, bridgeTextCustom: true }, '旧稿已恢复 · 请点击「重新注入」使其生效');
                 writeForm(); await renderDiag();
             });
             break;

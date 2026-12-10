@@ -143,12 +143,26 @@ async function getSettings() {
  * 并深度合并嵌套的 customPrompts，避免设置面板只提交部分任务时丢掉其它任务的值；
  * 最后把桥接注入方式同步到 bridge_entry 模块状态。
  */
+/** 本次启动是否迁移过旧协议稿（迁移结果要落盘一次）。 */
+let bridgeMigrated = false;
+
 function finalizeSettings(s) {
     const out = normalizeUiSettings(s);
     out.customPrompts = {
         ...DEFAULT_SETTINGS.customPrompts,
         ...(s?.customPrompts ?? {}),
     };
+    // 遗留协议稿迁移：旧版本没有 bridgeTextCustom 标记，bridgeText 里存的可能是
+    // 「旧的内置稿」。那会让这台设备永远停在旧协议（不升级、也看不到新加的战斗段）。
+    // 这里把它挪到 bridgeTextLegacy 保留，正文回到当前内置版；玩家可在设置页一键找回。
+    const stale = String(out.bridgeText ?? '').trim();
+    if (stale && out.bridgeTextCustom !== true) {
+        out.bridgeTextLegacy = stale;
+        out.bridgeText = '';
+        out.bridgeTextCustom = false;
+        bridgeMigrated = true;
+        try { console.info('[WOA] 检测到旧版桥接协议正文，已迁移到「旧稿」并恢复为当前内置协议'); } catch (_) { /* noop */ }
+    }
     setBridgeMode(out.bridgeMode);
     return out;
 }
@@ -623,6 +637,8 @@ async function boot() {
 
         const saved = await storage.loadSettings();
         settings = finalizeSettings(saved ?? {});
+        // 迁移过旧协议稿就落盘一次，否则每次启动都会重复迁移、且设置页看不到「旧稿」
+        if (bridgeMigrated) { try { await saveSettings(settings); } catch (_) { /* noop */ } }
         setActiveSettings(settings);
         setWorldbookRules(settings.worldbookByTask);
 

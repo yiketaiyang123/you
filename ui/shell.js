@@ -80,11 +80,19 @@ export function openModal(o = {}) {
         const el = ov.querySelector('[data-wx-modal-btn="' + i + '"]');
         if (!el) return;
         el.addEventListener('click', async () => {
-            let keep = false;
-            try { keep = !!(await b.onClick?.(ov, close)); } catch (e) {
+            // 先关窗、再干活。
+            // 旧实现是「await 完 onClick 才 close()」，而很多确认按钮的 onClick 里
+            // 是一次插件 AI 调用（十几秒），表现就是「点了确定没反应，只好再点取消」。
+            // 关掉之后再读 ov 仍然有效（节点只是脱离了文档，querySelector 照常工作），
+            // 所以接管清单、协议编辑这类需要读输入框的弹窗不受影响。
+            // 只有显式 keepOpen 的按钮（如「复制全文」）才留在原地。
+            const stay = !!b.keepOpen;
+            if (!stay) close();
+            try {
+                await b.onClick?.(ov, close);
+            } catch (e) {
                 toast('操作失败：' + String(e?.message ?? e), 'err');
             }
-            if (!keep && !b.keepOpen) close();
         });
     });
     try { o.onOpen?.(ov, close); } catch (_) { /* noop */ }

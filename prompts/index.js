@@ -504,7 +504,10 @@ export function sanitizeBridgeText(text) {
 export function buildBridgePrompt({ settings } = {}) {
     const s = settings ?? getActiveSettings();
     const cv = customVars(s, 'bridge');
-    const custom = String(s?.bridgeText ?? '').trim();
+    // 只有玩家【明确保存过】的编辑稿才覆盖内置稿（bridgeTextCustom === true）。
+    // 旧版本没有这个标记，可能把「旧的内置稿」存进了 bridgeText —— 那会让手机端
+    // 永远停在旧协议：既不升级、也看不到新加的战斗段，而内容比对还判定为「一致」。
+    const custom = (s?.bridgeTextCustom === true) ? String(s?.bridgeText ?? '').trim() : '';
     // v6.2：用户版协议没有 {{JAILBREAK_HEADER}} / {{ADDITIONAL_SETTINGS}} 占位符，
     // 改由代码在最前与最后追加，两组设置继续生效（内置稿与自定义稿同样处理）。
     const body = custom ? sanitizeBridgeText(custom) : String(worldbookBridge.PROMPT ?? '').trim();

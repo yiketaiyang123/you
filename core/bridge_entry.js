@@ -89,7 +89,7 @@ export function invalidateBridgeCache() {
     for (const k of Object.keys(hasBridgeCache)) delete hasBridgeCache[k];
 }
 
-/** 当前角色绑定的世界书里是否已经有桥接条目。读取失败时沿用配置偏好（不误判）。 */
+/** 当前角色绑定的世界书里是否已经有【生效中】的桥接条目。读取失败时沿用配置偏好（不误判）。 */
 async function activeWorldbookHasBridge() {
     const name = await resolveName();
     if (!name) return false;
@@ -98,7 +98,9 @@ async function activeWorldbookHasBridge() {
     try {
         const raw = await worldInfoGet(name);
         for (const k of Object.keys(raw ?? {})) {
-            if (isBridge(raw[k], k)) { found = true; break; }
+            const e = raw[k];
+            // 被我们自己标记 disable 的条目不算数：那是「写不进去时改走提示位」的降级态
+            if (isBridge(e, k) && !(e && e.disable === true)) { found = true; break; }
         }
         hasBridgeCache[name] = found;
         if (found) lastWrittenName = name;   // 刷新页面后诊断仍能显示条目在哪本世界书
@@ -106,6 +108,34 @@ async function activeWorldbookHasBridge() {
     } catch (_) {
         return bridgeMode === 'worldbook';
     }
+}
+
+/**
+ * 把我们自己那条桥接条目标记为 disable（只改这一个字段，不碰任何原生条目）。
+ * 用在「条目已过期、但覆盖写不进去」的场合：不关掉它，正文 AI 就永远读旧协议
+ * （旧实现此时还会清掉提示位的新正文，等于把新版本主动扔掉）。
+ */
+async function disableOwnBridgeEntry() {
+    try {
+        const name = await resolveName();
+        if (!name) return false;
+        const raw = await worldInfoGet(name);
+        const obj = {};
+        let hit = false;
+        for (const k of Object.keys(raw ?? {})) {
+            const e = raw[k];
+            if (isBridge(e, k) && !(e && e.disable === true)) {
+                obj[k] = { ...e, disable: true };
+                hit = true;
+            } else {
+                obj[k] = e;
+            }
+        }
+        if (!hit) return false;
+        await worldInfoSave(name, obj);
+        delete hasBridgeCache[name];
+        return true;
+    } catch (_) { return false; }
 }
 
 /**
@@ -119,7 +149,11 @@ async function activeWorldbookBridgeContent() {
     try {
         const raw = await worldInfoGet(name);
         for (const k of Object.keys(raw ?? {})) {
-            if (isBridge(raw[k], k)) return String(raw[k].content ?? '');
+            const e = raw[k];
+            if (!isBridge(e, k)) continue;
+            // 被关掉的条目视同「没有」：这样下一轮会重新尝试写入，而不是判定为一致
+            if (e && e.disable === true) return null;
+            return String(e.content ?? '');
         }
     } catch (_) { /* noop */ }
     return null;
@@ -161,12 +195,17 @@ export async function keepBridge(settings) {
             let r = null;
             try { r = await injectBridge(settings); } catch (e) { r = { ok: false, reason: String(e?.message ?? e) }; }
             bridgeMode = pref;                       // 自动补写不改变玩家选的偏好
-            if (r?.ok && r.mode === 'worldbook') {
+            const wrote = !!(r && r.ok && r.mode === 'worldbook' && r.verified !== false);
+            if (wrote) {
                 console.info('[WOA] 桥接条目已' + (stale ? '升级（内容与当前版本不一致，已覆盖）' : '自动补写')
                     + '到世界书「' + r.name + '」');
             } else {
+                // 写不进去 / 读回核对不到：绝不能继续让旧条目生效。
+                // 关掉我们自己那条，改由扩展提示位注入当前版本正文。
+                const off = await disableOwnBridgeEntry();
                 ensureFailUntil = Date.now() + 5 * 60 * 1000;
-                console.warn('[WOA] 桥接条目自动补写失败，5 分钟内回落扩展提示位：' + (r?.reason ?? '未知'));
+                console.warn('[WOA] 桥接条目' + (stale ? '升级' : '补写') + '失败（' + (r?.reason ?? '未知') + '）'
+                    + (off ? '，已关闭旧条目并改走扩展提示位' : '，5 分钟内回落扩展提示位'));
             }
         }
         if (await activeWorldbookHasBridge()) {
