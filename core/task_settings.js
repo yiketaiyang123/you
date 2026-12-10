@@ -22,13 +22,15 @@ export const TASK_LABEL = Object.freeze({
     // 世界规则解析是战斗 / 物品 / 生产的【前置任务】，必须有自己的 API 预设与世界书放行策略
     // （核心原则第 12 条：每种功能都要独立开关、独立桥接协议、独立 API 接口与放行策略）
     worldpack: '世界规则解析任务',
+    // 物品词表编译：把引擎能力翻成本世界用词，产出生成协议（v2.9）
+    lexicon: '物品词表编译任务',
 });
 
 /** 设置页新增字段的默认值（合并进 DEFAULT_SETTINGS 的语义，不改旧字段）。 */
 export const UI_DEFAULTS = Object.freeze({
     initialized: false,          // 首次引导是否完成（只弹一次）
     apiPresets: [],              // [{id,name,baseUrl,apiKey,model,timeoutMs,channel,proxyTemplate}]
-    taskRoutes: { daily: '', map: '', filter: '', worldpack: '', storage: '' },
+    taskRoutes: { daily: '', map: '', filter: '', worldpack: '', lexicon: '', storage: '' },
     bridgeText: '',              // 玩家自定义桥接协议正文；空 = 用 buildBridgePrompt() 默认
     bridgeMode: 'prompt',        // 桥接注入方式：prompt=扩展提示位 | worldbook=角色卡世界书条目
     // v1.5.2：世界书按任务加载。none / all / pick(+uids)
@@ -38,6 +40,8 @@ export const UI_DEFAULTS = Object.freeze({
         filter: { mode: 'all', uids: [] },
         // 世界规则解析要读卡内的数值总表 / 品质表 / 层级表，默认放行全部
         worldpack: { mode: 'all', uids: [] },
+        // 词表编译与规则解析读的是同一批条目（属性/品质/行业/数值）
+        lexicon: { mode: 'all', uids: [] },
     },
     regionMap: {                 // 地图页「区域地图」的底图（v1.4.1）
         style: 'parchment',      //   parchment 羊皮纸（西幻）/ ink 水墨（修仙武侠）/ online 联网真实地图（现代都市）

@@ -289,6 +289,22 @@ function modsWith(f, extra) {
 }
 
 /* ============================ 三、六、护盾与状态 ============================ */
+/*
+ * 下面是引擎**真正会结算**的 id 清单，也是「能力清单」的唯一事实来源：
+ * 生成协议、词表映射、战斗结算三处都读它，避免「协议里写了、引擎算不了」。
+ * 增删 id 必须同时改 applyOnHit 的 switch —— selftest 里有一条断言守着。
+ */
+const EFFECT_IDS = [
+    'shield', 'regen', 'bleed', 'burn', 'poison', 'frostbite',
+    'stun', 'imprison', 'slow', 'hit_down', 'blind', 'crit_amp', 'lifesteal',
+];
+
+/** 引擎支持的词条键（check.* / flat.* / pct.*）。 */
+const MOD_KEYS = [
+    'check.hit', 'check.eva', 'check.init', 'check.save', 'check.resist', 'check.flee', 'check.crit',
+    'flat.add', 'flat.reduce', 'pct.dmgOut', 'pct.dmgIn', 'pct.cost',
+];
+
 
 /** 护盾吸收：先扣盾，再扣血。返回被吸收的量。 */
 function absorbShield(target, dmg) {
@@ -1259,6 +1275,8 @@ function summary(st) {
         .filter(Boolean).join(' · ');
 }
 
+export const EFFECT_IDS_LIST = EFFECT_IDS;
+export const MOD_KEYS_LIST = MOD_KEYS;
 export const TIER_COEF_LIST = TIER_COEF;
 export const GRADE_LIST = GRADE_TABLE;
 
@@ -1274,4 +1292,5 @@ export default {
     ensurePlans, findFighter, pickPlayTarget,
     // v2.5 词条与特效（mods / effects）
     aggMods, modsFor, modsWith, absorbShield, addStatus, turnStartFor, applyOnHit,
+    EFFECT_IDS, MOD_KEYS,
 };

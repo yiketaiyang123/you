@@ -324,6 +324,8 @@ export const WOA_BRIDGE_UID = 'woa_bridge_map_explore';
 // 战斗协议在地图协议之外单独占一个提示位（世界书写不进去时的回落）。
 // 键名放这里是为了 clearAllPrompts 能一并清掉，避免残留一条没人管的常驻协议。
 export const WOA_COMBAT_PROMPT_KEY = 'WOA_COMBAT_BRIDGE';
+// 物品生成协议同理由（世界书写不进去时回落提示位）
+export const WOA_ITEM_PROMPT_KEY = 'WOA_ITEM_BRIDGE';
 
 function isBridgeEntry(e, k) {
     return !!(e && (e.comment === WOA_BRIDGE_NAME || String(e.uid ?? k) === WOA_BRIDGE_UID));
@@ -435,6 +437,7 @@ export async function clearAllPrompts() {
     const host = await detectHost();
     await clearPrompt('WOA_BRIDGE');
     await clearPrompt(WOA_COMBAT_PROMPT_KEY);
+    await clearPrompt(WOA_ITEM_PROMPT_KEY);
     await clearPrompt('WOA_DIRECTOR');
     await clearPrompt('WOA_STAGE');
     if (host.promptChannel === 'worldbook-fallback') await worldbookFallbackClearAll();

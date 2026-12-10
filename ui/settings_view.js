@@ -141,6 +141,18 @@ function skeleton() {
               '<div class="wx-wi-list" id="wx-wi-list"></div>' +
               '<p class="wx-hintline" id="wx-wi-note">基础任务只做位置与地图维护，默认不加载世界书（0 token）；地图生成与开局筛选默认加载全部。</p>' +
             '</div></details>' +
+          // 物品生成协议（v2.9）：词表由插件 AI 编译，注入成常驻条目
+          '<details class="wx-sub"><summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">物品生成协议（词表 + 注入）</span>' +
+            '<span class="wx-sbadge" id="wx-lex-badge">未生成</span></summary>' +
+            '<div class="wx-subbody">' +
+              '<p class="wx-hintline" id="wx-lex-state">还没有为本卡编译物品词表。编译后正文 AI 只能按协议里的字段与用词产出物品，插件才读得准。</p>' +
+              '<div class="wx-toolbar">' +
+                '<button type="button" class="wx-btn sm" data-wx-act="buildLexicon">编译词表并注入</button>' +
+                '<button type="button" class="wx-btn sm" data-wx-act="clearLexicon">清除</button>' +
+              '</div>' +
+              '<p class="wx-hintline">会花一次插件 AI 调用（走「物品词表编译任务」的 API 预设）。产物同时写进角色卡世界书的常驻条目「【WOA】物品生成 · 协议」；物品模块关闭时会自动移除。</p>' +
+            '</div></details>' +
           '<details class="wx-sub" open><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span>' +
             '<span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary>' +
@@ -355,7 +367,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.8.0 · 提示词 v6.4 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.9.0 · 提示词 v6.4 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {
@@ -745,6 +757,34 @@ async function renderWorldPack() {
     body.textContent = lines.join('\n');
 }
 
+/** 物品生成协议的状态（设置页显示用）：玩家不用去翻世界书。 */
+function renderLexicon() {
+    const el = $('#wx-lex-state');
+    const badge = $('#wx-lex-badge');
+    if (!el) return;
+    let d = null;
+    try { d = ctx.lexicon?.diag?.(); } catch (_) { d = null; }
+    const bridge = d && d.bridge ? d.bridge : null;
+    const lines = [];
+    if (!d || !d.ready) {
+        lines.push('状态      : 尚未编译（正文 AI 目前不受约束，物品按卡内字段读）');
+        if (badge) { badge.textContent = '未生成'; badge.classList.remove('ok'); }
+    } else {
+        lines.push('状态      : 已生成（' + d.effects + ' 条特效词 · 协议 ' + d.protocolLen + ' 字）');
+        const eff = bridge ? bridge.effective : 'off';
+        lines.push('生效方式  : ' + (eff === 'worldbook'
+            ? ('世界书条目「' + (bridge.worldbook || '角色卡世界书') + '」')
+            : eff === 'prompt' ? '扩展提示位（世界书写不进去时的回落）' : '未注入（模块关闭，或还没编译）'));
+        if (bridge && bridge.lastError) lines.push('提醒      : ' + bridge.lastError);
+        if (badge) {
+            badge.textContent = eff === 'worldbook' ? '已注入' : eff === 'prompt' ? '提示位' : '未注入';
+            badge.classList.toggle('ok', eff !== 'off');
+        }
+    }
+    if (s.modules?.ITEM_CRAFT === false) lines.push('物品模块  : 已关闭 —— 协议不会维持，关闭时会自动移除');
+    el.textContent = lines.join('\n');
+}
+
 /** 战斗协议独立条目的状态（设置页显示用，不需要玩家去翻世界书）。 */
 function renderCombatBridge() {
     const el = $('#wx-cb-state');
@@ -770,6 +810,7 @@ function renderCombatBridge() {
 
 async function renderDiag() {
     try { renderCombatBridge(); } catch (_) { /* noop */ }
+    try { renderLexicon(); } catch (_) { /* noop */ }
     const el = $('#wx-diag');
     if (!el) return;
     try {
@@ -1429,6 +1470,29 @@ async function onClick(e) {
             if (!legacy) { toast('没有可找回的旧稿', 'warn'); break; }
             ctx.confirmBox('把迁移前的旧协议正文恢复为「我的编辑稿」？恢复后协议升级不会再自动覆盖它。', async () => {
                 await save({ bridgeText: legacy, bridgeTextCustom: true }, '旧稿已恢复 · 请点击「重新注入」使其生效');
+                writeForm(); await renderDiag();
+            });
+            break;
+        }
+        case 'buildLexicon': {
+            const on = s.modules?.ITEM_CRAFT !== false;
+            if (!on) { toast('「物品与生产」模块已关闭，先开启再编译协议', 'warn'); break; }
+            toast('正在编译物品词表（一次插件 AI 调用）…', 'info');
+            let r = null;
+            try { r = await ctx.lexicon.build(); } catch (e) { r = { ok: false, errors: [String(e?.message ?? e)] }; }
+            if (r && r.ok) {
+                const n = Array.isArray(r.lexicon?.effects) ? r.lexicon.effects.length : 0;
+                toast('词表已生成（' + n + ' 条特效词）并写入世界书', 'ok');
+            } else {
+                toast('编译失败：' + String((r && r.errors && r.errors[0]) || '未知原因'), 'err');
+            }
+            writeForm(); await renderDiag();
+            break;
+        }
+        case 'clearLexicon': {
+            ctx.confirmBox('清除已编译的物品词表，并移除世界书里的「【WOA】物品生成 · 协议」条目？', async () => {
+                try { await ctx.lexicon.clear(); } catch (_) { /* noop */ }
+                toast('已清除物品词表与协议条目', 'ok');
                 writeForm(); await renderDiag();
             });
             break;

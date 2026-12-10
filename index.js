@@ -118,9 +118,15 @@ import {
     validatePack, mapAttrs, defaultPack, isBuiltinPack,
 } from './core/world_pack.js';
 import { extractWorldPack } from './core/world_pack_extract.js';
+import {
+    installLexiconStore, loadLexicon, getLexicon, setLexicon,
+    clearLexicon, isLexiconReady, buildReverseMap,
+} from './core/lexicon_store.js';
+import { extractLexicon } from './core/lexicon_extract.js';
+import { keepItemBridge, removeItemBridge, getItemBridgeInfo, ITEM_BRIDGE_NAME } from './core/item_bridge.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.8.0';
+const VERSION = '2.9.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -373,6 +379,19 @@ const deps = {
         // 玩家在弹窗里点了「同意」：强制解析一次，不受自动闸门与重试上限约束
         consent: () => maybeExtractWorldPack('consent', { force: true }),
         lastReason: () => wpLast,
+    },
+    // 物品词表 / 生成协议（设置页展示与手动生成）
+    lexicon: {
+        get: () => getLexicon(),
+        ready: () => isLexiconReady(),
+        build: () => extractLexicon({ getCtx, settings, onReady: () => keepItemBridge(settings, { preferPrompt: settings.bridgeMode !== 'worldbook' }) }),
+        clear: () => clearLexicon(),
+        diag: () => ({
+            ready: isLexiconReady(),
+            effects: (getLexicon() && Array.isArray(getLexicon().effects)) ? getLexicon().effects.length : 0,
+            protocolLen: (getLexicon() && getLexicon().protocol) ? String(getLexicon().protocol).length : 0,
+            bridge: getItemBridgeInfo(),
+        }),
     },
     renderTail,
     refreshMinimap,
@@ -790,6 +809,15 @@ async function boot() {
                 read: (sc, k) => storage.read(sc, k),
                 write: (sc, k, v) => storage.write(sc, k, v),
             }).ok;
+            // 物品词表与生成协议：与规则包同一套存储依赖，读回上一轮的编译结果
+            try {
+                installLexiconStore({
+                    getScope: () => storage.chatScope(getCtx()),
+                    read: (sc, k) => storage.read(sc, k),
+                    write: (sc, k, v) => storage.write(sc, k, v),
+                });
+                await loadLexicon();
+            } catch (e) { console.warn('[WOA] 词表载入失败', e); }
             const wp = await ensureWorldPack();
             console.info('[WOA] 世界规则包：'
                 + (wp.from === 'default'
@@ -890,6 +918,36 @@ async function boot() {
                 // WOA.worldpack.maybe() 手动触发一次「该抽就抽」（走同一套闸门，不强制）
                 maybe: () => maybeExtractWorldPack('manual'),
                 tries: () => wpTries,
+            },
+            // 物品词表 / 生成协议（v2.9）
+            //   WOA.lexicon.get()      看当前词表
+            //   WOA.lexicon.build()    编译一次（花一次插件 AI 调用）并注入协议条目
+            //   WOA.lexicon.clear()    清掉词表与协议条目
+            //   WOA.lexicon.reverse()  看反查表（术语→id），排查「写了却不结算」用
+            lexicon: {
+                get: () => getLexicon(),
+                ready: () => isLexiconReady(),
+                diag: () => ({
+                    ready: isLexiconReady(),
+                    effects: (() => { const l = getLexicon(); return l && Array.isArray(l.effects) ? l.effects.length : 0; })(),
+                    protocolLen: (() => { const l = getLexicon(); return l && l.protocol ? String(l.protocol).length : 0; })(),
+                    bridge: getItemBridgeInfo(),
+                }),
+                build: () => extractLexicon({
+                    getCtx,
+                    settings,
+                    onReady: () => keepItemBridge(settings, { preferPrompt: settings.bridgeMode !== 'worldbook' }),
+                }),
+                clear: async () => {
+                    const r = await clearLexicon();
+                    try { await removeItemBridge(); } catch (_) { /* noop */ }
+                    return r;
+                },
+                reverse: () => {
+                    const rev = buildReverseMap(getLexicon());
+                    return { map: rev.map, dup: rev.dup, count: Object.keys(rev.map).length };
+                },
+                entryName: () => ITEM_BRIDGE_NAME,
             },
             // 物品 / 战斗数据：UI 与调试共用同一个入口
             items: {

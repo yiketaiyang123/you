@@ -22,6 +22,7 @@ import {
 } from './st_adapter.js';
 import { buildBridgePrompt, getActiveSettings } from '../prompts/index.js';
 import { keepCombatBridge, getCombatBridgeInfo, removeCombatBridge } from './combat_bridge.js';
+import { keepItemBridge, removeItemBridge } from './item_bridge.js';
 
 export const BRIDGE_NAME = WOA_BRIDGE_NAME;
 export const BRIDGE_UID = WOA_BRIDGE_UID;
@@ -184,7 +185,9 @@ export async function keepBridge(settings) {
         const st = settings || getActiveSettings();
         // 战斗协议跟随玩家选的注入方式：提示位模式下不再往世界书写条目
         await keepCombatBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
-    } catch (e) { console.warn('[WOA] 战斗协议维护失败', e); }
+        // 物品生成协议同理：内容来自插件 AI 编译的词表，没编译过就什么都不做
+        await keepItemBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
+    } catch (e) { console.warn('[WOA] 常驻协议维护失败', e); }
 
     let effective = 'prompt';
     if (bridgeMode === 'worldbook') {
@@ -329,6 +332,7 @@ export async function removeBridge() {
         const rc = await removeCombatBridge();
         combatRemoved = !!(rc && rc.removed);
     } catch (_) { /* noop */ }
+    try { await removeItemBridge(); } catch (_) { /* noop */ }
     try {
         const name = await resolveName();
         if (name) {
