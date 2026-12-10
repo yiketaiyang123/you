@@ -1966,3 +1966,161 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
     .wx-b2 .b2-chip-a { width: 154px; }
     .wx-b2 .b2-pool { grid-template-rows: repeat(2, 112px); grid-auto-columns: 124px; }
 }
+
+/* ---------------------------------------------------------------- 交战牌
+ * 位置：正文末尾、路牌（.woa-tail）之上。由 ui/tail_and_minimap.js 挂到最后一楼。
+ * 语气：不是「提示条」，是「战书」——暗红底 + 赤金描边 + 呼吸感的辉光。
+ * 颜色优先跟随酒馆主题变量，拿不到才用这里的兜底值。
+ */
+.woa-battlecard {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 6px;
+    padding: 13px 15px;
+    border-radius: 12px;
+    cursor: pointer;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+        radial-gradient(120% 160% at 8% -20%, rgba(206, 138, 66, .30), transparent 58%),
+        radial-gradient(90% 140% at 100% 120%, rgba(150, 34, 34, .26), transparent 62%),
+        linear-gradient(180deg, rgba(40, 27, 21, .97), rgba(20, 15, 14, .99));
+    border: 1px solid rgba(206, 138, 66, .55);
+    box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, .55),
+        inset 0 1px 0 rgba(255, 214, 150, .12),
+        0 7px 22px rgba(0, 0, 0, .5),
+        0 0 24px rgba(206, 138, 66, .14);
+    transition: transform .16s ease, box-shadow .22s ease, border-color .22s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 斜向流光：只有交战牌有，路牌没有 —— 一眼区分「这里能打」 */
+.woa-battlecard::before {
+    content: '';
+    position: absolute;
+    inset: -40% -60%;
+    background: linear-gradient(104deg, transparent 42%, rgba(255, 226, 176, .16) 50%, transparent 58%);
+    transform: translateX(-38%);
+    animation: woa-bc-sheen 6.4s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* 内描边（铆钉感） */
+.woa-battlecard::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 8px;
+    border: 1px solid rgba(206, 138, 66, .22);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.woa-battlecard:hover {
+    transform: translateY(-1px);
+    border-color: rgba(238, 178, 104, .95);
+    box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, .55),
+        inset 0 1px 0 rgba(255, 214, 150, .18),
+        0 10px 26px rgba(0, 0, 0, .55),
+        0 0 30px rgba(238, 178, 104, .26);
+}
+.woa-battlecard:active { transform: translateY(0) scale(.995); }
+.woa-battlecard:focus-visible { outline: 2px solid rgba(238, 178, 104, .9); outline-offset: 2px; }
+
+/* 左侧徽记：斜置方形 + 交叉剑 */
+.woa-bc-crest {
+    position: relative;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    color: #f4d9a6;
+    transform: rotate(45deg);
+    border: 1px solid rgba(206, 138, 66, .75);
+    border-radius: 8px;
+    background: linear-gradient(140deg, rgba(120, 62, 26, .95), rgba(52, 28, 18, .95));
+    box-shadow: 0 0 14px rgba(206, 138, 66, .34), inset 0 0 10px rgba(0, 0, 0, .5);
+    z-index: 1;
+}
+.woa-bc-crest > span { display: block; transform: rotate(-45deg); line-height: 1; }
+.woa-battlecard:hover .woa-bc-crest {
+    box-shadow: 0 0 20px rgba(238, 178, 104, .55), inset 0 0 10px rgba(0, 0, 0, .5);
+}
+
+.woa-bc-main { position: relative; flex: 1 1 auto; min-width: 0; z-index: 1; }
+.woa-bc-kicker {
+    display: inline-block;
+    margin-bottom: 2px;
+    font-size: 9px;
+    letter-spacing: .34em;
+    text-transform: uppercase;
+    color: rgba(238, 178, 104, .82);
+}
+.woa-bc-title {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    line-height: 1.25;
+    color: #f6e3bf;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .65), 0 0 16px rgba(206, 138, 66, .35);
+}
+.woa-bc-foes {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: rgba(226, 205, 178, .78);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.woa-bc-foes b { color: #e9b070; font-weight: 700; }
+
+.woa-bc-go {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: #2a1a10;
+    background: linear-gradient(180deg, #f0c98a, #c69852);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .45);
+    z-index: 1;
+    white-space: nowrap;
+}
+.woa-bc-go i { font-style: normal; font-size: 13px; line-height: 1; transform: translateY(-1px); }
+.woa-battlecard:hover .woa-bc-go { background: linear-gradient(180deg, #ffe0ad, #d8aa61); }
+
+@keyframes woa-bc-sheen {
+    0%, 62% { transform: translateX(-38%); }
+    100% { transform: translateX(38%); }
+}
+
+/* 窄屏（手机）：标题收一点，敌情允许折行 */
+@media (max-width: 520px) {
+    .woa-battlecard { gap: 9px; padding: 11px; }
+    .woa-bc-crest { width: 32px; height: 32px; font-size: 15px; border-radius: 7px; }
+    .woa-bc-title { font-size: 15px; letter-spacing: .1em; }
+    .woa-bc-foes { white-space: normal; }
+    .woa-bc-go { padding: 5px 8px; font-size: 10px; }
+}
+
+/* 尊重「减少动效」偏好：流光停掉 */
+@media (prefers-reduced-motion: reduce) {
+    .woa-battlecard::before { animation: none; opacity: .25; }
+    .woa-battlecard { transition: none; }
+}
+

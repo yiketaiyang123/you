@@ -85,7 +85,7 @@ import {
 } from './state_machine.js';
 import { findMap, saveMap, loadMap } from './storage_manager.js';
 import { installRollback, captureSnapshot, teardownRollback } from './rollback.js';
-import { parseBattleSignal, setPendingEncounter } from './battle_signal.js';
+import { parseBattleSignal, setPendingEncounter, getPendingEncounter, clearPendingEncounter } from './battle_signal.js';
 import { getPack } from './world_pack.js';
 
 const SIGNAL_RE = /<!--\s*MAP_SIGNAL:\s*([\s\S]+?)\s*-->/g;
@@ -966,6 +966,10 @@ async function onMessageReceived() {
             // 有信号但解析不出来：明确告诉玩家，别静默
             toast('BATTLE_SIGNAL 解析失败：' + (sig.errors[0] || '未知原因'), 'err');
             console.warn('[WOA] 战斗信号解析失败：' + (sig.errors || []).join('；') + ' · 原文 ' + sig.raw.slice(0, 200));
+        } else if (getPendingEncounter()) {
+            // 新一楼的正文里没有战斗信号：上一楼的待战作废。
+            // 不作废的话，那张交战牌会一直挂在最新一楼底下，跟着剧情跑。
+            clearPendingEncounter();
         }
     } catch (e) {
         console.warn('[WOA] 战斗信号处理异常', e);

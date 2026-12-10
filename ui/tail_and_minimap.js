@@ -17,6 +17,7 @@
 import { getLastCharacterMessageElement, sendUserMessage } from '../core/st_adapter.js';
 import { loadMap } from '../core/storage_manager.js';
 import { normalizeState, getViewModel, placeNameOf } from '../core/state_machine.js';
+import { getPendingEncounter } from '../core/battle_signal.js';
 
 let deps = null;
 
@@ -31,6 +32,16 @@ function toast(msg, type = 'info') { deps?.toast?.(msg, type); }
 export function initTailAndMinimap(d) {
     deps = d;
     document.addEventListener('click', onGlobalClick);
+    document.addEventListener('keydown', onGlobalKeydown);
+}
+
+/** 键盘也能进战斗（交战牌是 role=button，不能只响应鼠标）。 */
+function onGlobalKeydown(e) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    const card = e.target?.closest?.('[data-woa-action="battle-prep"]');
+    if (!card) return;
+    e.preventDefault();
+    deps?.openBattle?.();
 }
 
 // ---------------------------------------------------------------------------
@@ -78,6 +89,32 @@ function buildTailHtml(vm) {
     };
 }
 
+/**
+ * 交战牌：挂在正文末尾、路牌之上（v2.3 / P1-5）。
+ *
+ * 只在「正文 AI 给了 BATTLE_SIGNAL」时出现，点一下进战斗准备阶段。
+ * 设计取向：不要做成提示条 —— 它是一张战书。暗红底 + 赤金描边 + 流光，
+ * 与路牌（信息条）在视觉上必须一眼可分。
+ */
+function buildBattleCardHtml(p) {
+    const foes = (p && Array.isArray(p.enemies)) ? p.enemies : [];
+    if (!foes.length) return '';
+    const shown = foes.slice(0, 3)
+        .map(e => '<b>' + esc(e.name) + '</b> Lv.' + esc(String(e.level ?? 1)))
+        .join(' · ');
+    const more = foes.length > 3 ? ' <span>等 ' + foes.length + ' 名</span>' : '';
+    return '<div class="woa-root woa-battlecard" role="button" tabindex="0"' +
+        ' aria-label="进入战斗准备" data-woa-action="battle-prep">' +
+        '<span class="woa-bc-crest"><span>⚔</span></span>' +
+        '<span class="woa-bc-main">' +
+            '<span class="woa-bc-kicker">交 战</span>' +
+            '<span class="woa-bc-title">战斗一触即发</span>' +
+            '<span class="woa-bc-foes">' + shown + more + '</span>' +
+        '</span>' +
+        '<span class="woa-bc-go">进入战斗<i>›</i></span>' +
+    '</div>';
+}
+
 /** 在最后一条 AI 消息底部挂载（或刷新）尾框。 */
 export async function renderTail() {
     if (!deps) return;
@@ -90,10 +127,20 @@ export async function renderTail() {
         const host = getLastCharacterMessageElement();
         if (!host) return;
 
-        // 不用 :scope（旧 WebView 支持不一），直接遍历子节点移除旧尾框
+        // 不用 :scope（旧 WebView 支持不一），直接遍历子节点移除旧尾框/旧交战牌
         for (const child of Array.from(host.children)) {
-            if (child.classList && child.classList.contains('woa-tail')) child.remove();
+            if (child.classList && (child.classList.contains('woa-tail')
+                || child.classList.contains('woa-battlecard'))) child.remove();
         }
+
+        // 交战牌先入，尾框后入 —— 顺序即视觉顺序（牌在上、路牌在下）
+        const cardHtml = buildBattleCardHtml(getPendingEncounter());
+        if (cardHtml) {
+            const card = document.createElement('div');
+            card.innerHTML = cardHtml;
+            host.appendChild(card.firstElementChild);
+        }
+
         const parts = buildTailHtml(vm);
         const el = document.createElement('div');
         el.className = 'woa-root woa-tail';
@@ -132,6 +179,16 @@ export async function refreshMinimap(force = false) {
 // ---------------------------------------------------------------------------
 
 function onGlobalClick(e) {
+    // 交战牌：进入战斗准备阶段（开战 + 切到战斗页）
+    const card = e.target?.closest?.('[data-woa-action="battle-prep"]');
+    if (card) {
+        const r = deps?.openBattle?.();
+        if (r && r.ok === false) {
+            // openBattle 自己会 toast 原因，这里只兜底没给原因的
+            if (!r.reason) toast('无法进入战斗', 'err');
+        }
+        return;
+    }
     const sign = e.target?.closest?.('.woa-sign');
     if (sign) {
         const kind = sign.getAttribute('data-woa-kind');

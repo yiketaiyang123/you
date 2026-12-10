@@ -260,6 +260,24 @@ const deps = {
     openWorkbench,
     onChatChanged,
     leave: leaveFacilityNow,
+    // 交战牌点下去就是这里：开战 + 切到战斗页（准备阶段）
+    openBattle: () => {
+        const r = startPendingBattle();
+        if (!r.ok) {
+            const M = {
+                'no-signal': '没有待战信号（可能已经开过战了）',
+                'no-hero': '还没读到角色数据（MVU 未就绪），无法进入战斗',
+                'no-enemies': '敌人数据为空，无法进入战斗',
+                'in-battle': '已经有一场战斗在进行中，先打完或放弃再来',
+            };
+            toast(M[r.reason] || ('无法进入战斗：' + (r.reason || '未知原因')), 'err');
+            return r;
+        }
+        try { openPanel(); switchTab('combat'); } catch (_) { /* noop */ }
+        try { renderTail(); } catch (_) { /* noop */ }
+        toast('进入战斗准备：' + (r.state?.enemies?.length || 0) + ' 名敌人', 'ok');
+        return r;
+    },
     // 角色页（v1.8）：只读快照 + 写操作，与 API 完全同一条路
     items: {
         mounted: () => itemMounted,
@@ -651,6 +669,8 @@ async function boot() {
                 return { task: taskKey || 'map', send: t.send || '', recv: t.recv || '', sendAt: t.sendAt || 0, recvAt: t.recvAt || 0, ok: !!t.ok, meta: t.meta || '' };
             },
             stopThinking: clearThinking,
+            // 手动重画楼层尾框（含交战牌）—— 排错/自验用，正常由事件驱动
+            renderTail: () => renderTail(),
             // MVU 探测与等待状态（排查「未检测到 MVU」用）
             //   WOA.mvu() → { hit, seen, watching, tries, from }
             mvu: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),

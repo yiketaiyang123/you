@@ -117,6 +117,8 @@ export function dropPendingEncounter() {
  * 开成功后清掉信号，避免同一场被点两次。
  */
 export function startPendingBattle(opts = {}) {
+    // 已经有一场打到一半：不许被新信号顶掉，否则玩家的局凭空消失
+    if (battle && !battle.over) return { ok: false, reason: 'in-battle' };
     const p = getPendingEncounter();
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) {
         return { ok: false, reason: 'no-signal' };
