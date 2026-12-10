@@ -1,6 +1,6 @@
-# 世界优化助手 · World Optimizer Assistant
+﻿# 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.2.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` 升到 **v6.2**（用户版桥接 4.0），慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1**，`world_pack_init` **v1.1** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.2.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` 升到 **v6.3**（桥接 4.0 + 战斗段），慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1**，`world_pack_init` **v1.1** · 交付仓库 `yiketaiyang123/you`
 >
 > v1.3.0 / 提示词 v5.0 已作废（照错误的提示词做的）。v1.4.0 采用用户重构的 v6.0：**插件 AI 看得到完整地图、只输出一个 JSON，给正文 AI 的房间简报放在 `director_guide` 字段里**。
 > v1.4.1：地图页底图默认换成**内置的羊皮纸 / 水墨示意底图**（真实地图的省道编号与村名对西幻 / 修仙题材太违和），现代 / 都市题材仍可在设置里切回联网真实地图。

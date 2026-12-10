@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ui/settings_view.js — 设置页 v0.4（真实落地版，非演示原型）
  * ============================================================================
  * 五个顶层抽屉（千千结骨架 × 引导页配色）：
@@ -314,7 +314,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.2.0 · 提示词 v6.2 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.2.0 · 提示词 v6.3 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {

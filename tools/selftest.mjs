@@ -30,6 +30,7 @@ import {
     buildBridgePrompt,
     INJECT_HEADER, NOTICE_HEADER, stripInjection, buildMainInjection, buildStageView,
 } from '../prompts/index.js';
+import { sameBridgeText } from '../core/bridge_entry.js';
 import {
     validateDailyResult, validateMapResult, validateFilterResult, renderGuide, resolveContentMarks,
     normalizeNearby, normalizeWorldbookConstraints, WORLDVIEW_FIELDS, normalizeNewNode,
@@ -393,6 +394,39 @@ test('preserveTail 全文保留不截断（大角色卡单次 7 万字符），�
     const big = '字'.repeat(70000) + '\n<!-- MAP_SIGNAL: ' + LOCATION_KEY + ' -->';
     assert.ok(preserveTail(big).endsWith('<!-- MAP_SIGNAL: ' + LOCATION_KEY + ' -->'));
     assert.equal(preserveTail(big).length, big.length);
+});
+
+test('桥接协议过期判定：只比内容，容忍行尾差异', () => {
+    const want = buildBridgePrompt({ settings: null });
+    assert.ok(sameBridgeText(want, want), '同一份判为相同');
+    assert.ok(sameBridgeText(want, want.replace(/\n/g, '\r\n')), 'CRLF 与 LF 视为相同（否则每次启动都会重写世界书）');
+    assert.ok(sameBridgeText(want, want + '\n\n'), '尾部空行不算变化');
+    assert.ok(!sameBridgeText(want, want.replace('纯净叙事', '干净叙事')), '正文变了就判为过期');
+    assert.ok(!sameBridgeText(want, want + '\n<Combat_Bridge></Combat_Bridge>'), '多出段落也算变化');
+    assert.ok(sameBridgeText('', ''), '空串之间相同');
+    assert.ok(!sameBridgeText(null, 'x'), 'null 与有内容不同');
+    // v6.2 的老条目必须被判为过期（它没有战斗段）
+    const v62 = want.slice(0, want.indexOf('<Combat_Bridge>'));
+    assert.ok(!sameBridgeText(v62, want), '缺战斗段的老条目 → 过期');
+});
+
+test('桥接协议含战斗段：停笔条件 / 信号样例可解析 / 有战报不再结算', () => {
+    const b = buildBridgePrompt({ settings: null });
+    assert.ok(b.includes('<Combat_Bridge>'), '必须有战斗段');
+    assert.ok(b.includes('交手前停笔'), '必须约束何时停笔');
+    assert.ok(b.includes('BATTLE_SIGNAL'), '必须给出信号名');
+    assert.ok(b.includes('<战斗数据与结果>'), '必须告诉它战报块的名字');
+    assert.ok(b.includes('<action_info>'), '必须明确「有战报就别再输出 action_info」');
+    assert.ok(b.includes('夹紧'), '必须说明虚报数值无效');
+    // 样例 JSON 必须能解析，且字段与代码解析器对得上
+    const m = b.match(/<!--\s*BATTLE_SIGNAL:\s*(\{[\s\S]*?\})\s*-->/);
+    assert.ok(m, '协议里要有可复制的信号样例');
+    const json = JSON.parse(m[1]);
+    assert.ok(Array.isArray(json.foes) && json.foes.length, '样例含 foes 数组');
+    assert.ok(json.foes[0].name, '样例敌人有 name');
+    // 地图段的老规矩不能被战斗段带坏
+    assert.ok(b.indexOf('</Map_And_Space_Exploration_Bridge>') < b.indexOf('<Combat_Bridge>'),
+        '地图段在前、战斗段在后（顺序反了会让正文 AI 先读战斗规则）');
 });
 
 test('桥接协议是用户 4.0 修改版：含 MAP_SIGNAL 与 <空间状态参考> 规则，无 B13 坐标注入占位符', () => {
@@ -1238,7 +1272,7 @@ test('地图页：两个页面切换、始终只有一个；完整结构不在�
     assert.ok(readText('ui/map_art.js').includes('REGION_ART_STYLES'), '缺少底图风格清单');
     // 页脚版本号不写死：跟着 manifest 走，省得每次发版漏掉一处
     const svVer = JSON.parse(readText('manifest.json')).version;
-    assert.ok(sv.includes('世界优化助手 v' + svVer + ' · 提示词 v6.2'), '设置页页脚版本号与 manifest 不一致');
+    assert.ok(sv.includes('世界优化助手 v' + svVer + ' · 提示词 v6.3'), '设置页页脚版本号与 manifest 不一致');
     const css = readText('style.css');
     for (const t of ['.wx-ptab', '.wx-rmap', '.wx-art', '.wx-marker', '.wx-plist', '.wx-place', '.wx-cap', '.wx-tiles']) assert.ok(css.includes(t), 'style.css 缺少 ' + t);
 });
@@ -1476,13 +1510,13 @@ test('版本：manifest / index.js / 设置页页脚 / 8 份提示词生成物',
     const mf = JSON.parse(readText('manifest.json'));
     assert.equal(mf.version, '2.2.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
-    assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.2'));
+    assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.3'));
     // 引导页顶部版本号曾写死 v1.2.0，截图核对时才发现。这里锁住，别再漂。
     assert.ok(readText('ui/onboarding.js').includes("const PLUGIN_VERSION = '" + mf.version + "';"), '引导页版本常量未同步 manifest');
     // 引导页曾把「战斗结算 / 生产制造」标成"规划中"，而它们 v2.0 就已开放。
     assert.ok(!readText('ui/onboarding.js').includes("planned('战斗结算'"), '引导页不应再把战斗标成规划中');
     assert.ok(!readText('ui/onboarding.js').includes("planned('生产制造'"), '引导页不应再把生产标成规划中');
-    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1', world_pack_init: 'v1.1' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.3', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1', world_pack_init: 'v1.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }

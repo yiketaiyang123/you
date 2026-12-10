@@ -109,23 +109,61 @@ async function activeWorldbookHasBridge() {
 }
 
 /**
+ * 当前世界书里那条桥接条目的正文（没有则 null）。
+ * 只用来判断「协议是否过期」——v6.3 加了战斗段，旧条目不会自己变。
+ */
+async function activeWorldbookBridgeContent() {
+    let name = lastWrittenName || getActiveWorldbookName();
+    if (!name) { try { name = await resolveName(); } catch (_) { name = null; } }
+    if (!name) return null;
+    try {
+        const raw = await worldInfoGet(name);
+        for (const k of Object.keys(raw ?? {})) {
+            if (isBridge(raw[k], k)) return String(raw[k].content ?? '');
+        }
+    } catch (_) { /* noop */ }
+    return null;
+}
+
+/** 比正文时忽略行尾差异，避免每次启动都误判为「过期」而重写一遍。 */
+export function sameBridgeText(a, b) {
+    const norm = (s) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
+    return norm(a) === norm(b);
+}
+
+/**
  * 管线统一调用：按当前模式常驻桥接协议，绝不双份注入。
  * 世界书模式下若当前角色的世界书里没有条目（刚升级上来 / 换了角色卡 / 条目被手动
- * 删除），**自动补写一次**，不需要玩家再去点「重新注入」；补写连续失败则退避 5 分钟，
- * 期间回落扩展提示位，保证正文 AI 始终拿得到协议。
+ * 删除），**自动补写一次**；若条目在但正文与当前版本不一致（协议升级），也覆盖一次。
+ * 补写连续失败则退避 5 分钟，期间回落扩展提示位，保证正文 AI 始终拿得到协议。
  */
 let ensureFailUntil = 0;
 
 export async function keepBridge(settings) {
     let effective = 'prompt';
     if (bridgeMode === 'worldbook') {
-        if (!(await activeWorldbookHasBridge()) && Date.now() > ensureFailUntil) {
+        // 没进角色会话 / 这张卡没绑世界书时，绝不写盘。
+        // resolveName() 会退到「世界书列表第一个」，那可能是一本完全不相干的书——
+        // 写进去就是污染别人的世界书（用户口径：只绑角色卡的原生世界书）。
+        let bound = '';
+        try { bound = getActiveWorldbookName() || ''; } catch (_) { bound = ''; }
+        if (!bound) {
+            try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
+            lastEffective = 'prompt';
+            return 'prompt';
+        }
+        const want = getBridgeText(settings);
+        const cur = await activeWorldbookBridgeContent();
+        const missing = cur == null;
+        const stale = !missing && !sameBridgeText(cur, want);
+        if ((missing || stale) && Date.now() > ensureFailUntil) {
             const pref = bridgeMode;
             let r = null;
             try { r = await injectBridge(settings); } catch (e) { r = { ok: false, reason: String(e?.message ?? e) }; }
             bridgeMode = pref;                       // 自动补写不改变玩家选的偏好
             if (r?.ok && r.mode === 'worldbook') {
-                console.info('[WOA] 桥接条目已自动补写到世界书「' + r.name + '」');
+                console.info('[WOA] 桥接条目已' + (stale ? '升级（内容与当前版本不一致，已覆盖）' : '自动补写')
+                    + '到世界书「' + r.name + '」');
             } else {
                 ensureFailUntil = Date.now() + 5 * 60 * 1000;
                 console.warn('[WOA] 桥接条目自动补写失败，5 分钟内回落扩展提示位：' + (r?.reason ?? '未知'));

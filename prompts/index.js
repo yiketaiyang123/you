@@ -515,9 +515,11 @@ export function buildBridgePrompt({ settings } = {}) {
     let out = head + body + tail;
     // 用户版协议只讲 <空间状态参考>（快速模式）。慢速模式注入的是
     // <地图节点信息> / <场景信息>，补一句同义说明，避免切慢速后协议失效。
+    // 注意：v6.3 起地图段后面还跟着 <Combat_Bridge>，所以这里【不能】锚定文件结尾，
+    // 只认地图段自己的闭合标签（第一处）。
     if (!custom && out.indexOf('<地图节点信息>') === -1) {
         out = out.replace(
-            /\n<\/Map_And_Space_Exploration_Bridge>\s*$/,
+            /\n<\/Map_And_Space_Exploration_Bridge>/,
             '\n\n<Slow_Mode_Alias>\n' +
             '若本轮注入的是 <地图节点信息> 或 <场景信息>（慢速模式的同义形式），按第 1 条同样处理。\n' +
             '</Slow_Mode_Alias>\n</Map_And_Space_Exploration_Bridge>'
