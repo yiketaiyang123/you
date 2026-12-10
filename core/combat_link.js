@@ -18,15 +18,43 @@ let battle = null;         // 当前遭遇（Combat.buildEncounter 的产物）
 let persist = null;        // (v) => void
 let snapFn = null;         // () => snapshot（item_link.getSnapshot）
 let commitFn = null;       // (allies) => void  写回 HP/MP/SP
+let packRef = null;        // () => 世界规则包（评级表 / 层级系数 / 减伤分母从这来）
 let installed = false;
 let lastError = '';
 
-/** @param {object} deps { load(), save(v), snapshot(), commit(allies) } */
+/**
+ * 把世界规则包压成战斗内核认的「刻度」。
+ * 只取四个数：评级表、层级系数、减伤分母、属性乘数 —— 其余的包内容（品质、槽位）
+ * 战斗用不到，塞进战斗存档只是浪费。
+ */
+function scaleOf() {
+    let p = null;
+    try { p = typeof packRef === 'function' ? packRef() : null; } catch (_) { p = null; }
+    if (!p) return null;
+    const dm = p.damageModel || {};
+    return {
+        rating: Array.isArray(dm.rating) ? dm.rating : [],
+        tierCoef: Array.isArray(p.tierCoef) ? p.tierCoef : [],
+        defenseK: dm.defenseK,
+        attrMultiplier: dm.attrMultiplier,
+    };
+}
+
+/** @param {object} deps { load(), save(v), snapshot(), commit(allies), getPack() } */
 export function installCombatLink(deps = {}) {
-    if (installed) return { ok: true, already: true };
+    if (installed) {
+        // 允许热更新依赖：玩家重新解析世界规则后，刻度要立刻生效，
+        // 但战斗状态不能被重置（重装一次就丢了打到一半的局）。
+        if (typeof deps.getPack === 'function') packRef = deps.getPack;
+        if (typeof deps.snapshot === 'function') snapFn = deps.snapshot;
+        if (typeof deps.commit === 'function') commitFn = deps.commit;
+        if (typeof deps.save === 'function') persist = deps.save;
+        return { ok: true, already: true };
+    }
     persist = typeof deps.save === 'function' ? deps.save : null;
     snapFn = typeof deps.snapshot === 'function' ? deps.snapshot : null;
     commitFn = typeof deps.commit === 'function' ? deps.commit : null;
+    packRef = typeof deps.getPack === 'function' ? deps.getPack : null;
     try { battle = normalizeBattle(typeof deps.load === 'function' ? deps.load() : null); } catch (e) { battle = null; }
     installed = true;
     return { ok: true };
@@ -62,12 +90,15 @@ function save() {
 
 /* ---------------------------------------------------------------- 建档 */
 
-/** 从角色快照造我方战斗者。 */
+/** 从角色快照造我方战斗者。没有可战之身（无 MVU 数据 / HP 上限为 0）时返回 null。 */
 export function heroFighter() {
     const snap = snapFn ? snapFn() : null;
     if (!snap || !snap.hero) return null;
     const h = snap.hero;
     const p = snap.pools || {};
+    // HP 上限为 0 = 没有真实角色数据。开这种战斗毫无意义（第一击就死），
+    // 而且会让人误以为「已经读到角色了」。直接当没有。
+    if (!p.hp || !(Number(p.hp.max) > 0)) return null;
     return {
         id: 'hero',
         name: (snap.hero.name) || '你',
@@ -100,7 +131,10 @@ export function suggestEnemy(spec) {
     const s = spec || {};
     const level = Math.max(1, Number(s.level) || 1);
     const tier = Math.ceil(level / 4);                 // Lv1-4 → 一层
-    const coef = Combat.TIER_COEF[Math.min(6, tier - 1)];
+    // 层级系数跟着这张卡走（修仙卡与西幻的层级刻度不是一套）
+    const sc = scaleOf();
+    const tbl = (sc && sc.tierCoef && sc.tierCoef.length) ? sc.tierCoef : Combat.TIER_COEF;
+    const coef = tbl[Math.min(tbl.length - 1, tier - 1)];
     const base = Math.round(8 + tier * 4);             // 三层 ≈ 20
     // 按《核心数值总表》的层级刻度取中位。血量走 HP 乘数（1/2/4/10/20/40/100），
     // 基准 350 —— 三层 ≈ 1400，与三层角色同量级，打起来才有来有回。
@@ -143,6 +177,7 @@ export function startBattle(opts = {}) {
         allies: opts.allies || [hero],
         enemies,
         tactic: opts.tactic || 'focus',
+        scale: scaleOf(),      // 这张卡的评级表 / 层级系数 / 减伤分母
     });
     save();
     lastError = '';

@@ -211,5 +211,89 @@ ok(e1.def < e9.def, '等级越高防御越高');
 ok(e1.hp.max < e9.hp.max, '等级越高血量越高');
 eq(Array.isArray(e1.skills), true, '技能字段是数组');
 
+/* ---------------------------------------------------------------- 9 */
+group('[9] 世界刻度：评级表 / 层级系数 / 减伤分母 / 属性乘数改从包读');
+{
+    // 一份「不是西幻」的刻度：评级只有三档、层级系数换刻度、分母 1000、属性 ×20
+    const scale = {
+        rating: [
+            { min: 20, mult: 3.0, label: '大成功' },
+            { min: 10, mult: 1.0, label: '成' },
+            { min: 0, mult: 0.5, label: '擦' },
+        ],
+        tierCoef: [3, 7, 15],
+        defenseK: 1000,
+        attrMultiplier: 20,
+    };
+
+    // 9.1 不传刻度 = 原行为（零回归）
+    eq(Combat.rate(30).rate, 2.0, '不传刻度仍走 GRADE_TABLE');
+    // 9.2 传刻度就按包里的表
+    eq(Combat.rate(20, scale).word, '大成功', '包里的评级表生效（≥20 大成功）');
+    eq(Combat.rate(15, scale).word, '成', '≥10 成');
+    eq(Combat.rate(5, scale).word, '擦', '≥0 擦（包里最低档降到 0）');
+    eq(Combat.rate(-3, scale).rate, 0, '低于最低档仍判失手');
+
+    // 9.3 层级系数
+    const f = Combat.createFighter({ name: '甲', level: 5, scale, attrs: { str: 10 } });
+    eq(f.coef, 7, 'Lv.5 → 第二层 → 包里的 7（不是西幻的 2.8）');
+    const f2 = Combat.createFighter({ name: '乙', level: 5 });
+    eq(f2.coef, 2.8, '不传刻度时仍是 2.8（零回归）');
+
+    // 9.4 伤害全链路手算：属性 10 × 乘数 20 × 系数 7 + 武器 100 = 1500
+    //    d20=20 → 大成功 ×3 = 4500；分母 1000、def 1000 → 减半 = 2250
+    const atk = Combat.createFighter({
+        name: '攻', level: 5, scale, attrs: { str: 10 }, atk: 100, hit: 0,
+    });
+    const def = Combat.createFighter({ name: '守', level: 5, scale, attrs: {}, def: 1000 });
+    const hit = Combat.strike(atk, def, {}, { d20: () => 20 });
+    eq(hit.word, '大成功', '评级用包里的「大成功」');
+    eq(hit.dmg, 2250, '伤害 = (10×20×7+100) ×3 × [1−1000/(1000+1000)]');
+
+    // 9.5 同一组人不带刻度，结果必须不同（证明刻度真的在起作用，不是摆设）
+    const atk0 = Combat.createFighter({ name: '攻', level: 5, attrs: { str: 10 }, atk: 100, hit: 0 });
+    const def0 = Combat.createFighter({ name: '守', level: 5, attrs: {}, def: 1000 });
+    const hit0 = Combat.strike(atk0, def0, {}, { d20: () => 20 });
+    ok(hit0.dmg !== hit.dmg, '换刻度伤害就变（不是同一套数）', { withScale: hit.dmg, without: hit0.dmg });
+
+    // 9.6 遭遇战把刻度下发到每个战斗者
+    installCombatLink({ getPack: () => ({ damageModel: { rating: scale.rating, defenseK: 1000, attrMultiplier: 20 }, tierCoef: [3, 7, 15] }) });
+    const st = startBattle({
+        name: '试炼',
+        enemies: [{ name: '木人', level: 5, attrs: { str: 10 } }],
+    });
+    ok(st.ok, '开战成功', st);
+    const a0 = st.state.allies[0];
+    const e0 = st.state.enemies[0];
+    ok(!!a0._scale && a0._scale.tierCoef[1] === 7, '我方战斗者拿到包里的层级系数', a0._scale);
+    ok(!!e0._scale && e0._scale.defenseK === 1000, '敌方战斗者也拿到（分母 1000）', e0._scale);
+    abortBattle();
+
+    // 9.7 旧存档没有 _scale 也不能崩
+    installCombatLink({ getPack: () => null });
+    eq(Combat.rate(30, null).rate, 2.0, '刻度取不到时回落内置表，不抛错');
+}
+
+/* ---------------------------------------------------------------- 10 */
+group('[10] 没有可战之身时不许开战（0 血战斗是 bug，不是玩法）');
+{
+    installCombatLink({
+        getPack: () => null,
+        snapshot: () => ({
+            hero: { level: 1, tier: '一', attrs: { 力量: 0, 敏捷: 0, 体质: 0, 智力: 0, 精神: 0 } },
+            pools: { hp: { cur: 0, max: 0 }, mp: { cur: 0, max: 0 }, sp: { cur: 0, max: 0 } },
+            skills: [], bag: [], equip: [],
+        }),
+    });
+    eq(heroFighter(), null, 'HP 上限为 0 → 不算有主角');
+    const r = startBattle({ enemies: [{ name: '木人', level: 3 }] });
+    eq(r.ok, false, '开战被拒');
+    eq(r.reason, 'no-hero', '原因是 no-hero');
+
+    eq(heroFighter(), null, 'snapshot 为 null 时也不崩');
+    installCombatLink({ snapshot: () => null });
+    eq(startBattle({ enemies: [{ name: '木人', level: 3 }] }).reason, 'no-hero', '没有快照同样拒绝');
+}
+
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
 process.exit(fail ? 1 : 0);

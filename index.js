@@ -466,6 +466,8 @@ async function mountItemLink(host) {
                 },
                 snapshot: () => getItemSnapshot(),
                 commit: (allies) => { try { commitCombatPools(allies); } catch (e) { /* noop */ } },
+                // 评级表 / 层级系数 / 减伤分母都从这张卡的刻度来（修仙卡与西幻不是一套）
+                getPack: () => getWorldPack(),
             });
             combatMounted = !!b.ok;
             console.info('[WOA] 战斗系统' + (b.ok ? '已启用' : '未启用'));

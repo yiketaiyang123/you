@@ -42,8 +42,52 @@ const RESIST_COEF = {
     真实: () => 0,
 };
 
-/** 防御常数（卡的减伤公式分母）。 */
+/** 防御常数（卡的减伤公式分母）。包没给时用它。 */
 const DEF_K = 2000;
+
+/**
+ * 世界刻度：一张卡的「怎么算」。
+ *
+ * 三个值都来自世界规则包（core/world_pack.js 校验过的那份）：
+ *   rating        评级表 [{min, mult, label}]（包里的形状；引擎内部统一成 {min, rate, word}）
+ *   tierCoef      层级系数
+ *   defenseK      减伤分母
+ *   attrMultiplier 属性乘数（卡写 ×10）
+ *
+ * 为什么做成「挂在战斗者身上」而不是全局变量：
+ *   strike() 是纯函数，只有 attacker/defender 两个入参；把刻度放在战斗者上，
+ *   就不必为它改 round/step/runRound 一路的函数签名。战斗状态存档时也只会多
+ *   一小段 `_scale`，读旧档没有它时自动回落内置表。
+ */
+function normalizeScale(scale) {
+    if (!scale || typeof scale !== 'object') return null;
+    const out = {};
+    if (Array.isArray(scale.rating) && scale.rating.length) {
+        const r = scale.rating
+            .filter(x => x && Number.isFinite(Number(x.min)))
+            .map(x => ({
+                min: Number(x.min),
+                rate: Number(x.mult != null ? x.mult : x.rate) || 0,
+                word: String(x.label || x.word || '命中'),
+            }))
+            .sort((a, b) => b.min - a.min);
+        if (r.length) out.rating = r;
+    }
+    if (Array.isArray(scale.tierCoef) && scale.tierCoef.length) {
+        const t = scale.tierCoef.map(Number).filter(n => Number.isFinite(n) && n > 0);
+        if (t.length) out.tierCoef = t;
+    }
+    if (Number.isFinite(Number(scale.defenseK))) out.defenseK = Number(scale.defenseK);
+    if (Number.isFinite(Number(scale.attrMultiplier)) && Number(scale.attrMultiplier) > 0) {
+        out.attrMultiplier = Number(scale.attrMultiplier);
+    }
+    return Object.keys(out).length ? out : null;
+}
+
+/** 从战斗者身上取刻度（没有就用 null，调用方回落内置表）。 */
+function scaleOf(f) {
+    return (f && f._scale) || null;
+}
 
 /* ============================ 二、随机 ============================ */
 
@@ -115,8 +159,12 @@ function pool(v, fallback) {
  */
 function createFighter(spec) {
     const s = spec || {};
+    const scale = normalizeScale(s.scale);
     const ti = tierIndexOf(s.tier != null ? s.tier : Math.ceil((Number(s.level) || 1) / 4));
-    const coef = TIER_COEF[Math.min(TIER_COEF.length - 1, ti)];
+    // 层级系数优先用世界的刻度：修仙卡是 [2.0,3.5,6.13,10.72,18.76]，
+    // 跟西幻的 [2.0,2.8,4,8,15,35,80] 完全不是一回事。
+    const table = (scale && scale.tierCoef) ? scale.tierCoef : TIER_COEF;
+    const coef = table[Math.min(table.length - 1, ti)];
     const attrs = normAttrs(s.attrs);
     const hpMax = pool(s.hp && s.hp.max, 100 * coef);
     const mpMax = pool(s.mp && s.mp.max, 0);
@@ -145,6 +193,7 @@ function createFighter(spec) {
         guard: 0,
         guardBeat: -1,   // 防御挡到「自己下一次行动前」，这里记当时那一击
         _cards: null,    // 技能 → 卡 的解析缓存（每场一片，不跨档）
+        _scale: scale,   // 世界刻度（评级表 / 层级系数 / 减伤分母 / 属性乘数）
     };
     if (f.hp.cur <= 0) { f.hp.cur = 0; f.alive = false; }
     return f;
@@ -166,10 +215,26 @@ function resistOf(f, type, dmg) {
 
 /* ============================ 四、命中与伤害 ============================ */
 
-/** 评级：命中检定总值 → {rate, word}。≤3 失手。 */
-function rate(total) {
-    for (let i = 0; i < GRADE_TABLE.length; i++) {
-        if (total >= GRADE_TABLE[i].min) return { rate: GRADE_TABLE[i].rate, word: GRADE_TABLE[i].word };
+/**
+ * 评级：命中检定总值 → {rate, word}。低于最低档判失手。
+ *
+ * 第二参数可以是归一化过的刻度（{min, rate, word}），也可以直接是包里的原始
+ * 评级表（{min, mult, label}）—— 两种形状都认，且**不改动传入对象**（它可能
+ * 就是战斗存档里的 _scale，被写脏了会带进存档）。
+ * 表按 min 递减是前提；包的入口 normalizeScale 已保证排序。
+ */
+function rate(total, scale) {
+    const table = (scale && Array.isArray(scale.rating) && scale.rating.length)
+        ? scale.rating : GRADE_TABLE;
+    for (let i = 0; i < table.length; i++) {
+        const row = table[i];
+        if (!row) continue;
+        if (total >= Number(row.min)) {
+            return {
+                rate: Number(row.rate != null ? row.rate : row.mult) || 0,
+                word: String(row.word || row.label || '命中'),
+            };
+        }
     }
     return { rate: 0, word: '失手' };
 }
@@ -180,9 +245,10 @@ function rate(total) {
  */
 function strike(attacker, defender, action, rng) {
     const act = action || {};
+    const scale = scaleOf(attacker) || scaleOf(defender) || null;
     const d20 = rng.d20();
     const total = d20 + attacker.hit - defender.eva;
-    const g = rate(total);
+    const g = rate(total, scale);
     const out = {
         hit: g.rate > 0,
         d20, total,
@@ -193,19 +259,21 @@ function strike(attacker, defender, action, rng) {
     };
     if (!out.hit) return out;
 
-    // 伤害 = (属性 + 属性修正) × 10 × 层级系数 + 威力 + 武器攻击
+    // 伤害 = (属性 + 属性修正) × 属性乘数 × 层级系数 + 威力 + 武器攻击
     const attr = mainAttr(attacker, act);
     const power = Number(act.power) || 0;
     const weapon = Number(act.weaponAtk != null ? act.weaponAtk : attacker.atk) || 0;
-    let base = (attr * 10 * attacker.coef) + power + weapon;
+    const mult = (scale && scale.attrMultiplier) || 10;
+    let base = (attr * mult * attacker.coef) + power + weapon;
 
     out.parts.push({ label: '基础', value: Math.round(base) });
 
     // 评级倍率
     base *= g.rate;
 
-    // 防御减免：伤害 × def/(def+2000)
-    const mit = base * (defender.def / (defender.def + DEF_K));
+    // 防御减免：伤害 × def/(def+分母)
+    const k = (scale && Number.isFinite(scale.defenseK)) ? scale.defenseK : DEF_K;
+    const mit = base * (defender.def / (defender.def + k));
     base -= mit;
     out.parts.push({ label: '减免', value: -Math.round(mit) });
 
@@ -247,8 +315,10 @@ function applyHp(target, delta) {
 function buildEncounter(opts) {
     const o = opts || {};
     const seed = String(o.seed || Date.now());
-    const allies = (o.allies || []).map(s => createFighter({ ...s, side: 'ally' }));
-    const enemies = (o.enemies || []).map(s => createFighter({ ...s, side: 'enemy' }));
+    // 世界刻度随遭遇一起下发，双方战斗者各存一份（存档里就是 _scale）
+    const scale = normalizeScale(o.scale);
+    const allies = (o.allies || []).map(s => createFighter({ scale, ...s, side: 'ally' }));
+    const enemies = (o.enemies || []).map(s => createFighter({ scale, ...s, side: 'enemy' }));
     return {
         seed,
         name: o.name || '遭遇战',
