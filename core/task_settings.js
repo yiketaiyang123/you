@@ -236,7 +236,11 @@ function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); 
 export function applyTagFilters(text, cfg = {}) {
     const original = String(text ?? '');
     const signals = original.match(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g) || [];
-    let body = original.replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, '');
+    // MAP_SIGNAL 要原样拼回结尾（地图任务需要它）；BATTLE_SIGNAL 不需要，
+    // 直接扔掉 —— 把战斗信号喂给地图任务只会让它困惑。
+    let body = original
+        .replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, '')
+        .replace(/<!--\s*BATTLE_SIGNAL:[\s\S]*?-->/g, '');
 
     const extract = splitTags(cfg?.extractTags);
     if (extract.length) {

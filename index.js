@@ -1,4 +1,4 @@
-/**
+﻿/**
  * index.js — 世界优化助手 · 生命周期入口（唯一的 ESM 入口）
  * ============================================================================
  * manifest.json 的 js 字段只指向本文件；其余模块通过 ESM 相对导入加载。
@@ -93,6 +93,7 @@ import {
     getBattleState, heroFighter, suggestEnemy, abortBattle, getCombatDiag, battleReport,
     heroCards, cardsOfUnit, previewDeck, planBattle, stepBattle, runRoundBattle,
     setTactic, autoDeck,
+    pendingEncounter, startPendingBattle, dropPendingEncounter, feedSignal,
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
@@ -288,6 +289,11 @@ const deps = {
         runRound: () => runRoundBattle(),
         tactic: (t) => setTactic(t),
         auto: () => autoDeck(),
+        // P1-4：正文 AI 给的待战信号（战斗桥接协议里的 BATTLE_SIGNAL）
+        signal: () => pendingEncounter(),
+        clearSignal: () => dropPendingEncounter(),
+        startFromSignal: (o) => startPendingBattle(o),
+        feedSignal: (t) => feedSignal(t),
     },
     craft: {
         mounted: () => craftMounted,
@@ -724,6 +730,11 @@ async function boot() {
                 tactic: (t) => setTactic(t),
                 step: () => stepBattle(),
                 runRound: () => runRoundBattle(),
+                // P1-4：正文 AI 的待战信号（BATTLE_SIGNAL）
+                signal: () => pendingEncounter(),
+                clearSignal: () => dropPendingEncounter(),
+                startFromSignal: (o) => startPendingBattle(o),
+                feedSignal: (t) => feedSignal(t),
             },
             // 统一注入队列：WOA.inject.pending() / WOA.inject.flush()
             inject: {

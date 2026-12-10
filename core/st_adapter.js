@@ -446,7 +446,7 @@ export async function installSignalCommentHook() {
         // （界面上不显示 <地图节点信息> 这类标记）。
         MF.addHook(
             (mes) => String(mes)
-                .replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, '')
+                .replace(/<!--\s*(?:MAP|BATTLE)_SIGNAL:[\s\S]*?-->/g, '')
                 .replace(/^[ \t]*<\/?(?:地图节点信息|场景信息|Plugin_Director_Guide)>[ \t]*$/gm, ''),
             { stage: MF.stage?.BEFORE_REGEX ?? 'beforeRegex' },
         );
@@ -860,7 +860,7 @@ export function getHistoryContext(limit = 4) {
             role: m.is_user ? 'user' : 'assistant',
             name: String(m.name ?? ''),
             // 用户消息里的地图注入块对插件 AI 不算对话：剥掉，只留玩家原话
-            mes: stripInjection(String(m.mes).replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, '')).trim(),
+            mes: stripInjection(String(m.mes).replace(/<!--\s*(?:MAP|BATTLE)_SIGNAL:[\s\S]*?-->/g, '')).trim(),
         }));
 }
 
@@ -924,7 +924,7 @@ export function getChatId() {
 /** 一条消息是否可用作「本轮正文」：非用户、非系统、有文本。 */
 function asAssistantReply(m, i) {
     if (!m || m.is_user || m.is_system || typeof m.mes !== 'string') return null;
-    const text = stripInjection(m.mes.replace(/<!--\s*MAP_SIGNAL:[\s\S]*?-->/g, '')).trim();
+    const text = stripInjection(m.mes.replace(/<!--\s*(?:MAP|BATTLE)_SIGNAL:[\s\S]*?-->/g, '')).trim();
     if (!text) return null;
     return { index: Number.isInteger(i) ? i : -1, text };
 }

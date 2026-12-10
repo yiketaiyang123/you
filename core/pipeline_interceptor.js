@@ -85,6 +85,8 @@ import {
 } from './state_machine.js';
 import { findMap, saveMap, loadMap } from './storage_manager.js';
 import { installRollback, captureSnapshot, teardownRollback } from './rollback.js';
+import { parseBattleSignal, setPendingEncounter } from './battle_signal.js';
+import { getPack } from './world_pack.js';
 
 const SIGNAL_RE = /<!--\s*MAP_SIGNAL:\s*([\s\S]+?)\s*-->/g;
 /** 建图任务 v6.0 规定的中途补建标记 */
@@ -949,6 +951,26 @@ async function onMessageReceived() {
         if (matches.length > 1) toast('检测到多个 MAP_SIGNAL，仅处理最后一个', 'warn');
         await handleMapSignal(last[1].trim(), msg.mes);
     }
+
+    // 战斗信号（P1-4）：正文 AI 在交手前停笔时带的敌人数据。
+    // 只解析与暂存，真正的入口（对战按钮 / 自动开战）由 P1-5 接。
+    try {
+        const sig = parseBattleSignal(msg.mes, getPack());
+        if (sig.ok) {
+            setPendingEncounter(sig, msg.mes);
+            const names = sig.enemies.slice(0, 3).map(e => e.name + '(Lv.' + e.level + ')').join('、');
+            toast('检测到战斗信号：' + sig.enemies.length + ' 名敌人 · ' + names
+                + (sig.enemies.length > 3 ? ' …' : ''), 'ok');
+            if (sig.warnings.length) console.info('[WOA] 战斗信号警告：' + sig.warnings.join('；'));
+        } else if (!sig.none) {
+            // 有信号但解析不出来：明确告诉玩家，别静默
+            toast('BATTLE_SIGNAL 解析失败：' + (sig.errors[0] || '未知原因'), 'err');
+            console.warn('[WOA] 战斗信号解析失败：' + (sig.errors || []).join('；') + ' · 原文 ' + sig.raw.slice(0, 200));
+        }
+    } catch (e) {
+        console.warn('[WOA] 战斗信号处理异常', e);
+    }
+
     deps?.renderTail?.();
 }
 

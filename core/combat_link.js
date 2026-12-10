@@ -13,6 +13,7 @@
 
 import Combat from '../src/combat-keeper.js';
 import { queueSection } from './injector.js';
+import { BANDS, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
 
 let battle = null;         // 当前遭遇（Combat.buildEncounter 的产物）
 let persist = null;        // (v) => void
@@ -88,6 +89,43 @@ function save() {
     try { if (persist) persist(battle); } catch (e) { /* noop */ }
 }
 
+/* ---------------------------------------------------------------- 信号 */
+
+/** 正文 AI 给的待战遭遇（P1-4 暂存，P1-5 的对战按钮读它）。 */
+export function pendingEncounter() {
+    return getPendingEncounter();
+}
+
+/**
+ * 手动喂一段正文给信号解析器（诊断 / 实机自验用）。
+ * 与运行时走同一条路：解析 → 夹紧 → 暂存。唯一的差别是没经过 MESSAGE_RECEIVED。
+ */
+export function feedSignal(text) {
+    const r = parseBattleSignal(text, (function () {
+        try { return typeof packRef === 'function' ? packRef() : null; } catch (_) { return null; }
+    })());
+    if (r.ok) setPendingEncounter(r, text);
+    return r;
+}
+
+export function dropPendingEncounter() {
+    return clearPendingEncounter();
+}
+
+/**
+ * 用待战信号直接开战（对战按钮点下去就是这一步）。
+ * 开成功后清掉信号，避免同一场被点两次。
+ */
+export function startPendingBattle(opts = {}) {
+    const p = getPendingEncounter();
+    if (!p || !Array.isArray(p.enemies) || !p.enemies.length) {
+        return { ok: false, reason: 'no-signal' };
+    }
+    const r = startBattle({ ...opts, enemies: p.enemies, name: opts.name || '遭遇战' });
+    if (r.ok) clearPendingEncounter();
+    return r;
+}
+
 /* ---------------------------------------------------------------- 建档 */
 
 /** 从角色快照造我方战斗者。没有可战之身（无 MVU 数据 / HP 上限为 0）时返回 null。 */
@@ -138,10 +176,13 @@ export function suggestEnemy(spec) {
     const base = Math.round(8 + tier * 4);             // 三层 ≈ 20
     // 按《核心数值总表》的层级刻度取中位。血量走 HP 乘数（1/2/4/10/20/40/100），
     // 基准 350 —— 三层 ≈ 1400，与三层角色同量级，打起来才有来有回。
+    // 这张基准表与 core/battle_signal.js 的 BANDS 是同一份（单源），
+    // 敌人从信号来还是从等级推，都落在同一区间里。
+    const b = BANDS;
     const i = Math.min(6, tier - 1);
-    const hpBand = [350, 700, 1400, 3500, 7000, 14000, 35000][i];
-    const atkBand = [15, 65, 150, 330, 850, 1900, 4500][i];
-    const defBand = [100, 200, 300, 600, 1200, 2400, 4000][i];
+    const hpBand = b.hp[i];
+    const atkBand = b.atk[i];
+    const defBand = b.def[i];
     return {
         id: s.id || s.name,
         name: s.name || '敌人',

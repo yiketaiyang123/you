@@ -462,7 +462,7 @@ function cleanBriefLine(line, localCoordinate) {
     let g = String(line ?? '').replace(/\r$/, '');
     if (localCoordinate && g.indexOf(localCoordinate) !== -1) g = g.split(localCoordinate).join('〔坐标略〕');
     g = g.replace(/<!--[\s\S]*?-->/g, '');
-    g = g.replace(/MAP_SIGNAL|Plugin_Director_Guide|ENTRY_SIGNAL_COORDINATE|世界优化助手|插件代码/gi, '');
+    g = g.replace(/MAP_SIGNAL|BATTLE_SIGNAL|Plugin_Director_Guide|ENTRY_SIGNAL_COORDINATE|世界优化助手|插件代码/gi, '');
     g = g.replace(/<[^>]*>/g, '');          // 去一切标签：防伪造闭合标签把注入块提前截断
     return g.replace(/\s+$/, '').trim();
 }
