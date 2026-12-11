@@ -151,6 +151,54 @@ function cdLabel(card) {
 
 /* ================================================================ 渲染入口 */
 
+/**
+ * 战斗记录（只读回顾）。
+ * 用原生 <details>，不新增事件绑定：展开/折叠是浏览器行为，
+ * 这样重绘（repaint）不会把展开态和事件处理器一起冲掉。
+ */
+function recordsHtml(c) {
+    let list = [];
+    try { list = c.battleRecords ? c.battleRecords() : []; } catch (_) { list = []; }
+    if (!Array.isArray(list) || !list.length) return '';
+
+    const pad = n => (Number(n) < 10 ? '0' : '') + Number(n);
+    const rows = list.map(r => {
+        const tag = r.win ? '胜' : (r.escaped ? '逃' : '败');
+        const cls = r.win ? 'win' : (r.escaped ? 'run' : 'lose');
+        const d = new Date(num(r.at) || Date.now());
+        const date = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        const s = r.stats || {};
+        const pools = (r.pools || []).map(p => {
+            const bits = ['HP ' + num(p.hp && p.hp.cur) + '/' + num(p.hp && p.hp.max)];
+            if (num(p.mp && p.mp.max) > 0) bits.push('MP ' + num(p.mp.cur) + '/' + num(p.mp.max));
+            if (num(p.sp && p.sp.max) > 0) bits.push('SP ' + num(p.sp.cur) + '/' + num(p.sp.max));
+            return `<div class="b2-rp${p.down ? ' down' : ''}"><b>${esc(c, p.name)}</b><span>${esc(c, bits.join('  '))}</span></div>`;
+        }).join('');
+        const loot = (r.loot || []).map(x => String((x && x.name) || '') + (num(x && x.qty, 1) > 1 ? ' ×' + num(x.qty, 1) : '')).filter(Boolean).join(' · ');
+        const lines = String(r.report || '').split('\n').filter(Boolean).length;
+        return `<details class="b2-rec ${cls}">
+          <summary>
+            <span class="b2-rtag">${tag}</span>
+            <span class="b2-rname">${esc(c, r.scene || '战斗')}</span>
+            <span class="b2-rmeta">${esc(c, date)} · ${num(r.rounds)} 轮 ${num(r.beats)} 击 · 存活 ${num(r.alive)}/${num(r.total)}</span>
+          </summary>
+          <div class="b2-rbody">
+            <div class="b2-rline">${esc(c, r.outcome || '')}</div>
+            <div class="b2-rstats">造成 ${num(s.dealt)} ｜ 承受 ${num(s.taken)} ｜ 治疗 ${num(s.healed)} ｜ 最重 ${num(s.heaviest)}</div>
+            ${pools}
+            ${num(r.exp) > 0 ? `<div class="b2-rline">获得经验 ${num(r.exp)}</div>` : ''}
+            ${loot ? `<div class="b2-rline">物品 ${esc(c, loot)}</div>` : ''}
+            <details class="b2-reclog"><summary>战报 ${lines} 行</summary><pre class="b2-log">${esc(c, r.report || '（没有战报）')}</pre></details>
+          </div>
+        </details>`;
+    }).join('');
+
+    return `<div class="b2-recs">
+      <div class="b2-recshd"><b>战斗记录</b><span>共 ${list.length} 条 · 保留最近 20 条</span></div>
+      ${rows}
+    </div>`;
+}
+
 export function renderCombat(c, hostEl) {
     const host = hostEl || null;
     const st = safe(() => c.combat.state(), null);
@@ -172,6 +220,9 @@ export function renderCombat(c, hostEl) {
     else if (U.view === T.end) html = endScreen(c, st);
     else if (U.view === T.btl) html = battleScreen(c, st);
     else html = planScreen(c, st);
+
+    // 记录永远在最上面：这一屏的第一职责是「回看」，对战才是临时调起的
+    html = recordsHtml(c) + html;
 
     if (host) host.innerHTML = html;
     return html;

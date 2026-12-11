@@ -1317,10 +1317,33 @@ function report(st) {
         ? `结果：${st.outcome} · 用时 ${beats} 回合 · 存活 ${alive}/${total}`
         : `续：第 ${beats} 回合结束 · 未分胜负 · 存活 ${alive}/${total}`;
 
-    return body.concat([
-        tail,
-        `造成 ${dealt} ｜ 承受 ${taken} ｜ 治疗 ${healed} ｜ 最重 ${heaviest}`,
-    ]).join('\n');
+    // 资源结算：正文 AI 要更新变量就必须看到每人的 HP/MP/SP 终值。
+    // 只写「造成 / 承受」它是推不出剩多少血的 —— 这正是战报必须带数值的原因。
+    const poolLines = (st.allies || []).map(f => {
+        const hp = f.hp || {}, mp = f.mp || {}, sp = f.sp || {};
+        const bits = ['HP ' + num(hp.cur) + '/' + num(hp.max)];
+        if (num(mp.max) > 0) bits.push('MP ' + num(mp.cur) + '/' + num(mp.max));
+        if (num(sp.max) > 0) bits.push('SP ' + num(sp.cur) + '/' + num(sp.max));
+        return f.name + (f.alive ? '' : '（倒）') + '  ' + bits.join('  ');
+    });
+    // 敌方只报「还剩几个活着的」，避免正文 AI 把敌方血量当变量写回
+    const foes = (st.enemies || []).filter(f => f.alive).map(f => f.name);
+
+    const lines = body.concat([tail, `造成 ${dealt} ｜ 承受 ${taken} ｜ 治疗 ${healed} ｜ 最重 ${heaviest}`]);
+    poolLines.forEach(l => lines.push(l));
+    if (st.enemies && st.enemies.length) {
+        lines.push('敌方存活：' + (foes.length ? foes.join(' · ') : '无'));
+    }
+    if (st.rewards) {
+        const bits = [];
+        if (num(st.rewards.exp) > 0) bits.push('获得经验 ' + num(st.rewards.exp));
+        const loot = (Array.isArray(st.rewards.loot) ? st.rewards.loot : [])
+            .map(x => (x && (x.name || x.n)) + (num(x && (x.qty || x.count), 1) > 1 ? ' ×' + num(x.qty || x.count, 1) : ''))
+            .filter(Boolean);
+        if (loot.length) bits.push('物品 ' + loot.join(' · '));
+        if (bits.length) lines.push(bits.join('   '));
+    }
+    return lines.join('\n');
 }
 
 /** 一句话摘要（UI 用）。 */

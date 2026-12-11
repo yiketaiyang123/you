@@ -12,6 +12,7 @@
  */
 
 import Combat from '../src/combat-keeper.js';
+import { recordOf, pushBattleRecord } from './battle_log.js';
 import { queueSection } from './injector.js';
 import { BANDS, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
 
@@ -309,6 +310,18 @@ export function finishBattle(opts = {}) {
         try { queued = queueSection('battle', [text]); } catch (e) { lastError = String(e && e.message || e); }
     }
     try { if (commitFn) commitFn(battle.allies); } catch (e) { lastError = String(e && e.message || e); }
+    // 存档一条战斗记录（插件页的「战斗记录」用它渲染结算面板）
+    try {
+        const rec = recordOf(battle, {
+            scene: battle.scene || opts.scene || '',
+            report: text,
+            exp: battle.rewards && battle.rewards.exp,
+            loot: battle.rewards && battle.rewards.loot,
+        });
+        // finishBattle 是同步接口（调用方直接读返回值），所以这里不 await：
+        // 记录写盘失败不影响收战结果，最多丢一条历史。
+        Promise.resolve(pushBattleRecord(rec)).catch(() => {});
+    } catch (e) { lastError = String(e && e.message || e); }
     // 用掉的消耗品：收战统一扣数量（战斗中途写 MVU 会和战斗副本打架）
     try {
         const uses = Array.isArray(battle.itemUses) ? battle.itemUses : [];

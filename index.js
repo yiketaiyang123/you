@@ -123,10 +123,13 @@ import {
     clearLexicon, isLexiconReady, buildReverseMap,
 } from './core/lexicon_store.js';
 import { extractLexicon } from './core/lexicon_extract.js';
+import {
+    installBattleLog, loadBattleRecords, listBattleRecords, clearBattleRecords,
+} from './core/battle_log.js';
 import { keepItemBridge, removeItemBridge, getItemBridgeInfo, ITEM_BRIDGE_NAME } from './core/item_bridge.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.11.0';
+const VERSION = '2.12.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -366,6 +369,8 @@ const deps = {
         try { showText('战报 · ' + (b.outcome || '战斗结束'), b.report, { copyable: true }); }
         catch (_) { toast('战报：' + String(b.report).slice(0, 80), 'warn'); }
     },
+    // 战斗记录（只读回顾，战斗 tab 顶部）
+    battleRecords: () => listBattleRecords(),
     // 世界规则包（设置页要展示与手动重解析）
     worldpack: {
         diag: () => getPackDiag(),
@@ -818,6 +823,15 @@ async function boot() {
                 });
                 await loadLexicon();
             } catch (e) { console.warn('[WOA] 词表载入失败', e); }
+            // 战斗记录（插件页的历史，最多 20 条）
+            try {
+                installBattleLog({
+                    getScope: () => storage.chatScope(getCtx()),
+                    read: (sc, k) => storage.read(sc, k),
+                    write: (sc, k, v) => storage.write(sc, k, v),
+                });
+                await loadBattleRecords();
+            } catch (e) { console.warn('[WOA] 战斗记录载入失败', e); }
             const wp = await ensureWorldPack();
             console.info('[WOA] 世界规则包：'
                 + (wp.from === 'default'
@@ -918,6 +932,14 @@ async function boot() {
                 // WOA.worldpack.maybe() 手动触发一次「该抽就抽」（走同一套闸门，不强制）
                 maybe: () => maybeExtractWorldPack('manual'),
                 tries: () => wpTries,
+            },
+            // 战斗记录（只读）
+            //   WOA.battles.list()  看全部记录
+            //   WOA.battles.clear() 清空
+            battles: {
+                list: () => listBattleRecords(),
+                clear: () => clearBattleRecords(),
+                max: () => 20,
             },
             // 物品词表 / 生成协议（v2.9）
             //   WOA.lexicon.get()      看当前词表
