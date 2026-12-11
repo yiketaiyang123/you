@@ -112,7 +112,7 @@ const a2 = mk(); Combat.round(a2, []);
 eq(Combat.report(a1), Combat.report(a2), '同 seed 第一回合战报逐字一致');
 
 const a3 = mk(); Combat.round(a3, []);
-ok(Combat.report(a3).indexOf('[1]') === 0, '战报行以回合号开头');
+ok(/^回合 \d+$/m.test(Combat.report(a3)), '战报以「回合 N」开头');
 
 /* ---------------------------------------------------------------- 5 */
 group('[5] 击倒 / 全灭 / 治疗 / 逃跑');
@@ -126,7 +126,7 @@ ok(st.enemies[0].hp.cur === 0, '血量归零');
 ok(st.enemies[0].alive === false, '标记阵亡');
 ok(/击倒/.test(Combat.report(st)), '战报带「击倒」');
 eq(st.over, true, '敌方全灭即结束');
-ok(/结 敌方全灭 · 用时 1 回合/.test(Combat.report(st)), '结尾行格式正确');
+ok(/^结果：敌方全灭 · 用时 1 回合 · 存活 \d+\/\d+$/m.test(Combat.report(st)), '结算行格式正确');
 
 const heal = Combat.buildEncounter({
     seed: 'heal-1',
@@ -140,7 +140,7 @@ Combat.round(heal, [{
     actorId: '希尔薇',
     skill: { name: '灼热药膏', kind: 'heal', power: 40, target: 'self' },
 }]);
-ok(/治疗 \+/.test(Combat.report(heal)), '治疗行带 +N', Combat.report(heal));
+ok(/恢复 \+\d+ 点生命，剩余生命值 \d+/.test(Combat.report(heal)), '治疗行：恢复 +N 点生命', Combat.report(heal));
 ok(heal.allies[0].hp.cur > 100, '治疗回血生效');
 
 /* ---------------------------------------------------------------- 6 */
@@ -152,7 +152,7 @@ const sample = Combat.buildEncounter({
 });
 Combat.round(sample, []);
 const lines = Combat.report(sample).split('\n');
-ok(/^\[\d+\] .+→.+ .+ (暴击|重击|命中|擦伤|失手)/.test(lines[0]), '行式：[回合] 攻→守 招式 结果', lines[0]);
+ok(/^\d{2} .+ 对 .+ 使用 .+ ［d20 \d+ \+ 命中 -?\d+ − 闪避 -?\d+ = -?\d+，.+］/.test(lines.filter(l => /^\d{2} /.test(l))[0] || ''), '行式：击号 攻 对 守 使用 招式 ［检定式］', lines);
 ok(/^-?\d+$/.test(String(sample.log[0].value)), '日志带数值', sample.log[0]);
 
 /* ---------------------------------------------------------------- 7 */
@@ -193,7 +193,7 @@ ok(!isBattling(), '若干回合后结束');
 
 const fin = finishBattle();
 ok(fin.ok, '收战成功');
-ok(/结 /.test(fin.report), '战报带结尾行', fin.report);
+ok(/^结果：/m.test(fin.report) && /^造成 \d+ ｜ 承受 \d+ ｜ 治疗 \d+ ｜ 最重 \d+$/m.test(fin.report), '战报带结算行与统计行', fin.report);
 eq(fin.queued, true, '战报已入队');
 ok(!!committed, '生命写回回调被调用');
 

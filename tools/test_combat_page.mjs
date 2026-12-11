@@ -246,7 +246,7 @@ ok(after > before, '战报行增加了', { before, after });
 html = host2.innerHTML;
 // 打到一半就结束也是正常的：对战屏逐行，收战屏成段，两种都算「玩家看得到战报」
 const rowsOk = (html.match(/class="b2-lr"/g) || []).length > 0
-    || (getCombatView() === 'end' && /\[\d+\]/.test(html));
+    || (getCombatView() === 'end' && /剩余生命值/.test(html));
 ok(rowsOk, '战报可读', { view: getCombatView(), len: html.length });
 
 head('[10] 打到结束 → 收战屏');
@@ -267,7 +267,7 @@ head('[11] 写入正文 → 战报入队');
 host2.fire('click', { 'data-b2-commit': '' });
 const pend = takePending();
 ok(pend.length === 1 && pend[0].group === 'battle', '队列里是 battle 组');
-ok(/结 /.test(pend[0].blocks[0]), '战报带结尾行');
+ok(/^结果：/m.test(pend[0].blocks[0]), '战报带结尾行');
 ok(getCombatView() === 'prep', '收战后回到准备屏');
 ok(getBattleState() === null, '战斗状态已消费');
 

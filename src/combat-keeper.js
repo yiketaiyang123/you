@@ -345,8 +345,8 @@ function turnStartFor(st, f) {
     f.status = f.status.map(s => ({ ...s, turns: s.turns - 1 })).filter(s => s.turns > 0);
     // 护盾状态到期 → 池子清零，避免「过期护盾还在挡伤害」
     if (!f.status.some(s => s.id === 'shield')) f.shield = 0;
-    if (lines.length) lines.forEach(l => pushLine(st, `${roundTag(st)} ${l}`));
-    if (stunned) pushLine(st, `${roundTag(st)} ${f.name} 处于控制状态，本击无法行动`);
+    if (lines.length) lines.forEach(l => pushLine(st, `${beatNo(st)} ${l}`));
+    if (stunned) pushLine(st, `${beatNo(st)} ${f.name} ［控制中，本击无法行动］`);
     return stunned;
 }
 
@@ -404,34 +404,34 @@ function applyOnHit(st, actor, target, card, res) {
             case 'shield':
                 target.shield = Math.round((target.shield || 0) + v);
                 addStatus(target, { id: 'shield', t });
-                pushLine(st, `${roundTag(st)} ${target.name} 获得护盾 ${v}（${t} 回合）`);
+                pushLine(st, `${beatNo(st)} ${target.name} 获得护盾 ［吸收 ${v} 点，${t} 回合］`);
                 break;
             case 'regen':
                 addStatus(target, { id: 'regen', t, regen: v });
-                pushLine(st, `${roundTag(st)} ${target.name} 获得【regen】每击回复 ${v}`);
+                pushLine(st, `${beatNo(st)} ${target.name} ［持续回复 ${v}/击，${t} 回合］`);
                 break;
             case 'bleed': case 'burn': case 'poison': case 'frostbite':
                 addStatus(target, { id, t, dot: v });
-                pushLine(st, `${roundTag(st)} ${target.name} 陷入【${id}】每击 ${v}`);
+                pushLine(st, `${beatNo(st)} ${target.name} 陷入 ［${id} 每击 ${v}，${t} 回合］`);
                 break;
             case 'stun': case 'imprison':
                 addStatus(target, { id, t, skip: true });
-                pushLine(st, `${roundTag(st)} ${target.name} 被【${id}】控制 ${t} 击`);
+                pushLine(st, `${beatNo(st)} ${target.name} 被控制 ［${id} ${t} 击］`);
                 break;
             case 'slow':
                 addStatus(target, { id, t, mods: [{ k: 'check.init', v: -Math.max(1, v) }] });
-                pushLine(st, `${roundTag(st)} ${target.name} 先攻 -${Math.max(1, v)}`);
+                pushLine(st, `${beatNo(st)} ${target.name} ［先攻 −${Math.max(1, v)}］`);
                 break;
             case 'hit_down': case 'blind':
                 addStatus(target, { id, t, mods: [{ k: 'check.hit', v: -Math.max(1, v) }] });
-                pushLine(st, `${roundTag(st)} ${target.name} 命中 -${Math.max(1, v)}`);
+                pushLine(st, `${beatNo(st)} ${target.name} ［命中 −${Math.max(1, v)}］`);
                 break;
             case 'crit_amp':
                 addStatus(actor, { id, t: 99, mods: [{ k: 'check.crit', v: Math.max(0, v) }] });
                 break;
             case 'lifesteal': {
                 const heal = Math.round((res ? res.dmg : 0) * (v > 1 ? v / 100 : v));
-                if (heal > 0) { applyHp(actor, heal); pushLine(st, `${roundTag(st)} ${actor.name} 汲取 ${heal}`); }
+                if (heal > 0) { applyHp(actor, heal); pushLine(st, `${beatNo(st)} ${actor.name} ［吸血 ${heal}］`); }
                 break;
             }
             default:
@@ -482,6 +482,10 @@ function strike(attacker, defender, action, rng) {
     const out = {
         hit: g.rate > 0,
         d20, total,
+        // 战报要写「+ 命中 X − 闪避 Y」，所以把两段修正分别留下。
+        // 只留 total 的话，正文 AI 看到一个总数却没过程，玩家也无法核对。
+        atkHit: attacker.hit + am.hit + dm.foeHit,
+        defEva: defender.eva + dm.eva + am.foeEva,
         rate: g.rate,
         word: g.word,
         dmg: 0,
@@ -615,6 +619,25 @@ function pickTarget(st, actor, targetId) {
 }
 
 function roundTag(st) { return '[' + Math.max(1, num(st.beat, st.round || 1)) + ']'; }
+
+/*
+ * 战报行式（用户 2026-12-11 定稿，原型 §5.2）：
+ *   02 林言 对 卡恩·剑士 使用 裂颅重击 ［d20 14 + 命中 6 − 闪避 2 = 18，命中］
+ *      卡恩·剑士 受到 −455 点伤害，剩余生命值 2145
+ * 击号两位、同一击内所有单位同号；检定式用全角方括号。
+ */
+function beatNo(st) {
+    var n = Math.max(1, num(st.beat, st.round || 1));
+    return n < 10 ? '0' + n : String(n);
+}
+
+/** 攻击检定式：［d20 14 + 命中 6 − 闪避 2 = 18，命中］ */
+function calcOf(res) {
+    if (!res) return '［—］';
+    return '［d20 ' + num(res.d20) + ' + 命中 ' + num(res.atkHit)
+        + ' − 闪避 ' + num(res.defEva) + ' = ' + num(res.total)
+        + '，' + String(res.word || '命中') + '］';
+}
 
 function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }
 
@@ -1044,7 +1067,7 @@ function resolveCard(st, actor, card, rng) {
     if (card.kind === 'defend') {
         actor.guard = 1;
         actor.guardBeat = st.beat;
-        pushLine(st, `${roundTag(st)} ${actor.name} 据守，减伤五成`);
+        pushLine(st, `${beatNo(st)} ${actor.name} 据守 ［减伤五成］`);
         pushEvent(st, { kind: 'defend', actorId: actor.id, actor: actor.name, targetId: actor.id, target: actor.name, skill: card.name, word: '据守', value: 0 });
         return;
     }
@@ -1053,7 +1076,7 @@ function resolveCard(st, actor, card, rng) {
 
     if (card.kind === 'flee') {
         const ok = rng.d20() + actor.attrs.agi > 12 + (target ? target.attrs.agi : 0);
-        pushLine(st, `${roundTag(st)} ${actor.name} 试图脱离战场 ${ok ? '成功' : '失败'}`);
+        pushLine(st, `${beatNo(st)} ${actor.name} 试图脱离战场 ［敏捷对抗 ${ok ? '成功' : '失败'}］`);
         pushEvent(st, {
             kind: 'flee', actorId: actor.id, actor: actor.name,
             targetId: target ? target.id : '', target: target ? target.name : '',
@@ -1064,14 +1087,14 @@ function resolveCard(st, actor, card, rng) {
     }
 
     if (!target) {
-        pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 无目标，落空`);
+        pushLine(st, `${beatNo(st)} ${actor.name} 使用 ${card.name} ［无目标］`);
         pushEvent(st, { kind: 'miss', actorId: actor.id, actor: actor.name, skill: card.name, word: '无目标', value: 0 });
         return;
     }
 
     const chk = checkAndSpend(actor, card, st);
     if (chk.status !== 'ok') {
-        pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 未能出手（${chk.note}）`);
+        pushLine(st, `${beatNo(st)} ${actor.name} 使用 ${card.name} ［未能出手：${chk.note}］`);
         st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: target.name, skill: card.name, word: '未能出手', value: 0, note: chk.note });
         pushEvent(st, {
             kind: 'blocked', actorId: actor.id, actor: actor.name,
@@ -1085,7 +1108,7 @@ function resolveCard(st, actor, card, rng) {
     // 一记（伤害公式里属性部分照样生效），等于每放一次 buff 就自残一次。
     if (!card.basic && card.kind === 'act' && !(card.power > 0) && !(card.heal > 0)
         && !(card.item && card.mp > 0)) {
-        pushLine(st, `${roundTag(st)} ${actor.name} ${card.name} 生效`);
+        pushLine(st, `${beatNo(st)} ${actor.name} 使用 ${card.name} ［生效］`);
         st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: actor.name, skill: card.name, word: '生效', value: 0 });
         pushEvent(st, {
             kind: 'buff', actorId: actor.id, actor: actor.name,
@@ -1111,7 +1134,12 @@ function resolveCard(st, actor, card, rng) {
         const bits = [];
         if (real > 0) bits.push('治疗 +' + real);
         if (mpReal > 0) bits.push('MP +' + mpReal);
-        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} ${bits.join(' · ') || '已使用'}`);
+        // 治疗行式（原型 §5.2）：
+        //   02 塞西 对 布兰 使用 圣光抚慰 ［治疗量 120］ 布兰 恢复 +120 点生命，剩余生命值 2040
+        const healLine = real > 0
+            ? `${beatNo(st)} ${actor.name} 对 ${target.name} 使用 ${card.name} ［治疗量 ${real}］ ${target.name} 恢复 +${real} 点生命，剩余生命值 ${num(target.hp && target.hp.cur)}`
+            : `${beatNo(st)} ${actor.name} 对 ${target.name} 使用 ${card.name} ［${bits.join(' · ') || '已使用'}］`;
+        pushLine(st, healLine + (mpReal > 0 && real > 0 ? `，MP +${mpReal}` : ''));
         st.log.push({
             round: st.round, beat: st.beat, actor: actor.name, target: target.name,
             skill: card.name, word: real > 0 ? '治疗' : '回复', value: real,
@@ -1131,7 +1159,7 @@ function resolveCard(st, actor, card, rng) {
 
     const res = strike(actor, target, card, rng);
     if (!res.hit) {
-        pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} 失手`);
+        pushLine(st, `${beatNo(st)} ${actor.name} 对 ${target.name} 使用 ${card.name} ${calcOf(res)} 未造成伤害`);
         st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: target.name, skill: card.name, word: '失手', value: 0 });
         pushEvent(st, {
             kind: 'miss', actorId: actor.id, actor: actor.name,
@@ -1146,7 +1174,7 @@ function resolveCard(st, actor, card, rng) {
     const tail = target.alive ? '' : ' 击倒';
     const crit = res.rate >= 2.0 ? '暴击' : '';
     const shieldNote = absorbed > 0 ? `（护盾吸收 ${absorbed}）` : '';
-    pushLine(st, `${roundTag(st)} ${actor.name}→${target.name} ${card.name} ${crit || res.word} -${Math.abs(real)}${shieldNote}${tail}`);
+    pushLine(st, `${beatNo(st)} ${actor.name} 对 ${target.name} 使用 ${card.name} ${calcOf(res)} ${target.name} 受到 −${Math.abs(real)} 点伤害，剩余生命值 ${num(target.hp && target.hp.cur)}${shieldNote}${tail}`);
     st.log.push({
         round: st.round, beat: st.beat, actor: actor.name, target: target.name,
         skill: card.name, word: crit || res.word, value: -Math.abs(real), killed: !target.alive,
@@ -1185,6 +1213,14 @@ function advance(st, orders, legacy) {
     const order = initiativeOrder(st, rng);
     st.order = order.map(f => f.id);                     // UI 的行动轴要用这一击的真实顺序
     const byId = new Map((orders || []).filter(o => o && o.actorId).map(o => [o.actorId, o]));
+
+    // 回合头（原型 §5.2）：先写「回合 N」，再写本击的行动顺序
+    if (legacy || st.beatInRound === 1) {
+        // 配牌模式下 st.round 是「已完成的轮数」，当前轮要从 1 起算
+        const showRound = legacy ? Math.max(1, num(st.round)) : num(st.round) + 1;
+        pushLine(st, '回合 ' + showRound);
+        pushLine(st, '行动顺序：' + order.filter(a => a.alive).map(a => a.name).join(' · '));
+    }
 
     order.forEach(actor => {
         if (!actor.alive || st.over) return;
@@ -1257,12 +1293,34 @@ function finish(st, outcome) {
  */
 function report(st) {
     if (!st) return '';
-    const head = st.lines.slice();
+    const body = st.lines.slice();
     const beats = Math.max(1, num(st.beat, st.round));
+
+    // 结算统计（原型 §5.2 的「造成 / 承受 / 治疗 / 最重」四格）
+    const allyIds = {};
+    (st.allies || []).forEach(f => { allyIds[f.id] = 1; });
+    let dealt = 0, taken = 0, healed = 0, heaviest = 0;
+    (st.events || []).forEach(e => {
+        const v = Math.abs(num(e && e.value));
+        if (!v) return;
+        if (e.kind === 'hit') {
+            if (allyIds[e.actorId]) { dealt += v; if (v > heaviest) heaviest = v; }
+            if (allyIds[e.targetId]) taken += v;
+        } else if (e.kind === 'heal') {
+            if (allyIds[e.actorId] || allyIds[e.targetId]) healed += v;
+        }
+    });
+    const alive = (st.allies || []).filter(f => f.alive).length;
+    const total = (st.allies || []).length || 1;
+
     const tail = st.over
-        ? `结 ${st.outcome} · 用时 ${beats} 回合`
-        : `续 第 ${beats} 回合结束 · 未分胜负`;
-    return head.concat([tail]).join('\n');
+        ? `结果：${st.outcome} · 用时 ${beats} 回合 · 存活 ${alive}/${total}`
+        : `续：第 ${beats} 回合结束 · 未分胜负 · 存活 ${alive}/${total}`;
+
+    return body.concat([
+        tail,
+        `造成 ${dealt} ｜ 承受 ${taken} ｜ 治疗 ${healed} ｜ 最重 ${heaviest}`,
+    ]).join('\n');
 }
 
 /** 一句话摘要（UI 用）。 */

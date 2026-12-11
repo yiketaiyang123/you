@@ -163,7 +163,7 @@ eq(st2.beatInRound, 0, '击计数归零');
 eq(Object.keys(st2.plans).length, 0, '新一轮重新配牌（plans 清空）');
 
 const heroLines = st2.lines.filter(l => l.indexOf('卡恩') === 0 || l.indexOf('卡恩') > 0);
-const atks = st2.lines.filter(l => /卡恩→/.test(l));
+const atks = st2.lines.filter(l => /^\d{2} 卡恩 对 /.test(l));
 const guards = st2.lines.filter(l => /卡恩 据守/.test(l));
 eq(atks.length, 3, '3 次出手');
 eq(guards.length, 3, '3 次据守');
@@ -180,7 +180,7 @@ Combat.plan(st3, [
 Combat.runRound(st3);
 const fireLines = st3.log.filter(x => x.skill === '烈火诀' && x.word !== '未能出手');
 eq(fireLines.length, 1, 'CD2 的牌一轮只放得出 1 次');
-const blocked = st3.lines.filter(l => /烈火诀 未能出手/.test(l));
+const blocked = st3.lines.filter(l => /烈火诀 ［未能出手/.test(l));
 eq(blocked.length, 2, '第 2、3 击都被冷却拦下');
 
 /* ---------------------------------------------------------------- 7 */
@@ -217,9 +217,9 @@ group('[9] 战报编号与用时');
 const st6 = mk();
 Combat.runRound(st6);
 const rep = Combat.report(st6);
-ok(/^\[1\]/.test(rep), '首行以 [1] 开头');
-ok(/\[3\]/.test(rep), '一轮里有 [3]');
-ok(/续 第 3 回合结束/.test(rep), '未分胜负的行用击数');
+ok(/^回合 \d+$/m.test(rep) && /^01 /.test(rep.split('\n').find(l => /^\d{2} /.test(l)) || ''), '首个行动行以 01 开头');
+ok(/^03 /m.test(rep), '一轮里有 03');
+ok(/^续：第 3 回合结束/m.test(rep), '未分胜负的行用击数');
 const kill = mk({
     enemies: [{
         id: 'weak', name: '脆皮', tier: '一', attrs: { str: 0 }, atk: 0, def: 0, hit: 0, eva: 0,
@@ -227,7 +227,7 @@ const kill = mk({
     }],
 });
 Combat.runRound(kill);
-ok(/结 敌方全灭 · 用时 \d+ 回合/.test(Combat.report(kill)), '结束行格式不变');
+ok(/^结果：敌方全灭 · 用时 \d+ 回合 · 存活 \d+\/\d+$/m.test(Combat.report(kill)), '结束行格式');
 eq(kill.over, true, '全灭即结束');
 
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
