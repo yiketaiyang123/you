@@ -342,6 +342,32 @@ const a1 = ItemKeeper.forge({ 名称: '普通剑', 品质: '稀有' }, 'bag', 'w
 const a2 = ItemKeeper.forge({ 名称: '普通剑', 品质: '稀有' }, 'equip', 'w', ItemKeeper.defaultPack());
 eq(a1.base.atk, a2.base.atk, '没制作过的物品本来就走名字哈希，跨槽位也一致');
 
+/* ---------------------------------------------------------------- 注入行：制作方式与经验 */
+console.log('\n[注入] 制作方式必须具体，经验只从卡里来');
+{
+    const base = {
+        spec: { name: '霜铁长剑', type: '成品', industry: '锻造', quality: '优良', materials: [{ name: '霜铁锭', count: 2 }] },
+        ctx: { attrs: { str: 20, agi: 10, con: 10, int: 10, spi: 10 }, tier: 1, mods: {} },
+        rng: () => 0.62,
+    };
+    const withExp = Craft.promptLine(Craft.craft(Object.assign({}, base, { pack: { craftExp: 320 } })));
+    const noExp = Craft.promptLine(Craft.craft(Object.assign({}, base, { pack: {} })));
+    const noInd = Craft.promptLine(Craft.craft(Object.assign({}, base, {
+        spec: Object.assign({}, base.spec, { industry: '' }),
+        pack: { craftDomains: ['炼金'] },
+    })));
+    const tiered = Craft.promptLine(Craft.craft(Object.assign({}, base, {
+        pack: { craftExp: { 普通: 10, 优良: 30, 稀有: 80 } },
+    })));
+
+    ok(withExp.indexOf('以锻造之法') >= 0, '制作方式带具体行业（锻造）');
+    ok(withExp.indexOf('获得经验: 320') >= 0, '卡里有 craftExp 就写经验');
+    ok(noExp.indexOf('获得经验') < 0, '卡里没有 craftExp 就不写经验（不凭空发）');
+    ok(noInd.indexOf('以炼金之法') >= 0, '行业缺失时用世界包的行业词补上，不省略制作方式');
+    ok(/获得经验: \d+/.test(tiered), '分档 craftExp 也能取到值', tiered);
+    ok(withExp.indexOf('[武器]') >= 0, '类型用方括号标签');
+}
+
 /* ---------------------------------------------------------------- 汇总 */
 
 console.log(`\n${'─'.repeat(52)}`);

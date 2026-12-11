@@ -663,6 +663,21 @@ const Craft = (function () {
      *   o.pack    { refineBonus }
      *   o.rng     随机源
      */
+    /** 制作经验：pack.craftExp 可以是数字，也可以按品质分档；卡里没有就不写（不凭空发经验）。 */
+    function craftExpOf(pack, quality) {
+        var ce = pack && pack.craftExp;
+        if (typeof ce === 'number') return ce > 0 ? Math.round(ce) : 0;
+        if (ce && typeof ce === 'object') {
+            var v = Number(ce[quality]);
+            if (Number.isFinite(v) && v > 0) return Math.round(v);
+            var vals = Object.keys(ce)
+                .map(function (k) { return Number(ce[k]); })
+                .filter(function (n) { return Number.isFinite(n) && n > 0; });
+            return vals.length ? Math.round(Math.min.apply(null, vals)) : 0;
+        }
+        return 0;
+    }
+
     function craft(o) {
         o = o || {};
         var s = normalizeSpec(o.spec);
@@ -695,6 +710,12 @@ const Craft = (function () {
 
         // 失败/大失败：没有产物
         if (!res.ok) return res;
+
+        // 制作经验：口径来自世界规则包（卡里没写就没有，绝不替玩家发经验）
+        var expVal = craftExpOf(o.pack, res.quality);
+        if (expVal > 0) res.exp = expVal * times;
+        // 记下这张卡的行业词表（promptLine 里拿不到 o.pack，只能跟着结果走）
+        if (o.pack && Array.isArray(o.pack.craftDomains)) res.pack = { craftDomains: o.pack.craftDomains.slice() };
 
         var key = recipeKey(s);
         var known = o.known && o.known[key];
@@ -823,13 +844,17 @@ const Craft = (function () {
 
         var name = res.output ? res.output.name : s.name;
         var extra = res.grade === GRADES.REFINE ? '，成色极佳，几无瑕疵' : '';
-        // 制作方式随卡内行业走（锻造/炼金/裁缝/烹饪，或卡面自定义行业），不写死
-        var how = s.industry ? '，以' + s.industry + '之法' : '';
+        // 制作方式必须带具体行业（锻造/炼金/附魔/炼丹…随世界背景走），不写死也不省略
+        var industry = s.industry
+            || (res.pack && Array.isArray(res.pack.craftDomains) && res.pack.craftDomains[0])
+            || '';
+        var how = '，以' + (industry || '手工') + '之法';
         // 产物只给「原型」：类型与品质用方括号标签，详细描述交给正文 AI 补全
-        //   {{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作[武器][优秀]【霜铁长剑】，成色极佳，几无瑕疵。
+        //   {{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作[武器][优秀]【霜铁长剑】，成色极佳，几无瑕疵，获得经验: 320。
         var slot = (res.output && res.output.slot) || s.slot || '';
         var tag = '[' + (SLOT_LABEL[slot] || '物品') + '][' + (res.quality || '') + ']';
-        var line1 = '{{user}}消耗' + mats + how + '成功制作' + tag + '【' + name + '】' + extra + '。';
+        var expTail = res.exp > 0 ? '，获得经验: ' + res.exp : '';
+        var line1 = '{{user}}消耗' + mats + how + '成功制作' + tag + '【' + name + '】' + extra + expTail + '。';
         return [line1, checkLine, itemDigest(res.output)].filter(Boolean).join('\n');
     }
 

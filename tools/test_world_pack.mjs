@@ -288,6 +288,12 @@ console.log('\n[progression] 成长规则');
     ok(v2.ok, '缺 progression 不判错（向后兼容旧包）');
     ok(v2.pack.progression.expPerLevel === 20, '缺省按每级 20 兜底', v2.pack.progression);
     ok(v2.warnings.some(w => w.indexOf('progression') >= 0), '缺 progression 有可读警告');
+    const withCraft = validatePack(Object.assign(defaultPack(), { progression: { craftExp: 320 } }));
+    ok(withCraft.pack.progression.craftExp === 320, 'craftExp 数字原样保留');
+    const tiered = validatePack(Object.assign(defaultPack(), { progression: { craftExp: { 普通: 10, 优良: 30 } } }));
+    ok(tiered.pack.progression.craftExp['优良'] === 30, 'craftExp 分档表保留');
+    const none = validatePack(Object.assign(defaultPack(), { progression: {} }));
+    ok(none.pack.progression.craftExp === null, '没写 craftExp → null（插件不写经验）');
 }
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

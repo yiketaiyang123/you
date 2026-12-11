@@ -185,6 +185,20 @@ export function validatePack(raw) {
         perLevelNeed: isNum(pg.perLevelNeed) && pg.perLevelNeed > 0 ? pg.perLevelNeed : 100,
         maxLevel: isInt(pg.maxLevel) && pg.maxLevel > 0 ? pg.maxLevel : 99,
         pointsPerLevel: isInt(pg.pointsPerLevel) && pg.pointsPerLevel >= 0 ? pg.pointsPerLevel : 0,
+        // 制作经验：卡里写了才给；没写就是 null（插件不写「获得经验」这一句）
+        craftExp: (function () {
+            const ce = pg.craftExp;
+            if (isNum(ce) && ce > 0) return Math.round(ce);
+            if (isObj(ce)) {
+                const o = {};
+                Object.keys(ce).forEach(k => {
+                    const v = Number(ce[k]);
+                    if (Number.isFinite(v) && v > 0) o[k] = Math.round(v);
+                });
+                return Object.keys(o).length ? o : null;
+            }
+            return null;
+        })(),
     };
 
     /* --- attrs --- */
