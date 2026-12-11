@@ -199,6 +199,11 @@ function createFighter(spec) {
         _cards: null,    // 技能 → 卡 的解析缓存（每场一片，不跨档）
         _scale: scale,   // 世界刻度（评级表 / 层级系数 / 减伤分母 / 属性乘数）
     };
+    // 来源标记（v2.17）：卡内队友 / AI 现场生成。
+    // 只做标识、不参与计算，但必须透传 —— 否则收战与配牌分不清「这个人是谁给的」，
+    // 同名去重与写回范围都会失去依据。
+    if (s.fromCard === true) f.fromCard = true;
+    if (s.fromAI === true) f.fromAI = true;
     if (f.hp.cur <= 0) { f.hp.cur = 0; f.alive = false; }
     return f;
 }
@@ -830,7 +835,9 @@ function normalizeSlot(v, f) {
  */
 function normalizeDeck(deck, st, unit) {
     const n = num(st && st.beatsPerRound, BEATS_PER_ROUND) || BEATS_PER_ROUND;
-    const f = unit || (st && st.allies && st.allies[0]) || null;
+    // 主力默认是主角：按 id 认，别依赖「第 0 位一定是玩家」——
+    // v2.17 起队友会进 allies，顺序一旦被改动，配牌就会配到别人身上。
+    const f = unit || (st && st.allies && (st.allies.find(a => a && a.id === 'hero') || st.allies[0])) || null;
     const src = Array.isArray(deck) ? deck : [];
     const out = [];
     for (let i = 0; i < n; i++) {
@@ -879,7 +886,9 @@ function spendVirtual(card, pools, cd, uses, beat) {
  * @returns {{ok:boolean, slots:Array, beats:Array}}
  */
 function validateDeck(st, deck, unit) {
-    const f = unit || (st && st.allies && st.allies[0]) || null;
+    // 主力默认是主角：按 id 认，别依赖「第 0 位一定是玩家」——
+    // v2.17 起队友会进 allies，顺序一旦被改动，配牌就会配到别人身上。
+    const f = unit || (st && st.allies && (st.allies.find(a => a && a.id === 'hero') || st.allies[0])) || null;
     const beats = normalizeDeck(deck, st, f);
     const pools = { mp: f ? f.mp.cur : 0, sp: f ? f.sp.cur : 0 };
     const cd = Object.assign({}, (f && f.cd) || {});

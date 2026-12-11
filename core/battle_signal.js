@@ -20,10 +20,17 @@
 /** 文档里信号的起始标记。改字必须同步 ui/hide 与 st_adapter 的剥离正则。 */
 export const MARK = 'BATTLE_SIGNAL';
 
-/** 一次信号里最多容几个人（含 count 展开）。再多就不是遭遇战，是攻城。 */
+/** 一次信号里最多容几个敌人（含 count 展开）。再多就不是遭遇战，是攻城。 */
 export const MAX_UNITS = 8;
 /** 单个敌人数量的上限。 */
 export const MAX_COUNT = 6;
+
+/**
+ * 临时友方上限（v2.17）。
+ * 主角 + 卡内队友通常已经 1~4 人，再塞更多就没法在配牌界面里看清了。
+ * 注意：这里只限「AI 现场生成的临时帮手」，卡内队友不走这条。
+ */
+export const MAX_FRIENDS = 4;
 
 /** 层级基准表（与 combat_link.suggestEnemy 同一份，单源在此）。 */
 export const BANDS = {
@@ -114,16 +121,109 @@ export function lastSignalBody(text) {
 /* ------------------------------------------------------------------ 解析 */
 
 /**
+ * 解析单个单位（敌人与临时友方共用同一套夹紧规则）。
+ *
+ * 为什么友方也要夹紧：临时帮手同样是 AI 现场编的，模型很容易写出「精灵女王
+ * 一击 9999」。夹紧之后既尊重它的设定，又不会让玩家看着队友秒杀全场。
+ *
+ * @returns {{unit:object, count:number}|null}
+ */
+function parseUnit(f, idx, label, side, warnings, errors) {
+    if (!isObj(f)) { errors.push(label + '[' + idx + '] 不是对象'); return null; }
+    const name = String(f.name == null ? '' : f.name).trim().slice(0, 24);
+    if (!name) { errors.push(label + '[' + idx + '] 缺少 name'); return null; }
+
+    // 等级：优先 level；只有 tier（境界体系）时按「一层 4 级」折算
+    let level = toInt(f.level, 0);
+    if (!level && isNum(Number(f.tier))) level = clamp(toInt(f.tier, 1), 1, 25) * 4 - 3;
+    level = clamp(level || 1, 1, 99);
+
+    const count = clamp(toInt(f.count, 1), 1, MAX_COUNT);
+    const band = bandOf(level);
+
+    // 战斗数据：给什么用什么，但夹进基准区间
+    const hp = clampStat(f.hp, band.hp, 'HP', name, warnings);
+    const atk = clampStat(f.atk, band.atk, '攻击', name, warnings);
+    const def = clampStat(f.def, band.def, '防御', name, warnings);
+    let attrs = clampAttrs(f.attrs, Math.max(8, Math.round(atk / 3)), name, warnings);
+
+    // 必须给一份 attrs：startBattle 的规矩是「没有 attrs 就走 suggestEnemy 推」，
+    // 而 suggestEnemy 会把 hp 当数字用（我们这里是 {cur,max}），
+    // 结果就把夹紧过的数值全丢掉、重算一遍。给上 attrs 才能保住信号里的数。
+    if (!attrs) {
+        const b = Math.round(8 + Math.ceil(level / 4) * 4);
+        attrs = {
+            str: b, agi: Math.max(1, b - 2), con: Math.max(1, b - 1),
+            int: Math.max(4, b - 6), spi: Math.max(4, b - 5),
+        };
+    }
+
+    const skills = Array.isArray(f.skills)
+        ? f.skills.slice(0, 8).map(s => {
+            if (typeof s === 'string') return { name: s };
+            if (!isObj(s)) return null;
+            const o = { name: String(s.name == null ? '' : s.name).trim().slice(0, 20) };
+            if (!o.name) return null;
+            if (Number.isFinite(Number(s.power))) o.power = Math.max(0, Math.round(Number(s.power)));
+            if (s.kind === 'act' || s.kind === '动作') o.kind = 'act';
+            return o;
+        }).filter(Boolean)
+        : [];
+
+    const unit = {
+        name, level,
+        tier: Math.ceil(level / 4),
+        side,
+        atk, def,
+        attrs,
+        hp: { cur: hp, max: hp },
+        skills,
+    };
+    if (isObj(f.items)) unit.items = f.items;
+    return { unit, count };
+}
+
+/**
+ * 把一批 spec 展开成单位数组（处理 count 与上限）。
+ * @returns {number} 实际收下的个数
+ */
+function expandUnits(list, label, side, sink, max, warnings, errors) {
+    let capped = false;
+    for (let i = 0; i < list.length; i++) {
+        const p = parseUnit(list[i], i, label, side, warnings, errors);
+        if (!p) continue;
+        for (let c = 0; c < p.count; c++) {
+            if (sink.length >= max) { capped = true; break; }
+            sink.push(c === 0 ? p.unit : {
+                ...p.unit,
+                // 多只同名加编号，否则 UI 里两个「霜狼」分不清，选目标会乱
+                name: p.unit.name + '·' + (c + 1),
+                hp: { cur: p.unit.hp.max, max: p.unit.hp.max },
+            });
+        }
+        if (sink.length >= max) { capped = true; break; }
+    }
+    return capped;
+}
+
+/* ------------------------------------------------------------------ 解析 */
+
+/**
  * 解析一段 BATTLE_SIGNAL JSON，并展开 count、夹紧数值。
+ *
+ * v2.17 起支持 `friends`（剧情中临时帮玩家的角色，AI 现场生成）：
+ *   <!-- BATTLE_SIGNAL: {"friends":[{"name":"游侠 凯","level":5}],"foes":[…]}
+ * 注意：`friends` 只放「卡里没有的临时帮手」。卡内队伍由 core/party.js 从 MVU 读，
+ * 不走这里 —— 否则同一批人会算两遍。
  *
  * @param {string} body 信号 JSON 原文（不含 <!-- -->）
  * @param {object} [pack] 世界规则包（只用来判断「有没有层级刻度」，数值夹紧用内置基准）
- * @returns {{ok:boolean, enemies:Array, errors:string[], warnings:string[], raw:string}}
+ * @returns {{ok:boolean, enemies:Array, allies:Array, errors:string[], warnings:string[], raw:string}}
  */
 export function parseSignalBody(body, pack) {
     const errors = [];
     const warnings = [];
-    const empty = { ok: false, enemies: [], errors, warnings, raw: String(body == null ? '' : body) };
+    const empty = { ok: false, enemies: [], allies: [], errors, warnings, raw: String(body == null ? '' : body) };
     if (!body) { errors.push('信号为空'); return empty; }
 
     let json = null;
@@ -144,81 +244,28 @@ export function parseSignalBody(body, pack) {
     }
 
     const enemies = [];
-    let capped = false;   // 是否因为单位上限被截断（最后统一报一次，不要刷屏）
-    for (let i = 0; i < foes.length; i++) {
-        const f = foes[i];
-        if (!isObj(f)) { errors.push('foes[' + i + '] 不是对象'); continue; }
-        const name = String(f.name == null ? '' : f.name).trim().slice(0, 24);
-        if (!name) { errors.push('foes[' + i + '] 缺少 name'); continue; }
+    const allies = [];
 
-        // 等级：优先 level；只有 tier（境界体系）时按「一层 4 级」折算
-        let level = toInt(f.level, 0);
-        if (!level && isNum(Number(f.tier))) level = clamp(toInt(f.tier, 1), 1, 25) * 4 - 3;
-        level = clamp(level || 1, 1, 99);
-
-        const count = clamp(toInt(f.count, 1), 1, MAX_COUNT);
-        const band = bandOf(level);
-
-        // 战斗数据：给什么用什么，但夹进基准区间
-        const hp = clampStat(f.hp, band.hp, 'HP', name, warnings);
-        const atk = clampStat(f.atk, band.atk, '攻击', name, warnings);
-        const def = clampStat(f.def, band.def, '防御', name, warnings);
-        let attrs = clampAttrs(f.attrs, Math.max(8, Math.round(atk / 3)), name, warnings);
-
-        // 必须给一份 attrs：startBattle 的规矩是「没有 attrs 就走 suggestEnemy 推」，
-        // 而 suggestEnemy 会把 hp 当数字用（我们这里是 {cur,max}），
-        // 结果就把夹紧过的数值全丢掉、重算一遍。给上 attrs 才能保住信号里的数。
-        if (!attrs) {
-            const b = Math.round(8 + Math.ceil(level / 4) * 4);
-            attrs = {
-                str: b, agi: Math.max(1, b - 2), con: Math.max(1, b - 1),
-                int: Math.max(4, b - 6), spi: Math.max(4, b - 5),
-            };
+    // ---- 临时友方（可选）----
+    const friends = json.friends;
+    if (friends !== undefined && friends !== null) {
+        if (!Array.isArray(friends)) {
+            errors.push('friends 必须是数组（没有就整个省略，不要写 null）');
+        } else if (friends.length) {
+            const cappedF = expandUnits(friends, 'friends', 'ally', allies, MAX_FRIENDS, warnings, errors);
+            if (cappedF) warnings.push('临时友方超过 ' + MAX_FRIENDS + ' 个，多余的已丢弃');
         }
-
-        const skills = Array.isArray(f.skills)
-            ? f.skills.slice(0, 8).map(s => {
-                if (typeof s === 'string') return { name: s };
-                if (!isObj(s)) return null;
-                const o = { name: String(s.name == null ? '' : s.name).trim().slice(0, 20) };
-                if (!o.name) return null;
-                if (Number.isFinite(Number(s.power))) o.power = Math.max(0, Math.round(Number(s.power)));
-                if (s.kind === 'act' || s.kind === '动作') o.kind = 'act';
-                return o;
-            }).filter(Boolean)
-            : [];
-
-        const base = {
-            name, level,
-            tier: Math.ceil(level / 4),
-            atk, def,
-            attrs,
-            hp: { cur: hp, max: hp },
-            skills,
-        };
-        if (isObj(f.items)) base.items = f.items;
-
-        for (let c = 0; c < count; c++) {
-            if (enemies.length >= MAX_UNITS) { capped = true; break; }
-            enemies.push(c === 0 ? base : {
-                ...base,
-                // 多只同名怪加编号，否则 UI 里两个「霜狼」分不清，选目标会乱
-                name: base.name + '·' + (c + 1),
-                hp: { cur: hp, max: hp },
-            });
-        }
-        if (enemies.length >= MAX_UNITS) { capped = true; break; }
     }
-    if (capped) warnings.push('敌人数超过 ' + MAX_UNITS + ' 个，多余的已丢弃');
+
+    // ---- 敌人（必填）----
+    const cappedE = expandUnits(foes, 'foes', 'enemy', enemies, MAX_UNITS, warnings, errors);
+    if (cappedE) warnings.push('敌人数超过 ' + MAX_UNITS + ' 个，多余的已丢弃');
 
     if (!enemies.length) {
         if (!errors.length) errors.push('foes 里没有可用的敌人');
         return empty;
     }
-    if (pack && Array.isArray(pack.tierCoef) && pack.tierCoef.length) {
-        // 包只影响层级系数（伤害缩放），敌人数值区间仍是同一张基准表
-    }
-    return { ok: true, enemies, errors, warnings, raw: String(body) };
+    return { ok: true, enemies, allies, errors, warnings, raw: String(body) };
 }
 
 /**
@@ -251,9 +298,11 @@ let pending = null;
 export function setPendingEncounter(signal, sourceText) {
     pending = {
         at: Date.now(),
-        enemies: signal.enemies || [],
-        warnings: signal.warnings || [],
-        raw: signal.raw || '',
+        enemies: (signal && signal.enemies) || [],
+        // 临时友方（AI 现场生成，卡里没有）。卡内队友不在这里，由 core/party.js 读。
+        allies: (signal && signal.allies) || [],
+        warnings: (signal && signal.warnings) || [],
+        raw: (signal && signal.raw) || '',
         excerpt: String(sourceText == null ? '' : sourceText).slice(0, 400),
     };
     return pending;

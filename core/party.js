@@ -1,0 +1,266 @@
+/**
+ * core/party.js — 队伍成员读取（v2.17）
+ * ============================================================================
+ * 单位来源的分工（用户 2026-12-11 定）：
+ *
+ *   玩家（主角）  插件角色页的快照 —— core/combat_link.heroFighter()
+ *   队友（卡内有）从 MVU 的队伍容器读 —— 本文件
+ *   临时友方      正文 AI 在 BATTLE_SIGNAL.friends 里现场生成 —— battle_signal
+ *   敌人          正文 AI 在 BATTLE_SIGNAL.foes 里现场生成 —— battle_signal
+ *
+ * 为什么队友必须从卡里读、不能交给 AI：
+ *   队友是「卡里已经存在的人」，血量、等级、装备都在 MVU 里。让 AI 现编会出两套数值，
+ *   玩家打完一场发现「塞西的血和我状态栏里看到的不一样」，就再也不敢信插件了。
+ *
+ * 为什么临时友方必须由 AI 生成：
+ *   路过的佣兵、剧情里帮手的村民，卡里没有他们的数据。插件无从读取，只能听 AI 的。
+ *   但 AI 给多少就多少会失衡，所以数值一律经 battle_signal 的夹紧。
+ *
+ * 读不到队伍容器时返回空数组 —— 不猜、不造假队友。
+ */
+
+import ItemKeeper from '../src/item-keeper.js';
+
+/** 队伍容器的字段名。按顺序取第一个「像队伍」的。 */
+var PARTY_KEYS = [
+    '队伍', '队伍成员', '队员', '同伴', '队友', '伙伴', '随从', '同行者', '旅伴', '同行',
+    'party', 'companions', 'allies', 'team', 'members', 'roster', 'followers',
+];
+
+/** 成员名字的字段别名（多数卡直接用 key 当名字，这里是兜底）。 */
+var NAME_KEYS = ['名称', '名字', '姓名', 'name', 'title'];
+
+/** 等级别名。 */
+var LEVEL_KEYS = ['等级', '级别', '等级上限', 'level', 'lv', 'lvl'];
+
+/** 资源池：中文键在前，英文键在后。 */
+var HP_KEYS = ['生命值', '生命', '血量', 'HP', 'hp', 'Health'];
+var MP_KEYS = ['法力值', '法力', '魔力', '灵力', 'MP', 'mp', 'Mana'];
+var SP_KEYS = ['体力值', '体力', '精力', '耐力', 'SP', 'sp', 'Stamina'];
+
+/** 五维：语义槽 → 卡内可能用的名字（中文五维 + 英文）。 */
+var ATTR_KEYS = {
+    str: ['力量', 'str', 'strength', 'STR'],
+    agi: ['敏捷', 'agi', 'dexterity', 'dex', 'AGI'],
+    con: ['体质', '体魄', 'con', 'constitution', 'CON'],
+    int: ['智力', '悟性', 'int', 'intelligence', 'INT'],
+    spi: ['精神', '意志', 'spi', 'spirit', 'SPI'],
+};
+
+/** 「像一个人」而不是「像一个物品」：有资源池，或有两条以上属性。 */
+function looksLikePerson(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+    var i;
+    for (i = 0; i < HP_KEYS.length; i++) if (v[HP_KEYS[i]] !== undefined) return true;
+    for (i = 0; i < MP_KEYS.length; i++) if (v[MP_KEYS[i]] !== undefined) return true;
+    var hit = 0;
+    Object.keys(ATTR_KEYS).forEach(function (k) {
+        ATTR_KEYS[k].forEach(function (alias) { if (v[alias] !== undefined) hit++; });
+    });
+    return hit >= 2;
+}
+
+function pick(obj, keys) {
+    if (!obj) return undefined;
+    for (var i = 0; i < keys.length; i++) {
+        if (Object.prototype.hasOwnProperty.call(obj, keys[i]) && obj[keys[i]] !== undefined) return obj[keys[i]];
+    }
+    return undefined;
+}
+
+/**
+ * 读一个资源池：支持 {当前,上限} / {cur,max} / {当前值,_基础} / 纯数字 / "120/200"。
+ * @returns {{cur:number, max:number}|null}
+ */
+function readPool(raw) {
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw === 'number') {
+        var n0 = Number(raw);
+        return Number.isFinite(n0) ? { cur: n0, max: n0 } : null;
+    }
+    if (typeof raw === 'string') {
+        var m = raw.match(/(\d+)\s*[\/／]\s*(\d+)/);
+        if (m) return { cur: Number(m[1]), max: Number(m[2]) };
+        var only = Number(raw);
+        return Number.isFinite(only) ? { cur: only, max: only } : null;
+    }
+    if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+    var up = raw['上限'] !== undefined ? raw['上限'] : (raw['最大值'] !== undefined ? raw['最大值'] : raw.max);
+    var max = 0;
+    if (up !== undefined && up !== null) {
+        if (typeof up === 'object') {
+            // MVU 的上限常见 {_基础, 额外}
+            max = Number(up['_基础'] || 0) + Number(up['额外'] || 0) + Number(up['基础'] || 0);
+            if (!max) max = Number(up['当前'] || up.cur || 0);
+        } else {
+            max = Number(up) || 0;
+        }
+    }
+    var curRaw = raw['当前'] !== undefined ? raw['当前']
+        : (raw['当前值'] !== undefined ? raw['当前值'] : raw.cur);
+    var cur = curRaw === undefined || curRaw === null ? max : Number(curRaw);
+    if (!Number.isFinite(cur)) cur = max;
+    if (!Number.isFinite(max)) max = cur;
+    if (max <= 0 && cur <= 0) return null;
+    if (max <= 0) max = cur;
+    return { cur: Math.max(0, Math.min(cur, max)), max: max };
+}
+
+/** 读属性：先按语义槽取卡内原词，再退回中文五维。 */
+function readAttrs(member, pack) {
+    var out = {};
+    var roles = (pack && pack.attrRoles) || null;
+    // roles: { str: '根骨', agi: '身法', ... } —— 卡片自己的词
+    Object.keys(ATTR_KEYS).forEach(function (slot) {
+        var aliases = ATTR_KEYS[slot].slice();
+        if (roles && roles[slot]) aliases.unshift(roles[slot]);
+        var v = pick(member, aliases);
+        if (v !== undefined && v !== null && Number.isFinite(Number(v))) out[slot] = Number(v);
+    });
+    // 五维一个都没读到 = 这个成员没有可用的属性，交给引擎按等级兜底
+    return Object.keys(out).length ? out : null;
+}
+
+/** 读技能：数组 / map / 单字符串都收。 */
+function readSkills(member) {
+    var raw = pick(member, ['技能', '技能栏', '功法', '法术', 'skills', 'abilities']);
+    if (!raw) return [];
+    var out = [];
+    if (Array.isArray(raw)) {
+        raw.forEach(function (s, i) {
+            if (typeof s === 'string') { out.push({ name: s }); return; }
+            if (!s || typeof s !== 'object') return;
+            var nm = String(pick(s, NAME_KEYS) || '').trim();
+            if (!nm) return;
+            var o = { name: nm };
+            var pw = pick(s, ['威力', '伤害', 'power', 'atk']);
+            if (Number.isFinite(Number(pw))) o.power = Math.max(0, Math.round(Number(pw)));
+            var cost = pick(s, ['消耗', '消耗值', 'cost']);
+            if (cost && typeof cost === 'object') o.cost = cost;
+            var kind = pick(s, ['类型', 'kind']);
+            if (kind === 'act' || kind === '动作') o.kind = 'act';
+            out.push(o);
+        });
+        return out.slice(0, 8);
+    }
+    if (typeof raw === 'object') {
+        Object.keys(raw).forEach(function (nm) {
+            var s = raw[nm];
+            if (!s || typeof s !== 'object') { out.push({ name: nm }); return; }
+            var o = { name: nm };
+            var pw = pick(s, ['威力', '伤害', 'power', 'atk']);
+            if (Number.isFinite(Number(pw))) o.power = Math.max(0, Math.round(Number(pw)));
+            out.push(o);
+        });
+        return out.slice(0, 8);
+    }
+    return [];
+}
+
+/**
+ * 从整棵 stat_data 里找出队伍容器。
+ * 三级：明确别名 → 形状启发（角色层下「装着一群人」的对象）→ 放弃。
+ */
+function findPartyContainer(statData, heroKey) {
+    var hero = heroKey ? statData[heroKey] : null;
+
+    // 一级：角色层里的明确别名（队伍一般挂在角色/主角下）
+    if (hero && typeof hero === 'object') {
+        for (var i = 0; i < PARTY_KEYS.length; i++) {
+            var v = hero[PARTY_KEYS[i]];
+            if (v && typeof v === 'object') return { node: v, key: PARTY_KEYS[i] };
+        }
+    }
+    // 也允许挂在根上（有些卡把队伍做成顶层字段）
+    for (var j = 0; j < PARTY_KEYS.length; j++) {
+        var v2 = statData[PARTY_KEYS[j]];
+        if (v2 && typeof v2 === 'object') return { node: v2, key: PARTY_KEYS[j] };
+    }
+    return null;
+}
+
+/**
+ * @param {object} statData  MVU 的 stat_data
+ * @param {object} [pack]    世界规则包（取 attrRoles 做属性名映射）
+ * @param {object} [opt]     { exclude:['主角名'] }
+ * @returns {Array} 战斗单位 spec（side:'ally'，fromCard:true）
+ */
+export function readPartyUnits(statData, pack, opt) {
+    var o = opt || {};
+    var out = [];
+    if (!statData || typeof statData !== 'object') return out;
+
+    var disc = null;
+    try { disc = ItemKeeper.discover(statData); } catch (_) { disc = null; }
+    var heroKey = (disc && disc.heroKey) || null;
+    if (!heroKey) {
+        // 没有角色层就没有「队伍」可言
+        return out;
+    }
+
+    var found = findPartyContainer(statData, heroKey);
+    if (!found) return out;
+
+    var node = found.node;
+    var excluded = {};
+    (o.exclude || []).forEach(function (n) { if (n) excluded[String(n)] = 1; });
+    // 主角自己不算队友（有的卡会把主角也放进队伍列表）
+    var heroNode = statData[heroKey];
+    var heroName = (heroNode && typeof heroNode === 'object')
+        ? String(pick(heroNode, NAME_KEYS) || '').trim() : '';
+    if (heroName) excluded[heroName] = 1;
+    if (heroKey) excluded[heroKey] = 1;
+
+    var entries = [];
+    if (Array.isArray(node)) {
+        node.forEach(function (m) { entries.push([null, m]); });
+    } else {
+        Object.keys(node).forEach(function (k) {
+            if (k.charAt(0) === '_') return;
+            entries.push([k, node[k]]);
+        });
+    }
+
+    entries.forEach(function (pair) {
+        var key = pair[0], m = pair[1];
+        if (!m || typeof m !== 'object') return;
+        if (!looksLikePerson(m)) return;
+
+        var name = String(pick(m, NAME_KEYS) || key || '').trim();
+        if (!name || excluded[name]) return;
+        // 同名只收一次（数组里可能重复）
+        if (out.some(function (u) { return u.name === name; })) return;
+
+        var hp = readPool(pick(m, HP_KEYS));
+        // 没有血量的成员无法参战 —— 与其造一个「一击就倒」的假人，不如不要
+        if (!hp || hp.max <= 0) return;
+
+        var levelRaw = pick(m, LEVEL_KEYS);
+        var level = Number(levelRaw);
+        if (!Number.isFinite(level) || level <= 0) level = 1;
+
+        out.push({
+            id: 'party:' + name,
+            name: name,
+            side: 'ally',
+            fromCard: true,           // 来自角色卡（写回时不许动，收战不写 MVU）
+            level: Math.min(99, Math.round(level)),
+            attrs: readAttrs(m, pack) || undefined,
+            hp: { cur: hp.cur, max: hp.max },
+            mp: readPool(pick(m, MP_KEYS)) || undefined,
+            sp: readPool(pick(m, SP_KEYS)) || undefined,
+            skills: readSkills(m),
+            // 攻击/防御/命中/闪避：卡里没写就让引擎按等级与属性算，
+            // 硬编一个数反而会让「1 级随从」打出 3 级伤害。
+            atk: Number.isFinite(Number(pick(m, ['攻击', '攻击力', 'atk']))) ? Number(pick(m, ['攻击', '攻击力', 'atk'])) : undefined,
+            def: Number.isFinite(Number(pick(m, ['防御', '防御力', 'def']))) ? Number(pick(m, ['防御', '防御力', 'def'])) : undefined,
+            hit: Number.isFinite(Number(pick(m, ['命中', 'hit']))) ? Number(pick(m, ['命中', 'hit'])) : undefined,
+            eva: Number.isFinite(Number(pick(m, ['闪避', 'eva']))) ? Number(pick(m, ['闪避', 'eva'])) : undefined,
+        });
+    });
+
+    return out;
+}
+
+export default { readPartyUnits };

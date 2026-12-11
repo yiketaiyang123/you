@@ -1,0 +1,276 @@
+/**
+ * 战斗单位来源（v2.17）单元测试
+ *   node tools/test_units.mjs
+ *
+ * 用户 2026-12-11 定：
+ *   玩家 / 卡内队友  → 数值来自插件角色页（MVU 派生），AI 不许给
+ *   敌人 / 临时友方  → 正文 AI 现场生成，数值必须夹紧
+ *
+ * 验五件事：
+ *   1. BATTLE_SIGNAL 的 friends 解析（含夹紧、上限、坏字段不拖垮敌人）
+ *   2. 卡内队伍读取（map / 数组 / 英文键 / 排除主角 / 不误吃物品容器）
+ *   3. 组队顺序：主角恒在第 0 位，同名去重（卡内优先于 AI）
+ *   4. 收战只写主角一个人（队友/临时友方不落 MVU）
+ *   5. 临时友方缺字段时补得合理（不是 0 攻 0 血的废人）
+ */
+import { parseSignalBody, parseBattleSignal, setPendingEncounter, getPendingEncounter, clearPendingEncounter, MAX_FRIENDS, bandOf } from '../core/battle_signal.js';
+import {
+    installCombatLink, startBattle, finishBattle, abortBattle,
+    heroFighter, suggestAlly, partyFighters, heroIn,
+} from '../core/combat_link.js';
+import { readPartyUnits } from '../core/party.js';
+import { takePending, clearPending } from '../core/injector.js';
+
+let pass = 0, fail = 0;
+const ok = (c, m, x) => {
+    if (c) { pass++; console.log('  ✓', m); }
+    else { fail++; console.log('  ✗', m, x !== undefined ? '  → ' + JSON.stringify(x) : ''); }
+};
+const eq = (a, b, m) => ok(a === b, m, { got: a, want: b });
+const group = (t) => console.log('\n' + t);
+
+const sig = (obj) => '<!-- BATTLE_SIGNAL: ' + JSON.stringify(obj) + ' -->';
+
+/* ---------------------------------------------------------------- 1 */
+group('[1] BATTLE_SIGNAL.friends：AI 现场生成的临时友方');
+{
+    const r0 = parseSignalBody(JSON.stringify({ foes: [{ name: '霜狼', level: 3 }] }));
+    ok(r0.ok, '只有敌人也能解析');
+    eq(r0.allies.length, 0, '没写 friends → 友方为空');
+
+    const r1 = parseSignalBody(JSON.stringify({
+        friends: [{ name: '游侠 凯', level: 4, hp: 900, atk: 40 }],
+        foes: [{ name: '灰骨守卫', level: 3 }],
+    }));
+    ok(r1.ok, '带 friends 的信号解析成功');
+    eq(r1.allies.length, 1, '收到 1 个临时友方');
+    eq(r1.allies[0].side, 'ally', '临时友方标成 ally（不是 enemy）');
+    eq(r1.allies[0].name, '游侠 凯', '名字原样保留');
+    eq(r1.enemies[0].side, 'enemy', '敌人仍是 enemy');
+
+    // 夹紧：Lv3 的基准 hp 是 1400，允许上限 ×1.6
+    const b3 = bandOf(3);
+    const boom = parseSignalBody(JSON.stringify({
+        friends: [{ name: '精灵女王', level: 3, hp: 999999, atk: 999999 }],
+        foes: [{ name: '狼', level: 3 }],
+    }));
+    ok(boom.allies[0].hp.max <= Math.round(b3.hp * 1.6), '友方血量被夹进基准区间', boom.allies[0].hp.max);
+    ok(boom.allies[0].atk <= Math.round(b3.atk * 1.6), '友方攻击被夹紧（不会再出现秒杀全场的队友）', boom.allies[0].atk);
+    ok(boom.warnings.some(w => w.indexOf('精灵女王') >= 0), '夹紧有可读警告');
+
+    // 上限：给 6 个只收 4 个
+    const many = { friends: [], foes: [{ name: '狼', level: 3 }] };
+    for (let i = 0; i < 6; i++) many.friends.push({ name: '佣兵' + i, level: 3 });
+    const rm = parseSignalBody(JSON.stringify(many));
+    eq(rm.allies.length, MAX_FRIENDS, '临时友方上限 ' + MAX_FRIENDS);
+    ok(rm.warnings.some(w => w.indexOf('临时友方超过') >= 0), '超限有警告');
+
+    // friends 写成非数组：只报错，不能连累敌人
+    const bad = parseSignalBody(JSON.stringify({ friends: null, foes: [{ name: '狼', level: 3 }] }));
+    ok(bad.ok, 'friends 为 null 时不拖垮整条信号');
+    eq(bad.enemies.length, 1, '敌人照样解析出来');
+    const bad2 = parseSignalBody(JSON.stringify({ friends: '凯', foes: [{ name: '狼', level: 3 }] }));
+    ok(bad2.ok && bad2.errors.some(e => e.indexOf('friends') >= 0), 'friends 不是数组 → 有可读错误但敌人仍可用');
+
+    // 跨整段正文解析
+    const full = parseBattleSignal('雪落下来。\n' + sig({ friends: [{ name: '凯', level: 4 }], foes: [{ name: '狼', level: 2 }] }));
+    ok(full.ok && full.allies.length === 1, '从整段正文里也能取到 friends');
+}
+
+/* ---------------------------------------------------------------- 2 */
+group('[2] 卡内队伍：从 MVU 读，键名与形状都不预设');
+{
+    // 2.1 map 形状（最常见的 MVU 写法）
+    const sd1 = {
+        主角: {
+            姓名: '林言',
+            生命值: { 当前: 1200, 上限: { _基础: 1560, 额外: 0 } },
+            队伍: {
+                塞西: {
+                    等级: 7,
+                    生命值: { 当前: 700, 上限: { _基础: 980, 额外: 0 } },
+                    法力值: { 当前: 810, 上限: { _基础: 900, 额外: 0 } },
+                    力量: 8, 敏捷: 9, 体质: 9, 智力: 14, 精神: 12,
+                    技能: { 圣光抚慰: { 威力: 120 } },
+                },
+            },
+        },
+    };
+    const p1 = readPartyUnits(sd1, null, {});
+    eq(p1.length, 1, 'map 形状：读到 1 名队友');
+    eq(p1[0].name, '塞西', '队友名字取自 key');
+    eq(p1[0].hp.max, 980, '队友血量上限原样（不是按等级重算）');
+    eq(p1[0].hp.cur, 700, '队友当前血量原样');
+    eq(p1[0].level, 7, '等级原样');
+    eq(p1[0].side, 'ally', 'side = ally');
+    eq(p1[0].fromCard, true, '标记 fromCard（收战不写 MVU）');
+    eq(p1[0].attrs.str, 8, '属性按语义槽读到（力量 8）');
+    eq(p1[0].skills[0].name, '圣光抚慰', '技能名读到');
+
+    // 2.2 数组形状
+    const sd2 = {
+        主角: {
+            姓名: '林言',
+            生命值: { 当前: 100, 上限: 200 },
+            同伴: [
+                { 名字: '布兰', 等级: 6, 生命值: { 当前: 1800, 上限: 2100 }, 力量: 16, 敏捷: 10 },
+                { 名字: '艾拉', 等级: 7, 生命值: { 当前: 1100, 上限: 1200 }, 力量: 10, 敏捷: 16 },
+            ],
+        },
+    };
+    const p2 = readPartyUnits(sd2, null, {});
+    eq(p2.length, 2, '数组形状：读到 2 名队友');
+    eq(p2[0].name, '布兰', '数组里的第一人');
+
+    // 2.3 英文键
+    const sd3 = {
+        player: {
+            name: 'Hero',
+            hp: { cur: 100, max: 200 },
+            party: {
+                Kai: { level: 5, hp: { cur: 800, max: 900 }, str: 12, agi: 14 },
+            },
+        },
+    };
+    const p3 = readPartyUnits(sd3, null, {});
+    ok(p3.length >= 1, '英文键：能认 player/party/hp', p3);
+
+    // 2.4 主角自己也在队伍列表里 → 剔掉
+    const sd4 = {
+        主角: {
+            姓名: '林言',
+            生命值: { 当前: 100, 上限: 200 },
+            队伍: {
+                林言: { 等级: 7, 生命值: { 当前: 100, 上限: 200 } },
+                塞西: { 等级: 7, 生命值: { 当前: 700, 上限: 980 } },
+            },
+        },
+    };
+    const p4 = readPartyUnits(sd4, null, {});
+    eq(p4.length, 1, '队伍里混进主角 → 只留队友');
+    eq(p4[0].name, '塞西', '留下的是塞西');
+
+    // 2.5 没有队伍容器 / 空对象 → 空数组，不编造
+    eq(readPartyUnits({ 主角: { 生命值: { 当前: 10, 上限: 20 } } }, null, {}).length, 0, '没有队伍字段 → 空');
+    eq(readPartyUnits(null, null, {}).length, 0, '空数据 → 空');
+    eq(readPartyUnits({ 主角: { 队伍: {} } }, null, {}).length, 0, '空队伍 → 空');
+
+    // 2.6 队伍容器里混着物品 → 不能当成人
+    const sd6 = {
+        主角: {
+            姓名: '林言',
+            生命值: { 当前: 100, 上限: 200 },
+            队伍: {
+                霜铁锭: { 品质: '优秀', 类型: '材料', 数量: 3 },
+                塞西: { 等级: 7, 生命值: { 当前: 700, 上限: 980 } },
+            },
+        },
+    };
+    const p6 = readPartyUnits(sd6, null, {});
+    eq(p6.length, 1, '混在队伍里的材料不会被当成人');
+    eq(p6[0].name, '塞西', '只收真正的人');
+
+    // 2.7 世界规则包的 attrRoles：卡用「根骨/神识」也能映射
+    const sd7 = {
+        主角: { 姓名: '修士', 生命值: { 当前: 100, 上限: 200 }, 队伍: { 道侣: { 等级: 5, 生命值: { 当前: 500, 上限: 600 }, 根骨: 30, 神识: 20 } } },
+    };
+    const p7 = readPartyUnits(sd7, { attrRoles: { str: '根骨', spi: '神识' } }, {});
+    eq(p7.length, 1, '修仙卡：读到道侣');
+    eq(p7[0].attrs.str, 30, '根骨 → str 语义槽');
+    eq(p7[0].attrs.spi, 20, '神识 → spi 语义槽');
+}
+
+/* ---------------------------------------------------------------- 3 */
+group('[3] 组队：主角恒在第 0 位，同名以卡内为准');
+let committed = null;
+const snapWith = (party) => ({
+    hero: {
+        name: '林言', level: 7, tier: 2,
+        attrs: { 力量: 12, 敏捷: 10, 体质: 10, 智力: 8, 精神: 8 },
+        equipAtk: 176, equipDef: 60, equipCheck: 6,
+    },
+    pools: { hp: { cur: 1200, max: 1560 }, mp: { cur: 610, max: 700 }, sp: { cur: 390, max: 500 } },
+    skills: [],
+    items: [],
+    party: party || [],
+});
+installCombatLink({
+    load: () => null, save: () => {},
+    snapshot: () => snapWith([{
+        id: 'party:塞西', name: '塞西', side: 'ally', fromCard: true, level: 7,
+        hp: { cur: 700, max: 980 }, attrs: { str: 8, agi: 9, con: 9, int: 14, spi: 12 },
+        skills: [{ name: '圣光抚慰', heal: 120 }],
+    }]),
+    commit: (allies) => { committed = allies; },
+    getPack: () => null,
+});
+{
+    const hf = heroFighter();
+    eq(hf.name, '林言', '主角来自快照');
+
+    const r = startBattle({
+        name: '试炼',
+        seed: 'units#1',
+        enemies: [{ name: '霜狼', level: 3 }],
+        friends: [{ name: '游侠 凯', level: 4 }],
+    });
+    ok(r.ok, '开战成功', r);
+    const st = r.state;
+    eq(st.allies.length, 3, '主角 + 卡内队友 + 临时友方 = 3');
+    eq(st.allies[0].id, 'hero', '第 0 位必须是主角');
+    eq(st.allies[1].name, '塞西', '卡内队友排在主角之后');
+    eq(st.allies[2].name, '游侠 凯', 'AI 临时友方排最后');
+    eq(st.allies[1].fromCard, true, '卡内队友带 fromCard 标记');
+    ok(st.allies[1].hp.max === 980, '卡内队友血量用卡里的 980', st.allies[1].hp);
+    eq(heroIn(st).id, 'hero', 'heroIn 取到主角');
+    abortBattle();
+
+    // 同名：AI 也写了一个「塞西」→ 丢掉 AI 的，留卡内的
+    const r2 = startBattle({
+        seed: 'units#2',
+        enemies: [{ name: '霜狼', level: 3 }],
+        friends: [{ name: '塞西', level: 20 }, { name: '凯', level: 4 }],
+    });
+    ok(r2.ok, '同名场景开战成功', r2);
+    const names = r2.state.allies.map(a => a.name);
+    eq(names.filter(n => n === '塞西').length, 1, '同名只留一个塞西');
+    ok(r2.state.allies.find(a => a.name === '塞西').fromCard === true, '留下的是卡内那个（不是 AI 编的）');
+    eq(r2.state.allies.length, 3, '塞西(卡) + 凯(AI) + 主角');
+
+    // 4. 收战只写主角
+    committed = null;
+    finishBattle({ silent: true });
+    ok(Array.isArray(committed), '收战调用了写回');
+    eq(committed.length, 1, '只写 1 个单位（队友不落 MVU）');
+    eq(committed[0].id, 'hero', '写回的是主角');
+}
+
+/* ---------------------------------------------------------------- 5 */
+group('[4] 临时友方缺字段时不至于变成废人');
+{
+    const a = suggestAlly({ name: '凯', level: 4 });
+    ok(a.attrs && a.attrs.str > 0, '缺 attrs 时按层级补（不是全 0）', a.attrs);
+    ok(a.hp.max > 0, '缺 hp 时按层级补', a.hp);
+    ok(a.atk > 0, '缺 atk 时按层级补', a.atk);
+    eq(a.side, 'ally', 'side 正确');
+
+    const b = suggestAlly({ name: '凯', level: 4, hp: { cur: 300, max: 400 }, attrs: { str: 30 } });
+    eq(b.hp.max, 400, '给了血就用给的');
+    eq(b.attrs.str, 30, '给了属性就用给的');
+}
+
+/* ---------------------------------------------------------------- 6 */
+group('[5] 待战遭遇把临时友方一起带过去');
+{
+    clearPendingEncounter();
+    const r = parseBattleSignal(sig({ friends: [{ name: '凯', level: 4 }], foes: [{ name: '狼', level: 2 }] }));
+    setPendingEncounter(r, '正文');
+    const p = getPendingEncounter();
+    eq(p.allies.length, 1, '待战里存下了临时友方');
+    eq(p.allies[0].name, '凯', '名字对');
+    clearPendingEncounter();
+    clearPending(); try { takePending(); } catch (_) { /* noop */ }
+}
+
+console.log(`\n===== ${pass} passed, ${fail} failed =====`);
+if (fail) process.exit(1);

@@ -69,6 +69,7 @@ import {
     getItemLinkDiag,
     getKeeper,
     getMvu,
+    heroKeyOf,
     startMvuWatch,
     stopMvuWatch,
     probeMvu,
@@ -129,7 +130,7 @@ import {
 import { keepItemBridge, removeItemBridge, getItemBridgeInfo, ITEM_BRIDGE_NAME } from './core/item_bridge.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.16.0';
+const VERSION = '2.17.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -696,9 +697,15 @@ async function mountItemLink(host) {
 /**
  * 收战后写回生命/法力/体力。
  * 只动「当前值」，不碰「上限」——上限归装备与卡脚本，插件改了会打架。
+ *
+ * v2.17：只写主角一个人。队友与临时友方不在 stat_data 的主角落上，
+ * 写进去会造出幽灵字段，卡脚本解析到未知键可能整楼报错。
  */
 function commitCombatPools(allies) {
-    const hero = (allies || []).find(a => a.side === 'ally');
+    const list = allies || [];
+    // 认 id 而不是「第一个 ally」：有队友之后，顺序不再是隐式约定
+    const hero = list.find(a => a && a.id === 'hero')
+        || list.find(a => a && a.side === 'ally');
     if (!hero) return false;
     const Mvu = getMvu();
     if (!Mvu || typeof Mvu.getCurrentMvuData !== 'function') return false;
@@ -706,7 +713,9 @@ function commitCombatPools(allies) {
         const data = Mvu.getCurrentMvuData();
         const sd = data && data.stat_data;
         if (!sd) return false;
-        const who = sd['主角'] || sd['角色'];
+        // 角色层用结构发现：换一张把角色叫「角色数据 / 玩家信息」的卡也能写回去
+        const hk = heroKeyOf(sd);
+        const who = (hk && sd[hk]) || sd['主角'] || sd['角色'];
         if (!who) return false;
         if (who['生命值'] && hero.hp) who['生命值']['当前'] = hero.hp.cur;
         if (who['法力值'] && hero.mp) who['法力值']['当前'] = hero.mp.cur;

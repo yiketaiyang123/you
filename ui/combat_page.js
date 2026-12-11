@@ -344,7 +344,13 @@ function planScreen(c, st) {
     U.check = safe(() => c.combat.check(U.deck), null);
 
     const foes = (st.enemies || []).filter(f => f.alive);
-    const ally = (st.allies || [])[0];
+    // 主角认 id：有了队友之后「第 0 个一定是玩家」不再是可靠假设
+    const ally = (st.allies || []).find(f => f && f.id === 'hero') || (st.allies || [])[0];
+    // 友方名单（卡内队友 + AI 临时友方）：玩家开打前要能看见谁跟着上
+    const mates = (st.allies || []).filter(f => f && ally && f.id !== ally.id).map(f => f.name);
+    const mateTxt = mates.length
+        ? '（' + mates.slice(0, 3).join('、') + (mates.length > 3 ? ' 等' : '') + '）'
+        : '';
     const picked = countPicked();
 
     const beatRows = [];
@@ -354,7 +360,7 @@ function planScreen(c, st) {
 <div class="wx-b2">
   <div class="b2-prep">
     ${headHtml(c, num(st.round) + 1, st.name || '遭遇战',
-        '敌 ' + foes.length + ' 名存活 · 我方 ' + (st.allies || []).length + ' 人',
+        '敌 ' + foes.length + ' 名存活 · 我方 ' + (st.allies || []).length + ' 人' + mateTxt,
         '每轮 <b>' + beats + '</b> 击 · 共 <b>' + (beats * 2) + '</b> 张')}
 
     <div class="b2-foestrip">

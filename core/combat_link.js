@@ -14,7 +14,7 @@
 import Combat from '../src/combat-keeper.js';
 import { recordOf, pushBattleRecord } from './battle_log.js';
 import { queueSection } from './injector.js';
-import { BANDS, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
+import { BANDS, bandOf, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
 
 let battle = null;         // 当前遭遇（Combat.buildEncounter 的产物）
 let persist = null;        // (v) => void
@@ -174,7 +174,13 @@ export function startPendingBattle(opts = {}) {
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) {
         return { ok: false, reason: 'no-signal' };
     }
-    const r = startBattle({ ...opts, enemies: p.enemies, name: opts.name || '遭遇战' });
+    const r = startBattle({
+        ...opts,
+        enemies: p.enemies,
+        // 信号里的临时友方（AI 现场生成）；显式传 friends 时以调用方为准
+        friends: (Array.isArray(opts.friends) && opts.friends.length) ? opts.friends : (p.allies || []),
+        name: opts.name || '遭遇战',
+    });
     if (r.ok) clearPendingEncounter();
     return r;
 }
@@ -220,6 +226,140 @@ export function heroFighter() {
 }
 
 /**
+ * 一场战斗里的主角（v2.17）。
+ * 以前各处都写 `battle.allies[0]`，一旦有队友加入，「第 0 个还一定是玩家吗」
+ * 就变成隐性约定。统一从这里取，配牌 / 卡池 / 写回都不会认错人。
+ */
+export function heroIn(st) {
+    const list = (st && Array.isArray(st.allies)) ? st.allies : [];
+    return list.find(f => f && f.id === 'hero') || list[0] || null;
+}
+
+/**
+ * 卡内队友（角色卡队伍容器里的人）。
+ * 数据来自 MVU，不来自 AI —— 玩家在状态栏里看到多少血，战斗里就该是多少血。
+ */
+export function partyFighters(heroName) {
+    let snap = null;
+    try { snap = snapFn ? snapFn() : null; } catch (_) { return []; }
+    const list = (snap && Array.isArray(snap.party)) ? snap.party : [];
+    const out = [];
+    const seen = {};
+    if (heroName) seen[heroName] = 1;
+    list.forEach(u => {
+        if (!u || !u.name) return;
+        if (seen[u.name]) return;          // 主角自己被塞进队伍列表时剔除
+        seen[u.name] = 1;
+        out.push(normalizeAlly(u));
+    });
+    return out;
+}
+
+/**
+ * 只补缺，不覆盖：卡里给了血就用卡里的，没给才按层级基准。
+ * 强行「按等级重算」会把玩家状态栏里的真实血量改掉。
+ */
+function normalizeAlly(spec) {
+    const s = spec || {};
+    const level = Math.max(1, Math.min(99, Math.round(Number(s.level) || 1)));
+    const tier = Math.ceil(level / 4);
+    const band = bandOf(level);
+    const base = Math.round(8 + tier * 4);
+    const hasAttrs = s.attrs && typeof s.attrs === 'object' && Object.keys(s.attrs).length;
+    const hpOk = s.hp && Number(s.hp.max) > 0;
+    const out = {
+        id: s.id || ('ally:' + (s.name || '同伴')),
+        name: s.name || '同伴',
+        side: 'ally',
+        fromCard: s.fromCard === true,
+        level,
+        tier,
+        attrs: hasAttrs ? s.attrs : {
+            str: base, agi: Math.max(1, base - 2), con: Math.max(1, base - 1),
+            int: Math.max(4, base - 6), spi: Math.max(4, base - 5),
+        },
+        hp: hpOk ? { cur: Number(s.hp.cur != null ? s.hp.cur : s.hp.max), max: Number(s.hp.max) }
+            : { cur: band.hp, max: band.hp },
+        skills: Array.isArray(s.skills) ? s.skills.slice() : [],
+        mods: Array.isArray(s.mods) ? s.mods.slice() : [],
+    };
+    if (s.mp && Number(s.mp.max) > 0) out.mp = { cur: Number(s.mp.cur), max: Number(s.mp.max) };
+    if (s.sp && Number(s.sp.max) > 0) out.sp = { cur: Number(s.sp.cur), max: Number(s.sp.max) };
+    if (Number.isFinite(Number(s.atk))) out.atk = Number(s.atk);
+    if (Number.isFinite(Number(s.def))) out.def = Number(s.def);
+    if (Number.isFinite(Number(s.hit))) out.hit = Number(s.hit);
+    if (Number.isFinite(Number(s.eva))) out.eva = Number(s.eva);
+    return out;
+}
+
+/**
+ * 临时友方（AI 现场生成的、卡里没有的角色）。
+ * 与敌方同一套层级基准，但补足 attrs —— 信号里常常只给名字与等级。
+ */
+export function suggestAlly(spec) {
+    const s = spec || {};
+    const level = Math.max(1, Math.min(99, Math.round(Number(s.level) || 1)));
+    const tier = Math.ceil(level / 4);
+    const band = bandOf(level);
+    const base = Math.round(8 + tier * 4);
+    const attrs = (s.attrs && typeof s.attrs === 'object' && Object.keys(s.attrs).length) ? s.attrs : {
+        str: base, agi: Math.max(1, base - 2), con: Math.max(1, base - 1),
+        int: Math.max(4, base - 6), spi: Math.max(4, base - 5),
+    };
+    return {
+        id: s.id || ('friend:' + (s.name || '友方')),
+        name: s.name || '友方',
+        side: 'ally',
+        fromAI: true,
+        level,
+        tier,
+        attrs,
+        atk: Number(s.atk) || band.atk,
+        def: Number(s.def) || band.def,
+        hit: Number(s.hit) || Math.round(tier * 3),
+        eva: Number(s.eva) || Math.round(tier * 2),
+        hp: (s.hp && Number(s.hp.max) > 0)
+            ? { cur: Number(s.hp.cur != null ? s.hp.cur : s.hp.max), max: Number(s.hp.max) }
+            : { cur: band.hp, max: band.hp },
+        skills: Array.isArray(s.skills) ? s.skills.slice() : [],
+        mods: Array.isArray(s.mods) ? s.mods.slice() : [],
+    };
+}
+
+/**
+ * 组我方名单：主角必须在第 0 位，后面是卡内队友、再后面是 AI 临时友方。
+ * 同名只留第一个（卡内队友优先于 AI 现编的同名 NPC）。
+ */
+function buildAllies(hero, opts) {
+    if (Array.isArray(opts.allies) && opts.allies.length) {
+        // 调试/测试显式传入完整数组：只做去重，不改来源
+        const list = opts.allies.slice();
+        const first = list.shift();
+        return dedupeAllies([first || hero].concat(list), hero.name);
+    }
+    const card = partyFighters(hero.name);
+    const temp = (opts.friends || []).map(suggestAlly);
+    return dedupeAllies([hero].concat(card, temp), hero.name);
+}
+
+function dedupeAllies(list, heroName) {
+    const seen = {};
+    if (heroName) seen[heroName] = 1;
+    const out = [];
+    list.forEach((f, i) => {
+        if (!f) return;
+        const n = String(f.name || '');
+        if (i > 0 && n && seen[n]) return;
+        if (i > 0 && n) seen[n] = 1;
+        out.push(f);
+    });
+    // 第 0 位必须是主角：哪怕调用方把队友排在前面
+    const hi = out.findIndex(f => f && f.id === 'hero');
+    if (hi > 0) { const [h] = out.splice(hi, 1); out.unshift(h); }
+    return out;
+}
+
+/**
  * 没有详细属性时，按等级推一个合理的敌人（只用于建档，具体数值仍由 Combat 算）。
  * 依据《核心数值总表》的层级区间取中位。
  */
@@ -262,18 +402,28 @@ export function suggestEnemy(spec) {
 
 /**
  * 开一场战斗。
- * @param {object} opts { enemies:[{name,level,...}], name, seed, allies? }
+ *
+ * v2.17 单位来源（用户 2026-12-11 定）：
+ *   主角      heroFighter()      ← 插件角色页快照（含装备词条与技能）
+ *   卡内队友  partyFighters()    ← MVU 队伍容器，数值即玩家在状态栏看到的
+ *   临时友方  opts.friends[]     ← 正文 AI 现场生成（已由信号层夹紧）
+ *   敌人      opts.enemies[]     ← 正文 AI 现场生成（已由信号层夹紧）
+ *
+ * @param {object} opts { enemies:[{name,level,...}], friends?:[{name,level}], name, seed, allies? }
+ *   allies 仅在调试/测试时显式传入完整名单（第 0 位当主角），正常流程不要用它。
  */
 export function startBattle(opts = {}) {
-    const hero = (opts.allies && opts.allies[0]) || heroFighter();
+    const hero = heroFighter();
     if (!hero) { lastError = 'no-hero'; return { ok: false, reason: 'no-hero' }; }
-    const enemies = (opts.enemies || []).map(e => (e.attrs ? e : suggestEnemy(e)));
+    const enemies = (opts.enemies || []).map(e => (e && e.attrs ? e : suggestEnemy(e)));
     if (!enemies.length) { lastError = 'no-enemies'; return { ok: false, reason: 'no-enemies' }; }
+
+    const allies = buildAllies(hero, opts);
 
     battle = Combat.buildEncounter({
         name: opts.name || '遭遇战',
         seed: opts.seed || (Date.now() + '#' + enemies.map(e => e.name).join(',')),
-        allies: opts.allies || [hero],
+        allies,
         enemies,
         tactic: opts.tactic || 'focus',
         scale: scaleOf(),      // 这张卡的评级表 / 层级系数 / 减伤分母
@@ -317,7 +467,13 @@ export function finishBattle(opts = {}) {
     if (text && opts.silent !== true) {
         try { queued = queueSection('battle', [text]); } catch (e) { lastError = String(e && e.message || e); }
     }
-    try { if (commitFn) commitFn(battle.allies); } catch (e) { lastError = String(e && e.message || e); }
+    // 只写主角的 HP/MP/SP。
+    // 队友（卡内）与临时友方（AI 生成）的当前值不在这份 stat_data 的主角落上：
+    // 硬写会造出幽灵字段，卡脚本解析到未知键可能整楼报错。
+    try {
+        const h = heroIn(battle);
+        if (commitFn && h) commitFn([h]);
+    } catch (e) { lastError = String(e && e.message || e); }
     // 存档一条战斗记录（插件页的「战斗记录」用它渲染结算面板）
     try {
         const rec = recordOf(battle, {
@@ -411,7 +567,7 @@ export function getBattleState() { return battle; }
 
 /** 主角可用的卡（卡池用）。没开战也能取，准备屏要它。 */
 export function heroCards() {
-    const me = battle && battle.allies && battle.allies[0];
+    const me = heroIn(battle);
     // 卡面文案必须取「当前」的快照：
     // 战斗存档里存的是开战那一刻的技能副本，旧档 / 重进会话后它们没有描述，
     // 卡池就会退回「常规攻击 / 自身增益」——玩家会以为描述丢了。
@@ -447,7 +603,7 @@ export function cardsOfUnit(id) {
 /** 预检：只算，不改状态。UI 拿它灰化槽位。 */
 export function previewDeck(deck) {
     if (!battle) return { ok: false, reason: 'no-battle', slots: [] };
-    return Combat.validateDeck(battle, deck, battle.allies[0]);
+    return Combat.validateDeck(battle, deck, heroIn(battle));
 }
 
 /** 写入本轮配牌（主角）。 */
@@ -475,7 +631,7 @@ export function setTactic(t) {
  */
 export function autoDeck(id) {
     if (!battle) return [];
-    const f = id ? Combat.findFighter(battle, id) : (battle.allies || [])[0];
+    const f = id ? Combat.findFighter(battle, id) : heroIn(battle);
     if (!f) return [];
     return Combat.autoDeal(battle, f).map(b => ({
         attack: b.attack ? Combat.asCard(f, b.attack) : null,
@@ -526,4 +682,6 @@ export default {
     // v2.1 配牌
     normalizeBattle, heroCards, cardsOfUnit, previewDeck, planBattle, setTactic, autoDeck,
     stepBattle, runRoundBattle,
+    // v2.17 单位来源
+    heroIn, partyFighters, suggestAlly,
 };

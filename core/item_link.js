@@ -13,6 +13,7 @@
  */
 
 import ItemKeeper from '../src/item-keeper.js';
+import { readPartyUnits } from './party.js';
 
 let keeper = null;
 let MvuRef = null;
@@ -453,14 +454,42 @@ export function getSnapshot() {
         items: ItemKeeper.consumableCards(data.stat_data, items),
         pools: readPools(data.stat_data),
         discovered: ItemKeeper.discover(data.stat_data),
+        // 队伍成员（v2.17）：战斗里这些人的数值必须与状态栏一致，所以从 MVU 读，
+        // 不交给正文 AI 现编。读不到就是空数组。
+        party: readParty(data.stat_data, d),
     };
+}
+
+/** 队伍读取的兜底包装：任何异常都当「没有队伍」，绝不让角色页整页崩掉。 */
+function readParty(statData, hero) {
+    try {
+        return readPartyUnits(statData, packNow(), { exclude: [(hero && hero.name) || ''] });
+    } catch (_) { return []; }
 }
 
 /** 当前值 / 上限：角色页三条血条用。字段名照抄卡（生命值 / 法力值 / 体力值）。 */
 function readPools(statData) {
-    const hero = (statData && statData['主角']) || (statData && statData['角色']) || {};
-    const pick = (key, label) => {
-        const o = hero[key] || {};
+    // 角色层用结构发现的结果，不再写死「主角 / 角色」——
+    // 换一张把角色叫「玩家信息 / 角色数据」的卡，这里以前会读出三条 0。
+    let hero = {};
+    try {
+        const d = ItemKeeper.discover(statData || {});
+        if (d && d.heroKey) hero = (statData && statData[d.heroKey]) || {};
+    } catch (_) { hero = {}; }
+    if (!hero || typeof hero !== 'object') hero = {};
+
+    const KEYS = {
+        HP: ['生命值', '生命', '血量', 'HP', 'hp'],
+        MP: ['法力值', '法力', '魔力', '灵力', 'MP', 'mp'],
+        SP: ['体力值', '体力', '精力', '耐力', 'SP', 'sp'],
+    };
+    const pick = (label) => {
+        const keys = KEYS[label] || [label];
+        let o = {};
+        for (let i = 0; i < keys.length; i++) {
+            const v = hero[keys[i]];
+            if (v && typeof v === 'object') { o = v; break; }
+        }
         const up = o['上限'] || {};
         const max = Number(up['_基础'] || 0) + Number(up['额外'] || 0);
         return {
@@ -470,7 +499,7 @@ function readPools(statData) {
             extra: Number(up['额外'] || 0),
         };
     };
-    return { hp: pick('生命值', 'HP'), mp: pick('法力值', 'MP'), sp: pick('体力值', 'SP') };
+    return { hp: pick('HP'), mp: pick('MP'), sp: pick('SP') };
 }
 
 /** 手动重建（切聊天 / 导入旧档 / 宿主没给事件时兜底）。 */
@@ -493,6 +522,17 @@ export function getItemLinkDiag() {
 
 /** 给生产系统用：拿到已安装的 keeper（forge / reconcile / 读桶）。 */
 export function getKeeper() { return keeper; }
+
+/**
+ * 当前卡把「角色层」放在哪个字段上（主角 / 角色 / 角色数据 / player…）。
+ * 战斗收战写回、资源池读取都需要它 —— 写死「主角」在换卡时会静默失效。
+ */
+export function heroKeyOf(statData) {
+    try {
+        const d = ItemKeeper.discover(statData || {});
+        return (d && d.heroKey) || null;
+    } catch (_) { return null; }
+}
 
 /** 给生产系统用：拿到 Mvu 引用，避免重复探测。 */
 export function getMvu() { return MvuRef; }
