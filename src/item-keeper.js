@@ -58,7 +58,7 @@ const ItemKeeper = (function () {
 
     // 卡里的「类型」字段是作者/正文 AI 填的，优先信它；认不出再看标签细类，最后用名字兜底
     var SLOT_RULES = [
-        { slot: 'weapon', re: /剑|刀|斧|锤|枪|矛|戟|弓|弩|杖|棍|鞭|爪|匕|刃|镰|拳套|法器|水晶球|魔导书|符|扇|轮|链|钩|刺|针|武器|兵刃|兵器|sword|blade|axe|hammer|spear|lance|bow|staff|wand|dagger|scythe|mace|claw|whip|gun|rifle|pistol|weapon/i },
+        { slot: 'weapon', re: /剑|刀|斧|锤|枪|矛|戟|弓|弩|杖|棍|鞭|爪|匕|刃|镰|拳套|骨朵|棒|锏|镗|叉|铲|镐|钺|戈|法器|水晶球|魔导书|符|扇|轮|链|钩|刺|针|武器|兵刃|兵器|sword|blade|axe|hammer|spear|lance|bow|staff|wand|dagger|scythe|mace|claw|whip|gun|rifle|pistol|weapon/i },
         { slot: 'armor', re: /甲|衣|袍|服|靴|鞋|盔|帽|盾|护腕|护手|臂|披风|斗篷|面罩|腰带|护腿|防具|护具|armor|armour|robe|cloak|boots|shoe|helmet|helm|shield|glove|gauntlet|belt|mail|greave/i },
         { slot: 'trinket', re: /戒|项链|吊坠|护符|坠|镯|环|饰|徽章|印记|耳|冠|面具|眼|饰品|首饰|ring|amulet|necklace|pendant|bracelet|talisman|charm|brooch|crown|mask|trinket|accessory/i },
         { slot: 'consumable', re: /药|丹|剂|卷轴|炸弹|雷|食|饮|酒|肉|果|香|粉|油|消耗品|消耗|道具|potion|elixir|scroll|bomb|food|drink|wine|meat|herb mix|consumable/i },
@@ -70,35 +70,52 @@ const ItemKeeper = (function () {
 
     var SLOT_KEYS = ['weapon', 'armor', 'trinket', 'consumable', 'material'];
 
+    /*
+     * 类型原词直映。
+     * 为什么必须有这一层：
+     *   卡里写了「书籍」就是书籍。旧逻辑认不出「书籍」，就退到**标签和名字**去套正则，
+     *   于是《…食谱》《…果实图鉴》这类书名里的「食 / 果」命中消耗品正则 —— 书籍被识别成食物。
+     *   规则：类型非空时**只用类型**判定；认不出就归「其它」，绝不退到标签 / 名字。
+     */
+    var TYPE_DIRECT = [
+        { re: /^(武器|兵刃|兵器|weapon)s?$/i, slot: 'weapon' },
+        { re: /^(防具|护具|护甲|甲胄|armou?r)$/i, slot: 'armor' },
+        { re: /^(饰品|首饰|配件|trinket|accessory|jewelry)$/i, slot: 'trinket' },
+        { re: /^(消耗品|消耗|道具|药品|食物|食品|补给|consumable)$/i, slot: 'consumable' },
+        { re: /^(材料|素材|原料|material)$/i, slot: 'material' },
+        // 不参与战斗的类别：原样保留，归到 other（不进卡池、不生成战斗数值）
+        { re: /^(书籍|书|文献|卷宗|典籍|手札|信件|文书|笔记|地图|其它|其他|杂物|杂项|奇物|剧情|关键物品|任务物品|信物|货币|资产|book|literature|misc|other|key ?item|quest ?item)$/i, slot: 'other' },
+    ];
+
     function slotOf(item, bucket, pack) {
         if (bucket === 'skill') return 'skill';
-        var type = String(fld(item, TYPE_KEYS, '') || '');
-        if (SKILL_KINDS.test(type)) return 'skill';
+        var type = String(fld(item, TYPE_KEYS, '') || '').trim();
 
-        // 卡自己的类型词表优先（worldPack.slots）—— 换卡时不用改正则
-        var words = pack && pack.slots;
-        if (words) {
-            var nm0 = String(fld(item, NAME_KEYS, '') || '');
-            for (var a = 0; a < SLOT_KEYS.length; a++) {
-                var list = words[SLOT_KEYS[a]] || [];
-                for (var b = 0; b < list.length; b++) {
-                    if (list[b] && type.indexOf(list[b]) >= 0) return SLOT_KEYS[a];
+        if (type) {
+            if (SKILL_KINDS.test(type)) return 'skill';
+            // 1) 卡自己的类型词表 —— 只看类型，不再用名字去套（名字会把书判成食物）
+            var words = pack && pack.slots;
+            if (words) {
+                for (var a = 0; a < SLOT_KEYS.length; a++) {
+                    var list = words[SLOT_KEYS[a]] || [];
+                    for (var b = 0; b < list.length; b++) {
+                        if (list[b] && type.indexOf(list[b]) >= 0) return SLOT_KEYS[a];
+                    }
                 }
             }
-            for (var c = 0; c < SLOT_KEYS.length; c++) {
-                var l2 = words[SLOT_KEYS[c]] || [];
-                for (var d = 0; d < l2.length; d++) {
-                    if (l2[d] && nm0.indexOf(l2[d]) >= 0) return SLOT_KEYS[c];
-                }
+            // 2) 通用直映：书籍 / 其它 / 杂物 / 材料 …
+            for (var d = 0; d < TYPE_DIRECT.length; d++) {
+                if (TYPE_DIRECT[d].re.test(type)) return TYPE_DIRECT[d].slot;
             }
+            // 3) 细类正则（单手剑 / 重甲 / 戒指）
+            for (var i = 0; i < SLOT_RULES.length; i++) {
+                if (SLOT_RULES[i].re.test(type)) return SLOT_RULES[i].slot;
+            }
+            // 4) 认不出的类型原词：保留为「其它」，绝不退到标签 / 名字
+            return 'other';
         }
 
-        for (var i = 0; i < SLOT_RULES.length; i++) {
-            if (SLOT_RULES[i].re.test(type)) return SLOT_RULES[i].slot;
-        }
-
-        // 类型只写了粗分类（「武器」「道具」）时，细类在标签里：标签[0] 通常是「单手剑 / 重甲 / 戒指」。
-        // 这一步必须在名字之前 —— 否则「狼牙包铁重骨朵」会先被名字里的「牙/骨」判成材料。
+        // 只有类型为空时，才允许用标签 / 名字兜底
         var tg = fld(item, TAG_KEYS, null);
         var tagText = '';
         if (Array.isArray(tg)) tagText = tg.join(' ');
@@ -114,7 +131,7 @@ const ItemKeeper = (function () {
         for (var j = 0; j < SLOT_RULES.length; j++) {
             if (SLOT_RULES[j].re.test(name)) return SLOT_RULES[j].slot;
         }
-        return bucket === 'equip' ? 'trinket' : bucket === 'skill' ? 'skill' : 'material';
+        return bucket === 'equip' ? 'trinket' : 'other';
     }
 
     /* ============================ 三、确定性随机 ============================ */
@@ -467,6 +484,22 @@ const ItemKeeper = (function () {
         }
 
         var tier = tierOf(quality, pack);
+
+        // 「其它」类（书籍 / 杂物 / 奇物 / 剧情物品）不参与战斗：
+        // 原样保留卡内信息，不生成战斗数值、不抽词条。
+        // 否则一本书会凭空长出「固定伤害 +62」——正是玩家看到的「和描述对不上」。
+        if (slot === 'other') {
+            return {
+                name: name, slot: slot, quality: quality, unique: !tier,
+                type: String(fld(item, TYPE_KEYS, '') || ''),
+                tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
+                desc: String(fld(item, DESC_KEYS, '') || ''),
+                effectText: effectTextOf(item),
+                fields: snapshotFields(item),
+                base: null, bonus: null, mods: [], effects: [],
+                parsed: false,
+            };
+        }
 
         // 「唯一」不走随机表：原样保留，战斗时按同 grade 中位数兜底
         if (!tier) {
@@ -1107,6 +1140,19 @@ const ItemKeeper = (function () {
                     if (!rec.type) { var tp = fld(it0, TYPE_KEYS, ''); if (tp) rec.type = String(tp); }
                     if (!rec.effectText) { var et = effectTextOf(it0); if (et) rec.effectText = et; }
                     if (!rec.fields) rec.fields = snapshotFields(it0);
+                    // 槽位纠偏（v2.10）：旧记录可能把书籍判成了消耗品 / 材料。
+                    // 只纠正「应归其它」的这一种，战斗类槽位一律不动 —— 避免数值漂移。
+                    try {
+                        if (!rec.fromCraft) {
+                            var ns = slotOf(it0, b.key, packNow());
+                            if (ns === 'other' && rec.slot !== 'other') {
+                                rec.slot = 'other';
+                                rec.base = null; rec.bonus = null;
+                                rec.mods = []; rec.effects = [];
+                                rec.parsed = false;
+                            }
+                        }
+                    } catch (_) { /* noop */ }
                 });
             });
 

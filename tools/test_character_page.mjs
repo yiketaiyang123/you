@@ -145,7 +145,7 @@ console.log('\n[4] 背包页：筛选与可用动作');
 showCharacterTab('bag');
 const bag = body();
 ok(bag.includes('data-wx-filter="all"'), '全部筛选');
-ok(bag.includes('data-wx-filter="weapon"') && bag.includes('data-wx-filter="material"'), '按槽位生成筛选');
+ok(bag.includes('data-wx-filter="武器"') && bag.includes('data-wx-filter="材料"'), '按卡内类型生成筛选（无类型时退回槽位名）');
 ok(bag.includes('治疗药水') && bag.includes('×3'), '数量显示');
 ok(/data-wx-act="equip" data-name="旧剑"/.test(bag), '背包武器可装备');
 ok(/data-wx-act="use" data-name="治疗药水"/.test(bag), '消耗品可使用');

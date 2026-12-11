@@ -225,7 +225,7 @@ console.log('\n[19] 卡自己的类型词表（worldPack.slots）');
 console.log('\n[20] 默认词表下「幡」落到兜底（对照组）');
 {
   const r3 = K.reconcile({ 主角: { 背包: { 玄天幡: { 品质: '稀有', 类型: '幡', 数量: 1 } }, 装备: {}, 技能: {} } });
-  ok(r3.items['bag:玄天幡'].slot === 'material', '没有词表时只能兜底，证明词表确实在起作用', r3.items['bag:玄天幡'].slot);
+  ok(r3.items['bag:玄天幡'].slot === 'other', '未知类型原词归「其它」（v2.10 起不再默认材料）', r3.items['bag:玄天幡'].slot);
 }
 
 console.log('\n[21] derive 的属性必须按卡里的原词读（换卡不归零）');

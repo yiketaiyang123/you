@@ -126,7 +126,7 @@ import { extractLexicon } from './core/lexicon_extract.js';
 import { keepItemBridge, removeItemBridge, getItemBridgeInfo, ITEM_BRIDGE_NAME } from './core/item_bridge.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.9.0';
+const VERSION = '2.10.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;

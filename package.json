@@ -1,11 +1,11 @@
 {
   "name": "world-optimizer-assistant",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "private": true,
   "type": "module",
   "description": "SillyTavern 扩展「世界优化助手」——地图 / 战斗 / 生产 / 物品 / 注入。本文件只为让 node 按 ESM 解析 tools/ 下的测试与预览脚本，插件本体不走 npm 构建。",
   "scripts": {
-    "test": "node tools/test_world_pack.mjs && node tools/test_world_pack_prompt.mjs && node tools/test_world_pack_extract.mjs && node tools/test_mvu_adapter.mjs && node tools/test_battle_signal.mjs && node tools/test_auto_report.mjs && node tools/test_send_message.mjs && node tools/test_imports.mjs && node tools/test_module_switch.mjs && node tools/test_combat.mjs && node tools/test_effects.mjs && node tools/test_deck.mjs && node tools/test_combat_page.mjs && node tools/test_item_keeper.mjs && node tools/test_item_shapes.mjs && node tools/test_item_cards.mjs && node tools/test_lexicon.mjs && node tools/test_craft.mjs && node tools/test_craft_link.mjs && node tools/test_action_bridge.mjs && node tools/test_character_page.mjs && node tools/test_injection_anchor.mjs && node tools/selftest.mjs",
+    "test": "node tools/test_world_pack.mjs && node tools/test_world_pack_prompt.mjs && node tools/test_world_pack_extract.mjs && node tools/test_mvu_adapter.mjs && node tools/test_battle_signal.mjs && node tools/test_auto_report.mjs && node tools/test_send_message.mjs && node tools/test_imports.mjs && node tools/test_module_switch.mjs && node tools/test_combat.mjs && node tools/test_effects.mjs && node tools/test_deck.mjs && node tools/test_combat_page.mjs && node tools/test_item_keeper.mjs && node tools/test_item_shapes.mjs && node tools/test_item_types.mjs && node tools/test_item_cards.mjs && node tools/test_lexicon.mjs && node tools/test_craft.mjs && node tools/test_craft_link.mjs && node tools/test_action_bridge.mjs && node tools/test_character_page.mjs && node tools/test_injection_anchor.mjs && node tools/selftest.mjs",
     "test:modules": "node tools/test_module_switch.mjs",
     "test:worldpack": "node tools/test_world_pack.mjs",
     "test:worldpack-extract": "node tools/test_world_pack_extract.mjs",

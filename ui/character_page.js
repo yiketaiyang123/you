@@ -28,8 +28,8 @@ let snapCache = null;
 const TYPES = ['成品', '半成品', '基础加工'];
 const INDUSTRY = ['锻造', '炼金', '烹饪', '裁缝'];
 const QUALITY = ['普通', '优良', '稀有', '史诗', '传说', '神话'];
-const SLOT_LABEL = { weapon: '武器', armor: '防具', trinket: '饰品', consumable: '消耗品', material: '材料', skill: '技能' };
-const SLOT_ORDER = ['weapon', 'armor', 'trinket', 'consumable', 'material', ''];
+const SLOT_LABEL = { weapon: '武器', armor: '防具', trinket: '饰品', consumable: '消耗品', material: '材料', other: '其它', skill: '技能' };
+const SLOT_ORDER = ['weapon', 'armor', 'trinket', 'consumable', 'material', 'other', ''];
 
 let form = newForm();
 
@@ -87,15 +87,37 @@ function baseLine(it) {
     return '';
 }
 
+/** 卡内原始字段：玩家点开就能看到「卡里到底写了什么」，不用去翻状态栏。 */
+function fieldsHtml(it) {
+    const f = it && it.fields;
+    if (!f || typeof f !== 'object') return '<div class="wx-kv"><span>（这条记录没有原始字段快照）</span></div>';
+    const rows = [];
+    Object.keys(f).forEach((k) => {
+        const v = f[k];
+        let txt = '';
+        if (v == null) txt = '—';
+        else if (Array.isArray(v)) txt = v.map(x => (x && typeof x === 'object' ? JSON.stringify(x) : String(x))).join('、');
+        else if (typeof v === 'object') txt = Object.keys(v).map(kk => kk + '：' + v[kk]).join('；');
+        else txt = String(v);
+        rows.push(`<div class="wx-kv"><b>${esc(k)}</b><span>${esc(txt)}</span></div>`);
+    });
+    return rows.join('') || '<div class="wx-kv"><span>（空）</span></div>';
+}
+
 function itemCard(it, bucket, actions) {
-    const meta = [SLOT_LABEL[it.slot] || it.slot || '物品'];
+    // 类型显示卡里写的原词（书籍就是书籍），没有类型才退回通用槽位名
+    const typeText = String(it.type || '').trim() || (SLOT_LABEL[it.slot] || '物品');
+    const meta = [typeText];
     const bl = baseLine(it);
     if (bl) meta.push(bl);
-    if (!it.parsed) meta.push('未解析');
+    if (it.slot === 'other') meta.push('不参与战斗');
+    else if (!it.parsed) meta.push('未解析');
     const extra = [modLine(it), effectLine(it)].filter(Boolean).join(' ｜ ');
     // 卡里本来就写了描述，以前只在数据里躺着。直接显示出来，
     // 玩家才知道这玩意是什么、有什么用（也顺手证明「读到了」）。
     const desc = String(it.desc || '').trim();
+    const eff = String(it.effectText || '').trim();
+    const tags = Array.isArray(it.tags) ? it.tags.filter(Boolean) : [];
     const cnt = bucket === 'bag' && num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
     const btns = (actions || []).map(a =>
         `<button type="button" class="wx-mini ${a.primary ? 'primary' : ''}" data-wx-act="${esc(a.act)}" data-name="${esc(it.name)}">${esc(a.label)}</button>`
@@ -106,8 +128,11 @@ function itemCard(it, bucket, actions) {
         <span class="wx-item-name">${esc(it.name)}${esc(cnt)}</span>
       </div>
       <div class="wx-item-meta">${esc(meta.join(' · '))}</div>
-      ${desc ? `<div class="wx-item-desc">${esc(desc.length > 80 ? desc.slice(0, 80) + '…' : desc)}</div>` : ''}
+      ${tags.length ? `<div class="wx-item-tags">${tags.map(t => `<span class="wx-tag">${esc(t)}</span>`).join('')}</div>` : ''}
+      ${desc ? `<div class="wx-item-desc">${esc(desc)}</div>` : ''}
+      ${eff ? `<div class="wx-item-eff"><b>效果</b>${esc(eff)}</div>` : ''}
       ${extra ? `<div class="wx-item-extra">${esc(extra)}</div>` : ''}
+      <details class="wx-item-more"><summary>卡内原始字段</summary>${fieldsHtml(it)}</details>
       ${btns ? `<div class="wx-item-acts">${btns}</div>` : ''}
     </div>`;
 }
@@ -199,15 +224,25 @@ function bodyEquip(s) {
 function bodyBag(s) {
     if (!s) return '<div class="wx-char-empty">未检测到 MVU 变量。</div>';
     const all = s.bag || [];
-    const slots = SLOT_ORDER.filter(k => all.some(it => (it.slot || '') === k));
+    // 分组按**卡内类型原词**（书籍 / 其它 / 杂物 / 材料…），和角色卡状态栏保持一致。
+    // 以前按插件槽位分组，卡里写「书籍」的东西会被归到「材料 / 消耗品」里，
+    // 玩家一眼就对不上号。
+    const groupKey = it => String(it.type || '').trim() || (SLOT_LABEL[it.slot] || '其他');
+    const keys = [];
+    const counts = {};
+    all.forEach(it => {
+        const k = groupKey(it);
+        if (!(k in counts)) { counts[k] = 0; keys.push(k); }
+        counts[k] += 1;
+    });
     const chips = [['all', '全部', all.length]]
-        .concat(slots.map(k => [k || 'other', SLOT_LABEL[k] || '其他', all.filter(it => (it.slot || '') === k).length]));
+        .concat(keys.map(k => [k, k, counts[k]]));
 
     const chipHtml = chips.map(([k, label, n]) =>
         `<button type="button" class="wx-chip ${filter === k ? 'on' : ''}" data-wx-filter="${esc(k)}">${esc(label)} <i>${n}</i></button>`
     ).join('');
 
-    const shown = filter === 'all' ? all : all.filter(it => (it.slot || 'other') === filter);
+    const shown = filter === 'all' ? all : all.filter(it => groupKey(it) === filter);
     const listHtml = shown.length
         ? shown.map(it => {
             const acts = [];
