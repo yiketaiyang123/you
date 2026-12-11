@@ -267,7 +267,7 @@ head('[11] 写入正文 → 战报入队');
 host2.fire('click', { 'data-b2-commit': '' });
 const pend = takePending();
 ok(pend.length === 1 && pend[0].group === 'battle', '队列里是 battle 组');
-ok(/^结果：/m.test(pend[0].blocks[0]), '战报带结尾行');
+ok(/^战斗结果:$/m.test(pend[0].blocks[0]), '战报带结尾行');
 ok(getCombatView() === 'prep', '收战后回到准备屏');
 ok(getBattleState() === null, '战斗状态已消费');
 

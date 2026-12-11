@@ -811,7 +811,7 @@ const Craft = (function () {
             var detail = parts.length ? parts.join(' + ') : String(j.bonus || 0);
             return '（制作检定：' + detail + ' + d20 ' + (j.d20 || 0) + ' = ' + (j.total || 0) +
                 ' ／ DC ' + (res.dc && res.dc.total) +
-                (res.grade === GRADES.REFINE ? '；精益求精' : '；成功') + '）';
+                (res.grade === GRADES.REFINE ? '；精益求精；' : '；成功；') + '）';
         })();
 
         if (res.grade === GRADES.CRIT_FAIL) {
@@ -825,7 +825,11 @@ const Craft = (function () {
         var extra = res.grade === GRADES.REFINE ? '，成色极佳，几无瑕疵' : '';
         // 制作方式随卡内行业走（锻造/炼金/裁缝/烹饪，或卡面自定义行业），不写死
         var how = s.industry ? '，以' + s.industry + '之法' : '';
-        var line1 = '{{user}}消耗' + mats + how + '成功制作【' + name + '】（' + res.quality + '）' + extra + '。';
+        // 产物只给「原型」：类型与品质用方括号标签，详细描述交给正文 AI 补全
+        //   {{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作[武器][优秀]【霜铁长剑】，成色极佳，几无瑕疵。
+        var slot = (res.output && res.output.slot) || s.slot || '';
+        var tag = '[' + (SLOT_LABEL[slot] || '物品') + '][' + (res.quality || '') + ']';
+        var line1 = '{{user}}消耗' + mats + how + '成功制作' + tag + '【' + name + '】' + extra + '。';
         return [line1, checkLine, itemDigest(res.output)].filter(Boolean).join('\n');
     }
 

@@ -36,10 +36,10 @@ group('[1] 战报带资源终值');
     Combat.plan(st, [{ attack: null, action: null }]);
     Combat.step(st);
     const rep = Combat.report(st);
-    ok(/^林言  HP 1260\/1560  MP 610\/700  SP 390\/500$/m.test(rep), '资源行：HP/MP/SP 三行齐全', rep);
-    ok(/^敌方存活：/m.test(rep), '敌方存活单独一行', rep);
-    ok(/^结果：/m.test(rep), '有结算行');
-    ok(/^造成 \d+ ｜ 承受 \d+ ｜ 治疗 \d+ ｜ 最重 \d+$/m.test(rep), '有统计行');
+    ok(/^林言HP 1260\/1560MP 610\/700SP 390\/500$/m.test(rep), '资源行：HP/MP/SP 连写', rep);
+    ok(!/^敌方存活:/m.test(rep), '敌方全灭时不写「敌方存活」行', rep);
+    ok(/^战斗结果:$/m.test(rep), '有战斗结果块');
+    ok(/^胜 \. .+ · 用时 \d+ 击 · 友方存活 \d+ \/ \d+$/m.test(rep), '有胜负行（统计改由记录面板承载）', rep);
 }
 
 /* ---------------------------------------------------------------- 2 */

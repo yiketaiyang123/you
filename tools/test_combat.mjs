@@ -126,7 +126,7 @@ ok(st.enemies[0].hp.cur === 0, '血量归零');
 ok(st.enemies[0].alive === false, '标记阵亡');
 ok(/击倒/.test(Combat.report(st)), '战报带「击倒」');
 eq(st.over, true, '敌方全灭即结束');
-ok(/^结果：敌方全灭 · 用时 1 回合 · 存活 \d+\/\d+$/m.test(Combat.report(st)), '结算行格式正确');
+ok(/^战斗结果:$/m.test(Combat.report(st)) && /^胜 \. .+ · 用时 \d+ 击 · 友方存活 \d+ \/ \d+$/m.test(Combat.report(st)), '战斗结果块格式正确', Combat.report(st));
 
 const heal = Combat.buildEncounter({
     seed: 'heal-1',
@@ -140,7 +140,7 @@ Combat.round(heal, [{
     actorId: '希尔薇',
     skill: { name: '灼热药膏', kind: 'heal', power: 40, target: 'self' },
 }]);
-ok(/恢复 \+\d+ 点生命，剩余生命值 \d+/.test(Combat.report(heal)), '治疗行：恢复 +N 点生命', Combat.report(heal));
+ok(/\d{2}.+对.+使用.+［治疗量 \d+］.+恢复\+\d+点生命，剩余生命值\d+/.test(Combat.report(heal)), '治疗行：恢复+N点生命', Combat.report(heal));
 ok(heal.allies[0].hp.cur > 100, '治疗回血生效');
 
 /* ---------------------------------------------------------------- 6 */
@@ -152,7 +152,7 @@ const sample = Combat.buildEncounter({
 });
 Combat.round(sample, []);
 const lines = Combat.report(sample).split('\n');
-ok(/^\d{2} .+ 对 .+ 使用 .+ ［d20 \d+ \+ 命中 -?\d+ − 闪避 -?\d+ = -?\d+，.+］/.test(lines.filter(l => /^\d{2} /.test(l))[0] || ''), '行式：击号 攻 对 守 使用 招式 ［检定式］', lines);
+ok(/^\d{2}.+对.+使用.+［d20 \d+ \+ 命中 -?\d+ − 闪避 -?\d+ = -?\d+，.+］/.test(lines.filter(l => /^\d{2}/.test(l))[0] || ''), '行式：击号 攻对守 使用招式 ［检定式］', lines);
 ok(/^-?\d+$/.test(String(sample.log[0].value)), '日志带数值', sample.log[0]);
 
 /* ---------------------------------------------------------------- 7 */
@@ -193,7 +193,7 @@ ok(!isBattling(), '若干回合后结束');
 
 const fin = finishBattle();
 ok(fin.ok, '收战成功');
-ok(/^结果：/m.test(fin.report) && /^造成 \d+ ｜ 承受 \d+ ｜ 治疗 \d+ ｜ 最重 \d+$/m.test(fin.report), '战报带结算行与统计行', fin.report);
+ok(/^战斗结果:$/m.test(fin.report) && /^友方剩余状态$/m.test(fin.report) && /HP \d+\/\d+/.test(fin.report), '战报带结果块与资源行', fin.report);
 eq(fin.queued, true, '战报已入队');
 ok(!!committed, '生命写回回调被调用');
 
