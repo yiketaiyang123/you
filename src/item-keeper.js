@@ -475,6 +475,53 @@ const ItemKeeper = (function () {
         return out;
     }
 
+    /** 品质原词（别名卡也认：品质/稀有度/品阶/rarity…）。 */
+    function qualityOf(item) {
+        var q = fld(item, QUALITY_KEYS, '');
+        return String(q == null ? '' : q) || '普通';
+    }
+
+    /**
+     * 从背包扣掉 n 件（兼容数组容器与「数目/count/qty」等数量别名）。
+     * 生产系统专用：以前 craft_link 自己写 `item['数量'] -= n` + `delete bag[名]`，
+     * 数组背包下 delete 删的是归一化 map 的键、原数组没动 → 材料扣不掉。
+     */
+    function consumeFromBag(buckets, name, n) {
+        var bag = buckets && buckets.bag;
+        if (!bag) return { ok: false, reason: 'no-bag' };
+        var key = null;
+        if (Object.prototype.hasOwnProperty.call(bag, name)) key = name;
+        else {
+            var keys = Object.keys(bag);
+            for (var i = 0; i < keys.length; i++) {
+                if (String(fld(bag[keys[i]], NAME_KEYS, '') || '') === name) { key = keys[i]; break; }
+            }
+        }
+        if (key == null) return { ok: false, reason: 'not-in-bag', name: name };
+        var take = Math.max(1, Number(n) || 1);
+        var have = countOf(bag[key]);
+        var left = have - take;
+        if (left <= 0) removeFromBucket(bag, key);
+        else setFld(bag[key], COUNT_KEYS, left);
+        return { ok: true, left: Math.max(0, left), key: key, had: have };
+    }
+
+    /** 往背包加 n 件（数组 push / map 赋值，同名则累加数量）。 */
+    function addToBag(buckets, name, fields, count) {
+        var bag = buckets && buckets.bag;
+        if (!bag || !name) return { ok: false, reason: 'no-bag' };
+        var n = Math.max(1, Number(count) || 1);
+        if (Object.prototype.hasOwnProperty.call(bag, name)) {
+            setFld(bag[name], COUNT_KEYS, countOf(bag[name]) + n);
+            return { ok: true, merged: true };
+        }
+        var item = Object.assign({}, fields || {});
+        item['名称'] = name;
+        setFld(item, COUNT_KEYS, n);
+        addToBucket(bag, name, item);
+        return { ok: true, added: true };
+    }
+
     function forge(item, bucket, salt, pack, opts) {
         opts = opts || {};
         var name = String(fld(item, NAME_KEYS, '') || '').trim();
@@ -1531,6 +1578,10 @@ const ItemKeeper = (function () {
         recalcExtra: recalcExtra,
         useItem: useItem,
         consumableCards: consumableCards,
+        consumeFromBag: consumeFromBag,
+        addToBag: addToBag,
+        countOf: countOf,
+        qualityOf: qualityOf,
         addAttrPoint: addAttrPoint,
         describeAction: describeAction,
         tierCoefByLevel: tierCoefByLevel,
@@ -1553,5 +1604,9 @@ export const equipItem = ItemKeeper.equipItem;
 export const unequipItem = ItemKeeper.unequipItem;
 export const useItem = ItemKeeper.useItem;
 export const consumableCards = ItemKeeper.consumableCards;
+export const consumeFromBag = ItemKeeper.consumeFromBag;
+export const addToBag = ItemKeeper.addToBag;
+export const countOf = ItemKeeper.countOf;
+export const qualityOf = ItemKeeper.qualityOf;
 export const addAttrPoint = ItemKeeper.addAttrPoint;
 export const describeAction = ItemKeeper.describeAction;

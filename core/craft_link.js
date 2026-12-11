@@ -308,11 +308,14 @@ export function precheck(spec, opts = {}) {
     s.materials.forEach(m => {
         const hit = findInBag(bag, m.name);
         if (!hit) { missing.push({ name: m.name, need: m.count }); return; }
-        const have = Number(hit.item['数量'] || 1);
+        // 数量与品质都必须走兼容读取：别名卡写的是 count / rarity，
+        // 直接摸「数量」会读成 1，把「够 10 个」误报成「不足」。
+        const have = ItemKeeper.countOf(hit.item);
         if (have < m.count) short.push({ name: m.name, need: m.count, have });
-        const hasQ = qIdx(hit.item['品质']);
+        const ownQ = ItemKeeper.qualityOf(hit.item);
+        const hasQ = qIdx(ownQ);
         const needQ = qIdx(m.quality);
-        if (hasQ < needQ) lowQuality.push({ name: m.name, need: m.quality, have: hit.item['品质'] || '普通' });
+        if (hasQ < needQ) lowQuality.push({ name: m.name, need: m.quality, have: ownQ });
     });
 
     const dc = Craft.computeDC(s, { dcReduce: ctx.mods.dc });
@@ -417,13 +420,16 @@ export async function craftNow(o = {}) {
     const heroNext = heroOf(next.stat_data);
 
     // 3.1 扣材料（失败也要扣：卡里失败损耗 50%）
+    // 走 ItemKeeper.consumeFromBag：它认数量别名（数量/数目/count/qty），
+    // 并在数组形态的背包里 splice 原数组。以前这里直接 `item['数量'] -= n`
+    // 再 `delete bag[名]`，数组卡上材料会扣不掉。
     (res.consume || []).forEach(c => {
-        const hit = findInBag(bag, c.name);
-        if (!hit) return;
-        const cur = Number(hit.item['数量'] || 1);
-        const left = cur - c.count;
-        if (left <= 0) delete bag[hit.field];
-        else hit.item['数量'] = left;
+        const r = ItemKeeper.consumeFromBag(nb, c.name, c.count);
+        if (!r || !r.ok) {
+            // 预检已拦过「材料不够」，这里再失败说明背包在两步之间被改了。
+            // 不静默吞掉：记下来，日志里能看到。
+            console.warn('[WOA] 扣料未命中：' + c.name + '（' + (r && r.reason) + '）');
+        }
     });
 
     // 3.2 扣资源（制作消耗 + 技能消耗）
@@ -459,16 +465,15 @@ export async function craftNow(o = {}) {
         }
         if (!outName) outName = spec.name || '未命名产物';
 
-        const exist = bag[outName];
-        if (exist) {
-            exist['数量'] = Number(exist['数量'] || 1) + times;
-        } else {
-            bag[outName] = {
-                '品质': outQuality,
-                '类型': slotLabel(outSlot),
-                '数量': times,
-                '来源': '插件制作',
-            };
+        // 写回背包：必须走 ItemKeeper.addToBag —— 它会按容器形态分别处理
+        // （数组 push / 对象赋值），同名则累加数量（数量字段也可能是 count/数目）
+        const added = ItemKeeper.addToBag(nb, outName, {
+            '品质': outQuality,
+            '类型': slotLabel(outSlot),
+            '来源': '插件制作',
+        }, times);
+        if (added && added.ok === false) {
+            console.warn('[WOA] 产物写入背包失败：' + added.reason);
         }
         res.writtenName = outName;
 

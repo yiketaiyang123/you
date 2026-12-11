@@ -149,5 +149,48 @@ group('[8] 旧记录槽位纠偏（已存的书籍当场纠正）');
     eq(sword.base.atk, 120, '武器数值没有被动过');
 }
 
+/* ---------------------------------------------------------------- 9 */
+group('[9] 背包扣减 / 新增：数组容器与数量别名（生产用）');
+{
+    // 数组背包 + 英文字段数量
+    const sd = {
+        主角: {
+            背包: [
+                { name: '霜铁锭', count: 10, rarity: '优秀' },
+                { name: '冰髓', count: 2 },
+            ],
+            装备: {}, 技能: {},
+        },
+    };
+    const b = IK.readBuckets(sd);
+    const r1 = IK.consumeFromBag(b, '霜铁锭', 2);
+    eq(r1.ok, true, '扣料成功');
+    eq(r1.left, 8, '剩余 8（认 count，不是当成 1）');
+    eq(sd.主角.背包[0].count, 8, '数组里的条目被改');
+    eq(IK.countOf(sd.主角.背包[0]), 8, 'countOf 读得到别名数量');
+    eq(IK.qualityOf(sd.主角.背包[0]), '优秀', 'qualityOf 读得到 rarity');
+
+    // 扣光：必须从数组里 splice，而不是只删归一化 map 的键
+    IK.consumeFromBag(b, '冰髓', 5);
+    eq(sd.主角.背包.length, 1, '扣光后数组长度减少');
+    eq(sd.主角.背包[0].name, '霜铁锭', '剩下的是另一件');
+
+    // 新增：数组 push + 同名累加
+    IK.addToBag(b, '霜铁长剑', { 品质: '优秀', 类型: '武器' }, 1);
+    eq(sd.主角.背包.length, 2, '新品进了数组');
+    eq(sd.主角.背包[1].名称, '霜铁长剑', '写入名称');
+    eq(IK.countOf(sd.主角.背包[1]), 1, '数量为 1');
+    IK.addToBag(b, '霜铁长剑', {}, 2);
+    eq(IK.countOf(sd.主角.背包[1]), 3, '同名累加数量');
+
+    // 对象背包同样可用
+    const sd2 = { 主角: { 背包: { 矿石: { 数量: 5 } }, 装备: {}, 技能: {} } };
+    const b2 = IK.readBuckets(sd2);
+    eq(IK.consumeFromBag(b2, '矿石', 2).left, 3, '对象背包扣减');
+    eq(sd2.主角.背包['矿石']['数量'], 3, '对象背包写回');
+    IK.addToBag(b2, '成品', { 品质: '普通' }, 2);
+    eq(sd2.主角.背包['成品']['数量'], 2, '对象背包新增');
+}
+
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
 process.exit(fail ? 1 : 0);
