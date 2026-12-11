@@ -101,6 +101,7 @@ import {
     setTactic, autoDeck,
     pendingEncounter, startPendingBattle, dropPendingEncounter, feedSignal,
     getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
+    partyFighters, suggestAlly, heroIn,
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
@@ -440,6 +441,10 @@ const deps = {
         abort: () => abortBattle(),
         hero: () => heroFighter(),
         suggest: (spec) => suggestEnemy(spec),
+        // v2.17 单位来源：卡内队友（MVU 读）与临时友方（AI 生成，需夹紧）
+        party: () => partyFighters(),
+        ally: (spec) => suggestAlly(spec),
+        heroInState: () => heroIn(getBattleState()),
         preview: () => battleReport(),
         room: () => currentRoomInfo(),
         // 配牌：WOA.combat.cards() 看卡池 → deck([[攻,动]×3]) → plan() → step()/runRound()
@@ -1024,8 +1029,12 @@ async function boot() {
                 state: () => getBattleState(),
                 report: () => battleReport(),
                 preview: () => battleReport(),
-                suggest: (spec) => suggestEnemy(spec),
-                diag: () => getCombatDiag(),
+        suggest: (spec) => suggestEnemy(spec),
+        // v2.17 单位来源：卡内队友（读 MVU 队伍）与临时友方（AI 生成，需夹紧）
+        party: () => partyFighters(),
+        ally: (spec) => suggestAlly(spec),
+        heroInState: () => heroIn(getBattleState()),
+        diag: () => getCombatDiag(),
                 // 配牌层（v2.1）
                 cards: () => heroCards(),
                 cardsOf: (id) => cardsOfUnit(id),
