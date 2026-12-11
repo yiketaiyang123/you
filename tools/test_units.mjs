@@ -260,7 +260,26 @@ group('[4] 临时友方缺字段时不至于变成废人');
 }
 
 /* ---------------------------------------------------------------- 6 */
-group('[5] 待战遭遇把临时友方一起带过去');
+group('[5] 人数上限：队伍再长也拉不出六个人');
+{
+    const long = [];
+    for (let i = 0; i < 9; i++) {
+        long.push({ name: '随从' + i, level: 3, hp: { cur: 500, max: 500 } });
+    }
+    installCombatLink({
+        load: () => null, save: () => {},
+        snapshot: () => snapWith(long),
+        commit: () => {}, getPack: () => null,
+    });
+    const r = startBattle({ seed: 'units#cap', enemies: [{ name: '狼', level: 3 }] });
+    ok(r.ok, '九人队伍也能开战', r);
+    eq(r.state.allies.length, 5, '我方截断到 5 人（含主角）');
+    eq(r.state.allies[0].id, 'hero', '截断后主角仍在第 0 位');
+    abortBattle();
+}
+
+/* ---------------------------------------------------------------- 7 */
+group('[6] 待战遭遇把临时友方一起带过去');
 {
     clearPendingEncounter();
     const r = parseBattleSignal(sig({ friends: [{ name: '凯', level: 4 }], foes: [{ name: '狼', level: 2 }] }));

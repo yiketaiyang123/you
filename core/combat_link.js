@@ -327,6 +327,13 @@ export function suggestAlly(spec) {
 }
 
 /**
+ * 我方最多几个人（含主角）。
+ * 卡里的队伍可能有十来个名字（随从、召唤物、编外人员都算），全拉上场既看不过来，
+ * 也会让每一击的结算变成流水账。上限之外的按「卡内顺序靠后的」丢弃。
+ */
+export const MAX_ALLIES = 5;
+
+/**
  * 组我方名单：主角必须在第 0 位，后面是卡内队友、再后面是 AI 临时友方。
  * 同名只留第一个（卡内队友优先于 AI 现编的同名 NPC）。
  */
@@ -356,7 +363,8 @@ function dedupeAllies(list, heroName) {
     // 第 0 位必须是主角：哪怕调用方把队友排在前面
     const hi = out.findIndex(f => f && f.id === 'hero');
     if (hi > 0) { const [h] = out.splice(hi, 1); out.unshift(h); }
-    return out;
+    // 人数上限：主角永远保留，其余按顺序截断
+    return out.length > MAX_ALLIES ? out.slice(0, MAX_ALLIES) : out;
 }
 
 /**
