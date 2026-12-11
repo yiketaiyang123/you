@@ -273,5 +273,21 @@ group('7 与物品内核联调：包真的传得进去');
     ok(ItemKeeper.slotOf({ 名称: '玄铁符', 类型: '符' }, 'bag', pack) === 'weapon', 'slotOf: 修仙特有的「符」按 pack 归武器');
 }
 
+
+/* ---------------------------------------------------------------- progression */
+console.log('\n[progression] 成长规则');
+{
+    const good = validatePack(Object.assign(defaultPack(), { progression: { expSource: '击杀与任务', expPerLevel: 35, levelGapBonus: 0.2, perLevelNeed: 240, maxLevel: 60, pointsPerLevel: 5 } }));
+    ok(good.ok, '带 progression 的包通过校验');
+    ok(good.pack.progression.expPerLevel === 35, 'expPerLevel 原样保留', good.pack.progression);
+    ok(good.pack.progression.maxLevel === 60, 'maxLevel 原样保留', good.pack.progression);
+
+    const noPg = defaultPack();
+    delete noPg.progression;
+    const v2 = validatePack(noPg);
+    ok(v2.ok, '缺 progression 不判错（向后兼容旧包）');
+    ok(v2.pack.progression.expPerLevel === 20, '缺省按每级 20 兜底', v2.pack.progression);
+    ok(v2.warnings.some(w => w.indexOf('progression') >= 0), '缺 progression 有可读警告');
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

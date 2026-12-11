@@ -173,6 +173,20 @@ export function validatePack(raw) {
         warnings.push('levelsPerTier 非法，已按 4 处理');
     }
 
+    /* --- progression（成长规则，v1.2）：缺失给中性默认，不判错 --- */
+    const pg = isObj(raw.progression) ? raw.progression : {};
+    if (!isObj(raw.progression)) {
+        warnings.push('缺少 progression（成长规则），经验按「每级 20 点、无等级差加成」处理');
+    }
+    out.progression = {
+        expSource: nonEmptyStr(pg.expSource) ? pg.expSource.trim().slice(0, 30) : '击败敌人',
+        expPerLevel: isNum(pg.expPerLevel) && pg.expPerLevel > 0 ? pg.expPerLevel : 20,
+        levelGapBonus: isNum(pg.levelGapBonus) && pg.levelGapBonus >= 0 ? pg.levelGapBonus : 0.1,
+        perLevelNeed: isNum(pg.perLevelNeed) && pg.perLevelNeed > 0 ? pg.perLevelNeed : 100,
+        maxLevel: isInt(pg.maxLevel) && pg.maxLevel > 0 ? pg.maxLevel : 99,
+        pointsPerLevel: isInt(pg.pointsPerLevel) && pg.pointsPerLevel >= 0 ? pg.pointsPerLevel : 0,
+    };
+
     /* --- attrs --- */
     const attrs = Array.isArray(raw.attrs)
         ? raw.attrs.filter(nonEmptyStr).map(s => s.trim())

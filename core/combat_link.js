@@ -304,6 +304,14 @@ export function finishBattle(opts = {}) {
     if (!battle) return { ok: false, reason: 'no-battle' };
     if (!battle.over) Combat.finish(battle, opts.outcome || '停战');
 
+    // 经验按世界规则包的成长规则算（不是插件自己拍的数字）
+    try {
+        let pg = null;
+        try { pg = packRef ? (packRef() || {}).progression : null; } catch (_) { pg = null; }
+        const exp = Combat.expFromBattle(battle, pg);
+        if (exp > 0) battle.rewards = Object.assign({}, battle.rewards || {}, { exp });
+    } catch (_) { /* noop */ }
+
     const text = Combat.report(battle);
     let queued = false;
     if (text && opts.silent !== true) {

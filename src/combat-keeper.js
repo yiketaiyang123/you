@@ -1287,6 +1287,30 @@ function finish(st, outcome) {
     return st;
 }
 
+/**
+ * 战果经验：只按世界规则包里的成长规则算，不假定「一般 RPG」。
+ *   exp = Σ(每个被击败敌人) expPerLevel × 敌人等级 × (1 + levelGapBonus × 等级差)
+ * 等级差 = 敌人等级 − 主角等级；低于主角的怪收益递减，但不为零。
+ * 我方全灭（败）不给经验；撤离只算已经击杀的那些。
+ */
+function expFromBattle(st, progression) {
+    if (!st) return 0;
+    const p = progression || {};
+    const per = Math.max(1, num(p.expPerLevel, 20) || 20);
+    const gap = num(p.levelGapBonus, 0);
+    const me = (st.allies && st.allies[0]) || null;
+    const myLv = Math.max(1, num(me && me.level, 1) || 1);
+    let total = 0;
+    (st.enemies || []).forEach(e => {
+        if (!e || e.alive) return;                 // 只算被打倒的
+        const lv = Math.max(1, num(e.level, 1) || 1);
+        const mod = Math.max(0.2, 1 + gap * (lv - myLv));
+        total += Math.round(per * lv * mod);
+    });
+    if (st.over && /我方全灭/.test(String(st.outcome || ''))) return 0;
+    return Math.max(0, total);
+}
+
 /** 战报：给正文 AI 的那段。一击一行、`[n]` 是击号；
  *  行式词汇表见 docs/交接说明_v2.1.0.md §7.7（命中/暴击/擦伤/失手/治疗/生效/未能出手/无目标/据守/脱离）。
  *  编号用「击」：一击就是一回合，与 v2.0 的对外口径完全一致，协议不用改。
@@ -1356,6 +1380,7 @@ function summary(st) {
         .filter(Boolean).join(' · ');
 }
 
+export { expFromBattle };
 export const EFFECT_IDS_LIST = EFFECT_IDS;
 export const MOD_KEYS_LIST = MOD_KEYS;
 export const TIER_COEF_LIST = TIER_COEF;
@@ -1372,6 +1397,6 @@ export default {
     normalizeSlot, normalizeDeck, validateDeck, checkCard, plan, autoDeal,
     ensurePlans, findFighter, pickPlayTarget,
     // v2.5 词条与特效（mods / effects）
-    aggMods, modsFor, modsWith, absorbShield, addStatus, turnStartFor, applyOnHit,
+    aggMods, modsFor, modsWith, absorbShield, addStatus, turnStartFor, applyOnHit, expFromBattle,
     EFFECT_IDS, MOD_KEYS,
 };

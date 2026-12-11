@@ -1,17 +1,20 @@
 <<<META>>>
 asset_id   : world_pack_init
-version    : v1.1
+version    : v1.2
 target     : 插件 AI（独立轻量模型）；每张角色卡一次
 call_when  : 首次启用战斗 / 物品 / 生产模块，或玩家在设置页点「重新解析世界规则」
 runtime    : 代码剥离本 META 段后，按 <<<SYSTEM>>> / <<<USER>>> 拆分发送
 placeholders (由 JS 替换，不得交给模型生成):
-  {{CARD_PROFILE}} : 角色卡 name + description + personality + scenario 摘要，≤1500 字
-  {{RULE_ENTRIES}} : 从世界书筛出的「数值 / 品质 / 属性 / 等级 / 公式」条目正文拼接，
-                     单条 ≤800 字，最多 12 条；无则传「（无）」
+{{CARD_PROFILE}} : 角色卡 name + description + personality + scenario 摘要，≤1500 字
+{{RULE_ENTRIES}} : 从世界书筛出的「数值 / 品质 / 属性 / 等级 / 公式」条目正文拼接，
+单条 ≤800 字，最多 12 条；无则传「（无）」
 output     : 单一合法 JSON 对象；建议 response_format=json_object 或预填充 "{"
 changelog  : v1.0 首版。核心是「照抄优先、生成有据、不确定留空」。
-             v1.1 增 attrRoles：把卡内属性原词映射到引擎的五个固定语义槽，
-                  解决「根骨 / 神识」这类命名无法直接参与数值计算的问题。
+v1.1 增 attrRoles：把卡内属性原词映射到引擎的五个固定语义槽，
+解决「根骨 / 神识」这类命名无法直接参与数值计算的问题。
+v1.2 增 progression：把卡里的**成长规则**（经验来源、每级经验、升级所需、
+满级、每级属性点）提取出来。战斗结算的经验值只能从这里来，
+不许由插件凭空假定 —— 西幻的「击杀经验表」和修仙的「境界突破」不是一套东西。
 <<<END_META>>>
 
 <<<SYSTEM>>>
@@ -90,6 +93,20 @@ damageModel.kind 三选一，按卡里的公式选：
   卡里没有就填 []，插件按「无评级」处理。
 </Combat_Model>
 
+<Progression_Rules>
+成长规则只从卡里抄，不许按「一般 RPG」假定：
+- expSource：经验从哪来（击杀 / 完成任务 / 修炼 / 顿悟…），抄卡里的说法，≤30 字。
+- expPerLevel：**击败 1 级敌人给多少经验**。卡里有具体表就折算成「每级多少」；
+  没有就按 20 填，并在 confidence 里标 generated。
+- levelGapBonus：敌人比我高一级时经验增加的比例（0.1 = 每级 +10%）；没有填 0.1。
+- perLevelNeed：**从 1 级升到 2 级**需要多少经验；卡里写「每级递增」就填基准值。
+  没有填 100。
+- maxLevel：等级上限；卡里没写填 99。
+- pointsPerLevel：每升一级给几点属性点；卡里没写填 0（宁可少给，不要凭空发点）。
+修仙类卡的「境界突破」「瓶颈」如果卡里有明确门槛，写进 expSource 的原话里，
+不要自己发明一套数值。
+</Progression_Rules>
+
 <Output_Schema>
 只输出这一个对象。字段名固定，不许增删，不许改名。
 
@@ -108,6 +125,14 @@ damageModel.kind 三选一，按卡里的公式选：
   "skillCost":  { "普通": [10, 100] },
   "tierCoef": [2.0, 2.8, 4.0],
   "levelsPerTier": 4,
+  "progression": {
+    "expSource": "击败敌人",
+    "expPerLevel": 20,
+    "levelGapBonus": 0.1,
+    "perLevelNeed": 100,
+    "maxLevel": 99,
+    "pointsPerLevel": 3
+  },
   "attrs": ["力量", "敏捷", "体质", "智力", "精神"],
   "attrRoles": { "str": "力量", "agi": "敏捷", "con": "体质", "int": "智力", "spi": "精神" },
   "slots": {

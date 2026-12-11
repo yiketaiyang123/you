@@ -354,5 +354,28 @@ group('[11] 战牌持久化 + 没点按钮就发言 = 逃跑检定');
     ok(!!getPendingEncounter(), '失败后待战保留（还能进战斗）');
 }
 
+/* ---------------------------------------------------------------- 成长规则 → 经验 */
+group('[12] 成长规则：经验只从世界规则包来');
+{
+    // 5 级主角击败 3 级怪：20 × 3 × (1 + 0.1 × (3−5)) = 48
+    const mk = (killLevel, outcome) => {
+        const st = Combat.buildEncounter({
+            seed: 'exp#' + killLevel,
+            allies: [{ name: '你', level: 5, hit: 12, eva: 4, attrs: { str: 10, agi: 10, con: 10, int: 8, spi: 8 }, hp: { cur: 900, max: 900 } }],
+            enemies: [{ name: '狼', level: killLevel, hit: -9, eva: 0, attrs: { str: 1, agi: 1, con: 1, int: 1, spi: 1 }, hp: { cur: 1, max: 10 } }],
+        });
+        Combat.plan(st, [{ attack: null, action: null }]);
+        Combat.step(st);
+        if (outcome) st.outcome = outcome;
+        return st;
+    };
+    const pg = { expPerLevel: 20, levelGapBonus: 0.1 };
+    eq(Combat.expFromBattle(mk(3), pg), 48, '低于主角 2 级：48 经验');
+    eq(Combat.expFromBattle(mk(5), pg), 100, '同级：20 × 5 = 100');
+    eq(Combat.expFromBattle(mk(8), pg), 208, '高于主角 3 级：20 × 8 × 1.3 = 208');
+    eq(Combat.expFromBattle(mk(3, '我方全灭'), pg), 0, '败北不给经验');
+    ok(Combat.expFromBattle(mk(3), { expPerLevel: 100 }) > 48, '换一套成长规则，经验跟着变（不是写死的）');
+}
+
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);
 process.exit(fail ? 1 : 0);

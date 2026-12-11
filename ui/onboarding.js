@@ -34,7 +34,7 @@ function esc(s) { return ctx?.esc?.(s) ?? String(s ?? ''); }
 function toast(m, t) { ctx?.toast?.(m, t); }
 
 /** 与 manifest.json 的 version 保持同步；selftest 会断言两边一致，防止页脚漂移。 */
-const PLUGIN_VERSION = '2.12.0';
+const PLUGIN_VERSION = '2.13.0';
 
 /** 已开放但不需要在这里勾选的模块（跟随插件默认启用）。 */
 function openMod(name, desc, icon) {

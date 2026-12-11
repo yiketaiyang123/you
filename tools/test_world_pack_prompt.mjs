@@ -4,7 +4,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  PASS ' + m); } else { fail++; console.log('  FAIL ' + m); } };
 
 console.log('== 版本与字段 ==');
-ok(wp.VERSION === 'v1.1', 'VERSION = v1.1（实际 ' + wp.VERSION + '）');
+ok(wp.VERSION === 'v1.2', 'VERSION = v1.2（实际 ' + wp.VERSION + '）');
 const S = wp.SYSTEM;
 const cnt = (S.match(/attrRoles/g) || []).length;
 ok(cnt >= 6, 'SYSTEM 里 attrRoles 出现 ' + cnt + ' 次（定义/约束/两处示例/confidence）');

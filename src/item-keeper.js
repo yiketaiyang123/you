@@ -338,6 +338,16 @@ const ItemKeeper = (function () {
             tierCoef: TIER_COEF,
             bonusRatio: BONUS_RATIO,
             levelsPerTier: 4,
+            // 成长规则（v1.2）：经验只能从这里来。内置值对应「击杀给经验」的通用刻度，
+            // 换卡后由世界规则解析任务覆盖。
+            progression: {
+                expSource: '击败敌人',
+                expPerLevel: 20,
+                levelGapBonus: 0.1,
+                perLevelNeed: 100,
+                maxLevel: 99,
+                pointsPerLevel: 3,
+            },
             attrs: DEFAULT_ATTRS,
             // 语义槽 → 卡内原词。内置包对应命定之诗 v4.3 的五维。
             // 没有这一层，world_pack.mapAttrs() 拿不到任何数值（换卡时尤其致命）。
