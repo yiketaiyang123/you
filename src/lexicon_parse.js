@@ -198,4 +198,7 @@ export function parseItemProtocol(item, lexicon) {
     return { lex: lex.map(x => ({ id: x.id, lv: x.lv })), mods, effects, unknown };
 }
 
-export default { segmentsOf, buildNameIndex, parseSegment, parseLine, parseItemProtocol, levelForValue };
+/** 兼容归档里的旧名字：parseByLexicon(item) 与 parseItemProtocol 同义。 */
+export const parseByLexicon = parseItemProtocol;
+
+export default { segmentsOf, buildNameIndex, parseSegment, parseLine, parseItemProtocol, parseByLexicon, levelForValue };
