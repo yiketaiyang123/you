@@ -166,6 +166,7 @@ export function getPipelineDiag() {
         lastDeliver,
         channels: { ...channels },
         pendingTurn: pendingTurn ? { input: pendingTurn.input.slice(0, 40), at: pendingTurn.at } : null,
+        lastUserTurn: lastUserTurn ? { input: String(lastUserTurn.input || '').slice(0, 40), at: lastUserTurn.at, chatId: lastUserTurn.chatId } : null,
         mode: lastMode,
         maintenance: { ...maintenance },
         stage: {
@@ -417,8 +418,27 @@ function maintainKey(reply) {
 }
 
 /** 这次生成是否值得维护：快速 + 启用 + 玩家行动触发 + 同一聊天。 */
+/**
+ * 部分宿主（TT / 非标准发送流程）不会发 GENERATION_AFTER_COMMANDS，
+ * lastUserTurn 永远是 null，维护任务就被 shouldMaintain 静默挡掉。
+ * 这里用聊天里最后一条用户消息补建本轮凭据；只在没有凭据或跨聊天时补，
+ * 不覆盖真正的 AFTER_COMMANDS 输入。
+ */
+function ensureLastUserTurn() {
+    const chatId = getChatId();
+    const sameChat = !lastUserTurn || !lastUserTurn.chatId || !chatId || lastUserTurn.chatId === chatId;
+    const fresh = lastUserTurn && (Date.now() - Number(lastUserTurn.at || 0) < 600000);
+    if (sameChat && fresh) return true;
+    const last = getLastUserMessage();
+    if (!last?.text) return false;
+    lastUserTurn = { input: last.text, at: Date.now(), chatId };
+    console.info('[WOA] 未收到发送钩子，按最后一条用户消息补建本轮凭据');
+    return true;
+}
+
 async function shouldMaintain() {
     if (!deps) return null;
+    ensureLastUserTurn();
     let settings;
     try { settings = await deps.getSettings(); } catch (_) { return null; }
     if (!settings?.enabled || !isFastMode(settings)) return null;

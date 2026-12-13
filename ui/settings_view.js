@@ -802,7 +802,11 @@ async function renderDiag() {
             '主通道      : ' + (ch.after_commands > 0
                 ? 'GENERATION_AFTER_COMMANDS 已收到 ' + ch.after_commands + ' 次发送事件' +
                   (isFast ? '（快速模式只在这里等维护）' : '')
-                : '未触发（宿主没走标准发送流程，基础任务不会启动）'),
+                : '未触发（会按最后一条用户消息补建本轮凭据）'),
+            '本轮凭据    : ' + (pg.lastUserTurn
+                ? ('已捕获「' + String(pg.lastUserTurn.input || '').slice(0, 24) + '」 · ' +
+                   new Date(pg.lastUserTurn.at).toLocaleTimeString('zh-CN'))
+                : '尚未捕获（收到正文后会补建）'),
             '地图维护    : ' + mText + (mt.queued ? ' · 累计 ' + mt.queued + ' 次' : ''),
             '状态块      : ' + (st.length
                 ? st.length + ' 字 · ' + (st.updatedAt ? new Date(st.updatedAt).toLocaleTimeString('zh-CN') + ' 更新' : '') +
