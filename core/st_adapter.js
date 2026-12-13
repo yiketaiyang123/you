@@ -330,7 +330,13 @@ export const WOA_ITEM_PROMPT_KEY = 'WOA_ITEM_BRIDGE';
 export const WOA_CRAFT_PROMPT_KEY = 'WOA_CRAFT_BRIDGE';
 
 function isBridgeEntry(e, k) {
-    return !!(e && (e.comment === WOA_BRIDGE_NAME || String(e.uid ?? k) === WOA_BRIDGE_UID));
+    const c = String(e?.comment ?? '');
+    // 所有 WOA 自己的常驻协议都只给正文 AI，不能反过来喂给插件 AI
+    // （地图 / 战斗 / 物品技能 / 生产四条都跳过，避免“拿协议去分析协议”）。
+    return !!(e && (c === WOA_BRIDGE_NAME
+        || String(e.uid ?? k) === WOA_BRIDGE_UID
+        || c.indexOf('【WOA】') === 0
+        || c.indexOf('[WOA]') === 0));
 }
 
 function woaEntryUid(key) {

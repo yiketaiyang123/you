@@ -217,11 +217,11 @@ function skeleton() {
       /* 4 数据与诊断 */
       '<details class="wx-group" id="grpData"><summary>' +
         '<span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span>' +
-        '<span class="wx-gbadge" id="wx-data-badge">4 个任务 · 持续记录</span></summary>' +
+        '<span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary>' +
         '<div class="wx-gbody">' +
           '<details class="wx-sub" open><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span>' +
-            '<span class="wx-sbadge ok">4 个任务 · 持续记录</span></summary>' +
+            '<span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary>' +
             '<div class="wx-subbody">' +
               '<p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p>' +
               '<div id="wx-taskcards"></div>' +
