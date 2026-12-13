@@ -39,7 +39,7 @@ import {
 import * as storage from './core/storage_manager.js';
 import { DEFAULT_SETTINGS } from './core/api_client.js';
 import { normalizeState } from './core/state_machine.js';
-import { parseItemProtocol } from './src/lexicon_parse.js';
+import { getFixedPack } from './src/rules.js';
 import { setActiveSettings } from './prompts/index.js';
 import { clearThinking } from './ui/thinking.js';
 import { normalizeUiSettings } from './core/task_settings.js';
@@ -127,21 +127,8 @@ import { refreshMap, teardownMap } from './ui/map_page.js';
 import { showText } from './ui/shell.js';
 import { ensureHideRule } from './ui/hide_injection.js';
 import {
-    installWorldPack, ensurePack as ensureWorldPack, getPack as getWorldPack,
-    setPack as setWorldPack, clearPack as clearWorldPack, getPackDiag,
-    validatePack, mapAttrs, defaultPack, isBuiltinPack,
-} from './core/world_pack.js';
-import { extractWorldPack } from './core/world_pack_extract.js';
-import {
-    installLexiconStore, loadLexicon, getLexicon, setLexicon,
-    clearLexicon, isLexiconReady, buildReverseMap,
-} from './core/lexicon_store.js';
-import { extractLexicon } from './core/lexicon_extract.js';
-import {
     installBattleLog, loadBattleRecords, listBattleRecords, clearBattleRecords,
 } from './core/battle_log.js';
-import { keepItemBridge, removeItemBridge, getItemBridgeInfo, ITEM_BRIDGE_NAME } from './core/item_bridge.js';
-import { activeModules } from './core/schema_validator.js';
 
 const VERSION = '2.18.0';
 
@@ -398,33 +385,6 @@ const deps = {
     },
     // 战斗记录（只读回顾，战斗 tab 顶部）
     battleRecords: () => listBattleRecords(),
-    // 世界规则包（设置页要展示与手动重解析）
-    worldpack: {
-        diag: () => getPackDiag(),
-        get: () => getWorldPack(),
-        builtin: () => defaultPack(),
-        parse: () => extractWorldPack({ getCtx, settings }),
-        clear: () => clearWorldPack(),
-        maybe: () => maybeExtractWorldPack('settings'),
-        // 这张卡是否还没解析过世界规则（激活战斗 / 物品模块时用它决定要不要询问）
-        needsInit: () => isBuiltinPack(),
-        // 玩家在弹窗里点了「同意」：强制解析一次，不受自动闸门与重试上限约束
-        consent: () => maybeExtractWorldPack('consent', { force: true }),
-        lastReason: () => wpLast,
-    },
-    // 物品词表 / 生成协议（设置页展示与手动生成）
-    lexicon: {
-        get: () => getLexicon(),
-        ready: () => isLexiconReady(),
-        build: () => extractLexicon({ getCtx, settings, onReady: () => keepItemBridge(settings, { preferPrompt: settings.bridgeMode !== 'worldbook' }) }),
-        clear: () => clearLexicon(),
-        diag: () => ({
-            ready: isLexiconReady(),
-            effects: (getLexicon() && Array.isArray(getLexicon().effects)) ? getLexicon().effects.length : 0,
-            protocolLen: (getLexicon() && getLexicon().protocol) ? String(getLexicon().protocol).length : 0,
-            bridge: getItemBridgeInfo(),
-        }),
-    },
     renderTail,
     refreshMinimap,
     refreshWorkbench,
@@ -541,76 +501,6 @@ function itemSalt() {
     return String(ch?.name || ctx.name2 || 'unknown');
 }
 
-/* -------------------------------------------------- 世界规则包：自动解析 */
-
-let wpTries = 0;       // 本会话已尝试次数（失败重试也有上限，别一直烧 API）
-let wpBusy = false;
-// 最近一次「该抽没抽」的原因，给设置页显示用 —— 否则只能猜闸门卡在哪一条
-let wpLast = { reason: '', at: 0, errors: [] };
-function noteWp(reason, errors) {
-    wpLast = { reason, at: Date.now(), errors: errors || [] };
-    return { ok: false, reason, errors: errors || [] };
-}
-
-/** 配了 API 才自动抽；没配就静默等玩家去设置页配，不弹错。 */
-function apiReady() {
-    const has = (o) => !!(o && (o.baseUrl || o.apiKey));
-    if (has(settings)) return true;
-    try { return Array.isArray(settings.apiPresets) && settings.apiPresets.some(has); } catch (_) { return false; }
-}
-
-/**
- * 为本卡抽一次世界规则包（一张卡一份数值刻度）。
- *
- * 时机是这里唯一的难点：插件在页面加载时就 boot，而角色卡与世界书要等进入会话才有。
- * 启动那次大概率拿不到卡，所以真正的第一次通常由 onChatChanged 触发。
- *
- * 刻意不做的事：
- *   - 不 await 进启动关键路径（一次 API 几百毫秒到几秒，会拖住整个 UI）
- *   - 失败不无限重试（本会话最多 2 次，剩下交给设置页的「重新解析」）
- *   - 模块全关时不抽（那两张表没人读，纯烧 token）
- */
-async function maybeExtractWorldPack(reason, opts = {}) {
-    const force = !!opts.force;      // 玩家在弹窗里明确同意 → 不受「自动」闸门与重试上限约束
-    if (wpBusy) return noteWp('busy');
-    if (!force && settings.worldpackAuto === false) return noteWp('off');
-    if (!force && !settings.initialized) return noteWp('not-initialized');
-    if (!isBuiltinPack()) return noteWp('has-pack');
-    if (!force && wpTries >= 2) return noteWp('tried');
-    if (!apiReady()) return noteWp('no-api');
-
-    const mods = activeModules(settings);
-    if (mods.indexOf('COMBAT_SYSTEM') < 0 && mods.indexOf('ITEM_CRAFT') < 0) {
-        return noteWp('no-module');
-    }
-
-    const ctx0 = getCtx() || {};
-    const chid = ctx0.characterId ?? ctx0.this_chid ?? ctx0.chid;
-    if (chid === undefined || chid === null || chid === '') return noteWp('no-char');
-
-    wpBusy = true;
-    wpTries += 1;
-    try {
-        console.info('[WOA] 开始为本卡解析世界规则包（第 ' + wpTries + ' 次 · ' + reason + '）');
-        const r = await extractWorldPack({ getCtx, settings });
-        if (r.ok) {
-            const p = r.pack || {};
-            console.info('[WOA] 世界规则包已就绪：属性 ' + (p.attrs || []).join('/')
-                + ' · 品质 ' + (p.qualities || []).join('/'));
-            try { toast('世界规则已解析：' + ((p.attrs || []).join(' / ') || '默认属性'), 'ok'); } catch (_) { /* noop */ }
-            try { refreshItemViews(); } catch (_) { /* noop */ }
-            return { ok: true, pack: p };
-        }
-        console.warn('[WOA] 世界规则解析失败：' + ((r.errors || []).join('；') || '未给原因'));
-        return noteWp('failed', r.errors || []);
-    } catch (e) {
-        console.warn('[WOA] 世界规则解析异常', e);
-        return noteWp('exception', [String(e && e.message || e)]);
-    } finally {
-        wpBusy = false;
-    }
-}
-
 /** 读回本聊天的战牌与待战（不依赖 MVU：没 MVU 时战牌也要在）。 */
 async function hydrateBattle(scope) {
     try {
@@ -646,7 +536,7 @@ async function mountItemLink(host) {
             getSalt: itemSalt,
             // 传函数不传快照：玩家重新解析世界规则后，新物品立刻按新刻度锻造，
             // 老物品因为有生成快照，不会被重算。
-            getPack: () => getWorldPack(),
+            getPack: () => getFixedPack(),
             onReconcile: () => {
                 try {
                     Promise.resolve(refreshCharacterSheet())
@@ -695,7 +585,7 @@ async function mountItemLink(host) {
                 salt: itemSalt(),
                 reportMode: settings.craftReportMode || 'queue',
                 // 属性原名要从当前卡的世界规则包来（修仙是根骨/悟性/神识）
-                getPack: () => getWorldPack(),
+                getPack: () => getFixedPack(),
                 load: () => craftStore,
                 save: (v) => {
                     craftStore = v;
@@ -734,7 +624,7 @@ async function mountItemLink(host) {
                 // 收战时把本场用掉的消耗品从背包扣掉（只扣数量，效果已在战斗里结算）
                 consume: (names) => { try { consumeByName(names); } catch (e) { /* noop */ } },
                 // 评级表 / 层级系数 / 减伤分母都从这张卡的刻度来（修仙卡与西幻不是一套）
-                getPack: () => getWorldPack(),
+                getPack: () => getFixedPack(),
             });
             combatMounted = !!b.ok;
             console.info('[WOA] 战斗系统' + (b.ok ? '已启用' : '未启用'));
@@ -844,7 +734,7 @@ async function boot() {
                     try { renderTail(); } catch (_) { /* noop */ }
                 },
                 pendingSave: (v) => { try { storage.write(sc, 'battle_pending', v); } catch (_) { /* noop */ } },
-                getPack: () => getWorldPack(),
+                getPack: () => getFixedPack(),
             });
         } catch (e) { console.warn('[WOA] 战斗接线未完成', e); }
 
@@ -878,39 +768,15 @@ async function boot() {
             console.info('[WOA] 注入通道' + (inj.ok ? '已就绪' : '不可用（' + inj.reason + '）'));
         } catch (e) { console.warn('[WOA] 注入通道安装失败', e); }
 
-        // 世界规则包（v2.2）：先读回本卡上一轮抽好的那份。
-        // 读不到就用内置的命定之诗刻度 —— 这一步绝不能失败，失败整个插件就废了。
+        // 战斗记录（插件页的历史，最多 20 条）
         try {
-            const ok = installWorldPack({
+            installBattleLog({
                 getScope: () => storage.chatScope(getCtx()),
                 read: (sc, k) => storage.read(sc, k),
                 write: (sc, k, v) => storage.write(sc, k, v),
-            }).ok;
-            // 物品词表与生成协议：与规则包同一套存储依赖，读回上一轮的编译结果
-            try {
-                installLexiconStore({
-                    getScope: () => storage.chatScope(getCtx()),
-                    read: (sc, k) => storage.read(sc, k),
-                    write: (sc, k, v) => storage.write(sc, k, v),
-                });
-                await loadLexicon();
-            } catch (e) { console.warn('[WOA] 词表载入失败', e); }
-            // 战斗记录（插件页的历史，最多 20 条）
-            try {
-                installBattleLog({
-                    getScope: () => storage.chatScope(getCtx()),
-                    read: (sc, k) => storage.read(sc, k),
-                    write: (sc, k, v) => storage.write(sc, k, v),
-                });
-                await loadBattleRecords();
-            } catch (e) { console.warn('[WOA] 战斗记录载入失败', e); }
-            const wp = await ensureWorldPack();
-            console.info('[WOA] 世界规则包：'
-                + (wp.from === 'default'
-                    ? '内置刻度（尚未为本卡解析）' + (ok ? '' : ' · 存储依赖未就绪')
-                    : '已载入（来源 ' + wp.from + '）'));
-            // 不在启动时自动解析：见 onChatChanged 的说明。
-        } catch (e) { console.warn('[WOA] 世界规则包载入失败', e); }
+            });
+            await loadBattleRecords();
+        } catch (e) { console.warn('[WOA] 战斗记录载入失败', e); }
 
         // 物品接管（v1.6.0）：只在 MVU 环境生效，无 MVU 时静默跳过，不影响地图功能
         try { await mountItemLink(host); } catch (e) { console.warn('[WOA] 物品接管未启用', e); }
@@ -979,32 +845,6 @@ async function boot() {
             // MVU 探测与等待状态（排查「未检测到 MVU」用）
             //   WOA.mvu() → { hit, seen, watching, tries, from }
             mvu: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
-            // 世界规则包（v2.2）：一张卡一份刻度，战斗 / 物品 / 生产共用
-            //   WOA.worldpack.diag()        看当前是内置还是已为本卡解析
-            //   WOA.worldpack.validate(j)   只校验不落盘
-            //   WOA.worldpack.set(j)        手动灌一份（走同一套校验）
-            //   WOA.worldpack.clear()       回到内置刻度
-            worldpack: {
-                get: () => getWorldPack(),
-                diag: () => getPackDiag(),
-                validate: (json) => validatePack(json),
-                set: (json) => setWorldPack(json, 'manual'),
-                clear: () => clearWorldPack(),
-                attrs: (raw) => mapAttrs(getWorldPack(), raw),
-                builtin: () => defaultPack(),
-                // WOA.worldpack.extract() 手动重抽一次（会花一次插件 AI 调用）
-                extract: () => extractWorldPack({ getCtx, settings }),
-                // WOA.worldpack.auto() 看自动解析是否开着；.auto(false) 关掉
-                auto: (v) => {
-                    if (v === undefined) return settings.worldpackAuto !== false;
-                    settings = { ...settings, worldpackAuto: !!v };
-                    saveSettings(settings);
-                    return settings.worldpackAuto;
-                },
-                // WOA.worldpack.maybe() 手动触发一次「该抽就抽」（走同一套闸门，不强制）
-                maybe: () => maybeExtractWorldPack('manual'),
-                tries: () => wpTries,
-            },
             // 战斗记录（只读）
             //   WOA.battles.list()  看全部记录
             //   WOA.battles.clear() 清空
@@ -1012,37 +852,6 @@ async function boot() {
                 list: () => listBattleRecords(),
                 clear: () => clearBattleRecords(),
                 max: () => 20,
-            },
-            // 物品词表 / 生成协议（v2.9）
-            //   WOA.lexicon.get()      看当前词表
-            //   WOA.lexicon.build()    编译一次（花一次插件 AI 调用）并注入协议条目
-            //   WOA.lexicon.clear()    清掉词表与协议条目
-            //   WOA.lexicon.reverse()  看反查表（术语→id），排查「写了却不结算」用
-            lexicon: {
-                get: () => getLexicon(),
-                ready: () => isLexiconReady(),
-                parse: (item) => parseItemProtocol(item || {}, getLexicon()),
-                diag: () => ({
-                    ready: isLexiconReady(),
-                    effects: (() => { const l = getLexicon(); return l && Array.isArray(l.effects) ? l.effects.length : 0; })(),
-                    protocolLen: (() => { const l = getLexicon(); return l && l.protocol ? String(l.protocol).length : 0; })(),
-                    bridge: getItemBridgeInfo(),
-                }),
-                build: () => extractLexicon({
-                    getCtx,
-                    settings,
-                    onReady: () => keepItemBridge(settings, { preferPrompt: settings.bridgeMode !== 'worldbook' }),
-                }),
-                clear: async () => {
-                    const r = await clearLexicon();
-                    try { await removeItemBridge(); } catch (_) { /* noop */ }
-                    return r;
-                },
-                reverse: () => {
-                    const rev = buildReverseMap(getLexicon());
-                    return { map: rev.map, dup: rev.dup, count: Object.keys(rev.map).length };
-                },
-                entryName: () => ITEM_BRIDGE_NAME,
             },
             // 物品 / 战斗数据：UI 与调试共用同一个入口
             items: {

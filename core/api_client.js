@@ -53,9 +53,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
         TASK_ECONOMY: true,
         UI_STATUS: true,
     },
-    // 世界规则包：进角色会话时自动调一次插件 AI 解析本卡刻度（每张卡只抽一次，落盘后不再抽）。
-    // 关掉后仍可在设置页手动点「重新解析」，或用 WOA.worldpack.set() 灌一份。
-    worldpackAuto: true,
     // 战报自动回灌：收战后由插件替你发一条最短消息，战报贴在它后面交给正文 AI。
     // 关掉后回落为「战报贴在你下一条消息后」。以下三种情况即使开着也不会发：
     // 宿主正在生成、输入框里已有你打的字、距上次自动发送不足 3 秒。

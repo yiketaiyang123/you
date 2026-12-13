@@ -1,25 +1,22 @@
 /**
- * core/item_bridge.js — 物品与技能生成协议 · 常驻条目
+ * core/item_bridge.js — 物品与技能生成协议 · 常驻条目（静态）
  * ============================================================================
- * 这条条目里放的是「插件 AI 为这张卡编译出来的生成协议」（lexicon.protocol）：
- * 品质档位、类型词表、属性原名、字段骨架、效果词表、禁止项。
+ * 内容来自 `src/protocols.js` 的 ITEM_PROTOCOL（由 docs/物品技能生成协议.md 的
+ * 注入段生成），不再依赖插件 AI 编译的词表。
  *
- * 与地图 / 战斗协议同一套可插拔规则（核心原则第 12 条）：
- *   ① 物品模块关掉 → 当场移除条目（不留一条「必须按格式写」的协议却没引擎接）
- *   ② 注入方式跟随 bridgeMode（提示位模式下不写世界书，否则删了又写回）
- *   ③ 删除 / 一键还原 / 完全重置 → 连带摘掉
- *
- * 与战斗协议的区别：这条协议的内容不是代码写的，是插件 AI 产出的，
- * 所以「有没有协议」取决于 lexicon_store 里有没有编译结果。
+ * 与地图 / 战斗 / 生产协议同一套可插拔规则：
+ *   ① 物品模块关掉 → 当场移除条目；
+ *   ② 注入方式跟随 bridgeMode；
+ *   ③ 删除 / 一键还原 / 完全重置 → 连带摘掉。
  */
 import {
     getActiveWorldbookName, worldInfoGet, worldInfoSave,
     setPrompt, clearPrompt, WOA_ITEM_PROMPT_KEY,
 } from './st_adapter.js';
-import { getLexicon } from './lexicon_store.js';
+import { ITEM_PROTOCOL } from '../src/protocols.js';
 
-export const ITEM_BRIDGE_NAME = '【WOA】物品生成 · 协议';
-const LEGACY_NAMES = ['[WOA] 物品生成 · 协议'];
+export const ITEM_BRIDGE_NAME = '【WOA】物品与技能生成 · 协议';
+const LEGACY_NAMES = ['[WOA] 物品生成 · 协议', '【WOA】物品生成 · 协议'];
 const PROMPT_KEY = WOA_ITEM_PROMPT_KEY;
 
 let lastEffective = 'off';
@@ -44,13 +41,11 @@ function enabled(settings) {
     return !(m && m.ITEM_CRAFT === false);
 }
 
-/** 有编译结果才有内容可注入。 */
+/** 静态物品/技能协议；当前命定西幻固定五维。 */
 function protocolText() {
-    const lex = getLexicon();
-    if (!lex || !lex.protocol) return '';
-    const head = '以下为《物品与技能生成协议》。产出或变更任何技能、装备、道具时必须遵守；\n'
-        + '字段与用词不在协议内，该条目在战斗中不可结算。\n\n';
-    return head + String(lex.protocol).trim();
+    return '以下为《物品与技能生成协议》。产出或变更任何技能、装备、道具时必须遵守；\n'
+        + '字段与用词不在协议内，该条目在战斗中不可结算。\n\n'
+        + String(ITEM_PROTOCOL).trim();
 }
 
 async function ownEntry() {
@@ -80,7 +75,7 @@ function nextUid(box) {
 /** 写入 / 覆盖协议条目。失败返回原因，由上层回落提示位。 */
 export async function injectItemBridge() {
     const text = protocolText();
-    if (!text) { lastError = '还没有编译出物品协议'; return { ok: false, reason: lastError }; }
+    if (!text) { lastError = '物品协议为空'; return { ok: false, reason: lastError }; }
     try {
         const { name, key, entry, box } = await ownEntry();
         if (!name || !box) throw new Error('当前角色没有绑定世界书');
@@ -149,7 +144,7 @@ export async function keepItemBridge(settings, opts) {
     opts = opts || {};
     if (!enabled(settings)) { await removeItemBridge(); return 'off'; }
     const text = protocolText();
-    if (!text) { await removeItemBridge(); return 'off'; }   // 没编译过就别留空协议
+    if (!text) { await removeItemBridge(); return 'off'; }   // 静态协议为空才移除，正常不会发生
 
     const preferPrompt = opts.preferPrompt === true;
     let bound = '';

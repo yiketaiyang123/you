@@ -239,7 +239,7 @@ const ItemKeeper = (function () {
     // 装备是否附带资源上限。
     // 命定体系：护甲给的是「防御」，走百分比减伤（伤害 × 防御/(防御+2000)）；
     //           检定是掷骰加值，与 HP/MP/SP 无关。所以默认全 0。
-    // 若某张卡确实有「装备 +生命上限」的设定，在 worldPack.bonusRatio 里配。
+    // 若某张卡确实有「装备 +生命上限」的设定，在 pack.bonusRatio 里配。
     var BONUS_RATIO = {
         armor: { hpPerDef: 0 },
         trinket: { mpPerCheck: 0 }
@@ -397,8 +397,7 @@ const ItemKeeper = (function () {
                 pointsPerLevel: 3,
             },
             attrs: DEFAULT_ATTRS,
-            // 语义槽 → 卡内原词。内置包对应命定之诗 v4.3 的五维。
-            // 没有这一层，world_pack.mapAttrs() 拿不到任何数值（换卡时尤其致命）。
+            // 语义槽 → 五维固定词。命定西幻模板写死这一层；以后模板替换时由模板提供。
             attrRoles: { str: '力量', agi: '敏捷', con: '体质', int: '智力', spi: '精神' },
             slots: {
                 weapon: ['剑', '刀', '斧', '锤', '枪', '矛', '戟', '弓', '弩', '杖', '棍', '鞭', '匕', '刃', '拳套', '法器', '符'],
@@ -409,8 +408,7 @@ const ItemKeeper = (function () {
             },
             world: { genre: '西幻', powerSystem: '生命层级', evidence: '' },
             // 评级表：与 src/combat-keeper.js 的 GRADE_TABLE 逐条一致（{min, rate, word} → {min, mult, label}）。
-            // 这是 T7「战斗内核接 pack」的前置：谁先动都必须过 test_world_pack 的等价断言，
-            // 否则会出现「一次改两边，测试还全绿」，因为测试用的也是同一份包。
+            // 这张表是固定规则，不再由角色卡解析覆盖。
             // 低于最后一档（min=4）一律失手，等于 rate 0、word「失手」。
             damageModel: {
                 kind: 'attr_scale', attrMultiplier: 10, defenseK: 2000,

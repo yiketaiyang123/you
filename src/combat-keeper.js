@@ -51,7 +51,7 @@ const DEF_K = 2000;
 /**
  * 世界刻度：一张卡的「怎么算」。
  *
- * 三个值都来自世界规则包（core/world_pack.js 校验过的那份）：
+ * 三个值都来自固定规则（当前命定西幻；旧 `world_pack` 已删除）：
  *   rating        评级表 [{min, mult, label}]（包里的形状；引擎内部统一成 {min, rate, word}）
  *   tierCoef      层级系数
  *   defenseK      减伤分母

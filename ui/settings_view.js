@@ -94,7 +94,7 @@ function skeleton() {
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span>' +
-            '<span class="wx-sbadge">3 项</span></summary>' +
+            '<span class="wx-sbadge">2 项</span></summary>' +
             '<div class="wx-subbody">' +
               '<div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line">' +
                 '<select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select>' +
@@ -104,11 +104,7 @@ function skeleton() {
                 '<select class="wx-select" id="wx-route-map" data-wx-route="map"></select>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button>' +
               '</div></div>' +
-              '<div class="wx-route-row"><h4>世界规则解析任务</h4><div class="wx-route-line">' +
-                '<select class="wx-select" id="wx-route-worldpack" data-wx-route="worldpack"></select>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="editRoute:worldpack">编辑</button>' +
-              '</div></div>' +
-              '<p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。世界规则解析是战斗 / 物品 / 生产的前置任务，单独一档。</p>' +
+              '<p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p>' +
             '</div></details>' +
         '</div></details>' +
 
@@ -130,7 +126,6 @@ function skeleton() {
                 '<button type="button" class="wx-btn sm" data-wx-act="wiTask:daily">基础任务</button>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="wiTask:map">地图任务</button>' +
                 '<button type="button" class="wx-btn sm" data-wx-act="wiTask:filter">筛选任务</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiTask:worldpack">规则解析</button>' +
               '</div>' +
               '<div class="wx-toolbar" id="wx-wi-modes">' +
                 '<button type="button" class="wx-btn sm" data-wx-act="wiMode:none">不加载</button>' +
@@ -141,18 +136,7 @@ function skeleton() {
               '<div class="wx-wi-list" id="wx-wi-list"></div>' +
               '<p class="wx-hintline" id="wx-wi-note">基础任务只做位置与地图维护，默认不加载世界书（0 token）；地图生成与开局筛选默认加载全部。</p>' +
             '</div></details>' +
-          // 物品生成协议（v2.9）：词表由插件 AI 编译，注入成常驻条目
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">物品生成协议（词表 + 注入）</span>' +
-            '<span class="wx-sbadge" id="wx-lex-badge">未生成</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" id="wx-lex-state">还没有为本卡编译物品词表。编译后正文 AI 只能按协议里的字段与用词产出物品，插件才读得准。</p>' +
-              '<div class="wx-toolbar">' +
-                '<button type="button" class="wx-btn sm" data-wx-act="buildLexicon">编译词表并注入</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="clearLexicon">清除</button>' +
-              '</div>' +
-              '<p class="wx-hintline">会花一次插件 AI 调用（走「物品词表编译任务」的 API 预设）。产物同时写进角色卡世界书的常驻条目「【WOA】物品生成 · 协议」；物品模块关闭时会自动移除。</p>' +
-            '</div></details>' +
+          // 物品/技能协议与生产协议是静态条目，不再需要设置页编译词表
           '<details class="wx-sub" open><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span>' +
             '<span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary>' +
@@ -171,14 +155,14 @@ function skeleton() {
               '<div class="wx-divider"></div>' +
               '<h4 class="wx-h4">战斗 / 物品与生产</h4>' +
               '<div class="wx-master" style="margin:0 0 6px">' +
-                '<div><strong>战斗系统</strong><small>战斗结算由插件本地算；需要先知道这张卡的属性原名与层级刻度</small></div>' +
+                '<div><strong>战斗系统</strong><small>固定命定西幻五维：力量/敏捷/体质/智力/精神</small></div>' +
                 '<button type="button" class="wx-switch" id="wx-mod-combat" aria-label="战斗系统"></button>' +
               '</div>' +
               '<div class="wx-master" style="margin:0">' +
-                '<div><strong>物品与生产</strong><small>物品锻造与制作检定按本卡的品质档位与属性走</small></div>' +
+                '<div><strong>物品与生产</strong><small>品质、物品结构、生产检定走命定西幻固定表</small></div>' +
                 '<button type="button" class="wx-switch" id="wx-mod-item" aria-label="物品与生产"></button>' +
               '</div>' +
-              '<p class="wx-hintline">这两项共用同一份「世界规则包」。首次开启时插件会先问你要不要现在解析（调用一次插件 AI，每张卡只做一次）；不解析也能用内置刻度，但换一张非西幻卡会算错。</p>' +
+              '<p class="wx-hintline">战斗、物品/技能、生产共用同一套命定西幻内置规则；不再调插件 AI 解析世界规则或编译词表。地图协议、战斗协议、物品协议、生产协议是四条独立常驻条目。</p>' +
               '<div class="wx-divider"></div>' +
               '<h4 class="wx-h4">桥接协议条目</h4>' +
               '<div class="wx-bridge" data-wx-act="openBridge">' +
@@ -217,18 +201,6 @@ function skeleton() {
           '<p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' +
           taskBlock('daily', '世界助手基础任务配置', true) +
           taskBlock('map', '地图与空间探索任务配置', false) +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">世界规则包（战斗 / 物品 / 生产的前置任务）</span>' +
-            '<span class="wx-sbadge" id="wx-wp-badge">读取中</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin-top:0">这张卡怎么算数：属性原名、品质档位、层级系数、槽位词表。只有战斗系统、物品生成与生产制作需要它，地图探索用不到。</p>' +
-              '<div class="wx-code" id="wx-wp-body">读取中…</div>' +
-              '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="parseWorldPack">现在解析本卡规则</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="clearWorldPack">恢复内置刻度</button>' +
-              '</div>' +
-              '<p class="wx-hintline">不会自动解析。正常路径是：到「功能与数据输入」开启战斗系统或物品与生产，插件问过你之后才调一次插件 AI（每张卡一次）。它的 API 预设在「连接与模型 → 调用分配」里单独指定，世界书放行在「功能与数据输入 → 世界书条目选择 → 规则解析」里单独设置。</p>' +
-            '</div></details>' +
           '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗系统 · 桥接协议（独立条目）</span>' +
             '<span class="wx-sbadge" id="wx-cb-badge">随模块启停</span></summary>' +
@@ -533,7 +505,7 @@ function renderPresets() {
 }
 
 function renderRoutes() {
-    for (const key of ['daily', 'map', 'worldpack']) {
+    for (const key of ['daily', 'map']) {
         const sel = $('#wx-route-' + key);
         if (!sel) continue;
         const cur = s.taskRoutes?.[key] ?? '';
@@ -652,8 +624,7 @@ async function renderTranscript() {
     let d;
     try { d = await getTranscript(); } catch (_) { d = { tasks: {} }; }
     let html = '';
-    // 任务清单以 transcript.TASK_KEYS 为唯一来源：
-    // 以前这里手写四个 key，新增任务忘了同步就会漏显示（worldpack 就这样漏过）。
+    // 任务清单以 transcript.TASK_KEYS 为唯一来源。
     for (const k of TASK_KEYS) {
         const t = d.tasks?.[k] ?? {};
         const state = t.ok ? '已完成' : (t.send ? '待返回' : '未触发');
@@ -695,96 +666,6 @@ async function renderLogs() {
     const cnt = $('#wx-log-count'); if (cnt) cnt.textContent = logs.length + ' 条记录';
 }
 
-async function renderWorldPack() {
-    const badge = $('#wx-wp-badge');
-    const body = $('#wx-wp-body');
-    if (!badge || !body) return;
-    let d = null;
-    let p = null;
-    try { d = ctx?.worldpack?.diag?.(); } catch (_) { d = null; }
-    try { p = ctx?.worldpack?.get?.(); } catch (_) { p = null; }
-    if (!d) {
-        badge.textContent = '未挂载';
-        body.textContent = '世界规则包模块没有装起来（core/world_pack.js 未初始化）。';
-        return;
-    }
-    const builtin = !d.loaded;
-    badge.textContent = builtin ? '内置刻度' : '已解析';
-    badge.classList.toggle('ok', !builtin);
-    const lines = [];
-    lines.push('来源      : ' + (builtin
-        ? '内置（命定之诗 v4.3 · 西幻五维）'
-        : (d.source === 'manual' ? '手动导入' : '本卡解析')));
-    if (!builtin && d.at) lines.push('解析时间  : ' + new Date(d.at).toLocaleString('zh-CN'));
-    if (p) {
-        // qualities 是 [{name, mods, effects, grade}]，slots 是 {weapon:[词...]}；
-        // 但玩家也可能用 WOA.worldpack.set() 灌字符串数组，这里两种都认。
-        const label = (x) => (typeof x === 'string' ? x : ((x && (x.name || x.label || x.key)) || ''));
-        lines.push('属性      : ' + ((p.attrs || []).map(label).filter(Boolean).join(' / ') || '—'));
-        const roles = p.attrRoles || {};
-        const map = Object.keys(roles).filter(k => roles[k]).map(k => k + '=' + roles[k]);
-        lines.push('语义映射  : ' + (map.join(' · ') || '无（引擎按层级补基准）'));
-        lines.push('品质      : ' + ((p.qualities || []).map(label).filter(Boolean).join(' → ') || '—'));
-        lines.push('层级系数  : ' + ((p.tierCoef || []).join(' / ') || '—'));
-        const slots = p.slots || {};
-        lines.push('槽位词表  : ' + (Object.keys(slots)
-            .map(k => k + ':' + (Array.isArray(slots[k]) ? slots[k].map(label).filter(Boolean).join('') : label(slots[k])))
-            .join(' · ') || '—'));
-    }
-    // 内置刻度时把「为什么没自动解析」写出来 —— 否则只能靠猜闸门卡在哪一条
-    if (builtin) {
-        let why = null;
-        try { why = ctx?.worldpack?.lastReason?.(); } catch (_) { why = null; }
-        if (why && why.reason) {
-            const T = {
-                busy: '正在解析中',
-                off: '自动解析已关闭',
-                'not-initialized': '尚未完成插件引导（初始化标记为假）',
-                'has-pack': '本卡已解析过',
-                tried: '本次会话已试过 2 次',
-                'no-api': '没有可用的 API 预设',
-                'no-module': '战斗与物品生产都关着，不抽',
-                'no-char': '还没进入角色会话',
-                failed: '解析失败',
-                exception: '解析异常',
-            };
-            lines.push('未自动解析: ' + (T[why.reason] || why.reason));
-            if (why.errors && why.errors.length) lines.push('原因      : ' + why.errors.join('；'));
-        }
-    }
-    if (d.errors && d.errors.length) lines.push('失败原因  : ' + d.errors.join('；'));
-    if (d.warnings && d.warnings.length) lines.push('提醒      : ' + d.warnings.join('；'));
-    body.textContent = lines.join('\n');
-}
-
-/** 物品生成协议的状态（设置页显示用）：玩家不用去翻世界书。 */
-function renderLexicon() {
-    const el = $('#wx-lex-state');
-    const badge = $('#wx-lex-badge');
-    if (!el) return;
-    let d = null;
-    try { d = ctx.lexicon?.diag?.(); } catch (_) { d = null; }
-    const bridge = d && d.bridge ? d.bridge : null;
-    const lines = [];
-    if (!d || !d.ready) {
-        lines.push('状态      : 尚未编译（正文 AI 目前不受约束，物品按卡内字段读）');
-        if (badge) { badge.textContent = '未生成'; badge.classList.remove('ok'); }
-    } else {
-        lines.push('状态      : 已生成（' + d.effects + ' 条特效词 · 协议 ' + d.protocolLen + ' 字）');
-        const eff = bridge ? bridge.effective : 'off';
-        lines.push('生效方式  : ' + (eff === 'worldbook'
-            ? ('世界书条目「' + (bridge.worldbook || '角色卡世界书') + '」')
-            : eff === 'prompt' ? '扩展提示位（世界书写不进去时的回落）' : '未注入（模块关闭，或还没编译）'));
-        if (bridge && bridge.lastError) lines.push('提醒      : ' + bridge.lastError);
-        if (badge) {
-            badge.textContent = eff === 'worldbook' ? '已注入' : eff === 'prompt' ? '提示位' : '未注入';
-            badge.classList.toggle('ok', eff !== 'off');
-        }
-    }
-    if (s.modules?.ITEM_CRAFT === false) lines.push('物品模块  : 已关闭 —— 协议不会维持，关闭时会自动移除');
-    el.textContent = lines.join('\n');
-}
-
 /** 战斗协议独立条目的状态（设置页显示用，不需要玩家去翻世界书）。 */
 function renderCombatBridge() {
     const el = $('#wx-cb-state');
@@ -810,7 +691,6 @@ function renderCombatBridge() {
 
 async function renderDiag() {
     try { renderCombatBridge(); } catch (_) { /* noop */ }
-    try { renderLexicon(); } catch (_) { /* noop */ }
     const el = $('#wx-diag');
     if (!el) return;
     try {
@@ -921,7 +801,6 @@ export async function refreshSettings(c) {
     try { await renderWI(); } catch (_) { /* noop */ }
     try { await renderTranscript(); } catch (_) { /* noop */ }
     try { await renderLogs(); } catch (_) { /* noop */ }
-    try { await renderWorldPack(); } catch (_) { /* noop */ }
     try { await renderDiag(); } catch (_) { /* noop */ }
 }
 
@@ -1290,19 +1169,6 @@ async function onClick(e) {
             // 而不是等下一轮生成才生效。
             try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
             try { await renderDiag(); } catch (_) { /* noop */ }
-            // 首次开启且这张卡还没解析过世界规则 → 先问，玩家同意才调一次插件 AI
-            if (on && ctx?.worldpack?.needsInit?.()) {
-                ctx.confirmBox(
-                    '「' + (isCombat ? '战斗系统' : '物品与生产') + '」需要先知道这张卡怎么算数：属性原名、品质档位、层级系数。'
-                    + '现在调用一次插件 AI 解析世界规则吗？每张卡只解析一次。'
-                    + '不解析也能用内置刻度，但换一张非西幻卡（如修仙的根骨 / 神识）会算错。',
-                    async () => {
-                        const r = await ctx.worldpack.consent();
-                        if (r && r.ok) toast('世界规则已解析', 'ok');
-                        else toast('解析未完成：' + ((r && r.errors && r.errors[0]) || (r && r.reason) || '未知原因'), 'warn');
-                        try { await renderWorldPack(); } catch (_) { /* noop */ }
-                    });
-            }
         } else if (t?.closest?.('#wx-activate')) {
             const on = !$('#wx-activate').classList.contains('on');
             $('#wx-activate').classList.toggle('on', on);
@@ -1368,31 +1234,6 @@ async function onClick(e) {
             break;
         }
         case 'scanTakeover': await onScanTakeover(); break;
-        case 'parseWorldPack': {
-            ctx.confirmBox('重新解析会用插件 AI 读一次当前角色卡与世界书，覆盖本卡已存的刻度。继续？', async () => {
-                toast('正在解析本卡世界规则…');
-                let r;
-                try { r = await ctx.worldpack.parse(); } catch (e) { r = { ok: false, errors: [String(e?.message ?? e)] }; }
-                if (r.ok) {
-                    const p = r.pack || {};
-                    toast('已解析：' + ((p.attrs || []).join(' / ') || '默认属性'), 'ok');
-                } else {
-                    toast('解析失败：' + ((r.errors || []).join('；') || '未知原因'), 'err');
-                }
-                await renderWorldPack();
-                await renderDiag();
-            });
-            break;
-        }
-        case 'clearWorldPack': {
-            ctx.confirmBox('恢复内置刻度：删除本卡已解析的世界规则，回到命定之诗 v4.3 的西幻五维与品质表。', async () => {
-                try { await ctx.worldpack.clear(); toast('已恢复内置刻度', 'ok'); }
-                catch (e) { toast('恢复失败：' + String(e?.message ?? e), 'err'); }
-                await renderWorldPack();
-                await renderDiag();
-            });
-            break;
-        }
         case 'setMode': {
             const mode = arg === 'slow' ? 'slow' : 'fast';
             const cur = s.narrativeMode === 'slow' ? 'slow' : 'fast';
@@ -1473,29 +1314,6 @@ async function onClick(e) {
             if (!legacy) { toast('没有可找回的旧稿', 'warn'); break; }
             ctx.confirmBox('把迁移前的旧协议正文恢复为「我的编辑稿」？恢复后协议升级不会再自动覆盖它。', async () => {
                 await save({ bridgeText: legacy, bridgeTextCustom: true }, '旧稿已恢复 · 请点击「重新注入」使其生效');
-                writeForm(); await renderDiag();
-            });
-            break;
-        }
-        case 'buildLexicon': {
-            const on = s.modules?.ITEM_CRAFT !== false;
-            if (!on) { toast('「物品与生产」模块已关闭，先开启再编译协议', 'warn'); break; }
-            toast('正在编译物品词表（一次插件 AI 调用）…', 'info');
-            let r = null;
-            try { r = await ctx.lexicon.build(); } catch (e) { r = { ok: false, errors: [String(e?.message ?? e)] }; }
-            if (r && r.ok) {
-                const n = Array.isArray(r.lexicon?.effects) ? r.lexicon.effects.length : 0;
-                toast('词表已生成（' + n + ' 条特效词）并写入世界书', 'ok');
-            } else {
-                toast('编译失败：' + String((r && r.errors && r.errors[0]) || '未知原因'), 'err');
-            }
-            writeForm(); await renderDiag();
-            break;
-        }
-        case 'clearLexicon': {
-            ctx.confirmBox('清除已编译的物品词表，并移除世界书里的「【WOA】物品生成 · 协议」条目？', async () => {
-                try { await ctx.lexicon.clear(); } catch (_) { /* noop */ }
-                toast('已清除物品词表与协议条目', 'ok');
                 writeForm(); await renderDiag();
             });
             break;

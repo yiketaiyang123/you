@@ -1,4 +1,4 @@
-/**
+﻿/**
  * item-keeper 单元测试（Node 18+）
  *   node tools/test_item_keeper.mjs
  *
@@ -208,7 +208,7 @@ ok(rpT.items['bag:灵草'].quality === '紫', '原样保留卡里的品质词');
 // v1.10：材料只有「品阶 / 用途域 / 数量」，不写战斗词条（旧口径会塞 2 个特效）
 ok(rpT.items['bag:灵草'].effects.length === 0, '材料不写战斗词条（v1.10 §1.6）', rpT.items['bag:灵草'].effects.length);
 
-console.log('\n[19] 卡自己的类型词表（worldPack.slots）');
+console.log('\n[19] 固定/自定义类型词表（pack.slots）');
 {
   const p2 = JSON.parse(JSON.stringify(xiXia));
   p2.slots = { weapon: ['幡', '印', '剑'], armor: ['袍'], trinket: ['珠'], consumable: ['丹'], material: ['草'] };

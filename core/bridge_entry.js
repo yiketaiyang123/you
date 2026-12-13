@@ -22,7 +22,8 @@ import {
 } from './st_adapter.js';
 import { buildBridgePrompt, getActiveSettings } from '../prompts/index.js';
 import { keepCombatBridge, getCombatBridgeInfo, removeCombatBridge } from './combat_bridge.js';
-import { keepItemBridge, removeItemBridge } from './item_bridge.js';
+import { keepItemBridge, removeItemBridge, getItemBridgeInfo } from './item_bridge.js';
+import { keepCraftBridge, removeCraftBridge, getCraftBridgeInfo } from './craft_bridge.js';
 
 export const BRIDGE_NAME = WOA_BRIDGE_NAME;
 export const BRIDGE_UID = WOA_BRIDGE_UID;
@@ -79,7 +80,7 @@ export function getBridgeMode() { return lastEffective ?? bridgeMode; }
 export function getBridgeInfo() {
     return {
         pref: bridgeMode, effective: lastEffective ?? bridgeMode, worldbook: lastWrittenName,
-        combat: getCombatBridgeInfo(),
+        combat: getCombatBridgeInfo(), item: getItemBridgeInfo(), craft: getCraftBridgeInfo(),
     };
 }
 /** 配置的注入偏好；由入口从 settings.bridgeMode 恢复，或由设置页动作切换。 */
@@ -185,8 +186,9 @@ export async function keepBridge(settings) {
         const st = settings || getActiveSettings();
         // 战斗协议跟随玩家选的注入方式：提示位模式下不再往世界书写条目
         await keepCombatBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
-        // 物品生成协议同理：内容来自插件 AI 编译的词表，没编译过就什么都不做
+        // 物品/技能与生产各占一条独立静态协议
         await keepItemBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
+        await keepCraftBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
     } catch (e) { console.warn('[WOA] 常驻协议维护失败', e); }
 
     let effective = 'prompt';
@@ -333,6 +335,7 @@ export async function removeBridge() {
         combatRemoved = !!(rc && rc.removed);
     } catch (_) { /* noop */ }
     try { await removeItemBridge(); } catch (_) { /* noop */ }
+    try { await removeCraftBridge(); } catch (_) { /* noop */ }
     try {
         const name = await resolveName();
         if (name) {

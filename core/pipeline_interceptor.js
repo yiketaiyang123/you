@@ -86,7 +86,7 @@ import {
 import { findMap, saveMap, loadMap } from './storage_manager.js';
 import { installRollback, captureSnapshot, teardownRollback } from './rollback.js';
 import { parseBattleSignal, setPendingEncounter, getPendingEncounter, clearPendingEncounter } from './battle_signal.js';
-import { getPack } from './world_pack.js';
+import { getFixedPack } from '../src/rules.js';
 
 const SIGNAL_RE = /<!--\s*MAP_SIGNAL:\s*([\s\S]+?)\s*-->/g;
 /** 建图任务 v6.0 规定的中途补建标记 */
@@ -955,7 +955,7 @@ async function onMessageReceived() {
     // 战斗信号（P1-4）：正文 AI 在交手前停笔时带的敌人数据。
     // 只解析与暂存，真正的入口（对战按钮 / 自动开战）由 P1-5 接。
     try {
-        const sig = parseBattleSignal(msg.mes, getPack());
+        const sig = parseBattleSignal(msg.mes, getFixedPack());
         if (sig.ok) {
             setPendingEncounter(sig, msg.mes);
             // 落盘 + 让战牌进入「待战」态：刷新页面后按钮要能自己回来

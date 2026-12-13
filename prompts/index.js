@@ -25,55 +25,8 @@ import slotMapExploreFast from './slot_map_explore_fast.js';
 import closedMapGen from './closed_map_gen.js';
 import worldbookBridge from './worldbook_bridge.js';
 import bridgeCombat from './bridge_combat.js';
-import worldPackInit from './world_pack_init.js';
-import itemLexiconMap from './item_lexicon_map.js';
-import itemGenProtocol from './item_gen_protocol.js';
 import { buildDirectionLines, nearbyOf, bfsReachable, nodeHasRemaining, directionBetween } from '../core/state_machine.js';
 import { renderGuide, resolveContentMarks } from '../core/schema_validator.js';
-
-/**
- * 世界规则包初始化（战斗 / 物品 / 生产的数值来源）。
- * 输入只有两块文本，输出单一 JSON；不参与常驻管线，只在首次解析或玩家手动重解析时调用。
- *
- * @param {object} input
- *   profile     角色卡 name + description + personality + scenario 摘要
- *   ruleEntries 从世界书筛出的「数值 / 品质 / 属性 / 等级 / 公式」条目正文拼接
- * @returns {Array<{role:string, content:string}>}
- */
-export function buildWorldPackPrompt(input = {}) {
-    const asset = worldPackInit;
-    const profile = String(input.profile || '（无）').slice(0, 4000);
-    const ruleEntries = String(input.ruleEntries || '（无）').slice(0, 12000);
-    return [
-        { role: 'system', content: fill(asset.SYSTEM, {}) },
-        { role: 'user', content: fill(asset.USER, { CARD_PROFILE: profile, RULE_ENTRIES: ruleEntries }) },
-    ];
-}
-
-/**
- * 物品词表编译：把引擎能力清单翻成本世界用词，并产出可直接注入的生成协议。
- * 输入四块：角色卡摘要、世界书规则条目、引擎能力清单（代码导出，模型不许改）、
- * 该任务的破限头部与附加设定。
- *
- * @returns {Array<{role:string, content:string}>}
- */
-export function buildLexiconPrompt(input = {}) {
-    const asset = itemLexiconMap;
-    const profile = String(input.profile || '（无）').slice(0, 4000);
-    const rules = String(input.ruleEntries || '（无）').slice(0, 12000);
-    const schema = String(input.combatSchema || '（无）').slice(0, 8000);
-    const cv = customVars(input.settings, 'lexicon');
-    return [
-        { role: 'system', content: fill(asset.SYSTEM, cv) },
-        { role: 'user', content: fill(asset.USER, {
-            // 背景设定里同时给「规则条目」与「角色卡摘要」：
-            // 前者决定词表（品质/属性/行业），后者补题材与语体。
-            ACTIVE_WORLDBOOK: (rules && rules !== '（无）') ? rules : profile,
-            COMBAT_SCHEMA: schema,
-            ADDITIONAL_SETTINGS: cv.ADDITIONAL_SETTINGS,
-        }) },
-    ];
-}
 
 export const ASSETS = {
     filter_init: filterInit,
@@ -84,9 +37,6 @@ export const ASSETS = {
     closed_map_gen: closedMapGen,
     worldbook_bridge: worldbookBridge,
     bridge_combat: bridgeCombat,
-    world_pack_init: worldPackInit,
-    item_lexicon_map: itemLexiconMap,
-    item_gen_protocol: itemGenProtocol,
 };
 
 // v6.0：外壳的 {{user_input}} 是小写，占位符名不再只认大写

@@ -326,6 +326,8 @@ export const WOA_BRIDGE_UID = 'woa_bridge_map_explore';
 export const WOA_COMBAT_PROMPT_KEY = 'WOA_COMBAT_BRIDGE';
 // 物品生成协议同理由（世界书写不进去时回落提示位）
 export const WOA_ITEM_PROMPT_KEY = 'WOA_ITEM_BRIDGE';
+// 生产制作协议独立一条（世界书写不进去时回落提示位）
+export const WOA_CRAFT_PROMPT_KEY = 'WOA_CRAFT_BRIDGE';
 
 function isBridgeEntry(e, k) {
     return !!(e && (e.comment === WOA_BRIDGE_NAME || String(e.uid ?? k) === WOA_BRIDGE_UID));
@@ -438,6 +440,7 @@ export async function clearAllPrompts() {
     await clearPrompt('WOA_BRIDGE');
     await clearPrompt(WOA_COMBAT_PROMPT_KEY);
     await clearPrompt(WOA_ITEM_PROMPT_KEY);
+    await clearPrompt(WOA_CRAFT_PROMPT_KEY);
     await clearPrompt('WOA_DIRECTOR');
     await clearPrompt('WOA_STAGE');
     if (host.promptChannel === 'worldbook-fallback') await worldbookFallbackClearAll();
@@ -1090,6 +1093,8 @@ export default {
     WOA_BRIDGE_NAME,
     WOA_BRIDGE_UID,
     WOA_COMBAT_PROMPT_KEY,
+    WOA_ITEM_PROMPT_KEY,
+    WOA_CRAFT_PROMPT_KEY,
     listWorldbookEntries,
     tryOpenWorldbookPanel,
     getActiveWorldbookName,

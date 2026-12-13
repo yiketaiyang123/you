@@ -1594,7 +1594,7 @@ test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物',
     // 引导页曾把「战斗结算 / 生产制造」标成"规划中"，而它们 v2.0 就已开放。
     assert.ok(!readText('ui/onboarding.js').includes("planned('战斗结算'"), '引导页不应再把战斗标成规划中');
     assert.ok(!readText('ui/onboarding.js').includes("planned('生产制造'"), '引导页不应再把生产标成规划中');
-    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.1', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1', world_pack_init: 'v1.3' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.1', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }
