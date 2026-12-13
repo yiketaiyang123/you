@@ -155,7 +155,12 @@ const Craft = (function () {
                 name: String(m && m.name || '').trim(),
                 quality: qualityName(m && m.quality) || '普通',
                 count: Math.max(1, Math.round(Number(m && m.count) || 1)),
-                dc: (m && m.dc !== undefined && m.dc !== null) ? Number(m.dc) : null
+                dc: (m && m.dc !== undefined && m.dc !== null) ? Number(m.dc) : null,
+                // 材料特性：材料只有「品阶 / 用途域 / 数量」，特性是给成品抽词条的依据
+                traits: (function (t) {
+                    if (typeof t === 'string') return t.split(/[、,，\/]/).map(function (x) { return x.trim(); }).filter(Boolean);
+                    return Array.isArray(t) ? t.map(function (x) { return String(x || '').trim(); }).filter(Boolean) : [];
+                })((m && (m.traits || m['特性'])) || [])
             };
         }).filter(function (m) { return !!m.name; });
 
@@ -476,6 +481,24 @@ const Craft = (function () {
     }
 
     /**
+     * 材料特性汇总。
+     * 协议：半成品「汇总投入材料的材料特性」；成品词条「从主材、副材的特性延伸」。
+     * 材料特性不是词条 —— 它是给成品抽词条时的依据。
+     */
+    function traitsOf(materials) {
+        var out = [];
+        (materials || []).forEach(function (m) {
+            var list = (m && (m.traits || m['特性'])) || [];
+            if (typeof list === 'string') list = list.split(/[、,，\/]/);
+            (Array.isArray(list) ? list : []).forEach(function (t) {
+                var v = String(t || '').trim();
+                if (v && out.indexOf(v) < 0) out.push(v);
+            });
+        });
+        return out;
+    }
+
+    /**
      * 最终 DC = 基础 DC + Σ材料 DC − Σ工具 DC − 装备/技能的生产加成减免
      * @param {object} spec
      * @param {object} [opts] { dcReduce:number }
@@ -712,8 +735,13 @@ const Craft = (function () {
         if (!res.ok) return res;
 
         // 制作经验：口径来自世界规则包（卡里没写就没有，绝不替玩家发经验）
-        var expVal = craftExpOf(o.pack, res.quality);
-        if (expVal > 0) res.exp = expVal * times;
+        // 协议：单次输出仅结算 1 次，与数量、制作次数无关；半成品只给成品的一半；
+        // 基础加工无 EXP / FP。
+        var expVal = s.type === TYPES.BASIC ? 0 : craftExpOf(o.pack, res.quality);
+        if (expVal > 0) {
+            res.exp = s.type === TYPES.SEMI ? Math.max(1, Math.round(expVal / 2)) : expVal;
+            res.expNote = s.type === TYPES.SEMI ? '半成品（成品的一半）' : '成品（全额）';
+        }
         // 记下这张卡的行业词表（promptLine 里拿不到 o.pack，只能跟着结果走）
         if (o.pack && Array.isArray(o.pack.craftDomains)) res.pack = { craftDomains: o.pack.craftDomains.slice() };
 
@@ -722,7 +750,16 @@ const Craft = (function () {
 
         if (s.type === TYPES.BASIC) {
             // 基础加工：按转换率产出材料，品质继承，无锻造
-            res.output = { name: s.name || (s.materials[0] ? s.materials[0].name + '·加工' : '材料'), quality: s.quality, slot: 'material' };
+            var matName = s.name || (s.materials[0] ? s.materials[0].name + '·加工' : '材料');
+            res.output = {
+                name: matName,
+                quality: s.quality,
+                slot: 'material',
+                // 材料只有品质 / DC 修正 / 材料特性 —— 没有词条
+                dc: matDcOf({ name: matName, quality: s.quality }),
+                traits: traitsOf(s.materials),
+                count: times,
+            };
             res.recipe = { key: key, spec: s, output: res.output, grade: j.grade, type: s.type };
             return res;
         }
@@ -740,11 +777,35 @@ const Craft = (function () {
         // 新配方：交给 item-keeper 生成原型
         res.needsForge = true;
         res.ratio = ratioFor(j.grade, rng);
+        // 产出物 DC 修正：半成品要写（协议：材料/半成品 DC>0 时按品质随机）；
+        // 成品不写 DC 修正，词条由 item-keeper 从特性延伸。
+        res.output = {
+            name: s.name,
+            quality: s.quality,
+            slot: s.slot,
+            dc: s.type === TYPES.SEMI ? matDcOf({ name: s.name, quality: s.quality }) : undefined,
+            traits: traitsOf(s.materials),
+        };
+
+        // 精益求精增益（协议第三阶段·2）
+        if (j.grade === GRADES.REFINE) {
+            if (times > 1) {
+                res.refine = { yield: 0.1, note: '批量产量 +10%' };
+                res.output.count = Math.max(times, Math.round(times * 1.1));
+            } else if (s.type === TYPES.SEMI) {
+                res.refine = { dcDowngrade: 1, note: '单件 DC 修正降一档' };
+            } else {
+                res.refine = { extraLex: 1, note: '单件额外词条 +1' };
+            }
+        }
+
         res.forgeSpec = {
             name: s.name,
             quality: s.quality,
             type: s.slot,
-            slot: s.slot
+            slot: s.slot,
+            traits: traitsOf(s.materials),
+            extraLex: res.refine && res.refine.extraLex ? res.refine.extraLex : 0,
         };
         res.recipe = { key: key, spec: s, grade: j.grade, type: s.type };
         return res;
@@ -898,6 +959,7 @@ export const BASE_DC = Craft.BASE_DC;
 export const INDUSTRY = Craft.INDUSTRY;
 export const TYPES = Craft.TYPES;
 export const GRADES = Craft.GRADES;
+export const traitsOf = Craft.traitsOf;
 export const normalizeSpec = Craft.normalizeSpec;
 export const recipeKey = Craft.recipeKey;
 export const computeDC = Craft.computeDC;

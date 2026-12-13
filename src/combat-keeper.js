@@ -21,6 +21,9 @@
 
 /* ============================ 一、常量 ============================ */
 
+import { LEXICON_BY_ID, valueAt as lexValue } from './lexicon_data.js';
+import { onGuard, onInterrupt } from './lexicon_engine.js';
+
 /** 层级系数（七层是神国区间，普通物品不触及）。 */
 const TIER_COEF = [2.0, 2.8, 4.0, 8.0, 15.0, 35.0, 80.0];
 
@@ -189,6 +192,8 @@ function createFighter(spec) {
         // 背包里的消耗品（只带能结算治疗/回蓝的那些）
         items: Array.isArray(s.items) ? s.items.map(x => ({ ...x })) : [],
         mods: Array.isArray(s.mods) ? s.mods.map(m => ({ ...m })) : [],   // 装备/常驻战斗属性
+        // 新词条（v1.10 · 61 条）：[{ id, lv, used }]。旧 mods 通道仍在，但词条只认这一份。
+        lex: Array.isArray(s.lex) ? s.lex.map(x => ({ id: String(x.id || x), lv: Math.min(6, Math.max(1, Number(x.lv) || 1)), used: Number(x.used) || 0 })) : [],
         shield: Math.max(0, Number(s.shield) || 0),                      // 护盾池（先扣它再扣血）
         status: Array.isArray(s.status) ? s.status.map(x => ({ ...x })) : [],
         cd: {},
@@ -276,12 +281,62 @@ function aggMods(list) {
     return out;
 }
 
+/* ---------------- 新词条工具（v1.10 · 61 条） ---------------- */
+
+/** 取单位身上的词条（带解析后的定义）。 */
+function lexEntries(f) {
+    if (!f || !Array.isArray(f.lex)) return [];
+    return f.lex.map(item => ({ item, entry: LEXICON_BY_ID.get(item.id) })).filter(x => x && x.entry);
+}
+
+/** 某个结算点上所有词条的数值之和。 */
+function lexSum(f, hook) {
+    return lexEntries(f).filter(x => x.entry.hook === hook)
+        .reduce((a, x) => a + (Number(lexValue(x.entry, x.item.lv)) || 0), 0);
+}
+
+/** 某个结算点上的词条（含等级）。 */
+function lexAt(f, hook) {
+    return lexEntries(f).filter(x => x.entry.hook === hook);
+}
+
+/** 五维检定加成（对抗检定时用）。 */
+function lexAttrOf(f, attr) {
+    let v = 0;
+    lexEntries(f).forEach(({ item, entry }) => {
+        if (entry.hook === 'check_up' || entry.hook === 'check_down') {
+            if (entry.attr === attr) v += (entry.sign === 'neg' ? -1 : 1) * (Number(lexValue(entry, item.lv)) || 0);
+        }
+    });
+    return v;
+}
+
+/** 词条 → mods 条目（复用 aggMods 的「取最高 / 相加」规则，不另造一套）。 */
+function lexAsMods(f) {
+    const out = [];
+    lexEntries(f).forEach(({ item, entry }) => {
+        const v = Number(lexValue(entry, item.lv)) || 0;
+        switch (entry.hook) {
+            case 'hit_up': out.push({ k: 'check.hit', v }); break;
+            case 'hit_down': out.push({ k: 'check.hit', v: -v, scope: 'enemy' }); break;
+            case 'eva_up': out.push({ k: 'check.eva', v }); break;
+            case 'eva_down': out.push({ k: 'check.eva', v: -v, scope: 'enemy' }); break;
+            case 'init_up': out.push({ k: 'check.init', v }); break;
+            case 'resist_up': out.push({ k: 'check.resist', v }); break;
+            case 'fortify': out.push({ k: 'pct.dmgIn', v }); break;
+            default: break;
+        }
+    });
+    return out;
+}
+
 /** 战斗者的常驻修正（装备）+ 当前状态带来的修正。每次重算，数组很小。 */
 function modsFor(f) {
     const list = (f && f.mods ? f.mods.slice() : []);
     ((f && f.status) || []).forEach(s => {
         if (s && Array.isArray(s.mods)) list.push.apply(list, s.mods);
     });
+    list.push.apply(list, lexAsMods(f));
     return aggMods(list);
 }
 
@@ -295,27 +350,19 @@ function modsWith(f, extra) {
 
 /* ============================ 三、六、护盾与状态 ============================ */
 /*
- * 下面是引擎**真正会结算**的 id 清单，也是「能力清单」的唯一事实来源：
- * 生成协议、词表映射、战斗结算三处都读它，避免「协议里写了、引擎算不了」。
- * 增删 id 必须同时改 applyOnHit 的 switch —— selftest 里有一条断言守着。
+ * 旧 EFFECT_IDS(13) / MOD_KEYS(12) 已按用户要求删除 —— 那套 id
+ * （shield/regen/bleed/burn/poison/frostbite/stun/imprison/slow/hit_down/blind/crit_amp/lifesteal）
+ * 是废案，与 docs/战斗词条表.md v1.10 的 61 条对不上。现在词条只有一条路：
+ * createFighter(spec).lex → modsFor / strike / preDefend / applyOnHit。
  */
-const EFFECT_IDS = [
-    'shield', 'regen', 'bleed', 'burn', 'poison', 'frostbite',
-    'stun', 'imprison', 'slow', 'hit_down', 'blind', 'crit_amp', 'lifesteal',
-];
 
-/** 引擎支持的词条键（check.* / flat.* / pct.*）。 */
-const MOD_KEYS = [
-    'check.hit', 'check.eva', 'check.init', 'check.save', 'check.resist', 'check.flee', 'check.crit',
-    'flat.add', 'flat.reduce', 'pct.dmgOut', 'pct.dmgIn', 'pct.cost',
-];
-
-
-/** 护盾吸收：先扣盾，再扣血。返回被吸收的量。 */
-function absorbShield(target, dmg) {
+/** 护盾吸收：先扣盾，再扣血。返回被吸收的量。ignorePct = 忽盾穿透百分比。 */
+function absorbShield(target, dmg, ignorePct) {
     if (!target || !(target.shield > 0) || !(dmg > 0)) return 0;
-    const take = Math.min(target.shield, dmg);
-    target.shield = Math.round(target.shield - take);
+    const ign = Math.min(100, Math.max(0, Number(ignorePct) || 0));
+    const usable = target.shield * (1 - ign / 100);
+    const take = Math.min(Math.max(0, usable), dmg);
+    target.shield = Math.round(Math.max(0, target.shield - take));
     return take;
 }
 
@@ -356,96 +403,26 @@ function turnStartFor(st, f) {
 }
 
 /**
- * 效果参数兜底。
- * 卡/插件生成的特效记录里往往只有 id 与 grade（文本是给人看的），
- * 没有可结算的数值。这里按 grade 给一组**与血量成比例**的默认值：
- * 用比例而不是绝对值，换卡改刻度也不会出现「护盾 45 挡 4000 伤害」这种笑话。
- */
-function effectParams(id, e, actor, target) {
-    const g = Math.max(0, num0(e && e.grade));
-    const hp = (target && target.hp && target.hp.max) || 100;
-    const t = num0(e && e.t) || (g >= 3 ? 2 : 3);
-    const v0 = num0(e && e.v);
-    switch (id) {
-        case 'shield':
-            return { v: v0 || Math.round(hp * (0.06 + 0.04 * g)), t: num0(e && e.p) || 2 };
-        case 'regen':
-            return { v: v0 || Math.round(hp * (0.015 + 0.01 * g)), t };
-        case 'bleed': case 'burn': case 'poison': case 'frostbite':
-            return { v: v0 || Math.max(1, Math.round(hp * (0.02 + 0.015 * g))), t };
-        case 'stun': case 'imprison':
-            return { v: 0, t: Math.max(1, Math.min(2, 1 + (g >= 3 ? 1 : 0))) };
-        case 'slow': case 'hit_down': case 'blind':
-            return { v: v0 || (1 + Math.min(3, g)), t };
-        case 'crit_amp':
-            return { v: v0 || 0.05 * (1 + g), t: 99 };
-        case 'lifesteal':
-            return { v: v0 || (0.12 + 0.03 * g), t: 1 };
-        default:
-            return { v: 0, t: 1 };
-    }
-}
-
-/**
  * 命中后的效果结算。
  * 只做「引擎真的算得出来」的几种；其余留在卡里当叙事，不假装生效。
  */
 function applyOnHit(st, actor, target, card, res) {
-    const list = (card && Array.isArray(card.effects)) ? card.effects : [];
-    if (!list.length || !target) return;
-    list.forEach(e => {
-        if (!e) return;
-        const id = String(e.id || '');
-        if (!id) return;
-        // 概率：p 若给了（0~1），按 d20 阈值折算，复用本次命中的骰子
-        if (e.p != null && num0(e.p) > 0 && num0(e.p) < 1) {
-            const need = Math.max(1, Math.min(20, Math.round(num0(e.p) * 20)));
-            if (res && res._roll != null && res._roll > need) return;
-        }
-        const par = effectParams(id, e, actor, target);
-        const v = num0(par.v);
-        const t = Math.max(1, num0(par.t));
-        switch (id) {
-            case 'shield':
-                target.shield = Math.round((target.shield || 0) + v);
-                addStatus(target, { id: 'shield', t });
-                pushLine(st, `${beatNo(st)}${target.name}获得护盾［吸收 ${v} 点，${t} 回合］`);
-                break;
-            case 'regen':
-                addStatus(target, { id: 'regen', t, regen: v });
-                pushLine(st, `${beatNo(st)}${target.name}［持续回复 ${v}/击，${t} 回合］`);
-                break;
-            case 'bleed': case 'burn': case 'poison': case 'frostbite':
-                addStatus(target, { id, t, dot: v });
-                pushLine(st, `${beatNo(st)}${target.name}陷入［${id} 每击 ${v}，${t} 回合］`);
-                break;
-            case 'stun': case 'imprison':
-                addStatus(target, { id, t, skip: true });
-                pushLine(st, `${beatNo(st)}${target.name}被控制［${id} ${t} 击］`);
-                break;
-            case 'slow':
-                addStatus(target, { id, t, mods: [{ k: 'check.init', v: -Math.max(1, v) }] });
-                pushLine(st, `${beatNo(st)}${target.name}［先攻 −${Math.max(1, v)}］`);
-                break;
-            case 'hit_down': case 'blind':
-                addStatus(target, { id, t, mods: [{ k: 'check.hit', v: -Math.max(1, v) }] });
-                pushLine(st, `${beatNo(st)}${target.name}［命中 −${Math.max(1, v)}］`);
-                break;
-            case 'crit_amp':
-                addStatus(actor, { id, t: 99, mods: [{ k: 'check.crit', v: Math.max(0, v) }] });
-                break;
-            case 'lifesteal': {
-                const heal = Math.round((res ? res.dmg : 0) * (v > 1 ? v / 100 : v));
-                if (heal > 0) { applyHp(actor, heal); pushLine(st, `${beatNo(st)}${actor.name}［吸血 ${heal}］`); }
-                break;
-            }
-            default:
-                // 未实现的特效：不产生数值，也不写日志（避免战报里出现没发生的效果）
-                break;
-        }
+    const lexList = (card && Array.isArray(card.lex)) ? card.lex : [];
+    if (!lexList.length || !target) return;
+
+    // 词条命中后结算：目前只有持续伤害（蚀海）在这一层。
+    // 其余结算点分别在 strike（伤害/减伤/反震）与 preDefend（挡下/打断）里。
+    lexList.forEach(x => {
+        const e = LEXICON_BY_ID.get(String(x && (x.id || x)));
+        if (!e || e.hook !== 'dot_pct') return;
+        const lv = Math.min(6, Math.max(1, Number(x.lv) || 1));
+        const pct = Number(lexValue(e, lv)) || 0;
+        const turns = (e.turns || {})[lv] || 1;
+        const dot = Math.max(1, Math.round((target.hp.max || 100) * pct / 100));
+        addStatus(target, { id: 'lex-' + e.id, t: turns, dot });
+        pushLine(st, `${beatNo(st)}${target.name}陷入【${e.name}】［每击 ${dot}，${turns} 回合］`);
     });
 }
-
 
 /**
  * 评级：命中检定总值 → {rate, word}。低于最低档判失手。
@@ -518,9 +495,22 @@ function strike(attacker, defender, action, rng) {
     if (am.flatAdd || dm.flatReduce) base += (am.flatAdd - dm.flatReduce);
     if (base !== beforeMods) out.parts.push({ label: '词条', value: Math.round(base - beforeMods) });
 
-    // 防御减免：伤害 × def/(def+分母)
+    // ---- 新词条（攻方）：额外固定伤害 / 真实伤害 / 破甲 / 忽盾 ----
+    const lxList = Array.isArray(act.lex) ? act.lex : [];
+    const lxVal = (hook) => lxList.reduce((a, x) => {
+        const e = LEXICON_BY_ID.get(String(x && (x.id || x)));
+        if (!e || e.hook !== hook) return a;
+        return a + (Number(lexValue(e, Math.min(6, Math.max(1, Number(x.lv) || 1)))) || 0);
+    }, 0);
+    const flatLex = lxVal('flat_dmg');
+    const trueLex = lxVal('true_dmg');
+    const penPct = lxVal('armor_pen');
+    const ignPct = lxVal('ignore_shield');
+
+    // 防御减免：伤害 × def/(def+分母)。破甲按百分比削防御（只影响这一次）
     const k = (scale && Number.isFinite(scale.defenseK)) ? scale.defenseK : DEF_K;
-    const mit = base * (defender.def / (defender.def + k));
+    const effDef = Math.max(0, defender.def * (1 - Math.min(100, penPct) / 100));
+    const mit = base * (effDef / (effDef + k));
     base -= mit;
     out.parts.push({ label: '减免', value: -Math.round(mit) });
 
@@ -541,6 +531,15 @@ function strike(attacker, defender, action, rng) {
         out.parts.push({ label: '格挡', value: -Math.round(blocked) });
     }
 
+    // 反震：受击方按本次伤害的百分比反弹给攻击方（由上层落实）
+    const thornsPct = lexSum(defender, 'thorns');
+    if (thornsPct > 0) out.thorns = Math.max(1, Math.round(Math.max(1, base) * thornsPct / 100));
+
+    // 固定点数（额外固定伤害 / 真实伤害）：不吃减免与抗性，最后直接加
+    if (flatLex) { base += flatLex; out.parts.push({ label: '固伤', value: flatLex }); }
+    if (trueLex) { base += trueLex; out.parts.push({ label: '真伤', value: trueLex }); }
+
+    out.ignoreShieldPct = ignPct;
     out.dmg = Math.max(1, Math.round(base));
     return out;
 }
@@ -1069,6 +1068,70 @@ function pushEvent(st, ev) {
     st.events.push(Object.assign({ beat: st.beat, round: st.round }, ev));
 }
 
+/** 词条附带状态 → mods（拒潮/汲川的「坚固/闪避+/抵抗+」等）。 */
+function lexBuffMods(name) {
+    if (name === '闪避+') return [{ k: 'check.eva', v: 5 }];
+    if (name === '抵抗+') return [{ k: 'check.resist', v: 5 }];
+    if (name === '坚固') return [{ k: 'pct.dmgIn', v: 8 }];
+    return [];
+}
+
+/**
+ * 防守侧词条的前置判定（v1.10 §4）。
+ * 断江/乱星/镇天是「敌动我断」，拒潮/汲川是「敌打我挡」——都在伤害之前决定结果。
+ * @returns {null|{kind:'guard'|'interrupt', entry, r, punish?, miss?}}
+ */
+function preDefend(st, actor, target, card, rng) {
+    if (!target || !target.alive || target === actor) return null;
+    const isAtk = card && card.kind === 'atk';
+    const isAct = card && card.kind === 'act';
+    if (!isAtk && !isAct) return null;
+
+    for (const { item, entry } of lexEntries(target)) {
+        if (isAtk && (entry.hook === 'guard_shield' || entry.hook === 'guard_heal')) {
+            if (entry.maxTrigger && (item.used || 0) >= entry.maxTrigger) continue;
+            const r = onGuard(entry, item.lv, target, actor, rng, { used: item.used || 0 });
+            if (r.blocked) {
+                item.used = (item.used || 0) + 1;
+                return { kind: 'guard', entry, r };
+            }
+            continue;
+        }
+        if (isAtk && (entry.hook === 'disrupt_attack' || entry.hook === 'suppress_both')) {
+            const r = onInterrupt(entry, item.lv, target, actor, rng);
+            if (r.stop) return { kind: 'interrupt', entry, r, miss: true, punish: r.dmg };
+            continue;
+        }
+        if (isAct && (entry.hook === 'interrupt_action' || entry.hook === 'suppress_both')) {
+            const r = onInterrupt(entry, item.lv, target, actor, rng);
+            if (r.stop) return { kind: 'interrupt', entry, r, miss: false, punish: r.dmg };
+            continue;
+        }
+    }
+    return null;
+}
+
+/** 作用于施法者自身的词条（护盾 / 回复）：动作牌不经过 strike，必须单独结算。 */
+function applySelfLex(st, actor, card) {
+    const list = (card && Array.isArray(card.lex)) ? card.lex : [];
+    list.forEach(x => {
+        const e = LEXICON_BY_ID.get(String(x && (x.id || x)));
+        if (!e) return;
+        if (e.hook !== 'shield' && e.hook !== 'heal') return;
+        const lv = Math.min(6, Math.max(1, Number(x.lv) || 1));
+        const pct = Number(lexValue(e, lv)) || 0;
+        const n = Math.max(1, Math.round((actor.hp.max || 100) * pct / 100));
+        if (e.hook === 'shield') {
+            actor.shield = Math.round((actor.shield || 0) + n);
+            addStatus(actor, { id: 'lex-' + e.id, t: 2 });
+            pushLine(st, `${beatNo(st)}${actor.name}获得【${e.name}】护盾 ${n}（2 回合）`);
+        } else {
+            const real = applyHp(actor, n);
+            if (real > 0) pushLine(st, `${beatNo(st)}${actor.name}因【${e.name}】回复 ${real}`);
+        }
+    });
+}
+
 /** 打出一张牌。所有数值仍由 strike/applyHp 决定。 */
 function resolveCard(st, actor, card, rng) {
     if (!card) return;
@@ -1112,11 +1175,46 @@ function resolveCard(st, actor, card, rng) {
         return;
     }
 
+    // 防守侧词条：拒潮 / 汲川挡下攻击，断江 / 乱星 / 镇天打断或落空（v1.10 §4）
+    const pd = preDefend(st, actor, target, card, rng);
+    if (pd) {
+        if (pd.kind === 'guard') {
+            const g = pd.r;
+            if (g.shield > 0) target.shield = Math.round((target.shield || 0) + g.shield);
+            if (g.heal > 0) applyHp(target, g.heal);
+            if (g.buff) {
+                addStatus(target, { id: 'lex-' + g.buff, t: g.buffTurns || 2, mods: lexBuffMods(g.buff) });
+            }
+            const bits = [];
+            if (g.shield > 0) bits.push('护盾 +' + g.shield);
+            if (g.heal > 0) bits.push('回复 +' + g.heal);
+            if (g.buff) bits.push('获得 ' + g.buff);
+            pushLine(st, `${beatNo(st)}${target.name}以【${pd.entry.name}】挡下${actor.name}的${card.name}［对抗 ${g.roll.mine}:${g.roll.theirs} 成功］${bits.join('，')}`);
+            st.log.push({ round: st.round, beat: st.beat, actor: target.name, target: actor.name, skill: pd.entry.name, word: '挡下', value: 0 });
+            pushEvent(st, {
+                kind: 'guard', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name,
+                skill: pd.entry.name, word: '挡下', value: 0, shield: g.shield || 0, heal: g.heal || 0,
+            });
+            return;
+        }
+        // 打断：这一张牌不生效，攻击者吃罚伤
+        if (pd.punish > 0) applyHp(actor, -pd.punish);
+        const w = pd.miss ? '攻击落空' : '动作被打断';
+        pushLine(st, `${beatNo(st)}${target.name}以【${pd.entry.name}】${w}${actor.name}的${card.name}［对抗 ${pd.r.mine}:${pd.r.theirs}］${pd.punish ? '，罚伤 ' + pd.punish : ''}`);
+        st.log.push({ round: st.round, beat: st.beat, actor: target.name, target: actor.name, skill: pd.entry.name, word: w, value: -pd.punish });
+        pushEvent(st, {
+            kind: 'interrupt', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name,
+            skill: pd.entry.name, word: w, value: -pd.punish,
+        });
+        return;
+    }
+
     // 自身增益 / 领域这类牌：没有威力也没有治疗，只是「摆一个姿态」。
     // 必须在这里截住——它们的 target 是 self，继续往下走会拿 strike 打自己
     // 一记（伤害公式里属性部分照样生效），等于每放一次 buff 就自残一次。
     if (!card.basic && card.kind === 'act' && !(card.power > 0) && !(card.heal > 0)
         && !(card.item && card.mp > 0)) {
+        applySelfLex(st, actor, card);
         pushLine(st, `${beatNo(st)}${actor.name}使用${card.name}［生效］`);
         st.log.push({ round: st.round, beat: st.beat, actor: actor.name, target: actor.name, skill: card.name, word: '生效', value: 0 });
         pushEvent(st, {
@@ -1177,9 +1275,19 @@ function resolveCard(st, actor, card, rng) {
         return;
     }
 
-    // 护盾先吃伤害，剩下的才扣血（卡里「临时护盾」照此实现）
-    const absorbed = absorbShield(target, res.dmg);
+    // 护盾先吃伤害，剩下的才扣血（卡里「临时护盾」照此实现）。
+    // 忽盾（v1.10 §6.1）按百分比穿透护盾池。
+    const absorbed = absorbShield(target, res.dmg, res.ignoreShieldPct);
     const real = applyHp(target, -(res.dmg - absorbed));
+
+    // 反震：受击方反弹给攻击方（不致死，最低留 0）
+    if (res.thorns > 0 && actor.alive) {
+        const back = applyHp(actor, -res.thorns);
+        if (back < 0) {
+            pushLine(st, `${beatNo(st)}${target.name}［反震］${actor.name} 受到 −${Math.abs(back)} 点`);
+            st.log.push({ round: st.round, beat: st.beat, actor: target.name, target: actor.name, skill: '反震', word: '反震', value: back });
+        }
+    }
     const tail = target.alive ? '' : ' 击倒';
     const crit = res.rate >= 2.0 ? '暴击' : '';
     const shieldNote = absorbed > 0 ? `（护盾吸收 ${absorbed}）` : '';
@@ -1410,8 +1518,6 @@ function summary(st) {
 }
 
 export { expFromBattle };
-export const EFFECT_IDS_LIST = EFFECT_IDS;
-export const MOD_KEYS_LIST = MOD_KEYS;
 export const TIER_COEF_LIST = TIER_COEF;
 export const GRADE_LIST = GRADE_TABLE;
 
@@ -1427,5 +1533,6 @@ export default {
     ensurePlans, findFighter, pickPlayTarget,
     // v2.5 词条与特效（mods / effects）
     aggMods, modsFor, modsWith, absorbShield, addStatus, turnStartFor, applyOnHit, expFromBattle,
-    EFFECT_IDS, MOD_KEYS,
+    // v2.18 新词条（v1.10 · 61 条）通路
+    lexEntries, lexSum, lexAt, lexAttrOf, lexAsMods, preDefend, lexBuffMods, resolveCard, applySelfLex,
 };

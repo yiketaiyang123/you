@@ -15,6 +15,8 @@
  *
  * Node 下可直接 require 做单元测试（不依赖酒馆）。
  */
+import { pickLexicon, toLexList, attrHint, QUALITY_LEVEL } from './lexicon_pick.js';
+
 const ItemKeeper = (function () {
     'use strict';
 
@@ -164,84 +166,56 @@ const ItemKeeper = (function () {
     /* ============================ 四、词条池 ============================ */
 
     /*
-     * 检定修正的数值区间——《品质效果限定·检定修正表》原文：
-     *   稀有 +[1-2] ｜ 史诗 +[3-5] ｜ 传说 +[6-8] ｜ 神话 +[8-10]（命中/闪避）
-     *   五维检定：稀 +[1-2] ｜ 史 +[1-3] ｜ 传 +[3-4] ｜ 神 +[5-6]
-     *   生产检定：稀 +[2-4] ｜ 史 +[5-7] ｜ 传 +[8-10] ｜ 神 +[11-15]
-     *   普通/优良：无检定词条（只有固伤/资源）
-     * 下标 = grade(1..4) - 1，即 [稀有, 史诗, 传说, 神话]。
+     * 词缀数值一律来自 `docs/战斗词条表.md` v1.10 的 61 条（经 lexicon_pick 抽取）。
+     * 旧 CHECK_RANGES / FLAT_RANGES / EFFECT_POOL 已按用户要求删除 —— 那是废案，
+     * 数值与词条口径都和 v1.10 对不上。
      */
-    var CHECK_RANGES = {
-        attack: [[1, 2], [3, 5], [6, 8], [8, 10]],
-        init: [[1, 2], [1, 4], [3, 7], [5, 10]],
-        save: [[1, 2], [2, 3], [4, 5], [6, 8]],
-        opposed: [[1, 2], [2, 3], [4, 5], [6, 8]],
-        craft: [[2, 4], [5, 7], [8, 10], [11, 15]],
-        attr: [[1, 2], [1, 3], [3, 4], [5, 6]]
-    };
-    var CHECK_LABEL = {
-        attack: '命中检定', init: '先攻检定', save: '豁免检定',
-        opposed: '对抗检定', craft: '生产检定'
-    };
-
-    // 固伤区间（《品质效果限定·品质数值总表》），下标 = grade
-    var FLAT_RANGES = [[5, 25], [45, 85], [120, 180], [220, 450], [600, 1100], [1400, 2500]];
 
     var DEFAULT_ATTRS = ['力量', '敏捷', '体质', '智力', '精神'];
 
     /**
-     * 词条池 = 检定（按品质缩放）+ 固伤 + 暴击；属性检定由 attrs 动态生成。
-     * 属性名换了，词条跟着换，计算方式不变。
-     * @param {object} pack  世界规则包
-     * @param {number} grade 特效档 0-4（普通..神话）
+     * 品质 → 1–6 等级（抽取器用）。
+     * 标准六档直接查；自定义品质（宝品/仙品/紫…）按 tiers 里的 grade 推算：
+     *   grade 是「特效档 0-4」，对应 稀有=1 … 神话=4，所以 level = grade + 2；
+     *   普通/优良单列，避免被算成 2 级以上。
      */
-    function buildModPool(pack, grade) {
-        var attrs = (pack && pack.attrs && pack.attrs.length) ? pack.attrs : DEFAULT_ATTRS;
-        var g = Math.max(0, Math.min(4, Number(grade) || 0));
-        var out = [];
-
-        if (g >= 1) {
-            var k = g - 1;
-            ['attack', 'init', 'save', 'opposed', 'craft'].forEach(function (id) {
-                var r = CHECK_RANGES[id][k];
-                out.push({ id: 'check.' + id, text: CHECK_LABEL[id], lo: r[0], hi: r[1], scope: id === 'craft' ? 'craft' : id });
-            });
-            attrs.forEach(function (a, i) {
-                var r = CHECK_RANGES.attr[k];
-                out.push({ id: 'check.attr' + i, text: String(a) + '检定', lo: r[0], hi: r[1], scope: 'attr', attr: String(a) });
-            });
-            var crit = [3, 5, 6, 8][k];
-            out.push({ id: 'mod.crit', text: '暴击率', lo: crit, hi: crit + 3, scope: 'crit' });
+    function qualityLevelOf(q, pack) {
+        var names = ['普通', '优良', '稀有', '史诗', '传说', '神话'];
+        var s = String(q == null ? '' : q).trim();
+        // 先过卡的别名表（「蓝」→「宝品」、「紫」→「仙品」）
+        var alias = (pack && pack.qualityAlias) || {};
+        if (alias[s]) s = String(alias[s]);
+        var i = names.indexOf(s);
+        if (i >= 0) return i + 1;
+        if (s === '唯一') return 6;
+        if (s === '精良') return 2;
+        if (s === '传奇') return 5;
+        var n = Number(q);
+        if (isFinite(n) && n >= 1 && n <= 6) return Math.floor(n);
+        var tiers = (pack && pack.qualities && pack.qualities.length) ? pack.qualities : QUALITY_TIERS;
+        for (var k = 0; k < tiers.length; k++) {
+            var t = tiers[k] || {};
+            var nm = String(t.name || t.名称 || '');
+            if (!nm) continue;
+            if (nm !== s && nm.indexOf(s) < 0 && s.indexOf(nm) < 0) continue;
+            if (nm === '普通') return 1;
+            if (nm === '优良') return 2;
+            var g = Number(t.grade);
+            return isFinite(g) ? Math.min(6, Math.max(1, g + 2)) : Math.min(6, k + 1);
         }
-
-        // 固伤：优起才有（普 0 词条，用不上；优只有这一档）
-        var flat = FLAT_RANGES[Math.min(5, g + 1)] || FLAT_RANGES[1];
-        out.push({ id: 'mod.flat', text: '固定伤害', lo: flat[0], hi: flat[1], scope: 'damage' });
-
-        return out;
+        return 1;
     }
 
-    // 战斗特效：按触发时机分组，稀有起才有
-    var EFFECT_POOL = [
-        { id: 'counter', name: '反击', grade: 1, when: '被近战命中后', text: '以一半伤害反击一次' },
-        { id: 'firststrike', name: '先攻', grade: 1, when: '战斗开始', text: '首回合行动轴 +3' },
-        { id: 'lifesteal', name: '吸血', grade: 1, when: '造成伤害后', text: '回复伤害的 15%' },
-        { id: 'pierce', name: '破甲', grade: 1, when: '命中时', text: '无视目标 20% 装备减免' },
-        { id: 'combo', name: '连击', grade: 1, when: '攻击时', text: '15% 追加一次半伤攻击' },
-        { id: 'frost', name: '霜冻', grade: 1, when: '命中时', text: '12% 使目标减速，持续 2 回合' },
-        { id: 'burn', name: '灼烧', grade: 1, when: '命中时', text: '每回合造成 3% 最大生命的持续伤害' },
-        { id: 'poison', name: '中毒', grade: 1, when: '命中时', text: '每回合损失 2% 当前生命，可叠加' },
-        { id: 'stun', name: '眩晕', grade: 2, when: '暴击时', text: '目标失去下一次行动' },
-        { id: 'shield', name: '护盾', grade: 2, when: '战斗开始', text: '获得 15% 最大生命的护盾' },
-        { id: 'thorns', name: '反伤', grade: 2, when: '受击时', text: '反弹所受伤害的 25%' },
-        { id: 'dodge', name: '闪避', grade: 2, when: '被攻击时', text: '10% 完全闪避' },
-        { id: 'execute', name: '处决', grade: 2, when: '目标生命低于 25%', text: '伤害 +50%' },
-        { id: 'silence', name: '沉默', grade: 2, when: '命中时', text: '目标 2 回合内无法使用技能' },
-        { id: 'dispel', name: '驱散', grade: 2, when: '命中时', text: '移除目标一个增益' },
-        { id: 'chain', name: '连锁', grade: 3, when: '命中时', text: '溅射至相邻目标，伤害 40%' },
-        { id: 'echo', name: '回响', grade: 3, when: '施法后', text: '下回合该技能冷却 -1' },
-        { id: 'timefold', name: '时序裂隙', grade: 4, when: '每 3 回合', text: '获得一次额外行动' }
-    ];
+    /** 抽词缀（新口径：61 条词条库）。material 不写战斗词条。 */
+    function pickMods(rng, quality, slot, count, pack, traits) {
+        return pickLexicon({
+            quality: qualityLevelOf(quality, pack), slot: slot, count: count,
+            rng: rng, mode: 'mod', hint: attrHint(traits),
+        });
+    }
+
+    // 战斗特效：同样来自 61 条词条库，稀有起才有（由 tier.effects 控制条数）。
+
 
     /* ============================ 五、基础值 ============================ */
 
@@ -390,26 +364,18 @@ const ItemKeeper = (function () {
      *        slot 用于「锻造出来的东西名字不像剑」时强制归位。
      */
     /**
-     * 按品质上限加权抽特效。
-     * 权重 = 2^(-|grade - cap|)：cap 档权重 1，低一档 0.5，低两档 0.25。
-     * 效果是「高品几乎必出本档特效，但仍保留小概率出低档」，不至于千篇一律。
+     * 按品质上限抽状态类词条（新口径：61 条库）。
+     * 旧版按 grade 权重抽 EFFECT_POOL，那套 id（burn/stun/silence…）引擎根本不结算，已删。
      */
-    function pickEffects(rng, cap, count) {
-        var pool = EFFECT_POOL.filter(function (e) { return e.grade <= cap; })
-            .map(function (e) {
-                return { e: e, w: Math.pow(2, -Math.abs(e.grade - cap)) };
-            });
-        var out = [];
-        for (var k = 0; k < count && pool.length; k++) {
-            var total = 0;
-            for (var i = 0; i < pool.length; i++) total += pool[i].w;
-            var r = rng() * total, idx = 0;
-            for (; idx < pool.length; idx++) { r -= pool[idx].w; if (r <= 0) break; }
-            if (idx >= pool.length) idx = pool.length - 1;
-            var e = pool.splice(idx, 1)[0].e;
-            out.push({ id: e.id, name: e.name, when: e.when, text: e.text, grade: e.grade });
-        }
-        return out;
+    function pickEffects(rng, quality, count, slot, pack, traits) {
+        return pickLexicon({
+            quality: qualityLevelOf(quality, pack),
+            slot: slot || 'skill',
+            count: count,
+            rng: rng,
+            mode: 'effect',
+            hint: attrHint(traits),
+        });
     }
 
     /*
@@ -597,20 +563,31 @@ const ItemKeeper = (function () {
             parsed: true
         };
 
-        // 属性词条：不重复抽取。材料/半成品不写战斗词条（卡：只写 DC 修正与材料特性）。
+        // 词条：一律从 61 条库抽（普通/优良池小是设定，不是 bug）。
+        // 材料/半成品不写战斗词条（卡：只写 DC 修正与材料特性）。
         var isMaterial = slot === 'material';
-        var pool = isMaterial ? [] : buildModPool(pack, tier.grade);
-        for (var i = 0; i < tier.mods && pool.length; i++) {
-            var m = pool.splice(Math.floor(rng() * pool.length), 1)[0];
-            out.mods.push({ id: m.id, text: m.text, value: intIn(rng, m.lo, m.hi), scope: m.scope, attr: m.attr });
-        }
+        var lexSlot = slot === 'trinket' ? 'accessory' : slot;
+        // 词缀总预算 = 协议第 2 节（基础条目也占名额）
+        //   武器 L−1 ｜ 防具 L−2 ｜ 饰品 L−1 ｜ 技能 L ｜ 道具 L
+        var qLv = qualityLevelOf(quality, pack);
+        var budget = lexSlot === 'armor' ? Math.max(0, qLv - 2)
+            : (lexSlot === 'trinket' || lexSlot === 'accessory') ? Math.max(0, qLv - 1)
+            : (lexSlot === 'skill' || lexSlot === 'item' || lexSlot === 'consumable') ? qLv
+            : Math.max(0, qLv - 1);
+        var effWant = isMaterial ? 0 : Math.min(tier.effects || 0, budget);
+        var modWant = isMaterial ? 0 : Math.max(0, budget - effWant);
 
-        // 特效：稀有起才有。按「离本档上限越近权重越高」抽，
-        // 否则传说会抽到 grade1 的中毒，手感全失。
-        if (tier.effects > 0 && !isMaterial) {
-            var picked = pickEffects(rng, tier.grade, tier.effects);
-            out.effects = picked;
-        }
+        var modsPicked = pickMods(rng, quality, lexSlot, modWant, pack, opts && opts.traits);
+        var effPicked = effWant > 0 ? pickEffects(rng, quality, effWant, lexSlot, pack, opts && opts.traits) : [];
+
+        out.mods = modsPicked.map(function (m) {
+            return { id: 'lex.' + m.id, lexId: m.id, lv: m.lv, text: m.text, value: m.value, scope: 'lex' };
+        });
+        out.effects = effPicked.map(function (e) {
+            return { id: e.id, lexId: e.id, lv: e.lv, name: e.name, text: e.text, grade: tier.grade };
+        });
+        // 战斗唯一入口：引擎只读这一份
+        out.lex = toLexList(modsPicked.concat(effPicked));
 
         return out;
     }
@@ -806,6 +783,8 @@ const ItemKeeper = (function () {
         // 已装备物品的战斗属性（check.*/flat.*/pct.*）要带进战斗，
         // 否则「命中检定 +2」只出现在面板上，掷骰时根本没有。
         var equipMods = [];
+        // 已装备物品的词条（v1.10）：战斗唯一入口是 lex，不汇到 mods 里
+        var equipLex = [];
         Object.keys(buckets.equip).forEach(function (n) {
             // 穿戴后记录可能还挂在 bag: 下（换桶不重掷），按名字回退即可
             var rec = items && (items['equip:' + n] || items['bag:' + n]);
@@ -815,6 +794,7 @@ const ItemKeeper = (function () {
             def += b.def || 0;
             check += b.check || 0;
             if (Array.isArray(rec.mods)) equipMods.push.apply(equipMods, rec.mods);
+            if (Array.isArray(rec.lex)) equipLex.push.apply(equipLex, rec.lex);
             var x = rec.bonus || {};
             hpAdd += x.hp || 0; mpAdd += x.mp || 0; spAdd += x.sp || 0;
         });
@@ -860,7 +840,7 @@ const ItemKeeper = (function () {
             attrPoints: Number(hero['属性点'] || 0),
             attrs: attrs,
             attrSlots: attrSlots,
-            equipAtk: atk, equipDef: def, equipCheck: check, equipMods: equipMods,
+            equipAtk: atk, equipDef: def, equipCheck: check, equipMods: equipMods, equipLex: equipLex,
             hpMax: up(hp), mpMax: up(mp), spMax: up(sp),
             hpExtra: Number((hp['上限'] && hp['上限']['额外']) || 0),
             mpExtra: Number((mp['上限'] && mp['上限']['额外']) || 0),

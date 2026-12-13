@@ -104,15 +104,27 @@ function fieldsHtml(it) {
     return rows.join('') || '<div class="wx-kv"><span>（空）</span></div>';
 }
 
+/** 协议格式：基础条目 + 效果行（引擎已渲染好，这里只排版） */
+function protoHtml(it) {
+    const proto = it && it.proto;
+    if (!proto || (!proto.core?.length && !proto.lines?.length)) return '';
+    const core = (proto.core || []).map(x => `<span class="wx-pseg">${esc(x)}</span>`).join('');
+    const lines = (proto.lines || []).map(x => `<div class="wx-pline">${esc(x)}</div>`).join('');
+    return (core ? `<div class="wx-pblock"><b>基础条目</b><div class="wx-pcore">${core}</div></div>` : '')
+        + (lines ? `<div class="wx-pblock"><b>效果行</b>${lines}</div>` : '');
+}
+
 function itemCard(it, bucket, actions) {
     // 类型显示卡里写的原词（书籍就是书籍），没有类型才退回通用槽位名
     const typeText = String(it.type || '').trim() || (SLOT_LABEL[it.slot] || '物品');
+    const proto = protoHtml(it);
     const meta = [typeText];
     const bl = baseLine(it);
-    if (bl) meta.push(bl);
+    if (bl && !proto) meta.push(bl);   // 有协议块时不再重复「攻击 850」
     if (it.slot === 'other') meta.push('不参与战斗');
     else if (!it.parsed) meta.push('未解析');
-    const extra = [modLine(it), effectLine(it)].filter(Boolean).join(' ｜ ');
+    // 协议数据缺失时（旧存档/未解析），退回旧的词条/特效摘要
+    const extra = proto ? '' : [modLine(it), effectLine(it)].filter(Boolean).join(' ｜ ');
     // 卡里本来就写了描述，以前只在数据里躺着。直接显示出来，
     // 玩家才知道这玩意是什么、有什么用（也顺手证明「读到了」）。
     const desc = String(it.desc || '').trim();
@@ -131,6 +143,7 @@ function itemCard(it, bucket, actions) {
       ${tags.length ? `<div class="wx-item-tags">${tags.map(t => `<span class="wx-tag">${esc(t)}</span>`).join('')}</div>` : ''}
       ${desc ? `<div class="wx-item-desc">${esc(desc)}</div>` : ''}
       ${eff ? `<div class="wx-item-eff"><b>效果</b>${esc(eff)}</div>` : ''}
+      ${proto}
       ${extra ? `<div class="wx-item-extra">${esc(extra)}</div>` : ''}
       <details class="wx-item-more"><summary>卡内原始字段</summary>${fieldsHtml(it)}</details>
       ${btns ? `<div class="wx-item-acts">${btns}</div>` : ''}

@@ -37,7 +37,7 @@ try {
 let pass = 0, fail = 0;
 const ok = (cond, name, extra) => {
     if (cond) { pass++; console.log('  ✓ ' + name); }
-    else { fail++; console.log('  ✗ ' + name + (extra === undefined ? '' : ' → ' + JSON.stringify(extra))); }
+    else { fail++; console.log('  [FAIL] ' + name + (extra === undefined ? '' : ' -> ' + JSON.stringify(extra))); }
 };
 
 /* ---------------------------------------------------------------- 1 结构表 */

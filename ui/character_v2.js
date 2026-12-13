@@ -1,0 +1,324 @@
+/**
+ * ui/character_v2.js — 角色页 v2（按原型重排：纵向分区，不再用子 tab）
+ * ============================================================================
+ * 为什么重做：原型里「角色头 → 装备 → 持有物 → 物品栏 → 技能」是一屏纵向流，
+ * 玩家一眼能看到全身；旧版拆成「装备 / 背包 / 生产台 / 配方」四个子 tab，
+ * 每次都要先切一次。生产台已独立成「工坊」tab，这里只留角色自身。
+ *
+ * 数据只读 ctx.items.snapshot()，动作只发 {kind:'equip'|'unequip'|'use'}，
+ * 写 MVU 的活仍然全在 core/item_link.js。
+ */
+
+/* 插件记录的槽位只有大类（weapon/armor/trinket/other），分成细分槽会出现
+   一堆永远空的格子。这里按大类显示，槽名用中文。 */
+const SLOT_ORDER = [
+    ['weapon', '武器'],
+    ['armor', '防具'],
+    ['trinket', '饰品'],
+    ['other', '衣物 · 护符'],
+];
+const SLOT_LABEL = SLOT_ORDER.reduce((m, [k, v]) => (m[k] = v, m), {});
+const CATS = ['全部', '武器', '防具', '消耗', '材料', '杂物'];
+
+let ctx = null, host = null, snapCache = null;
+let filter = '全部';
+let sheetItem = null;
+
+function esc(x) { return ctx?.esc?.(x) ?? String(x ?? ''); }
+function toast(m, t) { ctx?.toast?.(m, t); }
+function num(v, d) { const n = Number(v); return isFinite(n) ? n : (d || 0); }
+
+function snapshot() {
+    try { return ctx?.items?.snapshot?.() || null; } catch (e) { return null; }
+}
+function snap() {
+    if (!snapCache) snapCache = snapshot();
+    return snapCache;
+}
+
+/* ---------------------------------------------------------------- 品质 */
+
+const Q_COLOR = {
+    普通: '#9a9187', 优良: '#6e9e5a', 稀有: '#4a80b8',
+    史诗: '#8c5fb0', 传说: '#c9852f', 神话: '#e3c46a', 唯一: '#e05a6a',
+};
+function qColor(q) { return Q_COLOR[String(q || '普通')] || Q_COLOR['普通']; }
+
+function qChip(q) {
+    const name = String(q || '普通');
+    return `<span class="wv-q" style="--qc:${qColor(name)}">${esc(name)}</span>`;
+}
+
+/* ---------------------------------------------------------------- 协议块 */
+
+function protoBlock(it) {
+    const p = it && it.proto;
+    if (!p || (!(p.core || []).length && !(p.lines || []).length)) return '';
+    const core = (p.core || []).map(x => `<span class="wv-ps">${esc(x)}</span>`).join('');
+    const lines = (p.lines || []).map(x => `<div class="wv-pl">${esc(x)}</div>`).join('');
+    return (core ? `<div class="wv-pb"><b>基础条目</b><div class="wv-pc">${core}</div></div>` : '')
+        + (lines ? `<div class="wv-pb"><b>效果行</b>${lines}</div>` : '');
+}
+
+/* ---------------------------------------------------------------- 角色头 */
+
+function headHtml(s) {
+    if (!s) return `<div class="wv-empty">未检测到 MVU 变量，角色数据不可用。</div>`;
+    const h = s.hero || {};
+    const attrs = h.attrs || {};
+    const pools = s.pools || {};
+    const attr = Object.keys(attrs).map(k => `<span class="wv-attr"><b>${esc(k)}</b>${esc(attrs[k])}</span>`).join('');
+    const bar = (k, cls) => {
+        const p = pools[k];
+        if (!p || !p.max) return '';
+        const w = Math.max(0, Math.min(100, Math.round((p.cur / p.max) * 100)));
+        return `<div class="wv-pool"><span class="wv-pk">${esc(p.label || k.toUpperCase())}</span>
+            <i class="wv-pbar ${cls}"><b style="width:${w}%"></b></i>
+            <span class="wv-pv">${p.cur}/${p.max}</span></div>`;
+    };
+    const meta = [
+        h.equipAtk ? '攻击 ' + h.equipAtk : '',
+        h.equipDef ? '防御 ' + h.equipDef : '',
+        h.equipCheck ? '检定 +' + h.equipCheck : '',
+    ].filter(Boolean).join(' · ');
+    return `<div class="wv-head">
+        <div class="wv-head-l">
+            <div class="wv-name">${esc(h.name || s.heroName || '主角')}</div>
+            <div class="wv-sub">Lv.${esc(num(h.level, 1))} · ${esc(h.tier || '未分层')}${h.tierCoef ? ' · 系数 ×' + esc(h.tierCoef) : ''}</div>
+            <div class="wv-attrs">${attr}</div>
+        </div>
+        <div class="wv-head-r">
+            ${bar('hp', 'hp')}${bar('mp', 'mp')}${bar('sp', 'sp')}
+            ${meta ? `<div class="wv-meta">${esc(meta)}</div>` : ''}
+        </div>
+    </div>`;
+}
+
+/* ---------------------------------------------------------------- 装备槽 */
+
+function slotsHtml(s) {
+    const equip = (s && s.equip) || [];
+    const bySlot = {};
+    equip.forEach(it => { (bySlot[it.slot] = bySlot[it.slot] || []).push(it); });
+    const cells = SLOT_ORDER.map(([k, label]) => {
+        const it = (bySlot[k] || [])[0];
+        if (!it) return `<div class="wv-slot empty"><span class="wv-sk">${esc(label)}</span><span class="wv-sv">空</span></div>`;
+        return `<div class="wv-slot has" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">
+            <span class="wv-sk">${esc(label)}</span>
+            <span class="wv-sv">${esc(it.name)}</span>
+        </div>`;
+    }).join('');
+    // 不占槽的装备（衣物/护符）也列在这里，避免「穿上了却看不见」
+    const loose = equip.filter(it => !SLOT_LABEL[it.slot]);
+    const looseHtml = loose.length
+        ? `<div class="wv-loose">${loose.map(it => `<span class="wv-lt" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">${esc(it.name)}</span>`).join('')}</div>`
+        : '';
+    return `<div class="wv-sec"><div class="wv-sh"><b>装备</b><span>${equip.length} 件</span></div>
+        <div class="wv-slots">${cells}</div>${looseHtml}</div>`;
+}
+
+/* ---------------------------------------------------------------- 行（持有物/物品栏共用） */
+
+/** 行内一句话摘要：让玩家不点开也知道这玩意值多少 */
+function brief(it) {
+    const b = it.base || {};
+    const core = (it.proto && it.proto.core) || [];
+    if (it.slot === 'weapon' && b.atk != null) return '攻击 ' + b.atk;
+    if (it.slot === 'armor' && b.def != null) return '防御 ' + b.def + (it.bonus && it.bonus.hp ? ' · HP+' + it.bonus.hp : '');
+    if (it.slot === 'skill' && b.power != null) return '威力 ' + b.power;
+    if (it.slot === 'skill' && b.cost != null) return '消耗 ' + b.cost;
+    return core[0] ? String(core[0]).replace(/[［］]/g, '') : '';
+}
+
+function row(it, src, badge) {
+    const tags = (it.tags || []).slice(0, 3).join(' · ');
+    const br = brief(it);
+    // 卡里标签本身就写着「攻击: 160」时，别再拼一遍「攻击 157」
+    const dup = br && tags.indexOf(br.replace(/\s/g, '')) >= 0;
+    const line2 = [tags, dup ? '' : br].filter(Boolean).join(' · ');
+    const cnt = src === 'bag' && num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
+    return `<div class="wv-row" data-wv-open="${esc(it.name)}" data-wv-src="${src}" style="--qc:${qColor(it.quality)}">
+        <span class="wv-rdot"></span>
+        <span class="wv-rmain">
+            <span class="wv-r1">${esc(it.name)}${esc(cnt)}
+                ${badge ? `<span class="wv-rbadge">${esc(badge)}</span>` : ''}
+                <span class="wv-rty">${esc(it.type || SLOT_LABEL[it.slot] || '物品')}</span>
+            </span>
+            <span class="wv-r2">${esc(line2 || '—')}</span>
+        </span>
+        ${qChip(it.quality)}
+    </div>`;
+}
+
+/* 插件只有「背包」与「装备」两个桶，没有原型那种「持有物」容器，
+   所以不再单列持有物区，避免同一件东西出现两次。 */
+
+function invHtml(s) {
+    if (!s) return '';
+    // 物品 = 背包 + 已装备；装备过的标「已装备」，不另开一区
+    const list = (s.bag || []).map(it => ({ it, src: 'bag', badge: '' }))
+        .concat((s.equip || []).map(it => ({ it, src: 'equip', badge: '已装备' })));
+    const catOf = (it) => (it.slot === 'weapon' ? '武器'
+        : (it.slot === 'armor' || it.slot === 'trinket') ? '防具'
+        : it.slot === 'consumable' ? '消耗'
+        : it.slot === 'material' ? '材料' : '杂物');
+    const chips = CATS.map(c => {
+        const n = c === '全部' ? list.length : list.filter(x => catOf(x.it) === c).length;
+        return `<button type="button" class="wv-chip ${filter === c ? 'on' : ''}" data-wv-filter="${esc(c)}">${esc(c)} ${n}</button>`;
+    }).join('');
+    const shown = list.filter(x => filter === '全部' || catOf(x.it) === filter);
+    return `<div class="wv-sec"><div class="wv-sh"><b>物品</b><span>${list.length} 件</span></div>
+        <div class="wv-chips">${chips}</div>
+        ${shown.length ? shown.map(x => row(x.it, x.src, x.badge)).join('') : '<div class="wv-empty">没有符合条件的物品</div>'}</div>`;
+}
+
+/* ---------------------------------------------------------------- 技能卡 */
+
+function schoolOf(it) {
+    const t = (it.tags || []).join(' ');
+    const m = t.match(/力量|敏捷|体质|智力|精神|根骨|悟性|神识|气运|感知/);
+    return m ? m[0] : '—';
+}
+
+function skillHtml(s) {
+    const list = (s && s.skills) || [];
+    if (!list.length) return '';
+    return `<div class="wv-sec"><div class="wv-sh"><b>技能</b><span>${list.length} 个</span></div>
+        <div class="wv-skills">${list.map(it => {
+            const p = it.proto || {};
+            const first = (p.lines && p.lines[0]) || (p.core && p.core[0]) || '';
+            const kind = /被动/.test((it.tags || []).join('')) ? '被动' : '主动';
+            const cost = it.base && it.base.cost != null ? it.base.cost : null;
+            return `<div class="wv-skc ${it.quality === '神话' ? 'hi' : ''}" data-wv-open="${esc(it.name)}" data-wv-src="skill" style="--qc:${qColor(it.quality)}">
+                <div class="wv-skh"><span class="wv-skk">${esc(kind)}</span>${cost != null ? `<span class="wv-skcost">耗 ${cost}</span>` : ''}</div>
+                <div class="wv-skw">${esc(schoolOf(it))}</div>
+                <div class="wv-skn">${esc(it.name)}</div>
+                <div class="wv-skl">${esc(String(first).slice(0, 46))}</div>
+                <div class="wv-skf"><span class="wv-sqq">${esc(it.quality || '普通')}</span>
+                    ${it.base && it.base.power != null ? `<span>威力 ${it.base.power}</span>` : ''}</div>
+            </div>`;
+        }).join('')}</div></div>`;
+}
+
+/* ---------------------------------------------------------------- 详情浮层 */
+
+function findItem(name, src) {
+    const s = snap() || {};
+    const pool = src === 'equip' ? (s.equip || []) : src === 'skill' ? (s.skills || []) : (s.bag || []).concat(s.equip || []);
+    return pool.find(x => x.name === name) || null;
+}
+
+function sheetHtml(it, src) {
+    if (!it) return '';
+    const tags = (it.tags || []).map(t => `<span class="wv-tag">${esc(t)}</span>`).join('');
+    const desc = it.desc ? `<div class="wv-sheetdesc">${esc(it.desc)}</div>` : '';
+    const act = src === 'equip'
+        ? `<button type="button" class="wv-btn" data-wv-act="unequip" data-name="${esc(it.name)}">卸下</button>`
+        : src === 'skill'
+            ? ''
+            : `<button type="button" class="wv-btn" data-wv-act="equip" data-name="${esc(it.name)}">装备</button>
+               <button type="button" class="wv-btn ghost" data-wv-act="use" data-name="${esc(it.name)}">使用</button>`;
+    return `<div class="wv-sheetmask" data-wv-close="1"></div>
+      <div class="wv-sheet">
+        <div class="wv-sheethd">${qChip(it.quality)}<b>${esc(it.name)}</b><span class="wv-x" data-wv-close="1">✕</span></div>
+        <div class="wv-sheetbd">
+          <div class="wv-sheetmeta">${esc([it.type || '物品', (it.slot && SLOT_LABEL[it.slot] && SLOT_LABEL[it.slot] !== it.type) ? SLOT_LABEL[it.slot] : '', src === 'equip' ? '已装备' : ''].filter(Boolean).join(' · '))}</div>
+          ${tags ? `<div class="wv-tags">${tags}</div>` : ''}
+          ${desc}
+          ${protoBlock(it)}
+        </div>
+        ${act ? `<div class="wv-sheetft">${act}</div>` : ''}
+      </div>`;
+}
+
+/* ---------------------------------------------------------------- 渲染 */
+
+function bodyHtml() {
+    const s = snap();
+    return headHtml(s) + slotsHtml(s) + invHtml(s) + skillHtml(s);
+}
+
+function paint() {
+    if (!host) return;
+    host.innerHTML = `<div class="wv-root">${bodyHtml()}</div>${sheetItem ? sheetHtml(sheetItem.it, sheetItem.src) : ''}`;
+}
+
+function act(kind, name) {
+    try {
+        const r = ctx?.items?.act?.({ kind, name, times: 1 });
+        if (r && r.ok === false) toast(r.summary || '操作失败', 'warn');
+        else if (r && r.summary) toast(r.summary, 'ok');
+    } catch (e) { toast('操作失败：' + (e && e.message || e), 'warn'); }
+    snapCache = null;
+    sheetItem = null;
+    paint();
+}
+
+/* ---------------------------------------------------------------- 事件 */
+
+function onClick(e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('[data-wv-close]')) { sheetItem = null; paint(); return; }
+
+    const chip = t.closest('[data-wv-filter]');
+    if (chip) { filter = chip.getAttribute('data-wv-filter'); paint(); return; }
+
+    const btn = t.closest('[data-wv-act]');
+    if (btn) { act(btn.getAttribute('data-wv-act'), btn.getAttribute('data-name')); return; }
+
+    const open = t.closest('[data-wv-open]');
+    if (open) {
+        const name = open.getAttribute('data-wv-open');
+        const src = open.getAttribute('data-wv-src') || 'inv';
+        const it = findItem(name, src);
+        if (it) { sheetItem = { it, src }; paint(); }
+    }
+}
+
+/* ---------------------------------------------------------------- 导出 */
+
+export function renderCharacter(c, hostEl) {
+    ctx = c;
+    host = hostEl;
+    snapCache = null;
+    if (host && !host.__wvBound) {
+        host.addEventListener('click', onClick);
+        host.__wvBound = true;
+    }
+    paint();
+}
+
+export function refreshCharacter(c) {
+    if (c) ctx = c;
+    snapCache = null;
+    paint();
+}
+
+/** 兼容旧接口：新结构没有子 tab，切到角色页即整页。 */
+export function showCharacterTab() { paint(); }
+
+export function teardownCharacter() {
+    if (host && host.__wvBound) {
+        host.removeEventListener('click', onClick);
+        host.__wvBound = false;
+    }
+    host = ctx = null;
+    snapCache = null;
+    sheetItem = null;
+    filter = '全部';
+}
+
+/** 给测试用：给定 ctx 直接产出 HTML。 */
+export function renderToHTML(c, view, opts) {
+    const saved = { ctx, host, snapCache, filter };
+    ctx = c; host = null; snapCache = null;
+    const html = `<div class="wv-root">${bodyHtml()}</div>`;
+    ctx = saved.ctx; host = saved.host; snapCache = saved.snapCache; filter = saved.filter;
+    return html;
+}
+
+export { sheetHtml as sheetHTML };
+
+export default { renderCharacter, refreshCharacter, showCharacterTab, teardownCharacter };

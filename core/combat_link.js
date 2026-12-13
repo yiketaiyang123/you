@@ -214,6 +214,8 @@ export function heroFighter() {
         // 装备的战斗属性（check.* / flat.* / pct.*）：战斗里由 modsFor() 汇总生效。
         // 漏这一行的话，面板上写着「命中检定 +2」，掷骰时却不加。
         mods: Array.isArray(h.equipMods) ? h.equipMods : [],
+        // 装备词条（v1.10 · 61 条）：引擎按 hook 结算，不再走上面那套旧 mods
+        lex: Array.isArray(h.equipLex) ? h.equipLex : [],
         hp: p.hp ? { cur: p.hp.cur, max: p.hp.max } : undefined,
         mp: p.mp ? { cur: p.mp.cur, max: p.mp.max } : undefined,
         sp: p.sp ? { cur: p.sp.cur, max: p.sp.max } : undefined,

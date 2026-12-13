@@ -144,38 +144,27 @@ group('[5] 护盾先于生命值扣除');
 }
 
 /* ---------------------------------------------------------------- 6 */
-group('[6] 命中特效：护盾 / 持续伤害 / 控制 / 减命中');
+group('[6] 命中后词条：持续伤害 / 自身护盾 / 状态到期');
 {
     const st = fakeSt();
     const actor = mk({ name: '施法者' });
     const target = mk({ name: '受害者', hp: { cur: 1000, max: 1000 } });
 
-    // 护盾
-    Combat.applyOnHit(st, actor, target, { effects: [{ id: 'shield', grade: 1 }] }, { dmg: 0, _roll: 10 });
-    ok(target.shield > 0, '护盾生效，池子 > 0', target.shield);
-    ok(target.status.some(s => s.id === 'shield'), '护盾带持续时间状态');
-
-    // 持续伤害：流血
-    Combat.applyOnHit(st, actor, target, { effects: [{ id: 'bleed', grade: 1 }] }, { dmg: 0, _roll: 10 });
-    const dot = target.status.find(s => s.id === 'bleed');
-    ok(dot && dot.dot > 0, '流血带每击伤害值', dot && dot.dot);
+    // 蚀海（v1.10）：命中后挂持续伤害，按最大生命百分比
+    Combat.applyOnHit(st, actor, target, { lex: [{ id: 'SHIHAI_STR', lv: 4 }] }, { dmg: 0 });
+    const dot = target.status.find(s => String(s.id).indexOf('lex-SHIHAI') === 0);
+    eq(dot && dot.dot, 70, '蚀海 Lv4 每击 70（1000 × 7%）');
     const before = target.hp.cur;
     Combat.turnStartFor(st, target);
-    ok(target.hp.cur < before, '流血在回合开始扣血', { before, after: target.hp.cur });
+    ok(target.hp.cur < before, '蚀海在回合开始扣血', { before, after: target.hp.cur });
 
-    // 减命中
-    Combat.applyOnHit(st, actor, target, { effects: [{ id: 'hit_down', grade: 1 }] }, { dmg: 0, _roll: 10 });
-    ok(Combat.modsFor(target).hit < 0, '减命中生效（modsFor.hit < 0）', Combat.modsFor(target).hit);
-
-    // 眩晕：本击不能行动
-    const t2 = mk({ name: '被控' });
-    Combat.applyOnHit(st, actor, t2, { effects: [{ id: 'stun', grade: 2 }] }, { dmg: 0, _roll: 10 });
-    eq(Combat.turnStartFor(st, t2), true, '眩晕 → 本击失去行动');
-    eq(Combat.turnStartFor(st, t2), false, '眩晕到期后恢复行动');
+    // 护盾（v1.10）：动作牌不经过 strike，由 applySelfLex 给施法者加盾
+    Combat.applySelfLex(st, actor, { lex: [{ id: 'SHIELD', lv: 3 }] });
+    ok(actor.shield > 0, '护盾词条给施法者加盾', actor.shield);
 
     // 状态到期：1 回合的状态只活 1 击
     const t3 = mk({ name: '短状态' });
-    Combat.addStatus(t3, { id: 'regen', t: 1, regen: 30 });
+    Combat.addStatus(t3, { id: 'lex-test', t: 1, dot: 30 });
     Combat.turnStartFor(st, t3);
     eq(t3.status.length, 0, '1 回合状态在 1 次结算后清除');
 }

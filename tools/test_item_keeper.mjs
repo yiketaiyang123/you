@@ -8,7 +8,7 @@
 import IK, { createKeeper, discover, derive, equipItem, unequipItem, useItem, addAttrPoint, describeAction } from '../src/item-keeper.js';
 
 let pass = 0, fail = 0;
-const ok = (c, m, x) => { if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m, x !== undefined ? JSON.stringify(x) : ''); } };
+const ok = (c, m, x) => { if (c) { pass++; console.log('  ok', m); } else { fail++; console.log('  [FAIL]', m, x !== undefined ? JSON.stringify(x) : ''); } };
 const mkStore = () => { let v = {}; return { get: () => v, set: x => { v = x; } }; };
 
 const K = createKeeper({ store: mkStore(), salt: '命定之诗v4.3' });
@@ -24,8 +24,8 @@ const ice = r.items['bag:霜刃'];
 ok(!!ice, '已绑定 霜刃');
 ok(ice.slot === 'weapon', '槽位 = weapon', ice.slot);
 ok(ice.base && typeof ice.base.atk === 'number', '有基础攻击', ice.base);
-ok(ice.mods.length === 2, '稀有 = 2 条属性词条', ice.mods);
-ok(ice.effects.length === 1, '稀有 = 1 个特效', ice.effects);
+ok(ice.mods.length + ice.effects.length === 2, '稀有武器 = 1 基础 + 2 词缀（合计 2）', [ice.mods.length, ice.effects.length]);
+ok(ice.effects.length === 1, '稀有 = 1 条状态词缀', ice.effects);
 const atk1 = ice.base.atk, eff1 = ice.effects[0].id;
 
 console.log('\n[3] 幂等');
@@ -199,13 +199,14 @@ const rp = KP.reconcile({ 主角: { 背包: { 青云剑: { 品质: '蓝', 类型
 const qy = rp.items['bag:青云剑'];
 ok(qy.slot === 'weapon', '仍能判槽位', qy.slot);
 ok(qy.base.atk >= 60 && qy.base.atk <= 90, '走自定义区间（宝品 60-90）', qy.base);
-ok(qy.mods.length === 2 && qy.effects.length === 1, '自定义品质预算（宝品 2 词条 1 特效）', [qy.mods.length, qy.effects.length]);
+ok(qy.mods.length + qy.effects.length === 2, '自定义品质预算（宝品 = 3 级 → 武器 2 条词缀）', [qy.mods.length, qy.effects.length]);
 const dvx = derive({ 主角: { 等级: 20, 生命层级: '第四境', 属性: {}, 生命值: {} } }, rp.items, xiXia);
 ok(dvx.tierCoef === 8, '自定义层级表兜底到最后一项', dvx.tierCoef);
 
 const rpT = KP.reconcile({ 主角: { 背包: { 灵草: { 品质: '紫', 类型: '草药', 数量: 2 } }, 装备: {}, 技能: {} } });
 ok(rpT.items['bag:灵草'].quality === '紫', '原样保留卡里的品质词');
-ok(rpT.items['bag:灵草'].effects.length === 2, '别名「紫」映射到仙品（2 特效）', rpT.items['bag:灵草'].effects.length);
+// v1.10：材料只有「品阶 / 用途域 / 数量」，不写战斗词条（旧口径会塞 2 个特效）
+ok(rpT.items['bag:灵草'].effects.length === 0, '材料不写战斗词条（v1.10 §1.6）', rpT.items['bag:灵草'].effects.length);
 
 console.log('\n[19] 卡自己的类型词表（worldPack.slots）');
 {

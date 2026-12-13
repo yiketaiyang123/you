@@ -6,77 +6,101 @@
  *   以前三处各写一份：协议里写了「护盾」、引擎里没有；词表映射了「命中检定」、
  *   结算时没人读 —— 玩家看到的是「描述和数值对不上」。
  *
- * 数据来源：
- *   Combat.EFFECT_IDS / Combat.MOD_KEYS 由 src/combat-keeper.js 导出，
- *   与 applyOnHit 的 switch、aggMods 的分支一一对应（selftest 有断言守着）。
- *   本文件只补「给模型看的说明」，不新增 id。
+ * 数据来源（v2.18 起）：
+ *   `src/lexicon_data.js` 的 **61 条词条**（docs/战斗词条表.md v1.10 定稿）。
+ *   旧的 EFFECT_IDS(13) / MOD_KEYS(12) 是废案，已随引擎一起删除。
+ *   本文件只做「给模型看的说明」，不新增 id、不改数值。
  */
 
-import Combat from '../src/combat-keeper.js';
+import { LEXICON, HOOKS, valueAt, TIER_COEF, DMG_POINTS, CHECK_POINTS } from '../src/lexicon_data.js';
 
-/** 每个特效 id 的展示文案与参数语法。只描述已有 id，不许在这里加新 id。 */
-const EFFECT_META = {
-    shield: { cn: '护盾', params: '吸收 {N} 点伤害，{R} 回合', target: '自身 / 友方', note: '先于生命值扣除' },
-    regen: { cn: '持续回复', params: '每回合回复 {N} 点，{R} 回合', target: '自身 / 友方', note: '回合开始结算' },
-    bleed: { cn: '流血', params: '每回合 {N} 点伤害，{R} 回合', target: '敌方', note: '回合开始扣血' },
-    burn: { cn: '灼烧', params: '每回合 {N} 点伤害，{R} 回合', target: '敌方', note: '回合开始扣血' },
-    poison: { cn: '中毒', params: '每回合 {N} 点伤害，{R} 回合', target: '敌方', note: '回合开始扣血' },
-    frostbite: { cn: '霜蚀', params: '每回合 {N} 点伤害，{R} 回合', target: '敌方', note: '回合开始扣血' },
-    stun: { cn: '眩晕', params: '{R} 击（1~2）', target: '敌方', note: '目标本击失去行动' },
-    imprison: { cn: '禁锢', params: '{R} 击（1~2）', target: '敌方', note: '目标本击失去行动' },
-    slow: { cn: '迟滞', params: '先攻 -{N}，{R} 回合', target: '敌方', note: '影响行动顺序' },
-    hit_down: { cn: '减命中', params: '命中 -{N}，{R} 回合', target: '敌方', note: '降低对方攻击检定' },
-    blind: { cn: '致盲', params: '命中 -{N}，{R} 回合', target: '敌方', note: '同减命中' },
-    crit_amp: { cn: '暴击加成', params: '暴击系数 +{N}（0.05 起）', target: '自身', note: '提高评级倍率' },
-    lifesteal: { cn: '吸血', params: '按伤害的 {N}（0~1 小数）回复', target: '自身', note: '造成伤害后回血' },
+const CAT_LABEL = {
+    counter: '对抗词条',
+    check: '检定加值',
+    other: '非五维词条',
 };
 
-/** 词条键的展示文案与叠加规则。 */
-const MOD_META = {
-    'check.hit': { cn: '命中检定', syntax: '命中检定 {+/-}{N}', stack: '多来源取最高' },
-    'check.eva': { cn: '闪避检定', syntax: '闪避检定 {+/-}{N}', stack: '多来源取最高' },
-    'check.init': { cn: '先攻', syntax: '先攻 {+/-}{N}', stack: '多来源取最高' },
-    'check.save': { cn: '豁免', syntax: '豁免 {+/-}{N}', stack: '多来源取最高' },
-    'check.resist': { cn: '状态抵抗', syntax: '状态抵抗 {+/-}{N}', stack: '相加' },
-    'check.flee': { cn: '逃跑检定', syntax: '逃跑检定 {+/-}{N}', stack: '相加' },
-    'check.crit': { cn: '暴击系数', syntax: '暴击系数 {+N}', stack: '相加' },
-    'flat.add': { cn: '额外固定伤害', syntax: '额外伤害 +{N}', stack: '相加' },
-    'flat.reduce': { cn: '固定减伤', syntax: '减伤 +{N}', stack: '相加' },
-    'pct.dmgOut': { cn: '伤害增幅', syntax: '伤害 +{N}%', stack: '相加' },
-    'pct.dmgIn': { cn: '受伤减免', syntax: '受伤 -{N}%', stack: '相加' },
-    'pct.cost': { cn: '消耗减免', syntax: '消耗 -{N}%', stack: '相加' },
+const SLOT_LABEL = {
+    weapon: '武器', armor: '防具', accessory: '饰品', skill: '技能',
 };
 
-/** 只保留引擎真有的 id（防止有人顺手在 META 里加一个引擎没有的）。 */
+/** 单位说明（模型要能一眼看出「点」还是「%」）。 */
+const UNIT_LABEL = {
+    dmg: '点伤害', pt: '点', pct: '百分比', pct_hp: '% 最大生命', flag: '开关',
+};
+
+/** 一条词条写成一行，模型抄起来不容易变形。 */
+function lineOf(e) {
+    const vals = [];
+    for (let lv = e.lvMin; lv <= e.lvMax; lv++) {
+        const v = valueAt(e, lv);
+        if (v !== null) vals.push(lv + '级 ' + v);
+    }
+    const slots = (e.slots || []).map(s => SLOT_LABEL[s] || s).join('·') || '—';
+    const sign = e.sign === 'neg' ? '负面' : '正面';
+    const kind = e.type === 'attr' ? '属性(常驻)' : e.type === 'stack' ? '攻击附加' : '状态(限时)';
+    return '  ' + e.name + ' | ' + CAT_LABEL[e.cat] + ' | ' + sign + ' | ' + kind
+        + ' | 部位：' + slots + ' | 可出：' + e.lvMin + '–' + e.lvMax + '级'
+        + ' | 数值：' + (vals.length ? vals.join(' / ') : '—')
+        + (e.unit ? '（' + (UNIT_LABEL[e.unit] || e.unit) + '）' : '');
+}
+
+/** 结构化清单（给代码用）。 */
 export function combatSchemaJson() {
-    const ids = Array.isArray(Combat.EFFECT_IDS) ? Combat.EFFECT_IDS : [];
-    const keys = Array.isArray(Combat.MOD_KEYS) ? Combat.MOD_KEYS : [];
+    const byCat = { counter: [], check: [], other: [] };
+    LEXICON.forEach(e => { (byCat[e.cat] || byCat.other).push(e); });
     return {
-        version: 1,
-        mods: keys.map(k => Object.assign({ key: k }, MOD_META[k] || { cn: k, syntax: k + ' {N}', stack: '相加' })),
-        effects: ids.map(id => Object.assign({ id }, EFFECT_META[id] || { cn: id, params: '{N}', target: '敌方', note: '' })),
+        version: 2,
+        total: LEXICON.length,
+        hooks: HOOKS,
+        counts: {
+            counter: byCat.counter.length,
+            check: byCat.check.length,
+            other: byCat.other.length,
+        },
+        entries: LEXICON.map(e => ({
+            id: e.id, name: e.name, cat: e.cat, type: e.type, sign: e.sign,
+            slots: e.slots || [], lvMin: e.lvMin, lvMax: e.lvMax, unit: e.unit, hook: e.hook,
+            values: e.values,
+        })),
+        curves: { tierCoef: TIER_COEF, dmgPoints: DMG_POINTS, checkPoints: CHECK_POINTS },
     };
 }
 
 /**
  * 渲染给插件 AI 读的能力清单（填进 {{COMBAT_SCHEMA}}）。
- * 格式刻意做得像「表格」：模型抄起来不容易变形。
+ * 只列词条名与数值区间；具体机制（对抗/打断/护盾）在《战斗协议》里讲。
  */
 export function renderCombatSchema() {
-    const s = combatSchemaJson();
+    const byCat = { counter: [], check: [], other: [] };
+    LEXICON.forEach(e => { (byCat[e.cat] || byCat.other).push(e); });
+
     const lines = [];
-    lines.push('<能力清单 v' + s.version + '>');
-    lines.push('插件只能结算下列内容。清单之外的写法一律无效（会被当成叙事，不参与计算）。');
+    lines.push('<能力清单 v2 · 61 条>');
+    lines.push('插件只能结算下列词条。清单之外的写法一律无效（会被当成叙事，不参与计算）。');
+    lines.push('写法：【词条名】【等级】+ 部位；同一物品内不得出现同名词条。');
     lines.push('');
-    lines.push('【词条】写进「标签」或物品词条，按叠加规则生效：');
-    s.mods.forEach(m => lines.push('  ' + m.key + ' | ' + m.cn + ' | 写法：' + m.syntax + ' | 叠加：' + m.stack));
+
+    lines.push('【对抗词条 30】敌方出手时触发，须做属性对抗：');
+    byCat.counter.forEach(e => lines.push(lineOf(e)));
     lines.push('');
-    lines.push('【特效】只能从下表选 id，参数必须写成占位符：');
-    s.effects.forEach(e => lines.push('  ' + e.id + ' | ' + e.cn + ' | 参数：' + e.params + ' | 作用：' + e.target + (e.note ? ' | ' + e.note : '')));
+    lines.push('【检定加值 10】d20 加值，属性类写［常驻］，负面写状态：');
+    byCat.check.forEach(e => lines.push(lineOf(e)));
     lines.push('');
-    lines.push('共 ' + s.mods.length + ' 个词条键、' + s.effects.length + ' 个特效 id。超出的请写成「情境：」，不要自造。');
+    lines.push('【非五维词条 21】伤害、战斗检定、生存、触发：');
+    byCat.other.forEach(e => lines.push(lineOf(e)));
+    lines.push('');
+
+    lines.push('【两套点数曲线】');
+    lines.push('  伤害点数 1–6 级：' + DMG_POINTS.join(' / '));
+    lines.push('  检定点数 1–6 级：' + CHECK_POINTS.join(' / '));
+    lines.push('  层级系数 一–七：' + TIER_COEF.join(' / '));
+    lines.push('');
+    lines.push('共 ' + LEXICON.length + ' 条（对抗 ' + byCat.counter.length
+        + ' · 检定 ' + byCat.check.length + ' · 非五维 ' + byCat.other.length
+        + '）。超出的请写成「情境：」，不要自造。');
     lines.push('</能力清单>');
     return lines.join('\n');
 }
 
-export default { combatSchemaJson, renderCombatSchema, EFFECT_META, MOD_META };
+export default { combatSchemaJson, renderCombatSchema };

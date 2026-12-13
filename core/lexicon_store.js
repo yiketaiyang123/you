@@ -11,7 +11,7 @@
  *   - 术语必须唯一 —— 反查表靠它，重复就会算错
  *   - 五个语义槽必须齐全（值可以为 null，但不能没有键）
  */
-import Combat from '../src/combat-keeper.js';
+import { LEXICON, HOOKS } from '../src/lexicon_data.js';
 
 let rt = { getScope: null, read: null, write: null };
 let current = null;
@@ -67,15 +67,17 @@ export function validateLexicon(raw) {
     if (!protocol) errors.push('protocol 缺失：注入出去会是一条空协议');
     else if (protocol.length < 120) warnings.push('protocol 过短（' + protocol.length + ' 字），可能没按模板填空');
 
-    const effIds = new Set(Array.isArray(Combat.EFFECT_IDS) ? Combat.EFFECT_IDS : []);
-    const modKeys = new Set(Array.isArray(Combat.MOD_KEYS) ? Combat.MOD_KEYS : []);
+    // v2.18：词表里的 id / 名称必须落在 61 条词条库里（旧 EFFECT_IDS/MOD_KEYS 已废）
+    const effIds = new Set(LEXICON.map(e => e.id));
+    const effNames = new Set(LEXICON.map(e => e.name));
+    const modKeys = new Set(HOOKS);
     const effects = Array.isArray(raw.effects) ? raw.effects : [];
     if (!effects.length) warnings.push('effects 为空：正文 AI 只能写「情境」，不会有可结算词');
 
     const seen = {};
     effects.forEach((e, i) => {
         const id = String((e && e.id) || '');
-        if (!effIds.has(id)) { warnings.push('特效 id 不在引擎清单，已忽略：' + (id || '(空)')); return; }
+        if (!effIds.has(id) && !effNames.has(id)) { warnings.push('特效 id 不在引擎清单，已忽略：' + (id || '(空)')); return; }
         const term = String((e && e.term) || '').trim();
         if (!term) { errors.push('effects[' + i + '] 缺 term'); return; }
         if (seen[term] && seen[term] !== id) errors.push('术语重复：「' + term + '」同时指向 ' + seen[term] + ' 与 ' + id);

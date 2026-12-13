@@ -1,3 +1,4 @@
+import { formatItem } from '../src/protocol_format.js';
 /**
  * core/item_link.js — 物品接管与插件的接线层
  * ============================================================================
@@ -432,6 +433,10 @@ export function getSnapshot() {
                 bonus: it.bonus,
                 mods: it.mods,
                 effects: it.effects,
+                // v1.10 词条：战斗只认这一份（id + lv）
+                lex: Array.isArray(it.lex) ? it.lex : [],
+                // 协议格式的展示字段（基础条目 + 效果行），由引擎渲染，UI 只负责画
+                proto: formatItem(it),
                 parsed: it.parsed !== false,
                 raw: it.raw || '',
                 // 卡里写的原文：类型 / 标签 / 描述 / 效果文本。
@@ -445,8 +450,16 @@ export function getSnapshot() {
         });
 
     const buckets = ItemKeeper.readBuckets(data.stat_data);
+    const _keys = Object.keys(data.stat_data || {});
+    // 第一个键不一定是谁（常见是「事件」），按特征挑主角
+    const _heroKey = _keys.find(k => /主角|玩家|用户|主控|hero|main/i.test(k))
+        || _keys.find(k => { const v = data.stat_data[k]; return v && (v['背包'] || v['生命值'] || v['装备']); })
+        || _keys[0] || '';
+    const heroName = _heroKey;
+
     return {
         hero: d,
+        heroName,
         bag: view(Object.keys(buckets.bag), 'bag'),
         equip: view(Object.keys(buckets.equip), 'equip'),
         skills: view(Object.keys(buckets.skill), 'skill'),

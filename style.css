@@ -2245,3 +2245,180 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 .b2-rp.down{opacity:.45}
 .b2-rp b{flex:0 0 68px;font-weight:500;opacity:.85}
 .b2-reclog>summary{cursor:pointer;opacity:.68;font-size:10.5px;margin-top:5px}
+
+
+/* 协议格式：基础条目 / 效果行（物品卡内） */
+.wx-pblock { margin-top: 6px; }
+.wx-pblock > b { display: block; font-size: 10px; letter-spacing: .04em; opacity: .62; margin-bottom: 3px; }
+.wx-pcore { display: flex; flex-wrap: wrap; gap: 4px; }
+.wx-pseg {
+  font-size: 11px; padding: 1px 5px; border-radius: 5px;
+  border: 1px solid var(--woa-line, rgba(255,255,255,.12));
+  background: rgba(255,255,255,.02);
+}
+.wx-pline {
+  font-size: 11px; line-height: 1.75; opacity: .9;
+  font-variant-numeric: tabular-nums; word-break: break-word;
+}
+
+
+/* ============================================================================
+   角色页 v2（wv- 前缀，与旧的 wx- 组件隔离）
+   原型：proto/item_skill_card_v2.html
+   ========================================================================== */
+
+.wv-root { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 16px; }
+
+/* 角色头 */
+.wv-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 190px); gap: 10px;
+  padding: 11px 12px; border: 1px solid var(--woa-line, rgba(255,255,255,.1));
+  border-radius: 10px; background: rgba(255,255,255,.02);
+}
+.wv-name { font-size: 16px; font-weight: 650; letter-spacing: .01em; }
+.wv-sub { font-size: 10.5px; opacity: .62; margin-top: 2px; }
+.wv-attrs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.wv-attr {
+  display: inline-flex; align-items: baseline; gap: 3px; font-size: 11px;
+  padding: 1px 6px; border-radius: 5px; border: 1px solid var(--woa-line, rgba(255,255,255,.1));
+}
+.wv-attr b { font-weight: 500; opacity: .6; font-size: 10px; }
+.wv-head-r { display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.wv-pool { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 6px; }
+.wv-pk { font-size: 9.5px; opacity: .55; letter-spacing: .04em; }
+.wv-pv { font-size: 10px; opacity: .8; font-variant-numeric: tabular-nums; }
+.wv-pbar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; }
+.wv-pbar b { display: block; height: 100%; border-radius: 3px; }
+.wv-pbar.hp b { background: linear-gradient(90deg, #a8424a, #d9636b); }
+.wv-pbar.mp b { background: linear-gradient(90deg, #3a5f9e, #5b8ad0); }
+.wv-pbar.sp b { background: linear-gradient(90deg, #7a6a35, #c2a44e); }
+.wv-meta { font-size: 10px; opacity: .58; }
+
+/* 分区 */
+.wv-sec { display: flex; flex-direction: column; gap: 6px; }
+.wv-sh { display: flex; align-items: baseline; gap: 8px; padding: 0 1px; }
+.wv-sh b { font-size: 12px; font-weight: 600; }
+.wv-sh span { font-size: 10px; opacity: .5; }
+
+/* 装备槽 */
+.wv-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.wv-slot {
+  display: flex; flex-direction: column; gap: 2px; padding: 7px 8px;
+  border: 1px solid var(--woa-line, rgba(255,255,255,.1)); border-radius: 8px;
+  background: rgba(255,255,255,.015); min-height: 44px; cursor: default;
+}
+.wv-slot.empty { opacity: .38; }
+.wv-slot.has { cursor: pointer; border-color: color-mix(in srgb, var(--qc) 45%, transparent); }
+.wv-slot.has:hover { background: color-mix(in srgb, var(--qc) 10%, transparent); }
+.wv-sk { font-size: 9.5px; opacity: .55; }
+.wv-sv { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wv-loose { display: flex; flex-wrap: wrap; gap: 5px; }
+.wv-lt {
+  font-size: 10.5px; padding: 1px 7px; border-radius: 5px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--qc) 45%, transparent);
+  background: color-mix(in srgb, var(--qc) 8%, transparent);
+}
+
+/* 行（持有物 / 物品栏） */
+.wv-row {
+  display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 7px 9px; border: 1px solid var(--woa-line, rgba(255,255,255,.1));
+  border-radius: 8px; background: rgba(255,255,255,.015); cursor: pointer;
+}
+.wv-row:hover { background: rgba(255,255,255,.04); }
+.wv-rdot { width: 6px; height: 6px; border-radius: 50%; background: var(--qc); }
+.wv-rmain { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wv-r1 { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; min-width: 0; }
+.wv-r1 > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wv-rbadge {
+  font-size: 9px; padding: 0 4px; border-radius: 3px; opacity: .85;
+  border: 1px solid color-mix(in srgb, var(--qc) 50%, transparent);
+}
+.wv-rty { font-size: 9.5px; opacity: .45; margin-left: auto; }
+.wv-r2 { font-size: 9.5px; opacity: .45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wv-q {
+  font-size: 9.5px; padding: 0 5px; border-radius: 3px; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--qc) 55%, transparent);
+  color: var(--qc);
+}
+
+/* 分类 chips */
+.wv-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.wv-chip {
+  font-size: 10px; padding: 2px 8px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--woa-line, rgba(255,255,255,.1)); background: transparent;
+  color: inherit; font-family: inherit;
+}
+.wv-chip.on { border-color: rgba(var(--acc-rgb, 120,160,220), .55); background: rgba(var(--acc-rgb, 120,160,220), .12); }
+
+/* 技能卡 */
+.wv-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.wv-skc {
+  display: flex; flex-direction: column; gap: 3px; padding: 8px 9px; cursor: pointer;
+  border: 1px solid var(--woa-line, rgba(255,255,255,.1)); border-top: 2px solid var(--qc);
+  border-radius: 8px; background: rgba(255,255,255,.02); min-width: 0;
+}
+.wv-skc:hover { background: rgba(255,255,255,.05); }
+.wv-skc.hi { box-shadow: 0 0 0 1px color-mix(in srgb, var(--qc) 30%, transparent) inset; }
+.wv-skh { display: flex; align-items: center; gap: 5px; }
+.wv-skk { font-size: 9px; opacity: .55; }
+.wv-skcost { font-size: 9px; margin-left: auto; opacity: .7; font-variant-numeric: tabular-nums; }
+.wv-skw { font-size: 9px; opacity: .45; }
+.wv-skn { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wv-skl { font-size: 9.5px; opacity: .55; line-height: 1.5; min-height: 2.9em; }
+.wv-skf { display: flex; gap: 6px; font-size: 9px; opacity: .5; }
+.wv-sqq { color: var(--qc); opacity: .95; }
+
+/* 协议块 */
+.wv-pb { margin-top: 7px; }
+.wv-pb + .wv-pb { margin-top: 9px; }
+.wv-pb > b { display: block; font-size: 9.5px; letter-spacing: .05em; opacity: .5; margin-bottom: 3px; font-weight: 500; }
+.wv-pc { display: flex; flex-wrap: wrap; gap: 4px; }
+.wv-ps {
+  font-size: 11px; padding: 1px 5px; border-radius: 5px;
+  border: 1px solid var(--woa-line, rgba(255,255,255,.1)); background: rgba(255,255,255,.02);
+}
+.wv-pl { font-size: 11px; line-height: 1.7; opacity: .88; font-variant-numeric: tabular-nums; word-break: break-word; }
+
+/* 详情浮层 */
+.wv-sheetmask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 9998; }
+.wv-sheet {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px)); max-height: min(72vh, 620px);
+  display: flex; flex-direction: column; z-index: 9999;
+  background: var(--woa-bg, #11151d); border: 1px solid var(--woa-line, rgba(255,255,255,.14));
+  border-radius: 12px; overflow: hidden;
+}
+.wv-sheethd {
+  display: flex; align-items: center; gap: 7px; padding: 10px 12px;
+  border-bottom: 1px solid var(--woa-line, rgba(255,255,255,.1));
+}
+.wv-sheethd b { font-size: 13px; font-weight: 600; }
+.wv-x { margin-left: auto; cursor: pointer; opacity: .5; font-size: 12px; }
+.wv-x:hover { opacity: 1; }
+.wv-sheetbd { padding: 10px 12px; overflow-y: auto; }
+.wv-sheetmeta { font-size: 10px; opacity: .55; margin-bottom: 6px; }
+.wv-sheetdesc { font-size: 11px; line-height: 1.7; opacity: .72; margin: 6px 0; }
+.wv-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.wv-tag {
+  font-size: 9.5px; padding: 0 5px; border-radius: 3px;
+  border: 1px solid var(--woa-line, rgba(255,255,255,.12));
+}
+.wv-sheetft {
+  display: flex; gap: 7px; padding: 9px 12px;
+  border-top: 1px solid var(--woa-line, rgba(255,255,255,.1));
+}
+.wv-btn {
+  flex: 1; font-size: 11.5px; padding: 6px 0; border-radius: 7px; cursor: pointer;
+  border: 1px solid rgba(var(--acc-rgb, 120,160,220), .5);
+  background: rgba(var(--acc-rgb, 120,160,220), .16); color: inherit; font-family: inherit;
+}
+.wv-btn.ghost { background: transparent; border-color: var(--woa-line, rgba(255,255,255,.14)); }
+.wv-empty { font-size: 11px; opacity: .45; padding: 10px 2px; }
+
+/* 窄屏 */
+@media (max-width: 520px) {
+  .wv-head { grid-template-columns: 1fr; }
+  .wv-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wv-skills { grid-template-columns: 1fr; }
+}
