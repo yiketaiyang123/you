@@ -9,7 +9,7 @@
  * 写 MVU 的活仍然全在 core/item_link.js。
  */
 
-import { importFromSnapshot, SLOT_DEFS } from '../src/character-sheet.js';
+import { importFromSnapshot, SLOT_DEFS, isEquippableSlot } from '../src/character-sheet.js';
 
 /* 插件记录的槽位只有大类（weapon/armor/trinket/other），分成细分槽会出现
    一堆永远空的格子。这里按大类显示，槽名用中文。 */
@@ -20,7 +20,7 @@ const SLOT_ORDER = [
     ['other', '衣物 · 护符'],
 ];
 const SLOT_LABEL = SLOT_ORDER.reduce((m, [k, v]) => (m[k] = v, m), {});
-const CATS = ['全部', '武器', '防具', '消耗', '材料', '杂物'];
+const CATS = ['全部', '武器', '防具', '饰品', '消耗', '材料', '杂物'];
 
 let ctx = null, host = null, snapCache = null, sheetCache = null;
 let filter = '全部';
@@ -41,11 +41,31 @@ function snap() {
 }
 function sheet() {
     if (!sheetCache) {
-        // 优先读插件影子状态（分聊天持久化）；没有就由当前 MVU 快照导入。
-        try { sheetCache = ctx?.characterSheet?.get?.() || null; } catch (_) { sheetCache = null; }
-        if (!sheetCache) sheetCache = importFromSnapshot(snap() || {}, { scope: ctx?.scope || '' });
+        const s = snap();
+        // 影子状态可能是旧聊天/旧版本留下的空壳；显示层必须先用当前 MVU 快照重算，
+        // 否则会出现「物品栏是 3 件，装备栏却是 0 件」「五维还是升级前的旧值」。
+        let cached = null;
+        try { cached = ctx?.characterSheet?.get?.() || null; } catch (_) { cached = null; }
+        if (s) {
+            const fresh = importFromSnapshot(s, { scope: ctx?.scope || '' });
+            if (cached) {
+                fresh.temporary = Array.isArray(cached.temporary) ? cached.temporary : [];
+                fresh.craft = cached.craft || fresh.craft;
+            }
+            sheetCache = fresh;
+        } else {
+            sheetCache = cached || importFromSnapshot({}, { scope: ctx?.scope || '' });
+        }
     }
     return sheetCache;
+}
+
+/** 玩家在酒馆里的名字（name1），不是卡里角色层的键名「主角」。 */
+function playerName() {
+    try {
+        const c = ctx?.getCtx?.() || {};
+        return String(c.name1 || c.user_name || c.persona?.name || c.playerName || '').trim();
+    } catch (_) { return ''; }
 }
 
 /* ---------------------------------------------------------------- 品质 */
@@ -75,7 +95,7 @@ function protoBlock(it) {
 /* ---------------------------------------------------------------- 角色头 */
 
 function portraitHtml(id) {
-    const name = String((id && id.name) || '');
+    const name = String(playerName() || (id && id.name) || '');
     const initial = name === '主角' ? '你' : (name.slice(0, 1) || '你');
     const src = String((id && id.portrait) || '');
     // 只接受本地 data:image；远程图不在这里加载，避免角色卡带外部请求。
@@ -118,11 +138,13 @@ function headHtml(s, sh) {
         d.def ? '防御 ' + d.def : '',
         d.check ? '检定 +' + d.check : '',
     ].filter(Boolean).join(' · ');
+    const generic = /^(你|主角|玩家|冒险者)$/.test(String(id.name || ''));
+    const shownName = playerName() || (!generic && id.name) || '旅者';
     return `<div class="wv-hero">
         ${portraitHtml(id)}
         <div class="wv-hero-main">
             <div class="wv-hero-top">
-                <span class="wv-name">${esc(id.name || s.heroName || '主角')}</span>
+                <span class="wv-name">${esc(shownName)}</span>
                 <span class="wv-race">${esc(id.race || '旅者')}</span>
             </div>
             <div class="wv-sub">生命层级 ${esc(id.tier || '未分层')} · Lv.${esc(num(id.level, 1))}</div>
@@ -217,7 +239,17 @@ function brief(it) {
     if (it.slot === 'armor' && b.def != null) return '防御 ' + b.def + (it.bonus && it.bonus.hp ? ' · HP+' + it.bonus.hp : '');
     if (it.slot === 'skill' && b.power != null) return '威力 ' + b.power;
     if (it.slot === 'skill' && b.cost != null) return '消耗 ' + b.cost;
-    return core[0] ? String(core[0]).replace(/[［］]/g, '') : '';
+    if (core[0]) return String(core[0]).replace(/[［］]/g, '');
+    // 消耗品/材料通常没有基础值，行内给一句描述，别只剩一个「—」。
+    const text = String(it.desc || it.effectText || '').replace(/\s+/g, ' ').trim();
+    return text ? (text.length > 28 ? text.slice(0, 28) + '…' : text) : '';
+}
+
+function canEquip(it) {
+    return !!(it && isEquippableSlot(it.slot));
+}
+function canUse(it) {
+    return !!(it && it.slot === 'consumable');
 }
 
 function row(it, src, badge) {
@@ -260,11 +292,15 @@ function holdRows(sh) {
 
 function itemPaneHtml(s, sh) {
     if (!s) return '';
-    // 物品 = 背包 + 已装备；装备过的标「已装备」，不另开一区
-    const list = (s.bag || []).map(it => ({ it, src: 'bag', badge: '' }))
-        .concat((s.equip || []).map(it => ({ it, src: 'equip', badge: '已装备' })));
+    // 物品 = 背包 + 已装备；卡偶尔把消耗品写进「装备」，显示上归回背包，
+    // 既不能标「已装备」，也不能给它装备按钮。
+    const equipRows = (s.equip || []).map(it => canEquip(it)
+        ? { it, src: 'equip', badge: '已装备' }
+        : { it, src: 'bag', badge: '' });
+    const list = (s.bag || []).map(it => ({ it, src: 'bag', badge: '' })).concat(equipRows);
     const catOf = (it) => (it.slot === 'weapon' ? '武器'
-        : (it.slot === 'armor' || it.slot === 'trinket') ? '防具'
+        : it.slot === 'armor' ? '防具'
+        : (it.slot === 'trinket' || it.slot === 'accessory') ? '饰品'
         : it.slot === 'consumable' ? '消耗'
         : it.slot === 'material' ? '材料' : '杂物');
     const chips = CATS.map(c => {
@@ -345,8 +381,11 @@ function sheetHtml(it, src) {
         ? `<button type="button" class="wv-btn" data-wv-act="unequip" data-name="${esc(it.name)}">卸下</button>`
         : src === 'skill'
             ? ''
-            : `<button type="button" class="wv-btn" data-wv-act="equip" data-name="${esc(it.name)}">装备</button>
-               <button type="button" class="wv-btn ghost" data-wv-act="use" data-name="${esc(it.name)}">使用</button>`;
+            : canEquip(it)
+                ? `<button type="button" class="wv-btn" data-wv-act="equip" data-name="${esc(it.name)}">装备</button>`
+                : canUse(it)
+                    ? `<button type="button" class="wv-btn" data-wv-act="use" data-name="${esc(it.name)}">使用</button>`
+                    : '';
     return `<div class="wv-sheetmask" data-wv-close="1"></div>
       <div class="wv-sheet">
         <div class="wv-sheethd">${qChip(it.quality)}<b>${esc(it.name)}</b><span class="wv-x" data-wv-close="1">✕</span></div>

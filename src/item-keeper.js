@@ -987,15 +987,42 @@ const ItemKeeper = (function () {
          * 把伤害削到只剩「威力 + 武器攻击」。现在按 pack.attrs 取，包没给才退回五维。
          */
         var attrNames = (pack && pack.attrs && pack.attrs.length) ? pack.attrs.slice() : DEFAULT_ATTRS.slice();
-        var src = hero['属性'] || {};
+        // 卡作者对五维的容器叫法不统一：属性 / 基础属性 / 五维 / 属性值。
+        // 只认「属性」时，换一张卡就会全 0，而且不报错。这里做别名，不猜内容。
+        var src = hero['属性'] || hero['基础属性'] || hero['核心属性'] || hero['五维'] || hero['属性值'] || hero['属性面板'] || hero['attrs'] || {};
+        // 有些卡会先放一个空的「属性」，真正的数值在「基础属性」里；不能把空对象当成有效来源。
+        if (!src || (typeof src === 'object' && !Array.isArray(src) && !Object.keys(src).length)) {
+            src = hero['基础属性'] || hero['核心属性'] || hero['五维'] || hero['属性值'] || hero['属性面板'] || hero['attrs'] || {};
+        }
+        if (Array.isArray(src)) {
+            var srcMap = {};
+            src.forEach(function (row) {
+                if (!row || typeof row !== 'object') return;
+                var key = row['名称'] || row['名字'] || row['属性'] || row.name || row.key;
+                var val = row['数值'] !== undefined ? row['数值'] : (row.value !== undefined ? row.value : row['值']);
+                if (key) srcMap[key] = val;
+            });
+            src = srcMap;
+        }
+        var attrNumber = function (v) {
+            if (v !== null && typeof v === 'object') {
+                var keys = ['基础', '当前', '值', '数值', 'base', 'current', 'value', 'val'];
+                for (var i = 0; i < keys.length; i++) {
+                    if (v[keys[i]] !== undefined) return Number(v[keys[i]]) || 0;
+                }
+                return 0;
+            }
+            var n = Number(v);
+            return isFinite(n) ? n : 0;
+        };
         var attrs = {};
-        attrNames.forEach(function (n) { attrs[n] = Number(src[n] || 0); });
+        attrNames.forEach(function (n) { attrs[n] = attrNumber(src[n]); });
         // 卡里还有别的纯数值属性（不在包里）也带上：只用于展示，不参与语义映射
         Object.keys(src).forEach(function (n) {
             if (attrs[n] !== undefined) return;
             var v = src[n];
             if (v === null || typeof v === 'object') return;
-            var num = Number(v);
+            var num = attrNumber(v);
             if (isFinite(num)) attrs[n] = num;
         });
         // 语义槽：引擎只认这五个键，卡里没有对应概念就留 0（战斗内核用它，不认中文词）
@@ -1016,6 +1043,8 @@ const ItemKeeper = (function () {
         var combat = { hit: 0, eva: 0, init: 0, resist: 0 };
         var craftChecks = 0;
         var CHECK_ROLE = { CHECKUP_STR: 'str', CHECKUP_AGI: 'agi', CHECKUP_CON: 'con', CHECKUP_INT: 'int', CHECKUP_SPI: 'spi' };
+        var seenCheckRoles = {};
+        var seenCraft = false;
         equipMods.forEach(function (m) {
             if (!m) return;
             var id = String(m.lexId || m.id || '');
@@ -1027,16 +1056,57 @@ const ItemKeeper = (function () {
             var role = CHECK_ROLE[id];
             if (role) {
                 var label = roles[role];
-                if (label) checks[label] = (checks[label] || 0) + v;
+                if (label) { checks[label] = (checks[label] || 0) + v; seenCheckRoles[role] = true; }
             }
             if (id === 'HIT_UP') combat.hit += v;
             else if (id === 'EVA_UP') combat.eva += v;
             else if (id === 'INIT_UP') combat.init += v;
             else if (id === 'RESIST_UP') combat.resist += v;
-            if (/生产检定/.test(String(m.text || ''))) craftChecks += v;
+            if (/生产检定/.test(String(m.text || ''))) { craftChecks += v; seenCraft = true; }
         });
 
+        // 有些卡把「敏捷检定 +1」写在标签/效果行里，没有生成 CHECKUP 词条。
+        // 只吃 CHECKUP 会让五维检定永远显示 0；这里补读展示文本，已有词条的角色不重复加。
+        var labelToRole = {};
+        Object.keys(roles).forEach(function (r) { if (roles[r]) labelToRole[roles[r]] = r; });
+        Object.keys(buckets.equip).forEach(function (n) {
+            var rec = items && (items['equip:' + n] || items['bag:' + n]);
+            if (!rec) return;
+            var blob = [
+                Array.isArray(rec.tags) ? rec.tags.join(' ') : '',
+                rec.effectText || '',
+                rec.desc || '',
+                rec.raw || '',
+            ].join(' ');
+            var re = /(力量|敏捷|体质|智力|精神)\s*检定\s*[:：]?\s*([+-]?\d+)/g;
+            var m;
+            while ((m = re.exec(blob)) !== null) {
+                var role = labelToRole[m[1]];
+                if (!role || seenCheckRoles[role]) continue;
+                var val = Number(m[2]);
+                if (!isFinite(val)) continue;
+                checks[m[1]] = (checks[m[1]] || 0) + val;
+                seenCheckRoles[role] = true;
+            }
+            var cm = blob.match(/(命中|闪避|先攻|抵抗)\s*[:：]?\s*([+-]?\d+)/);
+            if (cm) {
+                var ck = { 命中: 'hit', 闪避: 'eva', 先攻: 'init', 抵抗: 'resist' }[cm[1]];
+                var cv = Number(cm[2]);
+                if (ck && isFinite(cv) && !combat['_seen_' + ck]) {
+                    combat[ck] += cv;
+                    combat['_seen_' + ck] = true;
+                }
+            }
+            if (!seenCraft && /生产检定\s*[:：]?\s*([+-]?\d+)/.test(blob)) {
+                var pm = blob.match(/生产检定\s*[:：]?\s*([+-]?\d+)/);
+                if (pm) { craftChecks += Number(pm[1]) || 0; seenCraft = true; }
+            }
+        });
+        // 清理内部去重标记，避免它们出现在 UI 的战斗修正对象里
+        ['hit', 'eva', 'init', 'resist'].forEach(function (k) { delete combat['_seen_' + k]; });
+
         return {
+            name: String(hero['姓名'] || hero['名字'] || hero['角色名'] || hero['玩家名'] || hero['name'] || ''),
             level: lv,
             tier: tierName,
             tierIndex: tierIndexByLevel(lv),
@@ -1091,8 +1161,12 @@ const ItemKeeper = (function () {
         if (!Object.prototype.hasOwnProperty.call(bag, name)) {
             return { ok: false, reason: 'not_in_bag', name: name };
         }
-        var item = bag[name];
         var rec = items && (items['bag:' + name] || items['equip:' + name]);
+        // 消耗品/材料/技能永远不是可穿戴物；UI 已隐藏按钮，这里再做一次硬闸。
+        if (rec && (rec.slot === 'consumable' || rec.slot === 'material' || rec.slot === 'skill')) {
+            return { ok: false, reason: 'not_equippable', name: name, slot: rec.slot };
+        }
+        var item = bag[name];
         var pos = position || fld(item, POS_KEYS, '') || slotDefaultPos(rec && rec.slot);
 
         var displaced = null;
@@ -1127,12 +1201,23 @@ const ItemKeeper = (function () {
     function useItem(statData, items, name, times, opts) {
         opts = opts || {};
         var buckets = readBuckets(statData);
-        var bag = buckets.bag;
-        if (!Object.prototype.hasOwnProperty.call(bag, name)) {
+        var bag = buckets.bag, equip = buckets.equip;
+        var fromEquip = false;
+        var entry = null;
+        if (Object.prototype.hasOwnProperty.call(bag, name)) {
+            entry = bag[name];
+        } else if (Object.prototype.hasOwnProperty.call(equip, name)) {
+            // 旧数据/AI 把药品塞进装备栏：仍然允许使用，用完从原桶扣。
+            var er = items && items['equip:' + name];
+            if (er && er.slot && er.slot !== 'consumable') {
+                return { ok: false, reason: 'not_in_bag', name: name };
+            }
+            entry = equip[name];
+            fromEquip = true;
+        } else {
             return { ok: false, reason: 'not_in_bag', name: name };
         }
         var n = Math.max(1, Number(times) || 1);
-        var entry = bag[name];
         var have = countOf(entry);
         if (have < n) return { ok: false, reason: 'not_enough', name: name, have: have, need: n };
 
@@ -1166,7 +1251,12 @@ const ItemKeeper = (function () {
         }
 
         var left = have - n;
-        if (left <= 0) removeFromBucket(bag, name); else setFld(entry, COUNT_KEYS, left);
+        if (left <= 0) {
+            if (fromEquip) removeFromBucket(equip, name);
+            else removeFromBucket(bag, name);
+        } else {
+            setFld(entry, COUNT_KEYS, left);
+        }
 
         return {
             ok: true, name: name, used: n, left: Math.max(0, left),

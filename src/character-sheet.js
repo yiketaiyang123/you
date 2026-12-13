@@ -64,7 +64,17 @@ export function emptySheet() {
     };
 }
 
-/** 物品记录 → 统一形状（不重算数值，只搬字段）。 */
+/** 物品槽位是否属于“穿戴”而不是背包消耗品/材料。 */
+export function isEquippableSlot(slot) {
+    const s = String(slot || '');
+    return s === 'weapon' || s === 'armor' || s === 'trinket' || s === 'accessory' || s === 'other';
+}
+
+/**
+ * 物品记录 → 统一形状（不重算数值，只搬字段）。
+ * position 必须保留：`slotKeyOf` 靠「左腰系挂 / 戒指 / 头」细分槽位；
+ * 旧版本把它丢了，结果所有饰品都掉进 other，装备栏看起来是空的。
+ */
 function normalizeItem(it) {
     it = obj(it);
     return {
@@ -74,6 +84,7 @@ function normalizeItem(it) {
         type: str(it.type || it['类型'] || ''),
         tags: arr(it.tags).slice(),
         desc: str(it.desc || it['描述'] || ''),
+        position: str(it.position || it['位置'] || ''),
         base: obj(it.base),
         bonus: obj(it.bonus),
         mods: arr(it.mods).slice(),
@@ -102,6 +113,7 @@ export function slotKeyOf(it) {
         if (/手|腕|臂|护腕/.test(pos)) return 'hands';
         if (/腿|裤|裙/.test(pos)) return 'legs';
         if (/鞋|靴|足/.test(pos)) return 'feet';
+        if (/腰|带|束/.test(pos)) return 'waist';
         return 'body';
     }
     if (slot === 'trinket' || slot === 'accessory') {
@@ -155,14 +167,16 @@ export function importFromSnapshot(snap, opts = {}) {
     };
     out.pools = normalizePools(s.pools);
 
-    out.equipment.list = arr(s.equip).map(normalizeItem);
+    out.equipment.list = arr(s.equip).map(normalizeItem).filter(it => isEquippableSlot(it.slot));
     out.equipment.list.forEach((it) => {
         const k = slotKeyOf(it);
         const target = SLOT_KEYS[k] ? k : 'other';
         out.equipment.slots[target].push(it);
         if (target === 'other') out.equipment.loose.push(it);
     });
-    out.bag = arr(s.bag).map(normalizeItem);
+    // 卡/正文偶尔把消耗品误塞进「装备」；它们不能占装备位，放回背包供使用。
+    const strayEquip = arr(s.equip).map(normalizeItem).filter(it => !isEquippableSlot(it.slot));
+    out.bag = arr(s.bag).map(normalizeItem).concat(strayEquip);
     out.skills = arr(s.skills).map(normalizeItem);
     out.effects = arr(s.effects || hero.effects || hero['状态效果']).slice();
     out.temporary = arr(s.temporary).slice();
@@ -219,4 +233,4 @@ export function validateSheet(sheet) {
     return { ok: errors.length === 0, errors };
 }
 
-export default { SHEET_VERSION, SLOT_DEFS, emptySheet, importFromSnapshot, mergeSheet, validateSheet, slotKeyOf };
+export default { SHEET_VERSION, SLOT_DEFS, emptySheet, importFromSnapshot, mergeSheet, validateSheet, slotKeyOf, isEquippableSlot };

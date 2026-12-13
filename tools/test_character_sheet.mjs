@@ -79,6 +79,12 @@ ok(bare.pools.hp.max === 0 && bare.pools.hp.cur === 0, '没有资源就 0');
 ok(bare.equipment.list.length === 0 && bare.temporary.length === 0, '没有装备/临时角色就空');
 ok(validateSheet(bare).ok, '空快照也能渲染');
 
+console.log('\n[5] 误入装备栏的消耗品');
+const stray = importFromSnapshot({ equip: [{ name: '草药膏', slot: 'consumable', type: '消耗品', count: 1 }], bag: [] });
+ok(stray.equipment.list.length === 0, '消耗品不占装备位');
+ok(stray.bag.length === 1 && stray.bag[0].name === '草药膏', '消耗品回到背包');
+ok(validateSheet(stray).ok, '修正后结构仍合法');
+
 console.log(`\n角色数据模型：${pass} 通过 / ${fail} 失败`);
 if (fail) { bad.forEach(b => console.log('  [FAIL]', b)); process.exit(1); }
 console.log('✅ CharacterSheet 形状稳定，MVU 缺字段不编造');
