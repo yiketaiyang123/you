@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     },
     // 静态物品/技能协议与生产协议的生效闸门：必须先在设置里完成冲突条目接管。
     // 两条独立开关；只开模块但没接管时不注入，避免和卡内旧规则同时生效。
+    takeoverActive: false,
     itemProtocolActive: false,
     craftProtocolActive: false,
     // 战报自动回灌：收战后由插件替你发一条最短消息，战报贴在它后面交给正文 AI。

@@ -24,6 +24,7 @@ export const TASK_LABEL = Object.freeze({
 /** 设置页新增字段的默认值（合并进 DEFAULT_SETTINGS 的语义，不改旧字段）。 */
 export const UI_DEFAULTS = Object.freeze({
     initialized: false,          // 首次引导是否完成（只弹一次）
+    takeoverActive: false,       // 本聊天是否已应用冲突条目接管；只有它为 true 才允许静态协议注入
     itemProtocolActive: false,   // 物品/技能静态协议是否允许生效（接管完成 + 玩家单独打开）
     craftProtocolActive: false,  // 生产制作静态协议是否允许生效（与物品分开）
     apiPresets: [],              // [{id,name,baseUrl,apiKey,model,timeoutMs,channel,proxyTemplate}]
@@ -84,8 +85,10 @@ export function normalizeUiSettings(raw) {
         ? 'worldbook'
         : (raw?.bridgeMode === 'prompt' && prefSet ? 'prompt' : 'worldbook');
     s.bridgePrefSet = prefSet || raw?.bridgeMode === 'worldbook';
-    // 旧配置没有这两个字段 → 默认不生效；旧版单开关为 true 时迁移成两条都开。
+    // 旧配置没有这些字段 → 默认不生效；旧版单开关为 true 时迁移成两条都开。
     const legacyProtocol = raw?.itemProtocolActive === true;
+    s.takeoverActive = raw?.takeoverActive === true
+        || (raw?.takeoverActive === undefined && legacyProtocol);
     s.itemProtocolActive = raw?.itemProtocolActive === true;
     s.craftProtocolActive = raw?.craftProtocolActive === undefined
         ? legacyProtocol

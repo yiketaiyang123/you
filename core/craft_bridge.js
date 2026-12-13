@@ -39,8 +39,8 @@ function sameText(a, b) {
 function enabled(settings) {
     const m = settings && settings.modules;
     const moduleOn = !(m && m.ITEM_CRAFT === false);
-    const takeoverDone = !!(settings && settings.craftProtocolActive === true);
-    return moduleOn && takeoverDone;
+    const takeoverDone = !!(settings && settings.takeoverActive === true);
+    return moduleOn && takeoverDone && settings.craftProtocolActive === true;
 }
 
 /** 对外暴露闸门，供设置页/测试判断“为什么没注入”。 */

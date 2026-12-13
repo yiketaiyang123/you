@@ -40,11 +40,13 @@ ok(getItemBridgeInfo().hasProtocol === true, '物品协议可注入');
 ok(getCraftBridgeInfo().hasProtocol === true, '生产协议可注入');
 ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true } }) === false, '没接管时物品协议不生效');
 ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true } }) === false, '没接管时生产协议不生效');
-ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, itemProtocolActive: true }) === true, '接管后物品协议生效');
-ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, craftProtocolActive: true }) === true, '接管后生产协议生效');
-ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, craftProtocolActive: true }) === false, '只开生产不会误开物品协议');
-ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, itemProtocolActive: true }) === false, '只开物品不会误开生产协议');
-ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: false }, itemProtocolActive: true }) === false, '模块关闭时物品协议不生效');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, itemProtocolActive: true }) === false, '只开物品开关但没接管也不生效');
+ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, craftProtocolActive: true }) === false, '只开生产开关但没接管也不生效');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, itemProtocolActive: true }) === true, '接管后物品协议生效');
+ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, craftProtocolActive: true }) === true, '接管后生产协议生效');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, craftProtocolActive: true }) === false, '只开生产不会误开物品协议');
+ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, itemProtocolActive: true }) === false, '只开物品不会误开生产协议');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: false }, takeoverActive: true, itemProtocolActive: true }) === false, '模块关闭时物品协议不生效');
 
 console.log('[4] 真实正文 AI 输出回放');
 const real = fs.readFileSync(new URL('./fixtures/real_ai_item_2026-12-13.txt', import.meta.url), 'utf8');
