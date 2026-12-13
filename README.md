@@ -1,6 +1,8 @@
 # 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.17.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1**，`world_pack_init` **v1.3** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.18.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1**，`world_pack_init` **v1.3** · 交付仓库 `yiketaiyang123/you`
+>
+> v2.18.0：**角色页原型头部 + CharacterSheet 影子状态 + 协议反查**。角色页补齐头像位、身份、生命层级、HP/MP/SP、五维/五维检定/战斗修正/攻防/生产/状态效果；插件按聊天保存 `CharacterSheet`，MVU 只做导入与最小镜像；`parseByLexicon` 能把协议效果行反查成引擎词条；世界书接管后立即同步桥接协议；生产与掉落只出品质原型，数值交给正文 AI 补全。
 >
 > v2.17.0：**战斗单位来源分清**。玩家与卡内队友的数值一律从插件角色页（MVU 派生）读；敌人与剧情临时帮手由正文 AI 现场生成并夹紧。`BATTLE_SIGNAL` 新增 `friends` 字段（上限 4 个），战斗协议升 v1.1 明确「数值归属」——卡里有的人 AI 不许给，卡里没有的人才写进 `friends`。新增 `core/party.js` 读队伍容器（map / 数组 / 英文键 / 修仙卡属性名都认，混在队伍里的材料不会被当成人）；收战只写主角一个人的 HP/MP/SP，队友与临时友方不落 MVU；我方最多 5 人（含主角），超出的按卡内顺序截断。
 >

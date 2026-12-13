@@ -143,7 +143,7 @@ import {
 import { keepItemBridge, removeItemBridge, getItemBridgeInfo, ITEM_BRIDGE_NAME } from './core/item_bridge.js';
 import { activeModules } from './core/schema_validator.js';
 
-const VERSION = '2.17.0';
+const VERSION = '2.18.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
