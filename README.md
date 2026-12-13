@@ -1,6 +1,13 @@
 # 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.18.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1**，`world_pack_init` **v1.3** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.18.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1**，`world_pack_init` **v1.3（遗留待删）** · 交付仓库 `yiketaiyang123/you`
+>
+> **当前阶段口径（2026-12-13，先读）**
+> - 只服务**命定西幻**这张卡；五维固定为 **力量 / 敏捷 / 体质 / 智力 / 精神**，不再使用“本世界原词/任意属性”。
+> - **目标**：数值表、物品与技能生成协议、生产制作协议都走**插件静态协议**，不读取角色卡原表，不调 API 分析卡的世界规则或编译词表。**当前代码仍是过渡态**：`worldpack` / `lexicon` 链还在，尚未完成删除；不要把“目标”当成“已实装”。
+> - `worldpack`（世界规则解析）与 `lexicon`（物品词表编译）是**遗留链路，待删除**；不要把它们当现役架构，也不要继续扩展。
+> - 目标形态是四条独立常驻协议：**地图与空间探索 / 战斗 / 物品与技能生成 / 生产制作**；每条单独开关、单独注入、单独移除。
+> - 修仙/其他模板是后续阶段：命定西幻完全跑通后再做模板替换，当前不假装兼容。
 >
 > v2.18.0：**角色页原型头部 + CharacterSheet 影子状态 + 协议反查**。角色页补齐头像位、身份、生命层级、HP/MP/SP、五维/五维检定/战斗修正/攻防/生产/状态效果；插件按聊天保存 `CharacterSheet`，MVU 只做导入与最小镜像；`parseByLexicon` 能把协议效果行反查成引擎词条；世界书接管后立即同步桥接协议；生产与掉落只出品质原型，数值交给正文 AI 补全。
 >
