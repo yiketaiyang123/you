@@ -1133,6 +1133,9 @@ async function onScanTakeover() {
                 if (!uids.length) { toast('没有勾选任何条目，未做改动', 'err'); return; }
                 try {
                     const r = await applyTakeover({ ...ctx.getCtx(), state: await ctx.getState() }, scan, uids);
+                    // 关掉原规则后，必须立刻把插件桥接协议（含物品生成协议）补上；
+                    // 否则会出现「原条目关了、新协议还没写」的空窗。
+                    try { await ctx.syncBridge?.(); } catch (e) { console.warn('[WOA] 接管后同步桥接失败', e); }
                     let msg = '已关闭 ' + r.closed + ' 条冲突条目';
                     if (r.alreadyOff > 0) msg += '（' + r.alreadyOff + ' 条原本就是关的）';
                     if (r.skipped && r.skipped.length) msg += '；' + r.skipped.length + ' 条未找到';
