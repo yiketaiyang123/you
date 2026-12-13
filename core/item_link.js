@@ -15,6 +15,7 @@ import { formatItem } from '../src/protocol_format.js';
 
 import ItemKeeper from '../src/item-keeper.js';
 import { readPartyUnits } from './party.js';
+import { getLexicon } from './lexicon_store.js';
 
 let keeper = null;
 let MvuRef = null;
@@ -332,6 +333,10 @@ export function installItemLink(deps = {}) {
         // 世界规则包：传函数而不是快照，玩家重新解析规则后不必重装 keeper。
         // 不传时 item-keeper 内部退回内置的命定之诗刻度。
         pack: typeof deps.getPack === 'function' ? deps.getPack : deps.pack,
+        // 协议反查用：当前世界编译出的 term/alias；没有就只用内置 61 条名称。
+        lexicon: () => {
+            try { return getLexicon(); } catch (_) { return null; }
+        },
         // 内存缓存 + 异步落盘：数值本身由确定性种子决定，丢了也能从 stat_data 重算，
         // 持久化只为记住 archived / uid，所以不必强一致。
         store: {

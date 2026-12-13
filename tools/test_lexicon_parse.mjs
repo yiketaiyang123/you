@@ -1,0 +1,64 @@
+/**
+ * test_lexicon_parse.mjs — 协议效果行反查
+ * 目标：写得出来，也读得回去；认不出的段不猜。
+ */
+import { buildNameIndex, parseSegment, parseLine, parseItemProtocol } from '../src/lexicon_parse.js';
+import ItemKeeper from '../src/item-keeper.js';
+
+let pass = 0, fail = 0;
+const bad = [];
+function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefined ? ' → ' + JSON.stringify(x) : '')); } }
+
+const index = buildNameIndex(null);
+console.log('\n[1] 单段');
+ok(parseSegment('自身', index) === null, '对象段不是词条');
+ok(parseSegment('常驻', index) === null, '时机段不是词条');
+const flat = parseSegment('附加5级额外固定伤害', index);
+ok(flat && flat.id === 'FLAT_DMG' && flat.lv === 5, '附加5级额外固定伤害 → FLAT_DMG 5', flat && { id: flat.id, lv: flat.lv });
+const pen = parseSegment('附加4级破甲', index);
+ok(pen && pen.id === 'ARMOR_PEN' && pen.lv === 4, '附加4级破甲 → ARMOR_PEN 4', pen && { id: pen.id, lv: pen.lv });
+const chk = parseSegment('力量检定+5', index);
+ok(chk && chk.id === 'CHECKUP_STR' && chk.lv === 3, '力量检定+5 → CHECKUP_STR 3（值反推等级）', chk && { id: chk.id, lv: chk.lv });
+const eva = parseSegment('闪避+2', index);
+ok(eva && eva.id === 'EVA_UP' && eva.lv === 3, '闪避+2 → EVA_UP 3（值反推等级）', eva && { id: eva.id, lv: eva.lv });
+
+console.log('\n[2] 整行');
+const line = parseLine('［自身］［常驻］［附加5级额外固定伤害］［附加4级破甲］', index);
+ok(line.length === 2, '一行两个词条', line.length);
+ok(line[0].id === 'FLAT_DMG' && line[1].id === 'ARMOR_PEN', '顺序保持');
+const sea = parseLine('［自身］［行动时］［施加6级凝霜蚀海］［持续2回合］', index);
+ok(sea.length === 1 && sea[0].id === 'SHIHAI_INT' && sea[0].lv === 6, '凝霜蚀海');
+
+console.log('\n[3] 物品解析');
+const it = {
+    名称: '霜铁长剑', 品质: '传说', 类型: '单手剑',
+    标签: ['攻击: 160'],
+    效果: '［自身］［常驻］［附加5级额外固定伤害］［力量检定+5］',
+};
+const p = parseItemProtocol(it, null);
+ok(p.lex.length === 2, '解析出两条词条', p.lex);
+ok(p.lex.some(x => x.id === 'FLAT_DMG') && p.lex.some(x => x.id === 'CHECKUP_STR'), 'id 正确');
+ok(p.mods.some(m => m.lexId === 'FLAT_DMG') && p.mods.some(m => m.lexId === 'CHECKUP_STR'), '属性/附加进 mods');
+ok(p.effects.length === 0, '没有状态词条');
+const it2 = { 名称: '蚀海剑', 品质: '史诗', 效果: '［自身］［行动时］［施加6级凝霜蚀海］［持续2回合］' };
+const p2 = parseItemProtocol(it2, null);
+ok(p2.lex.length === 1 && p2.effects.length === 1 && p2.effects[0].id === 'SHIHAI_INT', '状态词条进 effects');
+
+console.log('\n[4] 不猜');
+const p3 = parseItemProtocol({ 名称: '怪东西', 效果: '［自身］［常驻］［某种不存在的能力］' }, null);
+ok(p3.lex.length === 0, '未知词条不硬塞');
+ok(p3.unknown.indexOf('某种不存在的能力') >= 0, '未知段进入 unknown 供诊断', p3.unknown);
+
+console.log('\n[5] 接进 forge：协议优先，不再随机');
+const forged = ItemKeeper.forge(it, 'equip', 'x', null, { random: false });
+ok(forged.base && forged.base.atk === 160, '基础值仍来自卡面', forged.base);
+ok(forged.lex.length === 2 && forged.mods.some(m => m.lexId === 'CHECKUP_STR'), '词条来自协议反查', forged.lex);
+ok(forged.parsed === true && forged.prototype === false, '标记已解析');
+const protoForged = ItemKeeper.forge(it2, 'equip', 'x', null, { prototypeOnly: true });
+ok(protoForged.base === null && protoForged.effects.length === 1, '原型模式也能带回协议状态词条', protoForged);
+const noProtocol = ItemKeeper.forge({ 名称: '无数字长剑', 品质: '稀有', 类型: '武器' }, 'equip', 'x', null, { random: false });
+ok(noProtocol.base === null && noProtocol.prototype === true, '没协议也没数值 → 原型');
+
+console.log(`\n协议反查：${pass} 通过 / ${fail} 失败`);
+if (fail) { bad.forEach(x => console.log('  [FAIL]', x)); process.exit(1); }
+console.log('✅ 协议效果行可反查到引擎 id/等级，未知段不猜');

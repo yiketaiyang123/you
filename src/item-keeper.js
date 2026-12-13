@@ -16,6 +16,7 @@
  * Node 下可直接 require 做单元测试（不依赖酒馆）。
  */
 import { pickLexicon, toLexList, attrHint, QUALITY_LEVEL } from './lexicon_pick.js';
+import { parseItemProtocol } from './lexicon_parse.js';
 
 const ItemKeeper = (function () {
     'use strict';
@@ -585,6 +586,9 @@ const ItemKeeper = (function () {
         }
 
         var tier = tierOf(quality, pack);
+        // 协议反查：正文 AI 按协议写的效果行，优先于随机抽词条。
+        var parsedProtocol = parseItemProtocol(item, opts.lexicon);
+        var hasProtocol = parsedProtocol.lex.length > 0;
 
         // 「其它」类（书籍 / 杂物 / 奇物 / 剧情物品）不参与战斗：
         // 原样保留卡内信息，不生成战斗数值、不抽词条。
@@ -607,6 +611,24 @@ const ItemKeeper = (function () {
         // 但卡面已经写死的数值仍然优先——唯一装备也常有「攻击: 999」。
         if (!tier) {
             var uniqueBase = cardBaseOf(item, slot);
+            if (hasProtocol) {
+                return {
+                    name: name, slot: slot, quality: quality, unique: true,
+                    type: String(fld(item, TYPE_KEYS, '') || ''),
+                    tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
+                    desc: String(fld(item, DESC_KEYS, '') || ''),
+                    effectText: effectTextOf(item),
+                    fields: snapshotFields(item),
+                    base: uniqueBase || null,
+                    bonus: null,
+                    mods: parsedProtocol.mods,
+                    effects: parsedProtocol.effects,
+                    lex: parsedProtocol.lex,
+                    raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
+                    parsed: true,
+                    prototype: !uniqueBase,
+                };
+            }
             if (!uniqueBase && prototypeOnly) {
                 return {
                     name: name, slot: slot, quality: quality, unique: true,
@@ -636,7 +658,7 @@ const ItemKeeper = (function () {
 
         // 卡面数值优先；卡里没写才按品质区间随机。
         var cardBase = cardBaseOf(item, slot);
-        if (!cardBase && prototypeOnly) {
+        if (!cardBase && !hasProtocol && prototypeOnly) {
             return {
                 name: name, slot: slot, quality: quality, unique: false,
                 type: String(fld(item, TYPE_KEYS, '') || ''),
@@ -651,7 +673,7 @@ const ItemKeeper = (function () {
         }
 
         var rng = rngFrom(hash32([salt || '', name, quality, slot].join('|')));
-        var base = cardBase || baseFor(rng, slot, tier.name, pack, opts.ratio);
+        var base = cardBase || (prototypeOnly ? null : baseFor(rng, slot, tier.name, pack, opts.ratio));
         var bonus = null;
         if (cardBase && cardBase.hp != null) {
             bonus = { hp: cardBase.hp };
@@ -680,6 +702,22 @@ const ItemKeeper = (function () {
             parsed: true,
             prototype: false
         };
+
+        // 正文 AI 按协议写好了：直接用反查结果，不再随机抽词条。
+        if (hasProtocol) {
+            out.mods = parsedProtocol.mods;
+            out.effects = parsedProtocol.effects;
+            out.lex = parsedProtocol.lex;
+            out.parsed = true;
+            out.prototype = !base;
+            return out;
+        }
+        // 原型模式：卡面有基础值就保留，但没有协议词条时不再随机补词条/特效。
+        if (prototypeOnly) {
+            out.prototype = !base;
+            out.parsed = !!base;
+            return out;
+        }
 
         // 词条：一律从 61 条库抽（普通/优良池小是设定，不是 bug）。
         // 材料/半成品不写战斗词条（卡：只写 DC 修正与材料特性）。
@@ -1250,6 +1288,15 @@ const ItemKeeper = (function () {
             return p;
         }
 
+        /** 当前世界词表：协议反查用；拿不到就只用内置 61 条名称。 */
+        function lexiconNow() {
+            var l = opts.lexicon;
+            if (typeof l === 'function') {
+                try { return l(); } catch (e) { return null; }
+            }
+            return l || null;
+        }
+
         function state() {
             var s = store.get() || {};
             if (!s.items) s.items = {};
@@ -1310,7 +1357,7 @@ const ItemKeeper = (function () {
                 // 卡里的物品名是 map 的 key，条目本身没有「名称」字段；
                 // 补进去，否则 rec.name 为空，UI 与日志全是一串空白。
                 var src = Object.assign({}, x.item, { 名称: x.name });
-                var rec = forge(src, x.bucket, opts.salt, packNow(), { random: random });
+                var rec = forge(src, x.bucket, opts.salt, packNow(), { random: random, lexicon: lexiconNow() });
                 rec.uid = uid;
                 rec.firstSeen = Date.now();
                 rec.count = countOf(x.item);
@@ -1673,6 +1720,7 @@ const ItemKeeper = (function () {
             store: store,
             // 运行时只出品质原型；数值等正文 AI 写回后再读。
             random: false,
+            lexicon: options.lexicon,
             // 世界规则包直通：对象或 () => pack 都行，不给就退回内置刻度
             pack: options.pack
         });
