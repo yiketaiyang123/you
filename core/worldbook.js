@@ -33,7 +33,7 @@ import {
     WOA_BRIDGE_UID,
 } from './st_adapter.js';
 import { buildFilterMessages } from '../prompts/index.js';
-import { keepBridge } from './bridge_entry.js';
+import { keepBridge, removeBridge } from './bridge_entry.js';
 import { isCombatBridgeName } from './combat_bridge.js';
 import { showThinking, hideThinking } from '../ui/thinking.js';
 import { requestJson, describeError } from './api_client.js';
@@ -290,6 +290,7 @@ export async function restoreWorldbook(ctx) {
     const out = { ok: true, restored: 0, failed: [], worldbookModified: false, tokenCost: 0 };
     if (!snap || !snap.world_name || !Array.isArray(snap.entries)) {
         await clearAllPrompts();
+        try { await removeBridge(); } catch (_) { /* noop */ }
         await write(scope, 'takeover', null);
         return out;
     }
@@ -330,6 +331,8 @@ export async function restoreWorldbook(ctx) {
     }
 
     await clearAllPrompts();
+    // 还原卡内规则后，四条插件协议必须一起摘掉；否则旧卡规则和插件协议会同时生效。
+    try { await removeBridge(); } catch (_) { /* noop */ }
     await write(scope, 'takeover', null);
     return out;
 }

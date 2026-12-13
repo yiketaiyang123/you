@@ -24,6 +24,7 @@ export const TASK_LABEL = Object.freeze({
 /** 设置页新增字段的默认值（合并进 DEFAULT_SETTINGS 的语义，不改旧字段）。 */
 export const UI_DEFAULTS = Object.freeze({
     initialized: false,          // 首次引导是否完成（只弹一次）
+    itemProtocolActive: false,   // 物品/生产静态协议是否允许生效（接管完成才为 true）
     apiPresets: [],              // [{id,name,baseUrl,apiKey,model,timeoutMs,channel,proxyTemplate}]
     taskRoutes: { daily: '', map: '', filter: '', storage: '' },
     bridgeText: '',              // 玩家自定义桥接协议正文；空 = 用 buildBridgePrompt() 默认
@@ -82,6 +83,8 @@ export function normalizeUiSettings(raw) {
         ? 'worldbook'
         : (raw?.bridgeMode === 'prompt' && prefSet ? 'prompt' : 'worldbook');
     s.bridgePrefSet = prefSet || raw?.bridgeMode === 'worldbook';
+    // 旧配置没有这个字段 → 默认不生效，必须重新接管一次。
+    s.itemProtocolActive = raw?.itemProtocolActive === true;
     // 注入块显示开关：默认开（关闭后仍照常发送，只是聊天界面会露出注入文本）
     s.hideInjection = raw?.hideInjection !== false;
     // v1.5.2：世界书按任务加载。默认基础任务不加载（它只做位置与地图维护），

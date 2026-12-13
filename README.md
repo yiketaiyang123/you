@@ -1,6 +1,6 @@
 # 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.18.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.19.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
 >
 > **当前阶段口径（2026-12-13，先读）**
 > - 只服务**命定西幻**这张卡；五维固定为 **力量 / 敏捷 / 体质 / 智力 / 精神**，不再使用“本世界原词/任意属性”。
@@ -8,6 +8,8 @@
 > - **已删除**：`worldpack`（世界规则解析）与 `lexicon`（物品词表编译）两条 AI 任务、对应提示词、设置页入口和旧测试。
 > - 四条独立常驻协议：**地图与空间探索 / 战斗 / 物品与技能生成 / 生产制作**；每条单独开关、单独注入、单独移除。物品协议与生产协议已实机写入并读回验证。
 > - 修仙/其他模板是后续阶段：命定西幻完全跑通后再做模板替换，当前不假装兼容。
+>
+> **v2.19.0**：**静态协议 + 固定命定西幻规则**。删除 `worldpack` / `lexicon` 两条 AI 任务；新增 `src/rules.js` 固定五维与刻度、`src/protocols.js` 物品/技能与生产协议；四条独立常驻协议；物品/生产协议必须完成接管后才生效；协议效果行新增时机/持续/目标/同名结构校验。
 >
 > v2.18.0：**角色页原型头部 + CharacterSheet 影子状态 + 协议反查**。角色页补齐头像位、身份、生命层级、HP/MP/SP、五维/五维检定/战斗修正/攻防/生产/状态效果；插件按聊天保存 `CharacterSheet`，MVU 只做导入与最小镜像；`parseByLexicon` 能把协议效果行反查成引擎词条；世界书接管后立即同步桥接协议；生产与掉落只出品质原型，数值交给正文 AI 补全。
 >

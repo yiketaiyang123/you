@@ -2,7 +2,7 @@
  * test_lexicon_parse.mjs — 协议效果行反查
  * 目标：写得出来，也读得回去；认不出的段不猜。
  */
-import { buildNameIndex, parseSegment, parseLine, parseItemProtocol } from '../src/lexicon_parse.js';
+import { buildNameIndex, parseSegment, parseLine, parseItemProtocol, validateItemProtocol } from '../src/lexicon_parse.js';
 import ItemKeeper from '../src/item-keeper.js';
 
 let pass = 0, fail = 0;
@@ -55,6 +55,35 @@ const c1 = parseSegment('附加5级霜伤', custom);
 const c2 = parseSegment('附加寒伤', custom); // 带别名的写法
 ok(c1 && c1.id === 'FLAT_DMG', '自定义主词可反查', c1 && c1.id);
 ok(c2 && c2.id === 'FLAT_DMG', '自定义别名可反查', c2 && c2.id);
+
+console.log('\n[4.2] 结构校验：时机 / 持续 / 目标 / 同名');
+const validStatus = validateItemProtocol({
+    效果: '［自身］［行动时］［获得3级格挡］［持续2回合］',
+}, null);
+ok(validStatus.ok, '状态类有目标+时机+持续 → 通过', validStatus.issues);
+
+const noTiming = validateItemProtocol({ 效果: '［自身］［获得3级格挡］［持续2回合］' }, null);
+ok(noTiming.issues.some(x => x.code === 'missing_timing'), '缺时机要报错', noTiming.issues);
+
+const noDuration = validateItemProtocol({ 效果: '［自身］［行动时］［获得3级格挡］' }, null);
+ok(noDuration.issues.some(x => x.code === 'missing_duration'), '缺持续要报错', noDuration.issues);
+
+const noTarget = validateItemProtocol({ 效果: '［行动时］［获得3级格挡］［持续2回合］' }, null);
+ok(noTarget.issues.some(x => x.code === 'missing_target'), '缺目标要报错', noTarget.issues);
+
+const dup = validateItemProtocol({
+    效果: '［自身］［常驻］［附加3级额外固定伤害］\n［自身］［常驻］［附加5级额外固定伤害］',
+}, null);
+ok(dup.issues.some(x => x.code === 'duplicate'), '同名跨行要报错', dup.issues);
+
+const attrPersistent = validateItemProtocol({ 效果: '［自身］［常驻］［力量检定+5］' }, null);
+ok(attrPersistent.ok, '属性类带常驻 → 通过', attrPersistent.issues);
+
+const attrNoPersistent = validateItemProtocol({ 效果: '［自身］［力量检定+5］' }, null);
+ok(attrNoPersistent.issues.some(x => x.code === 'missing_persistent_or_duration'), '属性类缺常驻/限时要报错', attrNoPersistent.issues);
+
+const unknownWord = validateItemProtocol({ 效果: '［自身］［常驻］［不存在的词条］' }, null);
+ok(unknownWord.issues.some(x => x.code === 'unknown'), '未知词条要报错', unknownWord.issues);
 
 console.log('\n[5] 接进 forge：协议优先，不再随机');
 const forged = ItemKeeper.forge(it, 'equip', 'x', null, { random: false });

@@ -35,11 +35,16 @@ function sameText(a, b) {
     return n(a) === n(b);
 }
 
-/** 生产模块开着才维护这条协议。 */
+/** 生产模块开着 + 玩家已完成冲突条目接管，才允许静态协议生效。 */
 function enabled(settings) {
     const m = settings && settings.modules;
-    return !(m && m.ITEM_CRAFT === false);
+    const moduleOn = !(m && m.ITEM_CRAFT === false);
+    const takeoverDone = !!(settings && settings.itemProtocolActive === true);
+    return moduleOn && takeoverDone;
 }
+
+/** 对外暴露闸门，供设置页/测试判断“为什么没注入”。 */
+export function isCraftBridgeEnabled(settings) { return enabled(settings); }
 
 /** 静态生产制作协议；当前命定西幻固定四行业。 */
 function protocolText() {
@@ -177,6 +182,6 @@ export function getCraftBridgeInfo() {
 }
 
 export default {
-    CRAFT_BRIDGE_NAME, isCraftBridgeName, injectCraftBridge, removeCraftBridge,
+    CRAFT_BRIDGE_NAME, isCraftBridgeName, isCraftBridgeEnabled, injectCraftBridge, removeCraftBridge,
     keepCraftBridge, getCraftBridgeInfo,
 };

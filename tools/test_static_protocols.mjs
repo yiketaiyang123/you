@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { ITEM_PROTOCOL, CRAFT_PROTOCOL, PROTOCOL_VERSION } from '../src/protocols.js';
 import { getFixedPack, FIVE_ATTRS, TEMPLATE_NAME } from '../src/rules.js';
-import { getItemBridgeInfo } from '../core/item_bridge.js';
-import { getCraftBridgeInfo } from '../core/craft_bridge.js';
+import { parseItemProtocol, validateItemProtocol } from '../src/lexicon_parse.js';
+import { getItemBridgeInfo, isItemBridgeEnabled } from '../core/item_bridge.js';
+import { getCraftBridgeInfo, isCraftBridgeEnabled } from '../core/craft_bridge.js';
 
 let pass = 0, fail = 0;
 function ok(c, m, d) {
@@ -36,6 +38,29 @@ ok(TEMPLATE_NAME === '命定西幻', '模板名正确');
 ok(PROTOCOL_VERSION === '2026-12-13', '协议版本日期');
 ok(getItemBridgeInfo().hasProtocol === true, '物品协议可注入');
 ok(getCraftBridgeInfo().hasProtocol === true, '生产协议可注入');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true } }) === false, '没接管时物品协议不生效');
+ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true } }) === false, '没接管时生产协议不生效');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, itemProtocolActive: true }) === true, '接管后物品协议生效');
+ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, itemProtocolActive: true }) === true, '接管后生产协议生效');
+ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: false }, itemProtocolActive: true }) === false, '模块关闭时物品协议不生效');
+
+console.log('[4] 真实正文 AI 输出回放');
+const real = fs.readFileSync(new URL('./fixtures/real_ai_item_2026-12-13.txt', import.meta.url), 'utf8');
+const grab = (re) => { const m = real.match(re); return m ? m[1].trim() : ''; };
+const realItem = {
+    '名称': grab(/名称\s*[:：]\s*(.+)/),
+    '品质': grab(/品质\s*[:：]\s*(普通|优良|稀有|史诗|传说|神话|唯一)/),
+    '类型': grab(/类型\s*[:：]\s*(.+)/),
+    '标签': grab(/标签\s*[:：]\s*(.+)/),
+    '效果': grab(/效果\s*[:：]\s*([\s\S]*?)(?=\n描述|$)/),
+    '描述': grab(/描述\s*[:：]\s*([\s\S]*)/),
+};
+const realParsed = parseItemProtocol(realItem, null);
+const realVal = validateItemProtocol(realItem, null);
+ok(realItem['名称'] === '鸦羽长剑', '真实输出能抽出名称');
+ok(realParsed.lex.some(x => x.id === 'FLAT_DMG' && x.lv === 3), '真实输出能反查固定伤害');
+ok(realParsed.lex.some(x => x.id === 'CHECKUP_STR' && x.lv === 2), '真实输出能反查力量检定');
+ok(realVal.ok, '真实输出结构校验通过', realVal.issues);
 
 console.log(`\n静态协议：${pass} 通过 / ${fail} 失败`);
 if (fail) process.exit(1);

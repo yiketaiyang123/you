@@ -19,6 +19,21 @@ import { LEXICON, LEXICON_BY_ID, valueAt } from './lexicon_data.js';
 const LEVEL_RE = /^([1-6一二三四五六])\s*级/;
 const VALUE_RE = /^(.*?)([+-])(\d+(?:\.\d+)?)$/;
 
+/** 协议里的对象 / 时机 / 持续段：不是词条，但校验要用。 */
+const TARGET_RE = /^(自身|单体敌方|敌方|友方|全体敌方|全体友方|全体|2名敌方|3名敌方|环境)$/;
+const TIMING_RE = /^(使用后|命中时|受击时|行动时|回合开始时|致死时|友方攻击时|友方受击时|下次受击时)$/;
+const DURATION_RE = /^(常驻|持续.+)$/;
+
+export function classifySegment(raw) {
+    const s = normalize(raw).replace(/^［|］$/g, '').trim();
+    if (!s) return null;
+    if (TARGET_RE.test(s)) return { kind: 'target', raw: s };
+    if (TIMING_RE.test(s)) return { kind: 'timing', raw: s };
+    if (DURATION_RE.test(s)) return { kind: 'duration', raw: s };
+    return { kind: 'other', raw: s };
+}
+
+
 function normalize(raw) {
     return String(raw == null ? '' : raw)
         .replace(/\[/g, '［')
@@ -78,9 +93,8 @@ export function parseSegment(raw, index) {
     const original = normalize(raw);
     let s = original.replace(/^［|］$/g, '').trim();
     if (!s) return null;
-    // 对象/时机/持续段不是词条
-    if (/^(自身|单体敌方|敌方|友方|全体|常驻|使用后|命中时|受击时|行动时|回合开始时|致死时|友方攻击时|友方受击时|下次受击时)$/.test(s)) return null;
-    if (/^持续/.test(s)) return null;
+    const cls = classifySegment(s);
+    if (cls && cls.kind !== 'other') return null;
 
     let verb = '';
     const vm = s.match(/^(附加|施加|获得)/);
@@ -156,11 +170,107 @@ function stringsOf(item) {
     return out;
 }
 
+function effectTextsOf(item) {
+    const out = [];
+    if (!item || typeof item !== 'object') return out;
+    ['效果', 'effectText', '效果行'].forEach(k => {
+        const v = item[k];
+        if (typeof v === 'string') out.push(v);
+        else if (Array.isArray(v)) v.forEach(x => { if (typeof x === 'string') out.push(x); });
+    });
+    return out;
+}
+
+function effectLinesOf(item) {
+    const lines = [];
+    effectTextsOf(item).forEach(text => {
+        String(text).split(/\r?\n/).forEach(line => {
+            const s = String(line || '').trim();
+            if (s) lines.push(s);
+        });
+    });
+    return lines;
+}
+
+function detailLine(line, index) {
+    const segs = segmentsOf(line);
+    const words = [], targets = [], timings = [], durations = [], unknown = [];
+    segs.forEach(seg => {
+        const c = classifySegment(seg);
+        if (!c) return;
+        if (c.kind === 'target') targets.push(seg);
+        else if (c.kind === 'timing') timings.push(seg);
+        else if (c.kind === 'duration') durations.push(seg);
+        else {
+            const p = parseSegment(seg, index);
+            if (p) words.push(p);
+            else unknown.push(seg);
+        }
+    });
+    return { line, segs, words, targets, timings, durations, unknown };
+}
+
+/**
+ * 校验效果行的结构（不只反查词条）：
+ *  - 状态类必须同时有「时机 + 持续 + 目标」；
+ *  - 属性类要么［常驻］，要么是「主动/道具」的限时状态；
+ *  - 同一件物品/技能内不得出现同名（同 id）词条，跨行也算；
+ *  - 效果行里认不出的词条段进 unknown，不猜。
+ *
+ * 注意：只检查「效果/效果行/effectText」，不把物品标签当协议效果行。
+ */
+export function validateItemProtocol(item, lexicon) {
+    const index = buildNameIndex(lexicon);
+    const lines = effectLinesOf(item);
+    const issues = [];
+    const seen = {};
+    const details = [];
+
+    lines.forEach((line, i) => {
+        const d = detailLine(line, index);
+        details.push(d);
+        if (!d.words.length) {
+            if (d.unknown.length) {
+                d.unknown.forEach(raw => issues.push({ code: 'unknown', line: i, raw }));
+            }
+            return;
+        }
+        const persistent = d.durations.indexOf('常驻') >= 0;
+        const timed = d.timings.length > 0;
+        const lasted = d.durations.some(x => x !== '常驻');
+        d.words.forEach(p => {
+            if (seen[p.id]) {
+                issues.push({ code: 'duplicate', line: i, raw: p.raw, id: p.id });
+            }
+            seen[p.id] = true;
+
+            const e = p.entry || {};
+            const isStatus = e.type === 'status' || e.hook === 'dot_pct'
+                || e.hook === 'guard_shield' || e.hook === 'guard_heal';
+            if (isStatus) {
+                if (!timed) issues.push({ code: 'missing_timing', line: i, raw: p.raw, id: p.id });
+                if (!lasted) issues.push({ code: 'missing_duration', line: i, raw: p.raw, id: p.id });
+                if (!d.targets.length) issues.push({ code: 'missing_target', line: i, raw: p.raw, id: p.id });
+            } else if (!persistent && !(timed && lasted)) {
+                issues.push({ code: 'missing_persistent_or_duration', line: i, raw: p.raw, id: p.id });
+            }
+        });
+        d.unknown.forEach(raw => issues.push({ code: 'unknown', line: i, raw }));
+    });
+
+    return {
+        ok: issues.length === 0,
+        issues,
+        lines: details,
+        words: details.reduce((a, d) => a.concat(d.words), []),
+    };
+}
+
 /**
  * 物品 → 引擎词条列表。
  * @param {object} item 卡内物品/技能条目
  * @param {object} [lexicon] 当前世界词表（可空，空则只用内置名称）
- * @returns {{lex:Array, mods:Array, effects:Array, unknown:Array}}
+ * @returns {{lex:Array, mods:Array, effects:Array, unknown:Array, issues:Array, validation:Object}}
  */
 export function parseItemProtocol(item, lexicon) {
     const index = buildNameIndex(lexicon);
@@ -173,9 +283,8 @@ export function parseItemProtocol(item, lexicon) {
             const p = parseSegment(seg, index);
             if (!p) {
                 // 只把「像词条但没认出来」的段记进 unknown，纯对象/时机段不记
-                if (!/^(自身|单体敌方|敌方|友方|全体|常驻|使用后|命中时|受击时|行动时|回合开始时|致死时|持续)/.test(seg)) {
-                    unknown.push(seg);
-                }
+                const cls = classifySegment(seg);
+                if (!cls || cls.kind === 'other') unknown.push(seg);
                 return;
             }
             const key = p.id + ':' + p.lv;
@@ -195,10 +304,16 @@ export function parseItemProtocol(item, lexicon) {
             mods.push({ id: 'lex.' + e.id, lexId: e.id, lv: x.lv, text, value: x.value, scope: 'lex' });
         }
     });
-    return { lex: lex.map(x => ({ id: x.id, lv: x.lv })), mods, effects, unknown };
+    const validation = validateItemProtocol(item, lexicon);
+    return {
+        lex: lex.map(x => ({ id: x.id, lv: x.lv })),
+        mods, effects, unknown,
+        issues: validation.issues,
+        validation,
+    };
 }
 
 /** 兼容归档里的旧名字：parseByLexicon(item) 与 parseItemProtocol 同义。 */
 export const parseByLexicon = parseItemProtocol;
 
-export default { segmentsOf, buildNameIndex, parseSegment, parseLine, parseItemProtocol, parseByLexicon, levelForValue };
+export default { segmentsOf, buildNameIndex, parseSegment, parseLine, parseItemProtocol, parseByLexicon, levelForValue, classifySegment, validateItemProtocol };

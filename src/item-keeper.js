@@ -622,6 +622,8 @@ const ItemKeeper = (function () {
                     mods: parsedProtocol.mods,
                     effects: parsedProtocol.effects,
                     lex: parsedProtocol.lex,
+                    issues: parsedProtocol.issues,
+                    validation: parsedProtocol.validation,
                     raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
                     parsed: true,
                     prototype: !uniqueBase,
@@ -706,6 +708,8 @@ const ItemKeeper = (function () {
             out.mods = parsedProtocol.mods;
             out.effects = parsedProtocol.effects;
             out.lex = parsedProtocol.lex;
+            out.issues = parsedProtocol.issues;
+            out.validation = parsedProtocol.validation;
             out.parsed = true;
             out.prototype = !base;
             return out;

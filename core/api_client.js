@@ -53,6 +53,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
         TASK_ECONOMY: true,
         UI_STATUS: true,
     },
+    // 静态物品/技能协议与生产协议的生效闸门：必须先在设置里完成冲突条目接管。
+    // 只开模块但没接管时不注入，避免和卡内旧物品规则同时生效。
+    itemProtocolActive: false,
     // 战报自动回灌：收战后由插件替你发一条最短消息，战报贴在它后面交给正文 AI。
     // 关掉后回落为「战报贴在你下一条消息后」。以下三种情况即使开着也不会发：
     // 宿主正在生成、输入框里已有你打的字、距上次自动发送不足 3 秒。

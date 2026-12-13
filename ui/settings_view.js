@@ -29,6 +29,8 @@ import {
 import {
     COMBAT_BRIDGE_NAME, injectCombatBridge, removeCombatBridge, getCombatBridgeInfo,
 } from '../core/combat_bridge.js';
+import { ITEM_BRIDGE_NAME, getItemBridgeInfo } from '../core/item_bridge.js';
+import { CRAFT_BRIDGE_NAME, getCraftBridgeInfo } from '../core/craft_bridge.js';
 import { ASSETS } from '../prompts/index.js';
 import { normalizeState } from '../core/state_machine.js';
 import {
@@ -178,6 +180,8 @@ function skeleton() {
                 '<button type="button" class="wx-btn sm" id="wx-bridge-legacy" data-wx-act="restoreLegacyBridge" style="display:none">找回迁移前的旧稿</button>' +
                 '<button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button>' +
               '</div>' +
+              '<div class="wx-code" id="wx-ib-state">物品/技能协议：读取中…</div>' +
+              '<div class="wx-code" id="wx-craft-state">生产协议：读取中…</div>' +
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
             '<span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span>' +
@@ -339,7 +343,7 @@ function skeleton() {
             '</div></div></details>' +
         '</div></details>' +
 
-      '<div class="wx-foot">世界优化助手 v2.18.0 · 提示词 v6.4 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.19.0 · 提示词 v6.4 · 设置改动即时保存</div>';
 }
 
 function taskBlock(key, title, open) {
@@ -689,8 +693,31 @@ function renderCombatBridge() {
     }
 }
 
+/** 物品/技能与生产两条静态协议的状态（设置页显示用）。 */
+function renderStaticBridges() {
+    const itemEl = $('#wx-ib-state');
+    const craftEl = $('#wx-craft-state');
+    if (!itemEl && !craftEl) return;
+    const active = s?.itemProtocolActive === true;
+    const moduleOn = s?.modules?.ITEM_CRAFT !== false;
+    const head = active && moduleOn
+        ? '已启用（接管快照存在）'
+        : !moduleOn
+            ? '未启用（物品与生产模块已关闭）'
+            : '未启用（尚未完成冲突条目接管）';
+    const one = (name, info, tag) => [
+        tag + '：' + name,
+        '状态    : ' + head,
+        '注入    : ' + (info.effective === 'worldbook' ? '世界书' : info.effective === 'prompt' ? '扩展提示位' : '未注入'),
+        '正文长度: ' + (info.hasProtocol ? '已内置' : '缺失'),
+    ].join('\n') + (info.lastError ? '\n注意    : ' + info.lastError : '');
+    if (itemEl) itemEl.textContent = one(ITEM_BRIDGE_NAME, getItemBridgeInfo(), '物品/技能协议');
+    if (craftEl) craftEl.textContent = one(CRAFT_BRIDGE_NAME, getCraftBridgeInfo(), '生产协议');
+}
+
 async function renderDiag() {
     try { renderCombatBridge(); } catch (_) { /* noop */ }
+    try { renderStaticBridges(); } catch (_) { /* noop */ }
     const el = $('#wx-diag');
     if (!el) return;
     try {
@@ -1012,8 +1039,8 @@ async function onScanTakeover() {
                 if (!uids.length) { toast('没有勾选任何条目，未做改动', 'err'); return; }
                 try {
                     const r = await applyTakeover({ ...ctx.getCtx(), state: await ctx.getState() }, scan, uids);
-                    // 关掉原规则后，必须立刻把插件桥接协议（含物品生成协议）补上；
-                    // 否则会出现「原条目关了、新协议还没写」的空窗。
+                    // 关掉原规则后，才允许静态物品/生产协议生效；再同步四条桥接。
+                    await save({ itemProtocolActive: true });
                     try { await ctx.syncBridge?.(); } catch (e) { console.warn('[WOA] 接管后同步桥接失败', e); }
                     let msg = '已关闭 ' + r.closed + ' 条冲突条目';
                     if (r.alreadyOff > 0) msg += '（' + r.alreadyOff + ' 条原本就是关的）';
@@ -1319,10 +1346,10 @@ async function onClick(e) {
             break;
         }
         case 'delBridge': {
-            ctx.confirmBox('删除已注入的桥接协议条目（地图 + 战斗两条常驻协议）？功能停用后可在维护中重新初始化。', async () => {
+            ctx.confirmBox('删除已注入的桥接协议条目（地图 / 战斗 / 物品技能 / 生产四条常驻协议）？功能停用后可在维护中重新初始化。', async () => {
                 const r = await removeBridge();
                 setBridgeMode('prompt');
-                await save({ bridgeMode: 'prompt', bridgePrefSet: true }, r.removed ? '已删除桥接协议条目' : '已移除桥接协议注入');
+                await save({ bridgeMode: 'prompt', bridgePrefSet: true, itemProtocolActive: false }, r.removed ? '已删除桥接协议条目' : '已移除桥接协议注入');
                 writeForm(); await renderDiag();
             });
             break;
@@ -1380,7 +1407,7 @@ async function onClick(e) {
                 const msg = (r && r.ok === false)
                     ? ('还原未完成：' + (r.error || '未知原因'))
                     : ('已还原 · 恢复 ' + ((r && r.restored) || 0) + ' 条条目开关' + extra);
-                await save({ bridgeMode: 'prompt', bridgePrefSet: true }, msg);
+                await save({ bridgeMode: 'prompt', bridgePrefSet: true, itemProtocolActive: false }, msg);
                 await renderDiag();
             });
             break;
