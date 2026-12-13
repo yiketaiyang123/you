@@ -39,6 +39,7 @@ import {
 import * as storage from './core/storage_manager.js';
 import { DEFAULT_SETTINGS } from './core/api_client.js';
 import { normalizeState } from './core/state_machine.js';
+import { parseItemProtocol } from './src/lexicon_parse.js';
 import { setActiveSettings } from './prompts/index.js';
 import { clearThinking } from './ui/thinking.js';
 import { normalizeUiSettings } from './core/task_settings.js';
@@ -1020,6 +1021,7 @@ async function boot() {
             lexicon: {
                 get: () => getLexicon(),
                 ready: () => isLexiconReady(),
+                parse: (item) => parseItemProtocol(item || {}, getLexicon()),
                 diag: () => ({
                     ready: isLexiconReady(),
                     effects: (() => { const l = getLexicon(); return l && Array.isArray(l.effects) ? l.effects.length : 0; })(),

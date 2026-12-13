@@ -49,6 +49,13 @@ const p3 = parseItemProtocol({ 名称: '怪东西', 效果: '［自身］［常�
 ok(p3.lex.length === 0, '未知词条不硬塞');
 ok(p3.unknown.indexOf('某种不存在的能力') >= 0, '未知段进入 unknown 供诊断', p3.unknown);
 
+console.log('\n[4.1] 当前世界词表优先');
+const custom = buildNameIndex({ effects: [{ id: 'FLAT_DMG', term: '霜伤', alias: ['寒伤'] }] });
+const c1 = parseSegment('附加5级霜伤', custom);
+const c2 = parseSegment('附加寒伤', custom); // 带别名的写法
+ok(c1 && c1.id === 'FLAT_DMG', '自定义主词可反查', c1 && c1.id);
+ok(c2 && c2.id === 'FLAT_DMG', '自定义别名可反查', c2 && c2.id);
+
 console.log('\n[5] 接进 forge：协议优先，不再随机');
 const forged = ItemKeeper.forge(it, 'equip', 'x', null, { random: false });
 ok(forged.base && forged.base.atk === 160, '基础值仍来自卡面', forged.base);
