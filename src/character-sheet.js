@@ -47,7 +47,7 @@ export function emptySheet() {
         identity: { name: '', race: '', classes: [], identities: [], tier: '', level: 1, portrait: '' },
         attrs: {},
         attrSlots: {},
-        derived: { atk: 0, def: 0, check: 0, tierCoef: 0, attrPoints: 0, checks: {}, combat: {} },
+        derived: { atk: 0, def: 0, check: 0, tierCoef: 0, attrPoints: 0, checks: {}, combat: {}, craftChecks: 0 },
         pools: {
             hp: { cur: 0, max: 0, extra: 0 },
             mp: { cur: 0, max: 0, extra: 0 },
@@ -151,6 +151,7 @@ export function importFromSnapshot(snap, opts = {}) {
         attrPoints: num(hero.attrPoints),
         checks: Object.assign({}, obj(hero.checks)),
         combat: Object.assign({}, obj(hero.combat)),
+        craftChecks: num(hero.craftChecks),
     };
     out.pools = normalizePools(s.pools);
 

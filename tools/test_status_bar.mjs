@@ -53,13 +53,16 @@ const statData = {
 };
 const items = {
     'equip:月光剑': Object.assign({}, rec, {
-        mods: [{ id: 'lex.CHECKUP_STR', lexId: 'CHECKUP_STR', lv: 3, text: '力量检定+ 5 点', value: 5 }],
+        mods: [{ id: 'lex.CHECKUP_STR', lexId: 'CHECKUP_STR', lv: 3, text: '力量检定+ 5 点', value: 5 },
+            { id: 'lex.HIT_UP', lexId: 'HIT_UP', lv: 2, text: '命中+ 2 点', value: 2 }],
         lex: [{ id: 'CHECKUP_STR', lv: 3 }],
     }),
 };
 const d = ItemKeeper.derive(statData, items, null);
 ok(d.equipAtk === 160, 'derive 攻击用 160', d.equipAtk);
 ok(d.equipCheck === 5, 'derive 检定含 CHECKUP_STR +5', d.equipCheck);
+ok(d.checks && d.checks['力量'] === 5, '五维检定按属性名聚合', d.checks);
+ok(d.combat && d.combat.hit === 2, '战斗修正聚合命中', d.combat);
 ok(d.attrs['力量'] === 5 && d.attrs['精神'] === 5, '五维不被覆盖');
 
 console.log('\n[2.1] 老存档迁移：只改基础值，不重掷词条');
@@ -122,6 +125,9 @@ ok(html.indexOf('攻击 160') >= 0, '顶栏攻击 160');
 ok(html.indexOf('攻击 157') < 0, '不应出现 157');
 ok(html.indexOf('检定 +5') >= 0, '顶栏检定 +5');
 ok(html.indexOf('攻击: 160 · 攻击 160') < 0, '物品行不重复拼攻击');
+ok(html.indexOf('wv-hero') >= 0 && html.indexOf('wv-portrait') >= 0, '原型角色头（头像位）存在');
+ok(html.indexOf('wv-attr-panel') >= 0, '属性面板存在');
+ok(html.indexOf('五维检定') >= 0 && html.indexOf('战斗修正') >= 0 && html.indexOf('状态效果') >= 0, '属性面板三段齐全');
 ok(html.indexOf('主') >= 0 && html.indexOf('副') >= 0 && html.indexOf('项链') >= 0 && html.indexOf('戒指') >= 0, '11 细分槽标签存在');
 ok(html.indexOf('月光剑') >= 0, '装备名仍在');
 

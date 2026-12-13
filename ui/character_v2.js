@@ -72,13 +72,23 @@ function protoBlock(it) {
 
 /* ---------------------------------------------------------------- 角色头 */
 
+function portraitHtml(id) {
+    const name = String((id && id.name) || '');
+    const initial = name === '主角' ? '你' : (name.slice(0, 1) || '你');
+    const src = String((id && id.portrait) || '');
+    // 只接受本地 data:image；远程图不在这里加载，避免角色卡带外部请求。
+    if (/^data:image\//i.test(src)) {
+        return `<div class="wv-portrait"><img src="${esc(src)}" alt=""></div>`;
+    }
+    return `<div class="wv-portrait" aria-hidden="true"><span>${esc(initial)}</span></div>`;
+}
+
 function headHtml(s, sh) {
     if (!s) return `<div class="wv-empty">未检测到 MVU 变量，角色数据不可用。</div>`;
     const id = (sh && sh.identity) || {};
-    const attrs = (sh && sh.attrs) || {};
     const pools = (sh && sh.pools) || {};
     const d = (sh && sh.derived) || {};
-    const attr = Object.keys(attrs).map(k => `<span class="wv-attr"><b>${esc(k)}</b>${esc(attrs[k])}</span>`).join('');
+    const tags = (id.classes || []).concat(id.identities || []).filter(Boolean).slice(0, 3);
     const bar = (k, cls) => {
         const p = pools[k];
         if (!p || !p.max) return '';
@@ -93,16 +103,51 @@ function headHtml(s, sh) {
         d.check ? '检定 +' + d.check : '',
     ].filter(Boolean).join(' · ');
     const tierCoef = d.tierCoef ? ' · 系数 ×' + d.tierCoef : '';
-    return `<div class="wv-head">
-        <div class="wv-head-l">
-            <div class="wv-name">${esc(id.name || s.heroName || '主角')}</div>
-            <div class="wv-sub">Lv.${esc(num(id.level, 1))} · ${esc(id.tier || '未分层')}${tierCoef}</div>
-            <div class="wv-attrs">${attr}</div>
+    return `<div class="wv-hero">
+        ${portraitHtml(id)}
+        <div class="wv-hero-main">
+            <div class="wv-hero-top">
+                <span class="wv-name">${esc(id.name || s.heroName || '主角')}</span>
+                <span class="wv-race">${esc(id.race || '旅者')}</span>
+            </div>
+            <div class="wv-sub">生命层级 ${esc(id.tier || '未分层')} · Lv.${esc(num(id.level, 1))}${tierCoef}</div>
+            ${tags.length ? `<div class="wv-idtags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+            <div class="wv-bars">${bar('hp', 'hp')}${bar('mp', 'mp')}${bar('sp', 'sp')}</div>
+            ${meta ? `<div class="wv-hero-meta">${esc(meta)}</div>` : ''}
         </div>
-        <div class="wv-head-r">
-            ${bar('hp', 'hp')}${bar('mp', 'mp')}${bar('sp', 'sp')}
-            ${meta ? `<div class="wv-meta">${esc(meta)}</div>` : ''}
-        </div>
+    </div>`;
+}
+
+/** 原型属性面板：五维 → 五维检定 → 战斗修正 → 攻防/生产/状态效果。 */
+function attrPanelHtml(sh) {
+    if (!sh) return '';
+    const attrs = sh.attrs || {};
+    const names = Object.keys(attrs);
+    const checks = sh.derived && sh.derived.checks || {};
+    const combat = sh.derived && sh.derived.combat || {};
+    const d = sh.derived || {};
+    const effects = sh.effects || [];
+    if (!names.length && !effects.length && !d.atk && !d.def) return '';
+
+    const attrCells = names.map(n => `<div class="wv-stat"><b>${esc(n)}</b><span>${esc(num(attrs[n]))}</span></div>`).join('');
+    const checkCells = names.map(n => `<div class="wv-stat mini"><b>${esc(n)}检定</b><span>${esc(num(checks[n]))}</span></div>`).join('');
+    const combatCells = [
+        ['命中', combat.hit], ['闪避', combat.eva], ['先攻', combat.init], ['抵抗', combat.resist],
+    ].map(([k, v]) => `<div class="wv-stat mini"><b>${esc(k)}</b><span>${esc(num(v))}</span></div>`).join('');
+    const extra = [
+        ['攻击', d.atk], ['防御', d.def], ['生产检定', d.craftChecks],
+    ].map(([k, v]) => `<div class="wv-stat mini"><b>${esc(k)}</b><span>${esc(num(v))}</span></div>`).join('');
+    const effectHtml = effects.length
+        ? effects.slice(0, 3).map(e => `<span class="wv-eff" title="${esc(e.effect || '')}">${esc(e.name || e)}${e.stacks > 1 ? ' ×' + e.stacks : ''}${e.remain ? ' · ' + esc(e.remain) : ''}</span>`).join('')
+        : '<span class="wv-eff empty">无</span>';
+
+    return `<div class="wv-sec wv-attr-panel">
+        <div class="wv-sh"><b>属性面板</b><span>${esc(num(d.attrPoints))} 点可用</span></div>
+        ${attrCells ? `<div class="wv-stat-grid">${attrCells}</div>` : ''}
+        ${checkCells ? `<div class="wv-stat-label">五维检定</div><div class="wv-stat-grid">${checkCells}</div>` : ''}
+        <div class="wv-stat-label">战斗修正</div><div class="wv-stat-grid">${combatCells}</div>
+        <div class="wv-stat-label">攻防与生产</div><div class="wv-stat-grid">${extra}</div>
+        <div class="wv-stat-label">状态效果</div><div class="wv-effects">${effectHtml}</div>
     </div>`;
 }
 
@@ -250,7 +295,7 @@ function sheetHtml(it, src) {
 function bodyHtml() {
     const s = snap();
     const sh = sheet();
-    return headHtml(s, sh) + slotsHtml(s, sh) + invHtml(s) + skillHtml(s);
+    return headHtml(s, sh) + slotsHtml(s, sh) + attrPanelHtml(sh) + invHtml(s) + skillHtml(s);
 }
 
 function paint() {

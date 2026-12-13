@@ -490,6 +490,7 @@ export function getSnapshot() {
         // 消耗品 → 战斗卡（卡池用）：治疗/回蓝能抠出来的才进来
         items: ItemKeeper.consumableCards(data.stat_data, items),
         pools: readPools(data.stat_data),
+        effects: readEffects(data.stat_data),
         discovered: ItemKeeper.discover(data.stat_data),
         // 队伍成员（v2.17）：战斗里这些人的数值必须与状态栏一致，所以从 MVU 读，
         // 不交给正文 AI 现编。读不到就是空数组。
@@ -537,6 +538,28 @@ function readPools(statData) {
         };
     };
     return { hp: pick('HP'), mp: pick('MP'), sp: pick('SP') };
+}
+
+/** 卡内状态效果 → 数组；角色页只展示，不写回。 */
+function readEffects(statData) {
+    try {
+        const d = ItemKeeper.discover(statData || {});
+        const hero = (d && d.heroKey && statData[d.heroKey]) || {};
+        const raw = hero['状态效果'];
+        if (Array.isArray(raw)) return raw.slice();
+        if (!raw || typeof raw !== 'object') return [];
+        return Object.keys(raw).map((name) => {
+            const v = raw[name] || {};
+            return {
+                name,
+                type: String(v['类型'] || ''),
+                effect: String(v['效果'] || ''),
+                stacks: Number(v['层数'] || 1),
+                remain: String(v['剩余时间'] || ''),
+                source: String(v['来源'] || ''),
+            };
+        });
+    } catch (_) { return []; }
 }
 
 /** 手动重建（切聊天 / 导入旧档 / 宿主没给事件时兜底）。 */

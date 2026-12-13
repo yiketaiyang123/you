@@ -965,6 +965,33 @@ const ItemKeeper = (function () {
             attrSlots[k] = (w && attrs[w] !== undefined) ? attrs[w] : 0;
         });
 
+        // 原型属性面板：五维检定 / 战斗修正 / 生产检定，全部从装备词条聚合。
+        // 战斗仍走 equipMods/equipLex；这里只是给 UI 一份可显示的结构。
+        var checks = {};
+        attrNames.forEach(function (n) { checks[n] = 0; });
+        var combat = { hit: 0, eva: 0, init: 0, resist: 0 };
+        var craftChecks = 0;
+        var CHECK_ROLE = { CHECKUP_STR: 'str', CHECKUP_AGI: 'agi', CHECKUP_CON: 'con', CHECKUP_INT: 'int', CHECKUP_SPI: 'spi' };
+        equipMods.forEach(function (m) {
+            if (!m) return;
+            var id = String(m.lexId || m.id || '');
+            var v = Number(m.value);
+            if (!isFinite(v)) {
+                var mm = String(m.text || '').match(/([+-]?[0-9]+(?:\.[0-9]+)?)/);
+                v = mm ? Number(mm[1]) : 0;
+            }
+            var role = CHECK_ROLE[id];
+            if (role) {
+                var label = roles[role];
+                if (label) checks[label] = (checks[label] || 0) + v;
+            }
+            if (id === 'HIT_UP') combat.hit += v;
+            else if (id === 'EVA_UP') combat.eva += v;
+            else if (id === 'INIT_UP') combat.init += v;
+            else if (id === 'RESIST_UP') combat.resist += v;
+            if (/生产检定/.test(String(m.text || ''))) craftChecks += v;
+        });
+
         return {
             level: lv,
             tier: tierName,
@@ -973,6 +1000,9 @@ const ItemKeeper = (function () {
             attrPoints: Number(hero['属性点'] || 0),
             attrs: attrs,
             attrSlots: attrSlots,
+            checks: checks,
+            combat: combat,
+            craftChecks: craftChecks,
             equipAtk: atk, equipDef: def, equipCheck: check, equipMods: equipMods, equipLex: equipLex,
             hpMax: up(hp), mpMax: up(mp), spMax: up(sp),
             hpExtra: Number((hp['上限'] && hp['上限']['额外']) || 0),
