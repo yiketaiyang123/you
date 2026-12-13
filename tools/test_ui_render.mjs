@@ -25,10 +25,18 @@ const armor = {
 };
 armor.proto = formatItem(armor);
 
+const skill = {
+    name: '烈焰锤', slot: 'skill', quality: '稀有', type: '主动', count: 1,
+    base: { power: 300, cost: 50 },
+    lex: [{ id: 'FLAT_DMG', lv: 3 }],
+    desc: '一锤落下，火星四溅。', tags: ['攻击', '力量'], parsed: true, fields: {},
+};
+skill.proto = formatItem(skill);
+
 const snap = {
     hero: { name: '林言', attrs: { 力量: 20 }, level: 12 },
     pools: { hp: { cur: 100, max: 100 }, mp: { cur: 0, max: 0 }, sp: { cur: 0, max: 0 } },
-    equip: [weapon, armor], bag: [], skills: [], items: [],
+    equip: [weapon, armor], bag: [], skills: [skill], items: [],
 };
 const ctx = { esc, toast: () => {}, items: { snapshot: () => snap }, craft: { recipes: () => ({}) } };
 
@@ -37,6 +45,13 @@ ok(html.indexOf('月光剑') >= 0 || html.indexOf('霜铁长剑') >= 0, '列表�
 ok(html.indexOf('攻击 850') >= 0, '行内应有一句基础摘要');
 ok(html.indexOf('已装备') >= 0, '已装备的要标出来');
 ok(html.indexOf('稀有') >= 0 || html.indexOf('传说') >= 0, '行内应显示品质');
+ok(html.indexOf('wv-equip') >= 0 && html.indexOf('wv-doll') >= 0, '装备区是左右槽+中立绘布局');
+ok(html.indexOf('wv-seg') >= 0 && html.indexOf('持有物') >= 0, '物品栏有物品/技能页签与持有物');
+
+const skillHtml = renderToHTML(ctx, 'character', { tab: 'skill' });
+ok(skillHtml.indexOf('wv-skillgrid') >= 0, '技能页是牌面网格');
+ok(skillHtml.indexOf('烈焰锤') >= 0 && skillHtml.indexOf('耗 50') >= 0, '技能牌面显示名称与消耗');
+ok(skillHtml.indexOf('威力 300') >= 0, '技能牌面显示威力');
 
 const sheet = sheetHTML(weapon, 'equip');
 ok(sheet.indexOf('基础条目') >= 0, '详情应出现「基础条目」');

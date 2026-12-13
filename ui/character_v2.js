@@ -24,6 +24,8 @@ const CATS = ['全部', '武器', '防具', '消耗', '材料', '杂物'];
 
 let ctx = null, host = null, snapCache = null, sheetCache = null;
 let filter = '全部';
+let tab = 'item';
+let skillFilter = '全部';
 let sheetItem = null;
 
 function esc(x) { return ctx?.esc?.(x) ?? String(x ?? ''); }
@@ -83,6 +85,20 @@ function portraitHtml(id) {
     return `<div class="wv-portrait" aria-hidden="true"><span>${esc(initial)}</span></div>`;
 }
 
+/** 装备区中栏：有立绘就显示，没有就用主题色剪影（不是第二个头像）。 */
+function dollArtHtml(id) {
+    const src = String((id && id.portrait) || '');
+    if (/^data:image\//i.test(src)) {
+        return `<img class="wv-doll-img" src="${esc(src)}" alt="">`;
+    }
+    return `<svg class="wv-doll-svg" viewBox="0 0 100 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <ellipse cx="50" cy="20" rx="13" ry="15"></ellipse>
+        <path d="M50 36c-14 0-19 10-20 22l-4 44 3 22h13l5-38 3 16 3-16 5 38h13l3-22-4-44c-1-12-6-22-20-22z"></path>
+        <path d="M31 58c-6 10-9 26-8 44" fill="none"></path>
+        <path d="M69 58c6 10 9 26 8 44" fill="none"></path>
+    </svg>`;
+}
+
 function headHtml(s, sh) {
     if (!s) return `<div class="wv-empty">未检测到 MVU 变量，角色数据不可用。</div>`;
     const id = (sh && sh.identity) || {};
@@ -102,7 +118,6 @@ function headHtml(s, sh) {
         d.def ? '防御 ' + d.def : '',
         d.check ? '检定 +' + d.check : '',
     ].filter(Boolean).join(' · ');
-    const tierCoef = d.tierCoef ? ' · 系数 ×' + d.tierCoef : '';
     return `<div class="wv-hero">
         ${portraitHtml(id)}
         <div class="wv-hero-main">
@@ -110,7 +125,7 @@ function headHtml(s, sh) {
                 <span class="wv-name">${esc(id.name || s.heroName || '主角')}</span>
                 <span class="wv-race">${esc(id.race || '旅者')}</span>
             </div>
-            <div class="wv-sub">生命层级 ${esc(id.tier || '未分层')} · Lv.${esc(num(id.level, 1))}${tierCoef}</div>
+            <div class="wv-sub">生命层级 ${esc(id.tier || '未分层')} · Lv.${esc(num(id.level, 1))}</div>
             ${tags.length ? `<div class="wv-idtags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
             <div class="wv-bars">${bar('hp', 'hp')}${bar('mp', 'mp')}${bar('sp', 'sp')}</div>
             ${meta ? `<div class="wv-hero-meta">${esc(meta)}</div>` : ''}
@@ -118,7 +133,7 @@ function headHtml(s, sh) {
     </div>`;
 }
 
-/** 原型属性面板：五维 → 五维检定 → 战斗修正 → 攻防/生产/状态效果。 */
+/** 原型属性面板：五维 → 五维检定 → 战斗修正 → 攻防/生产 → 状态效果。 */
 function attrPanelHtml(sh) {
     if (!sh) return '';
     const attrs = sh.attrs || {};
@@ -129,49 +144,67 @@ function attrPanelHtml(sh) {
     const effects = sh.effects || [];
     if (!names.length && !effects.length && !d.atk && !d.def) return '';
 
-    const attrCells = names.map(n => `<div class="wv-stat"><b>${esc(n)}</b><span>${esc(num(attrs[n]))}</span></div>`).join('');
-    const checkCells = names.map(n => `<div class="wv-stat mini"><b>${esc(n)}检定</b><span>${esc(num(checks[n]))}</span></div>`).join('');
+    const five = names.map(n => `<div class="wv-five-cell"><span>${esc(n)}</span><b>${esc(num(attrs[n]))}</b></div>`).join('');
+    const checkChips = names.map(n => `<span class="wv-chk">${esc(n)}检定 ${esc(num(checks[n]))}</span>`).join('');
     const combatCells = [
         ['命中', combat.hit], ['闪避', combat.eva], ['先攻', combat.init], ['抵抗', combat.resist],
-    ].map(([k, v]) => `<div class="wv-stat mini"><b>${esc(k)}</b><span>${esc(num(v))}</span></div>`).join('');
-    const extra = [
-        ['攻击', d.atk], ['防御', d.def], ['生产检定', d.craftChecks],
-    ].map(([k, v]) => `<div class="wv-stat mini"><b>${esc(k)}</b><span>${esc(num(v))}</span></div>`).join('');
-    const effectHtml = effects.length
-        ? effects.slice(0, 3).map(e => `<span class="wv-eff" title="${esc(e.effect || '')}">${esc(e.name || e)}${e.stacks > 1 ? ' ×' + e.stacks : ''}${e.remain ? ' · ' + esc(e.remain) : ''}</span>`).join('')
-        : '<span class="wv-eff empty">无</span>';
+    ].map(([k, v]) => `<div class="wv-cell"><span>${esc(k)}</span><b>${esc(num(v))}</b></div>`).join('');
+    const adCells = [
+        ['攻击', d.atk], ['防御', d.def],
+    ].map(([k, v]) => `<div class="wv-cell"><span>${esc(k)}</span><b>${esc(num(v))}</b></div>`).join('');
+    const effectChips = effects.length
+        ? effects.map(e => `<span class="wv-chk">${esc(e.name || e)}${e.stacks > 1 ? ' ×' + e.stacks : ''}${e.remain ? ' · ' + esc(e.remain) : ''}</span>`).join('')
+        : '<span class="wv-chk empty">无</span>';
 
     return `<div class="wv-sec wv-attr-panel">
         <div class="wv-sh"><b>属性面板</b><span>${esc(num(d.attrPoints))} 点可用</span></div>
-        ${attrCells ? `<div class="wv-stat-grid">${attrCells}</div>` : ''}
-        ${checkCells ? `<div class="wv-stat-label">五维检定</div><div class="wv-stat-grid">${checkCells}</div>` : ''}
-        <div class="wv-stat-label">战斗修正</div><div class="wv-stat-grid">${combatCells}</div>
-        <div class="wv-stat-label">攻防与生产</div><div class="wv-stat-grid">${extra}</div>
-        <div class="wv-stat-label">状态效果</div><div class="wv-effects">${effectHtml}</div>
+        ${five ? `<div class="wv-five">${five}</div>` : ''}
+        <div class="wv-ckhd">五维检定</div><div class="wv-checkgrid">${checkChips || '<span class="wv-chk empty">无</span>'}</div>
+        <div class="wv-ckhd">战斗修正</div><div class="wv-cells">${combatCells}</div>
+        <div class="wv-ckhd">攻防</div><div class="wv-cells">${adCells}</div>
+        <div class="wv-ckhd">生产检定</div><div class="wv-checkgrid"><span class="wv-chk">生产检定 ${esc(num(d.craftChecks))}</span></div>
+        <div class="wv-ckhd">状态效果 <span class="wv-ckcount">${effects.length}</span></div>
+        <div class="wv-checkgrid">${effectChips}</div>
     </div>`;
 }
 
 /* ---------------------------------------------------------------- 装备槽 */
 
+function eqSlotHtml(def, it, extra) {
+    const cls = 'wv-eq' + (it ? ' has' : ' empty') + (extra ? ' ' + extra : '');
+    if (!it) {
+        return `<div class="${cls}"><span class="wv-eq-l">${esc(def.label)}</span><span class="wv-eq-g">+</span></div>`;
+    }
+    return `<div class="${cls}" data-wv-open="${esc(it.name)}" data-wv-src="equip"
+        title="${esc(it.name)}" style="--qc:${qColor(it.quality)}">
+        <span class="wv-eq-l">${esc(def.label)}</span>
+        <span class="wv-eq-g">${esc(String(it.name || '?').slice(0, 1))}</span>
+    </div>`;
+}
+
 function slotsHtml(s, sh) {
-    const eq = (sh && sh.equipment) || { slots: {}, loose: [], list: [] };
+    const eq = (sh && sh.equipment) || { slots: {}, list: [] };
     const slots = eq.slots || {};
-    const cells = SLOT_DEFS.map(def => {
-        const list = slots[def.key] || [];
-        const it = list[0];
-        if (!it) return `<div class="wv-slot empty"><span class="wv-sk">${esc(def.label)}</span><span class="wv-sv">空</span></div>`;
-        return `<div class="wv-slot has" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">
-            <span class="wv-sk">${esc(def.label)}</span>
-            <span class="wv-sv">${esc(it.name)}</span>
-        </div>`;
-    }).join('');
-    const loose = (eq.loose || []).filter(it => !slots.other || slots.other.indexOf(it) < 0);
-    const looseHtml = loose.length
-        ? `<div class="wv-loose">${loose.map(it => `<span class="wv-lt" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">${esc(it.name)}</span>`).join('')}</div>`
-        : '';
+    const id = (sh && sh.identity) || {};
+    const defs = SLOT_DEFS.reduce((m, x) => (m[x.key] = x, m), {});
+    const col = (keys) => keys.map(k => eqSlotHtml(defs[k] || { key: k, label: k }, (slots[k] || [])[0])).join('');
+    const left = col(['head', 'hands', 'body', 'legs', 'feet']);
+    const right = col(['neck', 'ring', 'waist', 'other']);
     const total = (eq.list || []).length;
     return `<div class="wv-sec"><div class="wv-sh"><b>装备</b><span>${total} 件</span></div>
-        <div class="wv-slots wv-slots-v2">${cells}</div>${looseHtml}</div>`;
+        <div class="wv-equip">
+            <div class="wv-eqcol">${left}</div>
+            <div class="wv-doll">
+                <span class="wv-doll-tag">立绘</span>
+                <div class="wv-doll-art">${dollArtHtml(id)}</div>
+                <div class="wv-doll-wep">
+                    ${eqSlotHtml(defs.main, (slots.main || [])[0], 'wv-eq-main')}
+                    ${eqSlotHtml(defs.off, (slots.off || [])[0], 'wv-eq-off')}
+                </div>
+            </div>
+            <div class="wv-eqcol">${right}</div>
+        </div>
+    </div>`;
 }
 
 /* ---------------------------------------------------------------- 行（持有物/物品栏共用） */
@@ -209,10 +242,23 @@ function row(it, src, badge) {
     </div>`;
 }
 
-/* 插件只有「背包」与「装备」两个桶，没有原型那种「持有物」容器，
-   所以不再单列持有物区，避免同一件东西出现两次。 */
+/* 原型：物品栏 = 物品 / 技能两个页签；物品页先持有物，再分类 + 列表。 */
 
-function invHtml(s) {
+function holdRows(sh) {
+    const other = (sh && sh.equipment && sh.equipment.slots && sh.equipment.slots.other) || [];
+    const rows = other.length ? other.slice(0, 5).map(it => {
+        const tags = (it.tags || []).slice(0, 2).join(' · ');
+        return `<div class="wv-holdrow" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">
+            <span class="wv-hdot"></span>
+            <span class="wv-hmain"><b>${esc(it.name)}</b><small>${esc(tags || it.type || '物品')}</small></span>
+            <span class="wv-hty">${esc(it.type || '物品')}</span>
+        </div>`;
+    }).join('') : '<div class="wv-empty">没有持有物</div>';
+    return `<div class="wv-ckhd">持有物 <span class="wv-ckcount">${other.length} / 5</span></div>
+        <div class="wv-holdlist">${rows}</div>`;
+}
+
+function itemPaneHtml(s, sh) {
     if (!s) return '';
     // 物品 = 背包 + 已装备；装备过的标「已装备」，不另开一区
     const list = (s.bag || []).map(it => ({ it, src: 'bag', badge: '' }))
@@ -226,12 +272,10 @@ function invHtml(s) {
         return `<button type="button" class="wv-chip ${filter === c ? 'on' : ''}" data-wv-filter="${esc(c)}">${esc(c)} ${n}</button>`;
     }).join('');
     const shown = list.filter(x => filter === '全部' || catOf(x.it) === filter);
-    return `<div class="wv-sec"><div class="wv-sh"><b>物品</b><span>${list.length} 件</span></div>
+    return `${holdRows(sh)}
         <div class="wv-chips">${chips}</div>
-        ${shown.length ? shown.map(x => row(x.it, x.src, x.badge)).join('') : '<div class="wv-empty">没有符合条件的物品</div>'}</div>`;
+        <div class="wv-invlist">${shown.length ? shown.map(x => row(x.it, x.src, x.badge)).join('') : '<div class="wv-empty">没有符合条件的物品</div>'}</div>`;
 }
-
-/* ---------------------------------------------------------------- 技能卡 */
 
 function schoolOf(it) {
     const t = (it.tags || []).join(' ');
@@ -239,24 +283,50 @@ function schoolOf(it) {
     return m ? m[0] : '—';
 }
 
-function skillHtml(s) {
+function skillKind(it) {
+    const t = (it.tags || []).join(' ');
+    if (/被动/.test(t)) return '被动';
+    if (/攻击|伤害|攻击技/.test(t)) return '攻击';
+    return '动作';
+}
+
+function skillPaneHtml(s) {
     const list = (s && s.skills) || [];
-    if (!list.length) return '';
-    return `<div class="wv-sec"><div class="wv-sh"><b>技能</b><span>${list.length} 个</span></div>
-        <div class="wv-skills">${list.map(it => {
-            const p = it.proto || {};
-            const first = (p.lines && p.lines[0]) || (p.core && p.core[0]) || '';
-            const kind = /被动/.test((it.tags || []).join('')) ? '被动' : '主动';
-            const cost = it.base && it.base.cost != null ? it.base.cost : null;
-            return `<div class="wv-skc ${it.quality === '神话' ? 'hi' : ''}" data-wv-open="${esc(it.name)}" data-wv-src="skill" style="--qc:${qColor(it.quality)}">
-                <div class="wv-skh"><span class="wv-skk">${esc(kind)}</span>${cost != null ? `<span class="wv-skcost">耗 ${cost}</span>` : ''}</div>
-                <div class="wv-skw">${esc(schoolOf(it))}</div>
-                <div class="wv-skn">${esc(it.name)}</div>
-                <div class="wv-skl">${esc(String(first).slice(0, 46))}</div>
-                <div class="wv-skf"><span class="wv-sqq">${esc(it.quality || '普通')}</span>
-                    ${it.base && it.base.power != null ? `<span>威力 ${it.base.power}</span>` : ''}</div>
-            </div>`;
-        }).join('')}</div></div>`;
+    const cats = ['全部', '攻击', '动作', '被动'];
+    const chips = cats.map(c => {
+        const n = c === '全部' ? list.length : list.filter(x => skillKind(x) === c).length;
+        return `<button type="button" class="wv-chip ${skillFilter === c ? 'on' : ''}" data-wv-skillfilter="${esc(c)}">${esc(c)} ${n}</button>`;
+    }).join('');
+    const shown = list.filter(x => skillFilter === '全部' || skillKind(x) === skillFilter);
+    const cards = shown.map(it => {
+        const p = it.proto || {};
+        const lines = (p.lines || []).slice(0, 2).join(' ');
+        const cost = it.base && it.base.cost != null ? it.base.cost : null;
+        const power = it.base && it.base.power != null ? it.base.power : null;
+        return `<div class="wv-skc2 ${it.quality === '神话' ? 'hi' : ''}" data-wv-open="${esc(it.name)}" data-wv-src="skill" style="--qc:${qColor(it.quality)}">
+            <span class="wv-skqs"></span>
+            <div class="wv-sk2top"><span class="wv-sk2cost">${cost != null ? '耗 ' + cost : '—'}</span><span class="wv-sk2kind">${esc(skillKind(it))}</span></div>
+            <div class="wv-sk2school">${esc(schoolOf(it))}</div>
+            <div class="wv-sk2name">${esc(it.name)}</div>
+            <div class="wv-sk2line">${esc(lines || (it.desc || '').slice(0, 46) || '—')}</div>
+            <div class="wv-sk2foot"><span>${esc(it.quality || '普通')}</span>${power != null ? `<span>威力 ${esc(power)}</span>` : ''}</div>
+        </div>`;
+    }).join('');
+    return `<div class="wv-chips">${chips}</div>
+        <div class="wv-skillgrid">${shown.length ? cards : '<div class="wv-empty">没有符合条件的技能</div>'}</div>`;
+}
+
+function inventoryHtml(s, sh) {
+    if (!s) return '';
+    const isItem = tab !== 'skill';
+    return `<div class="wv-sec wv-bagcard">
+        <div class="wv-sh"><b>物品栏</b><span>${isItem ? ((s.bag || []).length + (s.equip || []).length) + ' 件物品' : ((s.skills || []).length + ' 个技能')}</span></div>
+        <div class="wv-seg">
+            <button type="button" class="${isItem ? 'on' : ''}" data-wv-tab="item">物品</button>
+            <button type="button" class="${!isItem ? 'on' : ''}" data-wv-tab="skill">技能</button>
+        </div>
+        ${isItem ? itemPaneHtml(s, sh) : skillPaneHtml(s)}
+    </div>`;
 }
 
 /* ---------------------------------------------------------------- 详情浮层 */
@@ -295,7 +365,7 @@ function sheetHtml(it, src) {
 function bodyHtml() {
     const s = snap();
     const sh = sheet();
-    return headHtml(s, sh) + slotsHtml(s, sh) + attrPanelHtml(sh) + invHtml(s) + skillHtml(s);
+    return headHtml(s, sh) + slotsHtml(s, sh) + attrPanelHtml(sh) + inventoryHtml(s, sh);
 }
 
 function paint() {
@@ -322,6 +392,12 @@ function onClick(e) {
     if (!t || !t.closest) return;
 
     if (t.closest('[data-wv-close]')) { sheetItem = null; paint(); return; }
+
+    const tabBtn = t.closest('[data-wv-tab]');
+    if (tabBtn) { tab = tabBtn.getAttribute('data-wv-tab') === 'skill' ? 'skill' : 'item'; sheetItem = null; paint(); return; }
+
+    const skf = t.closest('[data-wv-skillfilter]');
+    if (skf) { skillFilter = skf.getAttribute('data-wv-skillfilter') || '全部'; paint(); return; }
 
     const chip = t.closest('[data-wv-filter]');
     if (chip) { filter = chip.getAttribute('data-wv-filter'); paint(); return; }
@@ -372,15 +448,20 @@ export function teardownCharacter() {
     sheetCache = null;
     sheetItem = null;
     filter = '全部';
+    tab = 'item';
+    skillFilter = '全部';
 }
 
 /** 给测试用：给定 ctx 直接产出 HTML。 */
 export function renderToHTML(c, view, opts) {
-    const saved = { ctx, host, snapCache, sheetCache, filter };
+    const saved = { ctx, host, snapCache, sheetCache, filter, tab, skillFilter };
     ctx = c; host = null; snapCache = null; sheetCache = null;
+    tab = (opts && opts.tab === 'skill') ? 'skill' : 'item';
+    skillFilter = '全部';
     const html = `<div class="wv-root">${bodyHtml()}</div>`;
     ctx = saved.ctx; host = saved.host; snapCache = saved.snapCache;
     sheetCache = saved.sheetCache; filter = saved.filter;
+    tab = saved.tab; skillFilter = saved.skillFilter;
     return html;
 }
 
