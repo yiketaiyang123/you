@@ -473,6 +473,8 @@
 .wx-panel {
     position: fixed; top: 0; right: 0; bottom: 0; left: auto;
     width: min(430px, 100vw); z-index: 10001;
+    /* 手机上部分 WebView 对 top+bottom 的 fixed 元素会算出 0 高；显式给视口高兜底。 */
+    height: 100vh; height: 100dvh;
     background: var(--wx-surface); border-left: 1px solid var(--wx-line);
     box-shadow: var(--wx-shadow); display: flex; flex-direction: column;
     transform: translateX(102%); transition: transform .24s ease;

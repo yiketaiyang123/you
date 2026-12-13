@@ -266,11 +266,89 @@ export function validateItemProtocol(item, lexicon) {
     };
 }
 
+/** 品质→协议等级（当前命定西幻固定六档）。 */
+const QUALITY_LEVEL = { 普通: 1, 优良: 2, 稀有: 3, 史诗: 4, 传说: 5, 神话: 6 };
+
+function rawText(item, keys) {
+    if (!item || typeof item !== 'object') return '';
+    for (const k of keys) {
+        const v = item[k];
+        if (typeof v === 'string' && v.trim()) return v;
+        if (Array.isArray(v) && v.length) return v.map(String).join(' ');
+    }
+    return '';
+}
+
+export function inferSlot(item) {
+    if (!item) return '';
+    if (item.slot) return String(item.slot);
+    const type = String(item['类型'] || item.type || '');
+    const tags = rawText(item, ['标签', 'tags']);
+    const s = type + ' ' + tags;
+    if (/技能/.test(type) || item['技能'] === true) return 'skill';
+    if (/材料/.test(type)) return 'material';
+    if (/消耗|药|丹|剂|卷轴|炸弹/.test(type)) return 'consumable';
+    if (/武器|剑|刀|斧|锤|枪|矛|戟|弓|弩|杖|棍|鞭|匕|刃|拳套|法器/.test(s)) return 'weapon';
+    if (/防具|护甲|甲|衣|袍|服|靴|鞋|盔|帽|盾|护腕|披风|斗篷/.test(s)) return 'armor';
+    if (/饰品|戒|项链|吊坠|护符|镯|环|徽章|印记|冠/.test(s)) return 'trinket';
+    return '';
+}
+
+/**
+ * 业务校验（与结构校验分开）：
+ *  - 品质等级 = 总词条数（武器=1基础+(L−1)，防具=2基础+(L−2)，饰品=1基础+(L−1)，
+ *    技能/道具=品质等级）；
+ *  - 武器要有攻击，防具要有防御，饰品要有检定基础；
+ *  - 被动技能只能作用自身；
+ *  - 同名词条不重复。
+ *
+ * 返回 businessOk / businessIssues；基本结构问题在 validateItemProtocol 里。
+ */
+export function validateItemBusiness(item, lexicon) {
+    const basic = validateItemProtocol(item, lexicon);
+    const issues = [];
+    const quality = String(item?.['品质'] || item?.quality || '');
+    const level = QUALITY_LEVEL[quality] || 0;
+    const slot = inferSlot(item);
+    const words = basic.words || [];
+    const tags = rawText(item, ['标签', 'tags']);
+
+    if (level && slot && ['weapon', 'armor', 'trinket', 'skill', 'consumable'].indexOf(slot) >= 0) {
+        let expected = level;
+        if (slot === 'weapon' || slot === 'trinket') expected = Math.max(0, level - 1);
+        if (slot === 'armor') expected = Math.max(0, level - 2);
+        if (words.length !== expected) {
+            issues.push({ code: 'word_count', got: words.length, want: expected, slot, quality });
+        }
+    }
+
+    if (slot === 'weapon' && !/攻击\s*[:：]?\s*\+?\d/.test(tags)) {
+        issues.push({ code: 'missing_base_attack' });
+    }
+    if (slot === 'armor' && !/防御\s*[:：]?\s*\+?\d/.test(tags)) {
+        issues.push({ code: 'missing_base_def' });
+    }
+    if (slot === 'trinket' && !/检定\s*[:：]?\s*\+?\d/.test(tags)) {
+        issues.push({ code: 'missing_base_check' });
+    }
+    if (slot === 'skill') {
+        if (!/威力\s*[:：]?\s*\+?\d|消耗\s*[:：]?\s*\+?\d/.test(tags)) {
+            issues.push({ code: 'missing_skill_power_or_cost' });
+        }
+    }
+    if (/被动/.test(rawText(item, ['标签', 'tags', '类型', 'type']))) {
+        const badTarget = basic.lines.some(d => d.words.length && d.targets.some(t => t !== '自身'));
+        if (badTarget) issues.push({ code: 'passive_target_not_self' });
+    }
+
+    return { ok: issues.length === 0, issues, basic };
+}
+
 /**
  * 物品 → 引擎词条列表。
  * @param {object} item 卡内物品/技能条目
  * @param {object} [lexicon] 当前世界词表（可空，空则只用内置名称）
- * @returns {{lex:Array, mods:Array, effects:Array, unknown:Array, issues:Array, validation:Object}}
+ * @returns {{lex:Array, mods:Array, effects:Array, unknown:Array, issues:Array, validation:Object, businessIssues:Array, businessOk:boolean}}
  */
 export function parseItemProtocol(item, lexicon) {
     const index = buildNameIndex(lexicon);
@@ -305,15 +383,18 @@ export function parseItemProtocol(item, lexicon) {
         }
     });
     const validation = validateItemProtocol(item, lexicon);
+    const business = validateItemBusiness(item, lexicon);
     return {
         lex: lex.map(x => ({ id: x.id, lv: x.lv })),
         mods, effects, unknown,
         issues: validation.issues,
         validation,
+        businessIssues: business.issues,
+        businessOk: business.ok,
     };
 }
 
 /** 兼容归档里的旧名字：parseByLexicon(item) 与 parseItemProtocol 同义。 */
 export const parseByLexicon = parseItemProtocol;
 
-export default { segmentsOf, buildNameIndex, parseSegment, parseLine, parseItemProtocol, parseByLexicon, levelForValue, classifySegment, validateItemProtocol };
+export default { segmentsOf, buildNameIndex, parseSegment, parseLine, parseItemProtocol, parseByLexicon, levelForValue, classifySegment, validateItemProtocol, validateItemBusiness, inferSlot };

@@ -2,7 +2,7 @@
  * test_lexicon_parse.mjs — 协议效果行反查
  * 目标：写得出来，也读得回去；认不出的段不猜。
  */
-import { buildNameIndex, parseSegment, parseLine, parseItemProtocol, validateItemProtocol } from '../src/lexicon_parse.js';
+import { buildNameIndex, parseSegment, parseLine, parseItemProtocol, validateItemProtocol, validateItemBusiness } from '../src/lexicon_parse.js';
 import ItemKeeper from '../src/item-keeper.js';
 
 let pass = 0, fail = 0;
@@ -84,6 +84,31 @@ ok(attrNoPersistent.issues.some(x => x.code === 'missing_persistent_or_duration'
 
 const unknownWord = validateItemProtocol({ 效果: '［自身］［常驻］［不存在的词条］' }, null);
 ok(unknownWord.issues.some(x => x.code === 'unknown'), '未知词条要报错', unknownWord.issues);
+
+console.log('\n[4.3] 业务校验：品质条数 / 基础值 / 被动目标');
+const bizOk = validateItemBusiness({
+    品质: '稀有', 类型: '武器', 标签: '攻击: 160',
+    效果: '［自身］［常驻］［附加3级额外固定伤害］\n［获得2级力量检定+］［常驻］',
+}, null);
+ok(bizOk.ok, '稀有武器 1 基础 + 2 词缀 → 通过', bizOk.issues);
+
+const bizCount = validateItemBusiness({
+    品质: '稀有', 类型: '武器', 标签: '攻击: 160',
+    效果: '［自身］［常驻］［附加3级额外固定伤害］',
+}, null);
+ok(bizCount.issues.some(x => x.code === 'word_count'), '稀有武器少一条词缀要报错', bizCount.issues);
+
+const bizAttack = validateItemBusiness({
+    品质: '稀有', 类型: '武器', 标签: '',
+    效果: '［自身］［常驻］［附加3级额外固定伤害］\n［获得2级力量检定+］［常驻］',
+}, null);
+ok(bizAttack.issues.some(x => x.code === 'missing_base_attack'), '武器缺基础攻击要报错', bizAttack.issues);
+
+const bizPassive = validateItemBusiness({
+    品质: '稀有', 类型: '被动', 标签: '被动',
+    效果: '［单体敌方］［常驻］［获得3级格挡］',
+}, null);
+ok(bizPassive.issues.some(x => x.code === 'passive_target_not_self'), '被动打敌方要报错', bizPassive.issues);
 
 console.log('\n[5] 接进 forge：协议优先，不再随机');
 const forged = ItemKeeper.forge(it, 'equip', 'x', null, { random: false });
