@@ -72,9 +72,19 @@ import {
     heroKeyOf,
     startMvuWatch,
     stopMvuWatch,
+    resetItemLink,
     probeMvu,
     getMvuWatchDiag,
 } from './core/item_link.js';
+import {
+    installCharacterLink,
+    resetCharacterLink,
+    loadCharacterSheet,
+    refreshCharacterSheet,
+    updateCharacterSheet,
+    getCharacterSheet,
+    getCharacterSheetDiag,
+} from './core/character_sheet_link.js';
 import {
     installCraftLink,
     craftNow,
@@ -84,6 +94,7 @@ import {
     deleteRecipe,
     getCraftDiag,
     setCraftReportMode,
+    resetCraftLink,
     craftTables,
     listSkills,
 } from './core/craft_link.js';
@@ -101,7 +112,7 @@ import {
     setTactic, autoDeck,
     pendingEncounter, startPendingBattle, dropPendingEncounter, feedSignal,
     getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
-    partyFighters, suggestAlly, heroIn,
+    partyFighters, suggestAlly, heroIn, resetCombatLink,
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
@@ -218,8 +229,21 @@ function openWorkbench() {
 
 /** 切换聊天后：面板开着就刷新两个页面（收发全文 / 地图按聊天隔离）。 */
 function onChatChanged() {
-    // 面板开着就重画；顺手补一次物品挂载 —— MVU 只会在「进入会话之后」才出现，
-    // 而等待窗口只有 1 分钟。玩家隔久了再进聊天时，靠这里重新接一次。
+    // 聊天一换，物品/生产/战斗的 store、salt、配方缓存都必须跟着换。
+    // 以前只在 !itemMounted 时补挂，第一次挂上后切聊天仍读写上一个聊天的 scope。
+    let sc = '';
+    try { sc = storage.chatScope(getCtx()); } catch (_) { /* noop */ }
+    if (hostRef && sc && sc !== itemScope) {
+        try { resetItemLink(); } catch (_) { /* noop */ }
+        try { resetCraftLink(); } catch (_) { /* noop */ }
+        try { resetCombatLink(); } catch (_) { /* noop */ }
+        try { resetCharacterLink(); } catch (_) { /* noop */ }
+        itemMounted = false;
+        craftMounted = false;
+        combatMounted = false;
+        characterSheetMounted = false;
+        itemScope = sc;
+    }
     if (!itemMounted && hostRef) {
         try { mountItemLink(hostRef).catch(() => { /* noop */ }); } catch (_) { /* noop */ }
     }
@@ -228,8 +252,8 @@ function onChatChanged() {
     // 正确时机是玩家在设置里激活战斗或物品模块时，由插件询问、玩家同意后才调一次。
     // 战牌与待战按聊天隔离：切过来要重新读，否则会沿用上一个聊天的战斗状态。
     try {
-        const sc = storage.chatScope(getCtx());
-        hydrateBattle(sc).then(() => { try { renderTail(); } catch (_) { /* noop */ } }).catch(() => { /* noop */ });
+        const sc2 = storage.chatScope(getCtx());
+        hydrateBattle(sc2).then(() => { try { renderTail(); } catch (_) { /* noop */ } }).catch(() => { /* noop */ });
     } catch (_) { /* noop */ }
     try { if (isPanelOpen()) refreshAll(); } catch (_) { /* noop */ }
 }
@@ -430,6 +454,14 @@ const deps = {
         snapshot: getItemSnapshot,
         act: performAction,
     },
+    // 角色页的插件影子状态：UI 只读这里；MVU 只是导入来源与原生状态栏镜像。
+    characterSheet: {
+        get: () => getCharacterSheet(),
+        refresh: () => refreshCharacterSheet(),
+        update: (patch) => updateCharacterSheet(patch),
+        diag: () => getCharacterSheetDiag(),
+        mounted: () => characterSheetMounted,
+    },
     // 战斗页（v2.1）：配牌三击一轮，全部走 combat_link
     combat: {
         mounted: () => combatMounted,
@@ -491,6 +523,7 @@ function teardown() {
 // ---------------------------------------------------------------------------
 let itemStore = {};
 let itemMounted = false;
+let itemScope = '';
 let hostRef = null;        // 宿主引用（切聊天时补挂物品要用）
 let combatStore = null;
 /** 战牌状态：{kind:'pending'|'fighting'|'result', ...}（持久化，刷新后要能恢复） */
@@ -498,6 +531,7 @@ let combatBoard = null;
 let combatMounted = false;
 let craftStore = {};
 let craftMounted = false;
+let characterSheetMounted = false;
 
 function itemSalt() {
     const ctx = getCtx();
@@ -588,8 +622,6 @@ async function hydrateBattle(scope) {
 }
 
 async function mountItemLink(host) {
-    const scope = storage.chatScope(getCtx());
-
     /**
      * 真正挂载一次。返回是否成功。
      *
@@ -599,6 +631,8 @@ async function mountItemLink(host) {
      * 所以查不到不是终点，只是「还没到时候」，交给 startMvuWatch 继续等。
      */
     const tryMount = async (fromWatch) => {
+        // scope 必须在真正挂载时算：等待 MVU 的这 1 分钟里，玩家可能已经切了聊天。
+        const scope = storage.chatScope(getCtx());
         try { itemStore = (await storage.read(scope, 'itemkeeper')) || {}; } catch (_) { itemStore = {}; }
 
         const link = installItemLink({
@@ -612,7 +646,13 @@ async function mountItemLink(host) {
             // 传函数不传快照：玩家重新解析世界规则后，新物品立刻按新刻度锻造，
             // 老物品因为有生成快照，不会被重算。
             getPack: () => getWorldPack(),
-            onReconcile: () => { try { refreshItemViews(); } catch (_) { /* noop */ } },
+            onReconcile: () => {
+                try {
+                    Promise.resolve(refreshCharacterSheet())
+                        .then(() => { try { refreshItemViews(); } catch (_) { /* noop */ } })
+                        .catch(() => { try { refreshItemViews(); } catch (_) { /* noop */ } });
+                } catch (_) { try { refreshItemViews(); } catch (_) { /* noop */ } }
+            },
         });
 
         if (!link.ok) {
@@ -626,7 +666,24 @@ async function mountItemLink(host) {
         configureActionBridge({ execute: executeItemAction });
         installActionBridge(host.bus, host.eventTypes ?? EVENT_TYPES);
         itemMounted = true;
+        itemScope = scope;
         console.info('[WOA] 物品接管已启用（' + (link.mode || '') + (fromWatch ? ' · 等待后接入' : '') + '）');
+
+        // 角色影子状态：先读本聊天存档；没有就由当前 MVU 导入一份并落盘。
+        try {
+            installCharacterLink({
+                load: () => storage.read(scope, 'character_sheet'),
+                save: (v) => storage.write(scope, 'character_sheet', v),
+                snapshot: () => getItemSnapshot(),
+                scope,
+            });
+            await loadCharacterSheet();
+            characterSheetMounted = true;
+            console.info('[WOA] 角色表已载入（' + scope + '）');
+        } catch (e) {
+            characterSheetMounted = false;
+            console.warn('[WOA] 角色表载入失败', e);
+        }
 
         // 生产系统：契约与物品同一套（keeper + Mvu），只是多一份配方存档
         try {
@@ -1067,6 +1124,8 @@ async function boot() {
             character: {
                 open: () => { try { shellCtx?.gotoCharacter?.(); } catch (e) { /* noop */ } },
                 tab: (t) => { try { shellCtx?.gotoCharacter?.(t); } catch (e) { /* noop */ } },
+                sheet: () => getCharacterSheet(),
+                sheetDiag: () => getCharacterSheetDiag(),
             },
             openPanel,
             closePanel: () => { try { shellCtx?.closePanel?.(); } catch (_) { /* noop */ } },

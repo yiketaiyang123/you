@@ -262,6 +262,30 @@ export function stopMvuWatch() {
     if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
 }
 
+/**
+ * 切换聊天时把物品接线彻底复位。
+ * keeper 的 store/salt 都是闭包在第一次挂载时的，换聊天不重装就会继续读写
+ * 上一个聊天的存档；全局单例标记也要一起清，否则 ItemKeeper.install 会
+ * 直接把旧 keeper 还回来。
+ */
+export function resetItemLink() {
+    stopMvuWatch();
+    installed = false;
+    keeper = null;
+    MvuRef = null;
+    persist = null;
+    salt = '';
+    packRef = null;
+    lastError = '';
+    mvuFrom = '';
+    lastSeen = [];
+    try {
+        delete globalThis.__WOA_ITEM_KEEPER_INSTALLED__;
+        delete globalThis.__WOA_ITEM_KEEPER__;
+    } catch (_) { /* noop */ }
+    return { ok: true };
+}
+
 export function getMvuWatchDiag() {
     return { watching: !!watchTimer, tries: watchCount, from: mvuFrom, seen: lastSeen.slice() };
 }

@@ -71,6 +71,20 @@ function restoreCrafted() {
 
 export function isCraftReady() { return !!(installed && MvuRef && keeper); }
 
+/** 切聊天时复位生产接线：配方/产物快照不能跨聊天复用。 */
+export function resetCraftLink() {
+    installed = false;
+    MvuRef = null;
+    keeper = null;
+    persist = null;
+    loadRecipes = null;
+    salt = '';
+    lastError = '';
+    reportMode = 'queue';
+    try { ItemKeeper.forgetCrafted(); } catch (_) { /* noop */ }
+    return { ok: true };
+}
+
 export function setCraftReportMode(mode) {
     if (['queue', 'none'].indexOf(mode) >= 0) reportMode = mode;
     return reportMode;

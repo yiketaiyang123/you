@@ -97,6 +97,22 @@ export function installCombatLink(deps = {}) {
     return { ok: true };
 }
 
+/** 切聊天时复位战斗接线：进行中的战斗、战牌与待战都不能跨聊天。 */
+export function resetCombatLink() {
+    battle = null;
+    persist = null;
+    snapFn = null;
+    commitFn = null;
+    consumeFn = null;
+    packRef = null;
+    installed = false;
+    lastError = '';
+    board = null;
+    boardSave = null;
+    pendingSave = null;
+    return { ok: true };
+}
+
 /**
  * 旧存档归一化：v2.0 存下来的战斗对象没有 plan/beat 字段，
  * 直接读会拿到 undefined 并在第一步就崩。这里补齐默认值。

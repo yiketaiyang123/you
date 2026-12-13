@@ -38,7 +38,11 @@ function snap() {
     return snapCache;
 }
 function sheet() {
-    if (!sheetCache) sheetCache = importFromSnapshot(snap() || {}, { scope: ctx?.scope || '' });
+    if (!sheetCache) {
+        // 优先读插件影子状态（分聊天持久化）；没有就由当前 MVU 快照导入。
+        try { sheetCache = ctx?.characterSheet?.get?.() || null; } catch (_) { sheetCache = null; }
+        if (!sheetCache) sheetCache = importFromSnapshot(snap() || {}, { scope: ctx?.scope || '' });
+    }
     return sheetCache;
 }
 
