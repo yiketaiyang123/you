@@ -177,6 +177,10 @@ function skeleton() {
                 '<button type="button" class="wx-switch' + (s?.craftProtocolActive ? ' on' : '') + '" id="wx-proto-craft" aria-label="生产制作协议"></button>' +
               '</div>' +
               '<p class="wx-hintline">两条协议各自独立。只有先完成冲突条目接管，打开才会真正写入世界书；关闭会立即移除对应条目。</p>' +
+              '<div class="wx-actions" id="wx-manual-takeover-row">' +
+                '<button type="button" class="wx-btn primary sm" data-wx-act="manualProtocolTakeover">我已手动关闭冲突条目，启用协议</button>' +
+              '</div>' +
+              '<p class="wx-hintline" id="wx-manual-takeover-note">如果 TT 里没有配置插件 AI，无法运行筛选任务：请先在世界书里手动关闭卡内旧的物品/技能生成规则和生产规则，再点上面的按钮。</p>' +
               '<p class="wx-hintline">战斗、物品/技能、生产共用同一套命定西幻内置规则；不再调插件 AI 解析世界规则或编译词表。地图协议、战斗协议、物品协议、生产协议是四条独立常驻条目。</p>' +
               '<div class="wx-divider"></div>' +
               '<h4 class="wx-h4">桥接协议条目</h4>' +
@@ -722,6 +726,8 @@ function renderStaticBridges() {
                 : '未启用（本条被手动关闭）';
     const one = (name, info, tag, active) => [
         tag + '：' + name,
+        '接管    : ' + (takeover ? '已接管' : '未接管（开关不会写入）'),
+        '开关    : ' + (active ? '开' : '关'),
         '状态    : ' + state(active),
         '注入    : ' + (info.effective === 'worldbook' ? '世界书' : info.effective === 'prompt' ? '扩展提示位' : '未注入'),
         '正文长度: ' + (info.hasProtocol ? '已内置' : '缺失'),
@@ -736,6 +742,10 @@ function renderStaticBridges() {
     if (cb) { cb.textContent = craftActive ? '已启用' : '未启用'; cb.classList.toggle('ok', craftActive); }
     $('#wx-proto-item')?.classList.toggle('on', itemActive);
     $('#wx-proto-craft')?.classList.toggle('on', craftActive);
+    const manualRow = $('#wx-manual-takeover-row');
+    const manualNote = $('#wx-manual-takeover-note');
+    if (manualRow) manualRow.style.display = takeover ? 'none' : '';
+    if (manualNote) manualNote.style.display = takeover ? 'none' : '';
 }
 
 async function renderDiag() {
@@ -1225,9 +1235,18 @@ async function onClick(e) {
             const el = $(isItem ? '#wx-proto-item' : '#wx-proto-craft');
             const on = !el.classList.contains('on');
             el.classList.toggle('on', on);
+            if (on && s.takeoverActive !== true) {
+                toast('开关已记录，但尚未接管冲突条目：请先应用接管，或点下方「我已手动关闭冲突条目」；否则不会写入世界书。', 'warn');
+            }
             await save({ [key]: on },
                 on ? ('已开启「' + (isItem ? '物品与技能协议' : '生产制作协议') + '」') : ('已关闭「' + (isItem ? '物品与技能协议' : '生产制作协议') + '」'));
             try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
+            const bi = isItem ? getItemBridgeInfo() : getCraftBridgeInfo();
+            if (on && bi.effective === 'off') {
+                toast((isItem ? '物品协议' : '生产协议') + '没有写入：' + (s.takeoverActive !== true
+                    ? '尚未完成接管，请点下方「我已手动关闭冲突条目」。'
+                    : '世界书写入失败，见下方状态里的错误。'), 'warn');
+            }
             try { await renderDiag(); } catch (_) { /* noop */ }
         } else if (t?.closest?.('#wx-activate')) {
             const on = !$('#wx-activate').classList.contains('on');
@@ -1375,6 +1394,14 @@ async function onClick(e) {
             ctx.confirmBox('把迁移前的旧协议正文恢复为「我的编辑稿」？恢复后协议升级不会再自动覆盖它。', async () => {
                 await save({ bridgeText: legacy, bridgeTextCustom: true }, '旧稿已恢复 · 请点击「重新注入」使其生效');
                 writeForm(); await renderDiag();
+            });
+            break;
+        }
+        case 'manualProtocolTakeover': {
+            ctx.confirmBox('确认你已经手动关闭卡内旧的物品/技能生成规则和生产规则？插件会写入静态物品/生产协议；如果旧规则仍开着，正文 AI 会同时收到两套规则。', async () => {
+                await save({ takeoverActive: true }, '已记录接管状态；现在打开物品/生产开关即可写入');
+                try { await ctx.syncBridge?.(); } catch (e) { console.warn('[WOA] 手动接管后同步失败', e); }
+                await renderDiag();
             });
             break;
         }
