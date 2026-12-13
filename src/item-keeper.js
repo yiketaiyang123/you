@@ -566,6 +566,11 @@ const ItemKeeper = (function () {
         var name = String(fld(item, NAME_KEYS, '') || '').trim();
         var quality = String(fld(item, QUALITY_KEYS, '') || '').trim();
         var slot = opts.slot || slotOf(item, bucket, pack);
+        // 生产 / 战利品只出「品质原型」：不掷基础值、不抽词条、不抽特效，
+        // 具体数值与描述交给正文 AI 补全，再由 parse 反查。
+        // 直接调用 forge 的老测试仍可显式 random:true 保留随机行为。
+        var allowRandom = opts.random !== false;
+        var prototypeOnly = opts.prototypeOnly === true || !allowRandom;
 
         // 制作过的：直接还原那件成品（跨槽位一致，重开存档一致）
         var made = CRAFTED[craftedKey(name, quality, slot)];
@@ -592,8 +597,9 @@ const ItemKeeper = (function () {
                 desc: String(fld(item, DESC_KEYS, '') || ''),
                 effectText: effectTextOf(item),
                 fields: snapshotFields(item),
-                base: null, bonus: null, mods: [], effects: [],
+                base: null, bonus: null, mods: [], effects: [], lex: [],
                 parsed: false,
+                prototype: true,
             };
         }
 
@@ -601,6 +607,20 @@ const ItemKeeper = (function () {
         // 但卡面已经写死的数值仍然优先——唯一装备也常有「攻击: 999」。
         if (!tier) {
             var uniqueBase = cardBaseOf(item, slot);
+            if (!uniqueBase && prototypeOnly) {
+                return {
+                    name: name, slot: slot, quality: quality, unique: true,
+                    type: String(fld(item, TYPE_KEYS, '') || ''),
+                    tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
+                    desc: String(fld(item, DESC_KEYS, '') || ''),
+                    effectText: effectTextOf(item),
+                    fields: snapshotFields(item),
+                    base: null, bonus: null, mods: [], effects: [], lex: [],
+                    raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
+                    parsed: false,
+                    prototype: true,
+                };
+            }
             return {
                 name: name, slot: slot, quality: quality, unique: true,
                 type: String(fld(item, TYPE_KEYS, '') || ''),
@@ -608,14 +628,29 @@ const ItemKeeper = (function () {
                 desc: String(fld(item, DESC_KEYS, '') || ''),
                 effectText: effectTextOf(item),
                 fields: snapshotFields(item),
-                base: uniqueBase || null, mods: [], effects: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
-                parsed: !!uniqueBase
+                base: uniqueBase || null, mods: [], effects: [], lex: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
+                parsed: !!uniqueBase,
+                prototype: !uniqueBase,
+            };
+        }
+
+        // 卡面数值优先；卡里没写才按品质区间随机。
+        var cardBase = cardBaseOf(item, slot);
+        if (!cardBase && prototypeOnly) {
+            return {
+                name: name, slot: slot, quality: quality, unique: false,
+                type: String(fld(item, TYPE_KEYS, '') || ''),
+                tags: Array.isArray(fld(item, TAG_KEYS, null)) ? fld(item, TAG_KEYS, []).slice() : [],
+                desc: String(fld(item, DESC_KEYS, '') || ''),
+                effectText: effectTextOf(item),
+                fields: snapshotFields(item),
+                base: null, bonus: null, mods: [], effects: [], lex: [],
+                parsed: false,
+                prototype: true,
             };
         }
 
         var rng = rngFrom(hash32([salt || '', name, quality, slot].join('|')));
-        // 卡面数值优先；卡里没写才按品质区间随机。
-        var cardBase = cardBaseOf(item, slot);
         var base = cardBase || baseFor(rng, slot, tier.name, pack, opts.ratio);
         var bonus = null;
         if (cardBase && cardBase.hp != null) {
@@ -641,7 +676,9 @@ const ItemKeeper = (function () {
             bonus: bonus,
             mods: [],
             effects: [],
-            parsed: true
+            lex: [],
+            parsed: true,
+            prototype: false
         };
 
         // 词条：一律从 61 条库抽（普通/优良池小是设定，不是 bug）。
@@ -1164,6 +1201,9 @@ const ItemKeeper = (function () {
         opts = opts || {};
         var store = opts.store || { get: function () { return {}; }, set: function () {} };
         var log = opts.log || function () {};
+        // 运行时由 install() 明确传 random:false（只出品质原型）；
+        // 直接 createKeeper 的老测试默认保留随机，避免测试全部重写。
+        var random = opts.random !== false;
 
         /**
          * 世界规则包（可选）。允许两种形态：
@@ -1240,7 +1280,7 @@ const ItemKeeper = (function () {
                 // 卡里的物品名是 map 的 key，条目本身没有「名称」字段；
                 // 补进去，否则 rec.name 为空，UI 与日志全是一串空白。
                 var src = Object.assign({}, x.item, { 名称: x.name });
-                var rec = forge(src, x.bucket, opts.salt, packNow());
+                var rec = forge(src, x.bucket, opts.salt, packNow(), { random: random });
                 rec.uid = uid;
                 rec.firstSeen = Date.now();
                 rec.count = countOf(x.item);
@@ -1601,6 +1641,8 @@ const ItemKeeper = (function () {
             salt: options.salt || '',
             log: options.debug ? function (m) { console.info('[ItemKeeper]', m); } : function () {},
             store: store,
+            // 运行时只出品质原型；数值等正文 AI 写回后再读。
+            random: false,
             // 世界规则包直通：对象或 () => pack 都行，不给就退回内置刻度
             pack: options.pack
         });

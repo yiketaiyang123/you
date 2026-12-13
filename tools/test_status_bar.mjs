@@ -35,6 +35,11 @@ ok(unique.base && unique.base.atk === 999 && unique.unique === true, '唯一装�
 const fallback = ItemKeeper.forge({ 名称: '无数字长剑', 品质: '稀有', 类型: '武器', 标签: ['单手剑'] }, 'equip', 'x');
 ok(fallback.base && fallback.base.atk > 0, '卡里没写数值才随机', fallback.base);
 
+const protoOnly = ItemKeeper.forge({ 名称: '无数字长剑', 品质: '稀有', 类型: '武器', 标签: ['单手剑'] }, 'bag', 'x', null, { prototypeOnly: true });
+ok(protoOnly.base === null && protoOnly.prototype === true, '生产原型不随机基础值', protoOnly.base);
+ok(protoOnly.mods.length === 0 && protoOnly.effects.length === 0 && protoOnly.lex.length === 0, '生产原型不抽词条/特效');
+ok(protoOnly.parsed === false, '生产原型标记未解析');
+
 console.log('\n[2] 检定加值进 derive');
 const statData = {
     主角: {

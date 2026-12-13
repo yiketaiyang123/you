@@ -110,15 +110,16 @@ ok(craftBody.indexOf('{{user}}消耗') === 0, '第三人称陈述，{{user}} 指
 ok(craftBody.indexOf('制作检定') > 0, '带检定明细');
 
 console.log('[5] 配方复用：一模一样');
-const atk = r1.output.base.atk;
+ok(r1.output.base === null, '生产产物只出品质原型，不随机基础值');
+ok(r1.output.prototype === true, '标记为原型，等正文 AI 完善');
 const r2 = await craftNow({ spec, rng: () => 0.55 });
 ok(r2.reused === true, '第二次命中配方');
-eq(r2.output.base.atk, atk, '数值与首次完全一致');
+eq(r2.output.base, null, '复用配方仍是同一个原型');
 takePending();
 
 console.log('[6] 重开存档也不会变');
 const forged = ItemKeeper.forge({ 名称: '霜铁长剑', 品质: '稀有' }, 'equip', 'test', ItemKeeper.defaultPack());
-eq(forged.base.atk, atk, '换到装备栏仍是同一件（CRAFTED 表命中）');
+eq(forged.base, null, '换到装备栏仍是原型（CRAFTED 表命中）');
 
 console.log('[7] 技能清单可读');
 ok(skills.length === 2, '两个技能');

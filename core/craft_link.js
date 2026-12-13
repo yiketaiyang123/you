@@ -449,7 +449,8 @@ export async function craftNow(o = {}) {
             const forged = keeper.forge(
                 { 名称: spec.name, 品质: res.quality, 类型: spec.slot || '' },
                 'bag', salt, o.pack,
-                { ratio: res.ratio, slot: spec.slot || undefined }
+                // 生产只出「品质原型」：数值、词条与描述交给正文 AI 补全。
+                { ratio: res.ratio, slot: spec.slot || undefined, prototypeOnly: true }
             );
             outName = spec.name;
             forged.count = Number(forged.count || 1);
