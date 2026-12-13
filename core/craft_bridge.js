@@ -39,7 +39,7 @@ function sameText(a, b) {
 function enabled(settings) {
     const m = settings && settings.modules;
     const moduleOn = !(m && m.ITEM_CRAFT === false);
-    const takeoverDone = !!(settings && settings.itemProtocolActive === true);
+    const takeoverDone = !!(settings && settings.craftProtocolActive === true);
     return moduleOn && takeoverDone;
 }
 

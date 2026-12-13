@@ -164,6 +164,19 @@ function skeleton() {
                 '<div><strong>物品与生产</strong><small>品质、物品结构、生产检定走命定西幻固定表</small></div>' +
                 '<button type="button" class="wx-switch" id="wx-mod-item" aria-label="物品与生产"></button>' +
               '</div>' +
+              '<div class="wx-divider"></div>' +
+              '<h4 class="wx-h4">静态协议启停（接管完成后生效）</h4>' +
+              '<div class="wx-master" style="margin:0 0 6px">' +
+                '<div><strong>物品与技能生成协议</strong><small>关掉只移除这一条；生产协议可单独保留</small></div>' +
+                '<span class="wx-sbadge" id="wx-proto-item-badge">未启用</span>' +
+                '<button type="button" class="wx-switch' + (s?.itemProtocolActive ? ' on' : '') + '" id="wx-proto-item" aria-label="物品与技能生成协议"></button>' +
+              '</div>' +
+              '<div class="wx-master" style="margin:0">' +
+                '<div><strong>生产制作协议</strong><small>关掉只移除这一条；物品协议可单独保留</small></div>' +
+                '<span class="wx-sbadge" id="wx-proto-craft-badge">未启用</span>' +
+                '<button type="button" class="wx-switch' + (s?.craftProtocolActive ? ' on' : '') + '" id="wx-proto-craft" aria-label="生产制作协议"></button>' +
+              '</div>' +
+              '<p class="wx-hintline">两条协议各自独立。只有先完成冲突条目接管，打开才会真正写入世界书；关闭会立即移除对应条目。</p>' +
               '<p class="wx-hintline">战斗、物品/技能、生产共用同一套命定西幻内置规则；不再调插件 AI 解析世界规则或编译词表。地图协议、战斗协议、物品协议、生产协议是四条独立常驻条目。</p>' +
               '<div class="wx-divider"></div>' +
               '<h4 class="wx-h4">桥接协议条目</h4>' +
@@ -698,21 +711,28 @@ function renderStaticBridges() {
     const itemEl = $('#wx-ib-state');
     const craftEl = $('#wx-craft-state');
     if (!itemEl && !craftEl) return;
-    const active = s?.itemProtocolActive === true;
     const moduleOn = s?.modules?.ITEM_CRAFT !== false;
-    const head = active && moduleOn
+    const state = (active) => active && moduleOn
         ? '已启用（接管快照存在）'
         : !moduleOn
             ? '未启用（物品与生产模块已关闭）'
-            : '未启用（尚未完成冲突条目接管）';
-    const one = (name, info, tag) => [
+            : '未启用（尚未完成冲突条目接管，或本条被手动关闭）';
+    const one = (name, info, tag, active) => [
         tag + '：' + name,
-        '状态    : ' + head,
+        '状态    : ' + state(active),
         '注入    : ' + (info.effective === 'worldbook' ? '世界书' : info.effective === 'prompt' ? '扩展提示位' : '未注入'),
         '正文长度: ' + (info.hasProtocol ? '已内置' : '缺失'),
     ].join('\n') + (info.lastError ? '\n注意    : ' + info.lastError : '');
-    if (itemEl) itemEl.textContent = one(ITEM_BRIDGE_NAME, getItemBridgeInfo(), '物品/技能协议');
-    if (craftEl) craftEl.textContent = one(CRAFT_BRIDGE_NAME, getCraftBridgeInfo(), '生产协议');
+    const itemActive = s?.itemProtocolActive === true;
+    const craftActive = s?.craftProtocolActive === true;
+    if (itemEl) itemEl.textContent = one(ITEM_BRIDGE_NAME, getItemBridgeInfo(), '物品/技能协议', itemActive);
+    if (craftEl) craftEl.textContent = one(CRAFT_BRIDGE_NAME, getCraftBridgeInfo(), '生产协议', craftActive);
+    const ib = $('#wx-proto-item-badge');
+    const cb = $('#wx-proto-craft-badge');
+    if (ib) { ib.textContent = itemActive ? '已启用' : '未启用'; ib.classList.toggle('ok', itemActive); }
+    if (cb) { cb.textContent = craftActive ? '已启用' : '未启用'; cb.classList.toggle('ok', craftActive); }
+    $('#wx-proto-item')?.classList.toggle('on', itemActive);
+    $('#wx-proto-craft')?.classList.toggle('on', craftActive);
 }
 
 async function renderDiag() {
@@ -1040,7 +1060,7 @@ async function onScanTakeover() {
                 try {
                     const r = await applyTakeover({ ...ctx.getCtx(), state: await ctx.getState() }, scan, uids);
                     // 关掉原规则后，才允许静态物品/生产协议生效；再同步四条桥接。
-                    await save({ itemProtocolActive: true });
+                    await save({ itemProtocolActive: true, craftProtocolActive: true });
                     try { await ctx.syncBridge?.(); } catch (e) { console.warn('[WOA] 接管后同步桥接失败', e); }
                     let msg = '已关闭 ' + r.closed + ' 条冲突条目';
                     if (r.alreadyOff > 0) msg += '（' + r.alreadyOff + ' 条原本就是关的）';
@@ -1196,6 +1216,16 @@ async function onClick(e) {
             // 而不是等下一轮生成才生效。
             try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
             try { await renderDiag(); } catch (_) { /* noop */ }
+        } else if (t?.closest?.('#wx-proto-item') || t?.closest?.('#wx-proto-craft')) {
+            const isItem = !!t.closest('#wx-proto-item');
+            const key = isItem ? 'itemProtocolActive' : 'craftProtocolActive';
+            const el = $(isItem ? '#wx-proto-item' : '#wx-proto-craft');
+            const on = !el.classList.contains('on');
+            el.classList.toggle('on', on);
+            await save({ [key]: on },
+                on ? ('已开启「' + (isItem ? '物品与技能协议' : '生产制作协议') + '」') : ('已关闭「' + (isItem ? '物品与技能协议' : '生产制作协议') + '」'));
+            try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
+            try { await renderDiag(); } catch (_) { /* noop */ }
         } else if (t?.closest?.('#wx-activate')) {
             const on = !$('#wx-activate').classList.contains('on');
             $('#wx-activate').classList.toggle('on', on);
@@ -1349,7 +1379,7 @@ async function onClick(e) {
             ctx.confirmBox('删除已注入的桥接协议条目（地图 / 战斗 / 物品技能 / 生产四条常驻协议）？功能停用后可在维护中重新初始化。', async () => {
                 const r = await removeBridge();
                 setBridgeMode('prompt');
-                await save({ bridgeMode: 'prompt', bridgePrefSet: true, itemProtocolActive: false }, r.removed ? '已删除桥接协议条目' : '已移除桥接协议注入');
+                await save({ bridgeMode: 'prompt', bridgePrefSet: true, itemProtocolActive: false, craftProtocolActive: false }, r.removed ? '已删除桥接协议条目' : '已移除桥接协议注入');
                 writeForm(); await renderDiag();
             });
             break;
@@ -1407,7 +1437,7 @@ async function onClick(e) {
                 const msg = (r && r.ok === false)
                     ? ('还原未完成：' + (r.error || '未知原因'))
                     : ('已还原 · 恢复 ' + ((r && r.restored) || 0) + ' 条条目开关' + extra);
-                await save({ bridgeMode: 'prompt', bridgePrefSet: true, itemProtocolActive: false }, msg);
+                await save({ bridgeMode: 'prompt', bridgePrefSet: true, itemProtocolActive: false, craftProtocolActive: false }, msg);
                 await renderDiag();
             });
             break;

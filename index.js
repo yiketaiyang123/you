@@ -40,7 +40,6 @@ import * as storage from './core/storage_manager.js';
 import { DEFAULT_SETTINGS } from './core/api_client.js';
 import { normalizeState } from './core/state_machine.js';
 import { getFixedPack } from './src/rules.js';
-import { loadTakeover } from './core/worldbook.js';
 import { setActiveSettings } from './prompts/index.js';
 import { clearThinking } from './ui/thinking.js';
 import { normalizeUiSettings } from './core/task_settings.js';
@@ -244,17 +243,7 @@ function onChatChanged() {
         const sc2 = storage.chatScope(getCtx());
         hydrateBattle(sc2).then(() => { try { renderTail(); } catch (_) { /* noop */ } }).catch(() => { /* noop */ });
     } catch (_) { /* noop */ }
-    // 静态物品/生产协议只在「本聊天已接管冲突条目」后生效。
-    // 接管快照是唯一事实来源：切聊天 / 刷新后从快照恢复，不靠一个容易过期的内存标记。
-    try {
-        loadTakeover(getCtx()).then(async (t) => {
-            const active = !!t;
-            if (settings.itemProtocolActive === active) return;
-            settings = { ...settings, itemProtocolActive: active };
-            try { await saveSettings(settings); } catch (_) { /* noop */ }
-            try { await keepBridge(settings); } catch (_) { /* noop */ }
-        }).catch(() => { /* noop */ });
-    } catch (_) { /* noop */ }
+    // 静态物品/生产协议由设置页的独立开关控制；这里不再用快照覆盖玩家选择。
     try { if (isPanelOpen()) refreshAll(); } catch (_) { /* noop */ }
 }
 
