@@ -20,7 +20,7 @@ import {
     listWorldbookEntries, getWorldbookFilterMode, getHost, clearAllPrompts, getWorldbookRule,
 } from '../core/st_adapter.js';
 import {
-    scanRuleEntries, applyTakeover, restoreWorldbook, loadTakeover, takeoverSummary,
+    scanRuleEntries, applyTakeover, restoreWorldbook, loadTakeover, takeoverSummary, repairProtectedEntries,
 } from '../core/worldbook.js';
 import {
     injectBridge, removeBridge, locateBridge, resetBridge, getBridgeText,
@@ -338,6 +338,11 @@ function skeleton() {
             '<span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">按快照还原</span></summary>' +
             '<div class="wx-subbody"><p>把接管时关掉的条目按快照恢复原样（原本关着的仍关着），并移除插件注入的桥接协议。不消耗 Token，配置与地图记录保留。</p>' +
             '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div>' +
+            '</div></details>' +
+          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
+            '<span class="wx-stitle">恢复 MVU 变量规则</span><span class="wx-sbadge">修复旧版误关</span></summary>' +
+            '<div class="wx-subbody"><p>如果旧版本接管时误关了卡内的《变量输出规则 / 变量更新规则》，变量会停止更新，插件 UI 就读不到 MVU。这里只恢复快照里原本开着、且被插件关掉的变量规则；不碰玩家原本就关着的条目。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="repairMvu">恢复变量规则</button></div>' +
             '</div></details>' +
           '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
             '<span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary>' +
@@ -1081,6 +1086,7 @@ async function onScanTakeover() {
                     try { await ctx.syncBridge?.(); } catch (e) { console.warn('[WOA] 接管后同步桥接失败', e); }
                     let msg = '已关闭 ' + r.closed + ' 条冲突条目';
                     if (r.alreadyOff > 0) msg += '（' + r.alreadyOff + ' 条原本就是关的）';
+                    if (r.protectedSkipped && r.protectedSkipped.length) msg += '；跳过 ' + r.protectedSkipped.length + ' 条 MVU 变量规则';
                     if (r.skipped && r.skipped.length) msg += '；' + r.skipped.length + ' 条未找到';
                     if (r.verified === false) msg += ' · 读回核对不一致，请刷新世界书面板确认';
                     toast(msg, r.verified === false ? 'err' : 'ok');
@@ -1399,6 +1405,13 @@ async function onClick(e) {
                 await save({ bridgeText: legacy, bridgeTextCustom: true }, '旧稿已恢复 · 请点击「重新注入」使其生效');
                 writeForm(); await renderDiag();
             });
+            break;
+        }
+        case 'repairMvu': {
+            const r = await repairProtectedEntries(ctx.getCtx());
+            if (r.ok) toast(r.repaired ? ('已恢复 ' + r.repaired + ' 条 MVU 变量规则') : '没有需要恢复的变量规则', r.repaired ? 'ok' : 'warn');
+            else toast(r.error || '恢复变量规则失败', 'err');
+            await renderDiag();
             break;
         }
         case 'manualProtocolTakeover': {

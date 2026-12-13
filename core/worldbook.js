@@ -42,6 +42,15 @@ import { recordSend, recordRecv, recordFail } from './transcript.js';
 import { validateFilterResult, activeModules, summarizeWarnings } from './schema_validator.js';
 import { charScope, read, write } from './storage_manager.js';
 
+/**
+ * MVU 变量规则条目：它们是角色卡的数据层，不是「和插件抢结算」的规则。
+ * 接管时绝不能关；旧版本如果误关了，repairProtectedEntries 会按快照恢复。
+ */
+export function isProtectedEntry(e) {
+    const name = String(e?.name ?? e?.comment ?? '');
+    return /变量输出规则|变量更新规则|变量更新规范|变量输出规范/i.test(name);
+}
+
 /** 把世界书条目对象归一化为资产一需要的轻量数组（只取前 200 字）。 */
 export function normalizeEntries(raw) {
     const entries = (raw && typeof raw === 'object') ? (raw.entries ?? raw) : {};
@@ -58,6 +67,7 @@ export function normalizeEntries(raw) {
             name: name.trim() || uid,
             content_excerpt: content.slice(0, 200),
             disable: !!e.disable,
+            protected: isProtectedEntry({ name }),
             _raw: e,
         });
     }
@@ -99,7 +109,7 @@ export async function scanRuleEntries(settings, ctx = {}) {
     }
 
     const payload = entries
-        .filter(e => !isOwnResidentEntry(e))
+        .filter(e => !isOwnResidentEntry(e) && !e.protected)
         .map(e => ({ uid: e.uid, name: e.name, content_excerpt: e.content_excerpt }));
     const knownUids = new Set(payload.map(e => e.uid));
     // 只让分类器输出【当前激活】的模块：玩家关掉战斗，就不该有条目被归到 COMBAT_SYSTEM
@@ -177,7 +187,12 @@ function findEntryKey(map, uid) {
 export async function applyTakeover(ctx, scan, selectedUids, opts = {}) {
     const scope = charScope(ctx);
     const worldName = String((scan && scan.worldName) || '');
-    const uids = Array.isArray(selectedUids) ? selectedUids.map(String) : [];
+    const requestedUids = Array.isArray(selectedUids) ? selectedUids.map(String) : [];
+    const protectedUids = new Set((scan && Array.isArray(scan.entries) ? scan.entries : [])
+        .filter(e => e.protected || isProtectedEntry(e))
+        .map(e => String(e.uid)));
+    const blockedUids = requestedUids.filter(uid => protectedUids.has(uid));
+    const uids = requestedUids.filter(uid => !protectedUids.has(uid));
 
     if (!worldName) throw new Error('当前角色卡没有绑定世界书，无法接管');
     if (!scan || !Array.isArray(scan.entries)) throw new Error('扫描结果为空，请先重新扫描');
@@ -199,6 +214,7 @@ export async function applyTakeover(ctx, scan, selectedUids, opts = {}) {
         selected: uids.length,
         closed: 0,
         skipped: [],     // 条目已找不到 / uid 对不上
+        protectedSkipped: blockedUids,  // MVU 变量规则：永不接管
         alreadyOff: 0,   // 本来就是禁用的，不用改
         verified: false,
         dryRun: opts.dryRun === true,
@@ -272,6 +288,35 @@ export async function loadTakeover(ctx) {
 
 export async function loadSnapshot(ctx) {
     return read(charScope(ctx), 'worldbook_snapshot', null);
+}
+
+/**
+ * 修复旧版本误关的 MVU 变量规则。
+ * 只恢复「快照原始 disable=false 且本次 takeover 的 closed_uids 里包含它」的条目，
+ * 不碰玩家原本就关着的条目（例如 DLC 变量规则）。
+ */
+export async function repairProtectedEntries(ctx) {
+    const scope = charScope(ctx);
+    let snap = null;
+    try { snap = await read(scope, 'worldbook_snapshot', null); } catch (_) { snap = null; }
+    if (!snap || !snap.world_name || !Array.isArray(snap.entries)) return { ok: true, repaired: 0, uids: [] };
+    const closed = new Set((snap.closed_uids || []).map(String));
+    const protectedRows = snap.entries.filter(e => isProtectedEntry(e) && e.disable === false && closed.has(String(e.uid)));
+    if (!protectedRows.length) return { ok: true, repaired: 0, uids: [] };
+
+    try {
+        const map = entryMapOf(await worldInfoGet(snap.world_name));
+        const repaired = [];
+        for (const rec of protectedRows) {
+            const key = findEntryKey(map, rec.uid);
+            if (key === null) continue;
+            if (map[key].disable === true) { map[key].disable = false; repaired.push(String(rec.uid)); }
+        }
+        if (repaired.length) await worldInfoSave(snap.world_name, map);
+        return { ok: true, repaired: repaired.length, uids: repaired };
+    } catch (e) {
+        return { ok: false, repaired: 0, uids: [], error: '恢复变量规则失败：' + String(e?.message ?? e) };
+    }
 }
 
 /**
@@ -356,5 +401,7 @@ export default {
     loadTakeover,
     loadSnapshot,
     restoreWorldbook,
+    repairProtectedEntries,
+    isProtectedEntry,
     takeoverSummary,
 };

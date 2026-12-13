@@ -110,6 +110,8 @@ export function resetCombatLink() {
     board = null;
     boardSave = null;
     pendingSave = null;
+    // 待战遭遇是模块级内存：换聊天不主动清，旧聊天的「进入对战」会一直挂在新聊天上。
+    clearPendingEncounter();
     return { ok: true };
 }
 
@@ -168,7 +170,10 @@ export function feedSignal(text) {
 
 /** 刷新/换聊天后把落盘的待战恢复回内存（战牌要能自己回来）。 */
 export function restorePending(enc) {
-    if (!enc || !Array.isArray(enc.enemies) || !enc.enemies.length) return false;
+    if (!enc || !Array.isArray(enc.enemies) || !enc.enemies.length) {
+        clearPendingEncounter();
+        return false;
+    }
     setPendingEncounter(enc, enc.raw || '');
     return true;
 }

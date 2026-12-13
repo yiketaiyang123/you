@@ -40,6 +40,7 @@ import * as storage from './core/storage_manager.js';
 import { DEFAULT_SETTINGS } from './core/api_client.js';
 import { normalizeState } from './core/state_machine.js';
 import { getFixedPack } from './src/rules.js';
+import { repairProtectedEntries } from './core/worldbook.js';
 import { setActiveSettings } from './prompts/index.js';
 import { clearThinking } from './ui/thinking.js';
 import { normalizeUiSettings } from './core/task_settings.js';
@@ -215,13 +216,31 @@ function openWorkbench() {
     else openPanel('map');
 }
 
+/** 旧版接管可能误关 MVU 变量规则；每聊天只自动修一次，修复后下轮变量即可恢复。 */
+async function repairMvuIfNeeded(scope) {
+    const sc = scope || (() => { try { return storage.chatScope(getCtx()); } catch (_) { return ''; } })();
+    if (!sc || sc === lastRepairScope) return { repaired: 0 };
+    lastRepairScope = sc;
+    try {
+        const r = await repairProtectedEntries(getCtx());
+        if (r && r.repaired) {
+            console.info('[WOA] 已恢复 ' + r.repaired + ' 条被误关的 MVU 变量规则');
+            try { toast('已恢复 MVU 变量规则，下一轮正文更新后变量会重新写入', 'ok'); } catch (_) { /* noop */ }
+        }
+        return r || { repaired: 0 };
+    } catch (e) {
+        console.warn('[WOA] 恢复 MVU 变量规则失败', e);
+        return { repaired: 0, error: String(e?.message ?? e) };
+    }
+}
+
 /** 切换聊天后：面板开着就刷新两个页面（收发全文 / 地图按聊天隔离）。 */
 function onChatChanged() {
     // 聊天一换，物品/生产/战斗的 store、salt、配方缓存都必须跟着换。
     // 以前只在 !itemMounted 时补挂，第一次挂上后切聊天仍读写上一个聊天的 scope。
     let sc = '';
     try { sc = storage.chatScope(getCtx()); } catch (_) { /* noop */ }
-    if (hostRef && sc && sc !== itemScope) {
+    if (sc && sc !== itemScope) {
         try { resetItemLink(); } catch (_) { /* noop */ }
         try { resetCraftLink(); } catch (_) { /* noop */ }
         try { resetCombatLink(); } catch (_) { /* noop */ }
@@ -235,6 +254,8 @@ function onChatChanged() {
     if (!itemMounted && hostRef) {
         try { mountItemLink(hostRef).catch(() => { /* noop */ }); } catch (_) { /* noop */ }
     }
+    // 先把旧版误关的变量规则恢复；MVU 有数据后 remount/refresh 才能读到。
+    try { repairMvuIfNeeded(sc); } catch (_) { /* noop */ }
     // 世界规则包【不】在这里自动解析。
     // 它是战斗 / 物品 / 生产的前置任务，地图探索用不到；进聊天就调一次纯属浪费 token。
     // 正确时机是玩家在设置里激活战斗或物品模块时，由插件询问、玩家同意后才调一次。
@@ -486,6 +507,7 @@ function teardown() {
 let itemStore = {};
 let itemMounted = false;
 let itemScope = '';
+let lastRepairScope = '';
 let hostRef = null;        // 宿主引用（切聊天时补挂物品要用）
 let combatStore = null;
 /** 战牌状态：{kind:'pending'|'fighting'|'result', ...}（持久化，刷新后要能恢复） */
