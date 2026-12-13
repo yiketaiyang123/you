@@ -275,6 +275,79 @@ const ItemKeeper = (function () {
         return Math.round(lo + (hi - lo) * r);
     }
 
+    /**
+     * 卡面已经写死的数值。
+     *
+     * 老卡（以及还没注入新协议的卡）把数值写在「标签」里，例如
+     *   { 类型: '武器', 标签: ['单手剑', '攻击: 160'] }
+     * 以前 forge() 完全忽略它，按品质区间随机出 157，于是状态栏和战斗
+     * 都用错数。这里只认**明确的数值字段/标签**，不去描述里猜——
+     * 「夜间附带 180 点伤害」是效果，不是基础攻击。
+     *
+     * @returns {{atk?:number, def?:number, power?:number, cost?:number, hp?:number, mp?:number, sp?:number}|null}
+     */
+    function cardBaseOf(item, slot) {
+        if (!item || typeof item !== 'object') return null;
+        var tags = fld(item, ['标签', 'tags', 'label', 'labels'], null);
+        if (!Array.isArray(tags)) tags = [];
+
+        function num(v) {
+            if (v === undefined || v === null || String(v).trim() === '') return null;
+            var n = Number(String(v).replace(/[,\s]/g, ''));
+            return isFinite(n) ? n : null;
+        }
+        function direct(keys) {
+            for (var i = 0; i < keys.length; i++) {
+                var n = num(item[keys[i]]);
+                if (n !== null) return n;
+            }
+            return null;
+        }
+        function fromTags(re) {
+            for (var i = 0; i < tags.length; i++) {
+                var m = String(tags[i] || '').match(re);
+                if (m) {
+                    var n = num(m[1]);
+                    if (n !== null) return n;
+                }
+            }
+            return null;
+        }
+
+        if (slot === 'weapon') {
+            var atk = direct(['攻击', '攻击力', '基础攻击', '基础攻击力', 'atk', 'ATK']);
+            if (atk === null) atk = fromTags(/攻击(?:力)?\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            return atk === null ? null : { atk: atk };
+        }
+        if (slot === 'armor') {
+            var def = direct(['防御', '防御力', '护甲', 'def', 'DEF']);
+            if (def === null) def = fromTags(/防御(?:力)?\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (def === null) return null;
+            var out = { def: def };
+            var hp = direct(['HP', '生命', '生命值', 'hp']);
+            if (hp === null) hp = fromTags(/(?:HP|生命(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (hp !== null) out.hp = hp;
+            return out;
+        }
+        if (slot === 'skill') {
+            var power = direct(['威力', '技能威力', 'power', 'POWER']);
+            if (power === null) power = fromTags(/威力\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            var cost = direct(['消耗', '消耗值', 'cost', 'COST']);
+            if (cost === null) cost = fromTags(/消耗\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (power === null && cost === null) return null;
+            var out2 = {};
+            if (power !== null) out2.power = power;
+            if (cost !== null) out2.cost = cost;
+            return out2;
+        }
+        if (slot === 'trinket') {
+            var check = direct(['检定', '检定加值', 'check', 'CHECK']);
+            if (check === null) check = fromTags(/检定\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            return check === null ? null : { check: check };
+        }
+        return null;
+    }
+
     function baseFor(rng, slot, tierName, pack, ratio) {
         pack = pack || defaultPack();
         var EV = pack.equipValue || EQUIP_VALUE;
@@ -524,8 +597,10 @@ const ItemKeeper = (function () {
             };
         }
 
-        // 「唯一」不走随机表：原样保留，战斗时按同 grade 中位数兜底
+        // 「唯一」不走随机表：原样保留，战斗时按同 grade 中位数兜底。
+        // 但卡面已经写死的数值仍然优先——唯一装备也常有「攻击: 999」。
         if (!tier) {
+            var uniqueBase = cardBaseOf(item, slot);
             return {
                 name: name, slot: slot, quality: quality, unique: true,
                 type: String(fld(item, TYPE_KEYS, '') || ''),
@@ -533,19 +608,25 @@ const ItemKeeper = (function () {
                 desc: String(fld(item, DESC_KEYS, '') || ''),
                 effectText: effectTextOf(item),
                 fields: snapshotFields(item),
-                base: null, mods: [], effects: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
-                parsed: false
+                base: uniqueBase || null, mods: [], effects: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
+                parsed: !!uniqueBase
             };
         }
 
         var rng = rngFrom(hash32([salt || '', name, quality, slot].join('|')));
-        var base = baseFor(rng, slot, tier.name, pack, opts.ratio);
+        // 卡面数值优先；卡里没写才按品质区间随机。
+        var cardBase = cardBaseOf(item, slot);
+        var base = cardBase || baseFor(rng, slot, tier.name, pack, opts.ratio);
         var bonus = null;
-        var BR = (pack && pack.bonusRatio) || BONUS_RATIO;
-        if (base && slot === 'armor' && base.def && BR.armor.hpPerDef > 0) {
-            bonus = { hp: Math.round(base.def * BR.armor.hpPerDef) };
-        } else if (base && slot === 'trinket' && base.check && BR.trinket.mpPerCheck > 0) {
-            bonus = { mp: Math.round(base.check * BR.trinket.mpPerCheck) };
+        if (cardBase && cardBase.hp != null) {
+            bonus = { hp: cardBase.hp };
+        } else {
+            var BR = (pack && pack.bonusRatio) || BONUS_RATIO;
+            if (base && slot === 'armor' && base.def && BR.armor.hpPerDef > 0) {
+                bonus = { hp: Math.round(base.def * BR.armor.hpPerDef) };
+            } else if (base && slot === 'trinket' && base.check && BR.trinket.mpPerCheck > 0) {
+                bonus = { mp: Math.round(base.check * BR.trinket.mpPerCheck) };
+            }
         }
         var out = {
             name: name, slot: slot, quality: quality, unique: false,
@@ -795,6 +876,21 @@ const ItemKeeper = (function () {
             check += b.check || 0;
             if (Array.isArray(rec.mods)) equipMods.push.apply(equipMods, rec.mods);
             if (Array.isArray(rec.lex)) equipLex.push.apply(equipLex, rec.lex);
+            // 状态栏的「检定 +N」不只看饰品基础值：装备词条里的
+            // CHECKUP_*（力量检定+5 之类）也要算进来，否则面板永远少这一行。
+            if (Array.isArray(rec.mods)) {
+                rec.mods.forEach(function (m) {
+                    if (!m) return;
+                    var id = String(m.lexId || m.id || '');
+                    if (!/CHECKUP/i.test(id)) return;
+                    var v = Number(m.value);
+                    if (!isFinite(v)) {
+                        var mm = String(m.text || '').match(/([+-]?[0-9]+(?:\.[0-9]+)?)/);
+                        v = mm ? Number(mm[1]) : 0;
+                    }
+                    if (isFinite(v)) check += v;
+                });
+            }
             var x = rec.bonus || {};
             hpAdd += x.hp || 0; mpAdd += x.mp || 0; spAdd += x.sp || 0;
         });
@@ -1177,6 +1273,27 @@ const ItemKeeper = (function () {
                     if (!rec.type) { var tp = fld(it0, TYPE_KEYS, ''); if (tp) rec.type = String(tp); }
                     if (!rec.effectText) { var et = effectTextOf(it0); if (et) rec.effectText = et; }
                     if (!rec.fields) rec.fields = snapshotFields(it0);
+                    // 老存档数值迁移：卡面已经写死「攻击: 160」的，旧记录可能还是
+                    // 按品质随机出来的 157。只改基础值，不重掷词条/效果，避免同一件
+                    // 装备在玩家眼里「被暗改」。
+                    try {
+                        if (!rec.fromCraft) {
+                            var cb = cardBaseOf(it0, rec.slot || '');
+                            if (cb) {
+                                var bp = {};
+                                ['atk', 'def', 'power', 'cost', 'check'].forEach(function (k) {
+                                    if (cb[k] != null) bp[k] = cb[k];
+                                });
+                                if (Object.keys(bp).length) {
+                                    rec.base = Object.assign({}, rec.base || {}, bp);
+                                    rec.parsed = true;
+                                }
+                                if (cb.hp != null) {
+                                    rec.bonus = Object.assign({}, rec.bonus || {}, { hp: cb.hp });
+                                }
+                            }
+                        }
+                    } catch (_) { /* noop */ }
                     // 槽位纠偏（v2.10）：旧记录可能把书籍判成了消耗品 / 材料。
                     // 只纠正「应归其它」的这一种，战斗类槽位一律不动 —— 避免数值漂移。
                     try {
@@ -1544,6 +1661,7 @@ const ItemKeeper = (function () {
         reconcileNow: reconcileNow,
         createKeeper: createKeeper,
         forge: forge,
+        cardBaseOf: cardBaseOf,
         registerCrafted: registerCrafted,
         forgetCrafted: forgetCrafted,
         diff: diff,

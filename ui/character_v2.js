@@ -9,6 +9,8 @@
  * 写 MVU 的活仍然全在 core/item_link.js。
  */
 
+import { importFromSnapshot, SLOT_DEFS } from '../src/character-sheet.js';
+
 /* 插件记录的槽位只有大类（weapon/armor/trinket/other），分成细分槽会出现
    一堆永远空的格子。这里按大类显示，槽名用中文。 */
 const SLOT_ORDER = [
@@ -20,7 +22,7 @@ const SLOT_ORDER = [
 const SLOT_LABEL = SLOT_ORDER.reduce((m, [k, v]) => (m[k] = v, m), {});
 const CATS = ['全部', '武器', '防具', '消耗', '材料', '杂物'];
 
-let ctx = null, host = null, snapCache = null;
+let ctx = null, host = null, snapCache = null, sheetCache = null;
 let filter = '全部';
 let sheetItem = null;
 
@@ -34,6 +36,10 @@ function snapshot() {
 function snap() {
     if (!snapCache) snapCache = snapshot();
     return snapCache;
+}
+function sheet() {
+    if (!sheetCache) sheetCache = importFromSnapshot(snap() || {}, { scope: ctx?.scope || '' });
+    return sheetCache;
 }
 
 /* ---------------------------------------------------------------- 品质 */
@@ -62,11 +68,12 @@ function protoBlock(it) {
 
 /* ---------------------------------------------------------------- 角色头 */
 
-function headHtml(s) {
+function headHtml(s, sh) {
     if (!s) return `<div class="wv-empty">未检测到 MVU 变量，角色数据不可用。</div>`;
-    const h = s.hero || {};
-    const attrs = h.attrs || {};
-    const pools = s.pools || {};
+    const id = (sh && sh.identity) || {};
+    const attrs = (sh && sh.attrs) || {};
+    const pools = (sh && sh.pools) || {};
+    const d = (sh && sh.derived) || {};
     const attr = Object.keys(attrs).map(k => `<span class="wv-attr"><b>${esc(k)}</b>${esc(attrs[k])}</span>`).join('');
     const bar = (k, cls) => {
         const p = pools[k];
@@ -77,14 +84,15 @@ function headHtml(s) {
             <span class="wv-pv">${p.cur}/${p.max}</span></div>`;
     };
     const meta = [
-        h.equipAtk ? '攻击 ' + h.equipAtk : '',
-        h.equipDef ? '防御 ' + h.equipDef : '',
-        h.equipCheck ? '检定 +' + h.equipCheck : '',
+        d.atk ? '攻击 ' + d.atk : '',
+        d.def ? '防御 ' + d.def : '',
+        d.check ? '检定 +' + d.check : '',
     ].filter(Boolean).join(' · ');
+    const tierCoef = d.tierCoef ? ' · 系数 ×' + d.tierCoef : '';
     return `<div class="wv-head">
         <div class="wv-head-l">
-            <div class="wv-name">${esc(h.name || s.heroName || '主角')}</div>
-            <div class="wv-sub">Lv.${esc(num(h.level, 1))} · ${esc(h.tier || '未分层')}${h.tierCoef ? ' · 系数 ×' + esc(h.tierCoef) : ''}</div>
+            <div class="wv-name">${esc(id.name || s.heroName || '主角')}</div>
+            <div class="wv-sub">Lv.${esc(num(id.level, 1))} · ${esc(id.tier || '未分层')}${tierCoef}</div>
             <div class="wv-attrs">${attr}</div>
         </div>
         <div class="wv-head-r">
@@ -96,25 +104,25 @@ function headHtml(s) {
 
 /* ---------------------------------------------------------------- 装备槽 */
 
-function slotsHtml(s) {
-    const equip = (s && s.equip) || [];
-    const bySlot = {};
-    equip.forEach(it => { (bySlot[it.slot] = bySlot[it.slot] || []).push(it); });
-    const cells = SLOT_ORDER.map(([k, label]) => {
-        const it = (bySlot[k] || [])[0];
-        if (!it) return `<div class="wv-slot empty"><span class="wv-sk">${esc(label)}</span><span class="wv-sv">空</span></div>`;
+function slotsHtml(s, sh) {
+    const eq = (sh && sh.equipment) || { slots: {}, loose: [], list: [] };
+    const slots = eq.slots || {};
+    const cells = SLOT_DEFS.map(def => {
+        const list = slots[def.key] || [];
+        const it = list[0];
+        if (!it) return `<div class="wv-slot empty"><span class="wv-sk">${esc(def.label)}</span><span class="wv-sv">空</span></div>`;
         return `<div class="wv-slot has" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">
-            <span class="wv-sk">${esc(label)}</span>
+            <span class="wv-sk">${esc(def.label)}</span>
             <span class="wv-sv">${esc(it.name)}</span>
         </div>`;
     }).join('');
-    // 不占槽的装备（衣物/护符）也列在这里，避免「穿上了却看不见」
-    const loose = equip.filter(it => !SLOT_LABEL[it.slot]);
+    const loose = (eq.loose || []).filter(it => !slots.other || slots.other.indexOf(it) < 0);
     const looseHtml = loose.length
         ? `<div class="wv-loose">${loose.map(it => `<span class="wv-lt" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">${esc(it.name)}</span>`).join('')}</div>`
         : '';
-    return `<div class="wv-sec"><div class="wv-sh"><b>装备</b><span>${equip.length} 件</span></div>
-        <div class="wv-slots">${cells}</div>${looseHtml}</div>`;
+    const total = (eq.list || []).length;
+    return `<div class="wv-sec"><div class="wv-sh"><b>装备</b><span>${total} 件</span></div>
+        <div class="wv-slots wv-slots-v2">${cells}</div>${looseHtml}</div>`;
 }
 
 /* ---------------------------------------------------------------- 行（持有物/物品栏共用） */
@@ -133,8 +141,10 @@ function brief(it) {
 function row(it, src, badge) {
     const tags = (it.tags || []).slice(0, 3).join(' · ');
     const br = brief(it);
-    // 卡里标签本身就写着「攻击: 160」时，别再拼一遍「攻击 157」
-    const dup = br && tags.indexOf(br.replace(/\s/g, '')) >= 0;
+    // 卡里标签本身就写着「攻击: 160」时，别再拼一遍「攻击 160」。
+    // 归一化掉冒号/空格再比，否则“攻击: 160”和“攻击 160”永远对不上。
+    const norm = (x) => String(x || '').replace(/[\s:：]/g, '');
+    const dup = br && (it.tags || []).some(t => norm(t).indexOf(norm(br)) >= 0);
     const line2 = [tags, dup ? '' : br].filter(Boolean).join(' · ');
     const cnt = src === 'bag' && num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
     return `<div class="wv-row" data-wv-open="${esc(it.name)}" data-wv-src="${src}" style="--qc:${qColor(it.quality)}">
@@ -235,7 +245,8 @@ function sheetHtml(it, src) {
 
 function bodyHtml() {
     const s = snap();
-    return headHtml(s) + slotsHtml(s) + invHtml(s) + skillHtml(s);
+    const sh = sheet();
+    return headHtml(s, sh) + slotsHtml(s, sh) + invHtml(s) + skillHtml(s);
 }
 
 function paint() {
@@ -250,6 +261,7 @@ function act(kind, name) {
         else if (r && r.summary) toast(r.summary, 'ok');
     } catch (e) { toast('操作失败：' + (e && e.message || e), 'warn'); }
     snapCache = null;
+    sheetCache = null;
     sheetItem = null;
     paint();
 }
@@ -283,6 +295,7 @@ export function renderCharacter(c, hostEl) {
     ctx = c;
     host = hostEl;
     snapCache = null;
+    sheetCache = null;
     if (host && !host.__wvBound) {
         host.addEventListener('click', onClick);
         host.__wvBound = true;
@@ -293,6 +306,7 @@ export function renderCharacter(c, hostEl) {
 export function refreshCharacter(c) {
     if (c) ctx = c;
     snapCache = null;
+    sheetCache = null;
     paint();
 }
 
@@ -306,16 +320,18 @@ export function teardownCharacter() {
     }
     host = ctx = null;
     snapCache = null;
+    sheetCache = null;
     sheetItem = null;
     filter = '全部';
 }
 
 /** 给测试用：给定 ctx 直接产出 HTML。 */
 export function renderToHTML(c, view, opts) {
-    const saved = { ctx, host, snapCache, filter };
-    ctx = c; host = null; snapCache = null;
+    const saved = { ctx, host, snapCache, sheetCache, filter };
+    ctx = c; host = null; snapCache = null; sheetCache = null;
     const html = `<div class="wv-root">${bodyHtml()}</div>`;
-    ctx = saved.ctx; host = saved.host; snapCache = saved.snapCache; filter = saved.filter;
+    ctx = saved.ctx; host = saved.host; snapCache = saved.snapCache;
+    sheetCache = saved.sheetCache; filter = saved.filter;
     return html;
 }
 
