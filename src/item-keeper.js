@@ -328,6 +328,12 @@ const ItemKeeper = (function () {
             var hp = direct(['HP', '生命', '生命值', 'hp']);
             if (hp === null) hp = fromTags(/(?:HP|生命(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
             if (hp !== null) out.hp = hp;
+            var mp = direct(['MP', '法力', '法力值', 'mp']);
+            if (mp === null) mp = fromTags(/(?:MP|法力(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (mp !== null) out.mp = mp;
+            var sp = direct(['SP', '体力', '体力值', 'sp']);
+            if (sp === null) sp = fromTags(/(?:SP|体力(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (sp !== null) out.sp = sp;
             return out;
         }
         if (slot === 'skill') {
@@ -1419,6 +1425,91 @@ const ItemKeeper = (function () {
         }
 
         /**
+         * 把卡里的当前字段同步到已有记录。
+         *
+         * 以前这里只“补缺失字段”，于是同一件物品被正文 AI 写成新格式
+         * （类型：单手剑、攻击：62、效果：{...}）后，插件仍显示旧记录：
+         * 类型还是“武器”、效果行还是空、词条还是旧解析。
+         * 卡面是物品字段的真相；已有记录只保留 uid / archived / 历史数值，
+         * 展示字段、基础值和战斗词条必须按当前卡面重新读取。
+         */
+        function syncCardRecord(rec, item, bucket) {
+            if (!rec || !item || typeof item !== 'object') return rec;
+
+            var type = String(fld(item, TYPE_KEYS, '') || '').trim();
+            if (type) rec.type = type;
+            var tags = fld(item, TAG_KEYS, null);
+            if (Array.isArray(tags)) rec.tags = tags.slice();
+            else if (typeof tags === 'string' && tags) rec.tags = [tags];
+            var desc = fld(item, DESC_KEYS, '');
+            if (desc != null && String(desc).trim()) rec.desc = String(desc);
+            var effRaw = pick(item, EFFECT_KEYS);
+            var hasEffect = effRaw !== undefined && !(effRaw && typeof effRaw === 'object' && !Array.isArray(effRaw)
+                && Object.keys(effRaw).length === 0);
+            if (hasEffect) rec.effectText = effectTextOf(item);
+            var q = String(fld(item, QUALITY_KEYS, '') || '').trim();
+            if (q) rec.quality = q;
+            rec.count = countOf(item);
+
+            // 卡面字段优先；只有正文 AI 真正写出了类型/词条时才改变分类。
+            var slot = rec.slot;
+            if (!rec.fromCraft) {
+                var ns = slotOf(item, bucket, packNow());
+                if (ns) slot = ns;
+            }
+            rec.slot = slot;
+            if (!rec.fromCraft && slot === 'other') {
+                // 书籍 / 杂物 / 奇物等不参与战斗：卡面已经判成 other 时，
+                // 不能再保留旧版本随机生成的攻击数值与词条。
+                rec.base = null;
+                rec.bonus = null;
+                rec.mods = [];
+                rec.effects = [];
+                rec.lex = [];
+                rec.parsed = false;
+                rec.prototype = true;
+            }
+
+            var cardBase = cardBaseOf(item, slot);
+            if (cardBase) {
+                rec.base = Object.assign({}, rec.base || {}, cardBase);
+                if (cardBase.hp != null || cardBase.mp != null || cardBase.sp != null) {
+                    var bonus = Object.assign({}, rec.bonus || {});
+                    if (cardBase.hp != null) bonus.hp = cardBase.hp;
+                    if (cardBase.mp != null) bonus.mp = cardBase.mp;
+                    if (cardBase.sp != null) bonus.sp = cardBase.sp;
+                    rec.bonus = bonus;
+                }
+                rec.parsed = true;
+            }
+            // 卡面没写基础值时保留旧记录的基础值：老存档可能只有插件生成的
+            // 数值，不能因为卡面没有「攻击」字段就把它抹掉。卡面写了才覆盖。
+
+            // 效果对象 {寒髓锋刃: "［附加2级 extra］［常驻］"} 也要当协议行读；
+            // 这样 61 条战斗词表里出现的词都会进入 lex，而不是只留旧缓存。
+            var pp = parseItemProtocol(item, lexiconNow());
+            // 只有反查到战斗词条时才覆盖旧缓存；纯叙事的“效果”字段不当作
+            // 协议词条，避免把没有战斗词的技能误清空。
+            if (pp && pp.lex.length) {
+                rec.mods = pp.mods || [];
+                rec.effects = pp.effects || [];
+                rec.lex = pp.lex || [];
+                rec.issues = pp.issues || [];
+                rec.validation = pp.validation || null;
+                rec.businessIssues = pp.businessIssues || [];
+                rec.businessOk = !!pp.businessOk;
+                rec.parsed = !!(cardBase || rec.base || rec.lex.length);
+                rec.prototype = !rec.base && !rec.lex.length;
+            }
+            // 卡面没有效果字段时，不要抹掉插件在 `random:true` 测试/旧存档里
+            // 生成的词条；运行时 `random:false` 本来就不会生成这些数据。
+
+            rec.fields = snapshotFields(item);
+            if (rec.qualityDrift && rec.qualityDrift === rec.quality) delete rec.qualityDrift;
+            return rec;
+        }
+
+        /**
          * 主入口：MVU 更新完成后调用。
          * @param {object} statData 当前楼 stat_data（已包含本轮 AI 的修改）
          * @returns {object} 本次的处理结果，便于测试与调试
@@ -1448,11 +1539,7 @@ const ItemKeeper = (function () {
                 var old = s.items[uid];
                 if (old) {
                     old.archived = false;
-                    old.count = countOf(x.item);
-                    if (!old.desc) { var d0 = fld(x.item, DESC_KEYS, ''); if (d0) old.desc = String(d0); }
-                    if (!old.type) { var t0 = fld(x.item, TYPE_KEYS, ''); if (t0) old.type = String(t0); }
-                    if (!old.effectText) { var e0 = effectTextOf(x.item); if (e0) old.effectText = e0; }
-                    if (!old.fields) old.fields = snapshotFields(x.item);
+                    syncCardRecord(old, x.item, x.bucket);
                     bound++;
                     return;
                 }
@@ -1479,53 +1566,14 @@ const ItemKeeper = (function () {
                 updated++;
             });
 
-            // 全量补展示字段：老版本锻造的记录没有 desc/type/effectText。
-            // 必须脱离 diff 做（diff 只在数量/品质变了才报 changed），
-            // 否则「重进会话后卡面描述消失」永远修不掉。
-            // 只补缺的，绝不重掷数值。
+            // 全量同步卡面字段：老记录可能还是「武器 / 无效果 / 旧词条」，
+            // 而卡面已经写成「单手剑 / 攻击 62 / ［附加2级额外固定伤害］」。
+            // 只重读展示与协议词条，不重掷随机数值；uid / archived 保留。
             BUCKETS.forEach(function (b) {
                 Object.keys(curr[b.key] || {}).forEach(function (n) {
                     var rec = s.items[b.key + ':' + n];
                     if (!rec) return;
-                    var it0 = curr[b.key][n];
-                    if (!rec.desc) { var dsc = fld(it0, DESC_KEYS, ''); if (dsc) rec.desc = String(dsc); }
-                    if (!rec.type) { var tp = fld(it0, TYPE_KEYS, ''); if (tp) rec.type = String(tp); }
-                    if (!rec.effectText) { var et = effectTextOf(it0); if (et) rec.effectText = et; }
-                    if (!rec.fields) rec.fields = snapshotFields(it0);
-                    // 老存档数值迁移：卡面已经写死「攻击: 160」的，旧记录可能还是
-                    // 按品质随机出来的 157。只改基础值，不重掷词条/效果，避免同一件
-                    // 装备在玩家眼里「被暗改」。
-                    try {
-                        if (!rec.fromCraft) {
-                            var cb = cardBaseOf(it0, rec.slot || '');
-                            if (cb) {
-                                var bp = {};
-                                ['atk', 'def', 'power', 'cost', 'check'].forEach(function (k) {
-                                    if (cb[k] != null) bp[k] = cb[k];
-                                });
-                                if (Object.keys(bp).length) {
-                                    rec.base = Object.assign({}, rec.base || {}, bp);
-                                    rec.parsed = true;
-                                }
-                                if (cb.hp != null) {
-                                    rec.bonus = Object.assign({}, rec.bonus || {}, { hp: cb.hp });
-                                }
-                            }
-                        }
-                    } catch (_) { /* noop */ }
-                    // 槽位纠偏（v2.10）：旧记录可能把书籍判成了消耗品 / 材料。
-                    // 只纠正「应归其它」的这一种，战斗类槽位一律不动 —— 避免数值漂移。
-                    try {
-                        if (!rec.fromCraft) {
-                            var ns = slotOf(it0, b.key, packNow());
-                            if (ns === 'other' && rec.slot !== 'other') {
-                                rec.slot = 'other';
-                                rec.base = null; rec.bonus = null;
-                                rec.mods = []; rec.effects = [];
-                                rec.parsed = false;
-                            }
-                        }
-                    } catch (_) { /* noop */ }
+                    syncCardRecord(rec, curr[b.key][n], b.key);
                 });
             });
 

@@ -173,11 +173,14 @@ function stringsOf(item) {
 function effectTextsOf(item) {
     const out = [];
     if (!item || typeof item !== 'object') return out;
-    ['效果', 'effectText', '效果行'].forEach(k => {
-        const v = item[k];
-        if (typeof v === 'string') out.push(v);
-        else if (Array.isArray(v)) v.forEach(x => { if (typeof x === 'string') out.push(x); });
-    });
+    const push = (v) => {
+        if (v == null) return;
+        if (typeof v === 'string') { out.push(v); return; }
+        if (Array.isArray(v)) { v.forEach(push); return; }
+        // 卡里的「效果」常见为 { 效果名: "［...］" }，旧版只认字符串，整块被跳过。
+        if (typeof v === 'object') Object.keys(v).forEach(k => push(v[k]));
+    };
+    ['效果', 'effectText', '效果行'].forEach(k => push(item[k]));
     return out;
 }
 
@@ -312,6 +315,12 @@ export function validateItemBusiness(item, lexicon) {
     const slot = inferSlot(item);
     const words = basic.words || [];
     const tags = rawText(item, ['标签', 'tags']);
+    // 当前卡的原生字段把基础值写在顶层（攻击 / 防御 / 威力 / 消耗 / 检定），
+    // 不只写在标签里；业务校验不能因此误报「缺基础攻击」。
+    const direct = ['攻击', '攻击力', '防御', '防御力', '威力', '技能威力', '消耗', '检定', 'HP', 'MP', 'SP']
+        .map(k => (item && item[k] != null ? k + ':' + item[k] : ''))
+        .filter(Boolean).join(' ');
+    const baseText = tags + ' ' + direct;
 
     if (level && slot && ['weapon', 'armor', 'trinket', 'skill', 'consumable'].indexOf(slot) >= 0) {
         let expected = level;
@@ -322,17 +331,17 @@ export function validateItemBusiness(item, lexicon) {
         }
     }
 
-    if (slot === 'weapon' && !/攻击\s*[:：]?\s*\+?\d/.test(tags)) {
+    if (slot === 'weapon' && !/攻击\s*[:：]?\s*\+?\d/.test(baseText)) {
         issues.push({ code: 'missing_base_attack' });
     }
-    if (slot === 'armor' && !/防御\s*[:：]?\s*\+?\d/.test(tags)) {
+    if (slot === 'armor' && !/防御\s*[:：]?\s*\+?\d/.test(baseText)) {
         issues.push({ code: 'missing_base_def' });
     }
-    if (slot === 'trinket' && !/检定\s*[:：]?\s*\+?\d/.test(tags)) {
+    if (slot === 'trinket' && !/检定\s*[:：]?\s*\+?\d/.test(baseText)) {
         issues.push({ code: 'missing_base_check' });
     }
     if (slot === 'skill') {
-        if (!/威力\s*[:：]?\s*\+?\d|消耗\s*[:：]?\s*\+?\d/.test(tags)) {
+        if (!/威力\s*[:：]?\s*\+?\d|消耗\s*[:：]?\s*\+?\d/.test(baseText)) {
             issues.push({ code: 'missing_skill_power_or_cost' });
         }
     }

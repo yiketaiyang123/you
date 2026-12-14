@@ -155,6 +155,45 @@ group('[6] 老记录补描述（重进会话后卡面不掉描述）');
     eq(rec.base.atk, 37, '数值没有重掷（还是原来那个 37）');
 }
 
+/* ---------------------------------------------------------------- 6b */
+group('[6b] 当前卡面格式覆盖旧记录（单手剑 / 攻击 / 效果对象）');
+{
+    let mem = {};
+    const keeper = IK.createKeeper({
+        store: { get: () => mem, set: (v) => { mem = v; } },
+        salt: 's',
+        log: () => {},
+    });
+    const sd = {
+        主角: {
+            背包: {
+                剑: {
+                    品质: '优良', 类型: '单手剑', 数量: 1, 攻击: 62,
+                    描述: '以寒铁与冰髓锻造的直剑。',
+                    效果: { 寒髓锋刃: '[附加2级额外固定伤害] [常驻]' },
+                },
+            },
+            装备: {}, 技能: {},
+        },
+    };
+    mem = {
+        items: {
+            'bag:剑': {
+                name: '剑', slot: 'weapon', quality: '优良', unique: false,
+                type: '武器', base: { atk: 10 }, mods: [], effects: [], lex: [], parsed: true,
+            },
+        },
+        seen: {},
+    };
+    keeper.reconcile(sd);
+    const rec = mem.items['bag:剑'];
+    eq(rec.type, '单手剑', '原词类型被同步');
+    eq(rec.base.atk, 62, '卡面直接写的攻击被读取');
+    eq(rec.lex.map(x => x.id).join(','), 'FLAT_DMG', '效果对象里的词条进入 lex');
+    eq(rec.lex[0].lv, 2, '附加2级 → 2 级词条');
+    eq(rec.businessOk, true, '直接攻击 + 效果对象通过业务校验');
+}
+
 /* ---------------------------------------------------------------- 7 */
 group('[7] 卡池描述取当前快照（旧战斗存档也能显示）');
 {
