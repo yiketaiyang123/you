@@ -75,6 +75,12 @@ const Q_COLOR = {
     史诗: '#8c5fb0', 传说: '#c9852f', 神话: '#e3c46a', 唯一: '#e05a6a',
 };
 function qColor(q) { return Q_COLOR[String(q || '普通')] || Q_COLOR['普通']; }
+function qRgb(q) {
+    const hex = String(qColor(q)).replace('#', '');
+    const n = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex;
+    const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
+    return isFinite(r) && isFinite(g) && isFinite(b) ? `${r},${g},${b}` : '201,162,39';
+}
 
 function qChip(q) {
     const name = String(q || '普通');
@@ -322,10 +328,81 @@ function schoolOf(it) {
 }
 
 function skillKind(it) {
-    const t = (it.tags || []).join(' ');
+    const t = [(it.tags || []).join(' '), it.type || ''].join(' ');
     if (/被动/.test(t)) return '被动';
     if (/攻击|伤害|攻击技/.test(t)) return '攻击';
     return '动作';
+}
+
+function skillKindKey(it) {
+    const k = skillKind(it);
+    return k === '攻击' ? 'atk' : k === '被动' ? 'psv' : 'act';
+}
+
+function skillCost(it) {
+    const raw = [it.desc, it.effectText, (it.tags || []).join(' '), JSON.stringify(it.fields || {})].join(' ');
+    let value = it.base && it.base.cost != null ? it.base.cost : null;
+    if (value == null || !isFinite(Number(value))) {
+        const m = raw.match(/(?:消耗|耗费|需要)\s*([0-9]+(?:\.[0-9]+)?)/);
+        value = m ? m[1] : null;
+    }
+    if (value == null) return { value: '∞', unit: '—' };
+    const res = raw.match(/(MP|SP|法力|魔力|体力)/i);
+    let unit = res ? res[1].toUpperCase() : '消耗';
+    if (!res && /次.*(?:攻击|行动)/.test(raw)) unit = '行动';
+    return { value: String(value), unit };
+}
+
+function skillCd(it) {
+    const raw = [it.desc, it.effectText, (it.tags || []).join(' '), JSON.stringify(it.fields || {})].join(' ');
+    const m = raw.match(/(?:CD|冷却)\s*[:：]?\s*(\d+)/i);
+    return m ? Number(m[1]) : 0;
+}
+
+function skillPower(it) {
+    if (it.base && it.base.power != null && isFinite(Number(it.base.power))) return Number(it.base.power);
+    const raw = [it.desc, it.effectText, (it.tags || []).join(' ')].join(' ');
+    const m = raw.match(/威力\s*[:：]?\s*(\d+)/);
+    return m ? Number(m[1]) : null;
+}
+
+function skillAttrChar(it) {
+    const map = { 力量: '力', 敏捷: '敏', 体质: '体', 智力: '智', 精神: '精', 根骨: '根', 悟性: '悟', 神识: '识', 气运: '运', 感知: '感' };
+    const school = schoolOf(it);
+    if (map[school]) return map[school];
+    if (school && school !== '—') return school.charAt(0);
+    return String(it.name || '技').slice(0, 1);
+}
+
+function skillDesc(it) {
+    const desc = String(it.desc || '').replace(/\s+/g, ' ').trim();
+    if (desc) return desc;
+    const eff = String(it.effectText || '').replace(/\s+/g, ' ').trim();
+    if (eff) return eff;
+    const line = String(((it.proto && it.proto.lines) || [])[0] || '').replace(/\s+/g, ' ').trim();
+    return line || '—';
+}
+
+/** 技能牌：对齐 battle_v7 的 .v7c（竖版 / 品质光边 / 资源 / 类型 / 属性印 / 效果 / 底栏）。 */
+function skillCardHtml(it) {
+    const kind = skillKind(it);
+    const kindKey = skillKindKey(it);
+    const cost = skillCost(it);
+    const power = skillPower(it);
+    const cd = skillCd(it);
+    const foot = power != null ? '威力 ' + power : (cd ? 'CD ' + cd : '即时');
+    return `<button type="button" class="wv-skcard${it.quality === '神话' ? ' hi' : ''}"
+        data-wv-open="${esc(it.name)}" data-wv-src="skill"
+        title="${esc(it.name)}" aria-label="${esc(it.name)}，${esc(kind)}，${esc(it.quality || '普通')}"
+        style="--qc:${qColor(it.quality)};--qcrgb:${qRgb(it.quality)}">
+        <span class="wv-sk-cost"><b>${esc(cost.value)}</b>${esc(cost.unit)}</span>
+        <span class="wv-sk-type ${kindKey}">${esc(kind)}</span>
+        ${cd ? `<span class="wv-sk-cd">CD ${esc(cd)}</span>` : ''}
+        <span class="wv-sk-sig">${esc(skillAttrChar(it))}</span>
+        <b class="wv-sk-nm">${esc(it.name)}</b>
+        <span class="wv-sk-desc">${esc(skillDesc(it))}</span>
+        <span class="wv-sk-ft"><em>${esc(it.quality || '普通')}</em><i>${esc(foot)}</i></span>
+    </button>`;
 }
 
 function skillPaneHtml(s) {
@@ -336,20 +413,7 @@ function skillPaneHtml(s) {
         return `<button type="button" class="wv-chip ${skillFilter === c ? 'on' : ''}" data-wv-skillfilter="${esc(c)}">${esc(c)} ${n}</button>`;
     }).join('');
     const shown = list.filter(x => skillFilter === '全部' || skillKind(x) === skillFilter);
-    const cards = shown.map(it => {
-        const p = it.proto || {};
-        const lines = (p.lines || []).slice(0, 2).join(' ');
-        const cost = it.base && it.base.cost != null ? it.base.cost : null;
-        const power = it.base && it.base.power != null ? it.base.power : null;
-        return `<div class="wv-skc2 ${it.quality === '神话' ? 'hi' : ''}" data-wv-open="${esc(it.name)}" data-wv-src="skill" style="--qc:${qColor(it.quality)}">
-            <span class="wv-skqs"></span>
-            <div class="wv-sk2top"><span class="wv-sk2cost">${cost != null ? '耗 ' + cost : '—'}</span><span class="wv-sk2kind">${esc(skillKind(it))}</span></div>
-            <div class="wv-sk2school">${esc(schoolOf(it))}</div>
-            <div class="wv-sk2name">${esc(it.name)}</div>
-            <div class="wv-sk2line">${esc(lines || (it.desc || '').slice(0, 46) || '—')}</div>
-            <div class="wv-sk2foot"><span>${esc(it.quality || '普通')}</span>${power != null ? `<span>威力 ${esc(power)}</span>` : ''}</div>
-        </div>`;
-    }).join('');
+    const cards = shown.map(skillCardHtml).join('');
     return `<div class="wv-chips">${chips}</div>
         <div class="wv-skillgrid">${shown.length ? cards : '<div class="wv-empty">没有符合条件的技能</div>'}</div>`;
 }

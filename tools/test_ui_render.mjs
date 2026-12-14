@@ -49,9 +49,10 @@ ok(html.indexOf('wv-equip') >= 0 && html.indexOf('wv-doll') >= 0, '装备区是�
 ok(html.indexOf('wv-seg') >= 0 && html.indexOf('持有物') >= 0, '物品栏有物品/技能页签与持有物');
 
 const skillHtml = renderToHTML(ctx, 'character', { tab: 'skill' });
-ok(skillHtml.indexOf('wv-skillgrid') >= 0, '技能页是牌面网格');
-ok(skillHtml.indexOf('烈焰锤') >= 0 && skillHtml.indexOf('耗 50') >= 0, '技能牌面显示名称与消耗');
+ok(skillHtml.indexOf('wv-skillgrid') >= 0 && skillHtml.indexOf('wv-skcard') >= 0, '技能页是 v7c 风格牌面网格');
+ok(skillHtml.indexOf('烈焰锤') >= 0 && skillHtml.indexOf('>50') >= 0 && skillHtml.indexOf('消耗') >= 0, '技能牌面显示名称与消耗');
 ok(skillHtml.indexOf('威力 300') >= 0, '技能牌面显示威力');
+ok(skillHtml.indexOf('wv-sk-type atk') >= 0 && skillHtml.indexOf('wv-sk-sig') >= 0, '技能牌面显示攻/动类型和属性印');
 
 const sheet = sheetHTML(weapon, 'equip');
 ok(sheet.indexOf('基础条目') >= 0, '详情应出现「基础条目」');

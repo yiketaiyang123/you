@@ -2386,7 +2386,7 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 
 /* ============================================================================
    角色页 v2（wv- 前缀，与旧的 wx- 组件隔离）
-   原型：proto/item_skill_card_v2.html
+   原型：proto/item_skill_card_v2.html；技能牌按 battle_v7.html 的 .v7c 竖卡
    ========================================================================== */
 
 .wv-root { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 16px; }
@@ -2726,42 +2726,66 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 .wv-hty { margin-left: auto; font-size: 8.5px; color: var(--wx-sub, #8a827b); flex: 0 0 auto; }
 .wv-invlist { max-height: 312px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-top: 3px; }
 
-.wv-skillgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 2px; }
-.wv-skc2 {
-  position: relative; min-height: 174px; border: 1px solid var(--wx-line, rgba(120,110,100,.2));
-  border-radius: 10px; background: var(--wx-surface, #fff); cursor: pointer;
-  overflow: hidden; display: flex; flex-direction: column; padding: 8px;
+.wv-skillgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; padding-top: 2px; align-content: start; }
+.wv-skcard {
+  position: relative; min-height: 150px; border-radius: 8px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 24px 6px 5px; gap: 2px; cursor: pointer; transition: .18s; box-sizing: border-box;
+  appearance: none; font: inherit; color: #f0e8d6;
+  background: linear-gradient(170deg, rgba(var(--qcrgb, 201,162,39), .14), rgba(18,15,12,.97) 58%);
+  border: 1px solid rgba(var(--qcrgb, 201,162,39), .55);
+  box-shadow: inset 0 0 18px rgba(var(--qcrgb, 201,162,39), .08), 0 6px 16px -12px rgba(0,0,0,.9);
 }
-.wv-skc2.hi { border-color: var(--qc); }
-.wv-skqs { position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--qc); }
-.wv-sk2top { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 2px; }
-.wv-sk2cost {
-  font-size: 8.5px; color: var(--wx-accent, #a6483f);
-  border: 1px solid color-mix(in srgb, var(--wx-accent, #a6483f) 28%, transparent);
-  border-radius: 9px; padding: 1px 6px;
+.wv-skcard:hover, .wv-skcard:focus-visible {
+  transform: translateY(-2px); border-color: rgba(var(--qcrgb, 201,162,39), .95);
+  box-shadow: 0 10px 22px -12px rgba(var(--qcrgb, 201,162,39), .6); outline: none;
 }
-.wv-sk2kind { font-size: 8px; color: var(--wx-sub, #8a827b); }
-.wv-sk2school {
-  width: 28px; height: 28px; border-radius: 50%; margin: 8px auto 2px;
-  display: grid; place-items: center; font-size: 12px;
-  border: 1px solid color-mix(in srgb, var(--qc) 50%, var(--wx-line, #ddd));
-  color: var(--qc); background: color-mix(in srgb, var(--qc) 8%, var(--wx-surface, #fff));
+.wv-skcard.hi { border-color: #f0d98d; box-shadow: 0 0 0 1px rgba(201,162,39,.3), 0 8px 22px -12px rgba(201,162,39,.85); }
+.wv-sk-cost {
+  position: absolute; left: 5px; top: 5px; font-size: 7px; line-height: 1.35; color: #d8cba8;
+  text-align: center; border: 1px solid rgba(255,255,255,.14); border-radius: 4px;
+  padding: 1px 4px; background: rgba(0,0,0,.4); font-variant-numeric: tabular-nums;
 }
-.wv-sk2name { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.25; }
-.wv-sk2line {
-  font-size: 8px; line-height: 1.6; color: var(--wx-sub, #8a827b);
-  margin-top: 5px; overflow: hidden; display: -webkit-box;
-  -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+.wv-sk-cost b { display: block; font-size: 9px; font-weight: 500; color: #f0e6d0; }
+.wv-sk-type {
+  position: absolute; right: 5px; top: 5px; font-size: 7px; padding: 0 4px; line-height: 1.7;
+  border-radius: 3px; border: 1px solid rgba(255,255,255,.16); color: #cfc2a8;
 }
-.wv-sk2foot {
-  margin-top: auto; padding-top: 5px; display: flex; justify-content: space-between;
-  font-size: 8.5px; color: var(--wx-sub, #8a827b);
+.wv-sk-type.atk { color: #e8a08c; border-color: rgba(200,110,90,.5); background: rgba(160,70,50,.2); }
+.wv-sk-type.act { color: #a8c4e6; border-color: rgba(120,160,210,.5); background: rgba(70,110,160,.2); }
+.wv-sk-type.psv { color: #c3ace8; border-color: rgba(150,120,200,.5); background: rgba(120,90,170,.2); }
+.wv-sk-cd { position: absolute; right: 5px; top: 22px; font-size: 7px; color: #8f846f; }
+.wv-sk-sig {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 30px;
+  font-family: var(--f-head, inherit); font-size: 13px; color: var(--qc, #c9a227);
+  border: 1px solid rgba(var(--qcrgb, 201,162,39), .6);
+  background: radial-gradient(70% 70% at 50% 30%, rgba(var(--qcrgb, 201,162,39), .34), rgba(10,8,6,.9) 80%);
+  box-shadow: 0 0 14px rgba(var(--qcrgb, 201,162,39), .28); margin: 1px 0 2px;
 }
+.wv-sk-nm {
+  font-size: 9px; font-weight: 500; color: #f0e8d6; letter-spacing: .02em; line-height: 1.3;
+  height: 2.6em; overflow: hidden; flex: 0 0 auto; max-width: 100%;
+}
+.wv-sk-desc {
+  font-size: 7px; line-height: 1.5; color: #9a8f7c; text-align: left;
+  height: 4.5em; overflow: hidden; flex: 0 0 auto; width: 100%;
+}
+.wv-sk-ft {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  font-size: 7px; color: #8f846f; padding-top: 3px; margin-top: auto;
+  border-top: 1px solid rgba(var(--qcrgb, 201,162,39), .22);
+}
+.wv-sk-ft em { font-style: normal; color: var(--qc, #c9a227); }
+.wv-sk-ft i { font-style: normal; }
 
 @media (max-width: 420px) {
   .wv-equip { grid-template-columns: 42px minmax(0, 1fr) 42px; height: 220px; gap: 5px; }
   .wv-eq { width: 42px; height: 42px; flex-basis: 42px; }
   .wv-doll-wep .wv-eq { width: 48px; height: 38px; flex-basis: 38px; }
   .wv-doll-art .wv-portrait { width: 80px; height: 100px; }
-  .wv-skillgrid { grid-template-columns: 1fr; }
+  .wv-skillgrid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+  .wv-skcard { min-height: 126px; padding: 19px 5px 4px; }
+  .wv-sk-sig { width: 25px; height: 25px; flex-basis: 25px; font-size: 11px; }
+  .wv-sk-nm { font-size: 8.5px; }
+  .wv-sk-desc { font-size: 6.8px; height: 3.1em; }
 }
