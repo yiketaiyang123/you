@@ -1,6 +1,8 @@
 /**
- * 物品进卡池（v2.7）
+ * 物品进卡池（v2.7 → v7）
  *   node tools/test_item_cards.mjs
+ *
+ * v2.1 通道已彻底清空（用户 2026-12-13 定），卡池与出牌一律走 src/combat-v7.js。
  *
  * 验四件事：
  *   1. 背包里的消耗品能被筛成「可结算的卡」（治疗/回蓝抠得出数值）
@@ -9,7 +11,7 @@
  *   4. 收战扣数量走 silent（只扣数、不重复治疗）
  */
 import IK from '../src/item-keeper.js';
-import Combat from '../src/combat-keeper.js';
+import V7 from '../src/combat-v7.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m, x) => {
@@ -54,24 +56,25 @@ group('[1] 消耗品 → 卡');
 /* ---------------------------------------------------------------- 2 */
 group('[2] 卡池里能看到消耗品');
 {
-    const f = Combat.createFighter({
+    const f = V7.createFighter({
         name: '测试者', level: 4, attrs: heroAttrs,
         hp: { cur: 500, max: 1000 }, mp: { cur: 100, max: 500 },
         items: [{ name: '治疗药水', kind: 'heal', item: true, heal: 250, mp: 0, uses: 3, desc: '淡红色的药液' }],
     });
-    const cards = Combat.cardsOf(f);
+    const cards = V7.cardsOf(f);
     const c = cards.find(x => x.name === '治疗药水');
     ok(!!c, '物品卡出现在卡池里');
-    eq(c.kind, 'act', '占动作槽');
+    eq(c.kind, 'heal', '治疗卡 kind = heal（占动作槽）');
     eq(c.heal, 250, '治疗量带进来了');
     eq(c.item, true, 'item 标记保留');
     eq(c.uses, 3, '每场次数 = 数量');
+    eq(c.desc, '淡红色的药液', '卡面描述保留');
 }
 
 /* ---------------------------------------------------------------- 3 */
 group('[3] 战斗里出牌：回血 + 记一次使用');
 {
-    const st = Combat.buildEncounter({
+    const st = V7.createBattle({
         seed: 'item#1',
         allies: [{
             name: '主角', level: 4, attrs: heroAttrs,
@@ -80,11 +83,15 @@ group('[3] 战斗里出牌：回血 + 记一次使用');
         }],
         enemies: [{ name: '木桩', level: 1, attrs: { str: 0, agi: 0, con: 0, int: 0, spi: 0 }, hp: { cur: 50, max: 50 } }],
     });
-    Combat.plan(st, [{ attack: null, action: { name: '治疗药水' } }]);
-    const before = st.allies[0].hp.cur;
-    Combat.step(st);
-    const after = st.allies[0].hp.cur;
-    ok(after > before, '用药后生命值上升', { before, after });
+    const hero = st.allies[0];
+    let guard = 0;
+    while (!st.over && st.activeId !== hero.id && guard++ < 20) V7.autoAct(st);
+    ok(!st.over && st.activeId === hero.id, '能推进到主角行动', { activeId: st.activeId, over: st.over });
+    const before = hero.hp.cur;
+    const card = V7.cardsOf(hero).find(c => c.name === '治疗药水');
+    const r = V7.playCard(st, hero.id, card, [hero.id]);
+    ok(r.ok, '出牌成功', r);
+    ok(hero.hp.cur > before, '用药后生命值上升', { before, after: hero.hp.cur });
     eq((st.itemUses || []).length, 1, '记下了 1 次消耗品使用');
     eq(st.itemUses[0], '治疗药水', '记的是药名');
 }
@@ -195,35 +202,38 @@ group('[6b] 当前卡面格式覆盖旧记录（单手剑 / 攻击 / 效果对�
 }
 
 /* ---------------------------------------------------------------- 7 */
-group('[7] 卡池描述取当前快照（旧战斗存档也能显示）');
+group('[7] 卡面描述跟着战斗存档走（重进会话不掉描述）');
 {
-    const { installCombatLink, heroCards } = await import('../core/combat_link.js');
+    const { installCombatLink, resetCombatLink, startBattleV7, cardsV7, finishBattleV7 } = await import('../core/combat_link.js');
+    let saved = null;
+    resetCombatLink();
     installCombatLink({
-        load: () => ({
-            // 旧存档：技能副本里没有 desc
-            allies: [{
-                id: 'hero', name: '你', side: 'ally', level: 4,
-                attrs: { str: 10, agi: 10, con: 10, int: 10, spi: 10 },
-                atk: 0, def: 0, hit: 0, eva: 0,
-                hp: { cur: 500, max: 1000 }, mp: { cur: 100, max: 500 }, sp: { cur: 100, max: 500 },
-                skills: [{ name: '领域展开!', power: 100, cost: { mp: 10 }, kind: 'atk', cd: 0, uses: 0 }],
-                cd: {}, uses: {}, status: [], mods: [], shield: 0,
-            }],
-            enemies: [], lines: [], log: [], plans: {},
-        }),
-        save: () => {},
+        loadV7: () => null,
+        saveV7: (v) => { saved = v; },
         snapshot: () => ({
-            hero: { level: 4 },
-            skills: [{ name: '领域展开!', power: 100, desc: '以自身为圆心轰然铺开的复合魔法阵' }],
+            hero: { name: '你', level: 4, attrs: { 力量: 10, 敏捷: 10, 体质: 10, 智力: 10, 精神: 10 } },
+            pools: { hp: { cur: 500, max: 1000 }, mp: { cur: 100, max: 500 }, sp: { cur: 100, max: 500 } },
+            skills: [{
+                name: '领域展开!', power: 100, cost: { mp: 10 }, kind: 'atk',
+                effectText: '［100%精神伤害］',
+                desc: '以自身为圆心轰然铺开的复合魔法阵',
+            }],
             items: [],
-            pools: {},
+            party: [],
         }),
+        commit: () => {},
+        getPack: () => null,
     });
-    const cards = heroCards();
-    const c = cards.find(x => x.name === '领域展开!');
+    const r = startBattleV7({ seed: 'item#7', enemies: [{ name: '木桩', level: 1 }] });
+    ok(r.ok, '开战成功', r);
+    const c = cardsV7().find(x => x.name === '领域展开!');
     ok(!!c, '卡池里能找到这个技能');
-    eq(c.desc, '以自身为圆心轰然铺开的复合魔法阵', '描述从当前快照补上（不再退回「常规攻击」）');
-    eq(c.power, 100, '数值仍用战斗副本，不被快照改');
+    eq(c.desc, '以自身为圆心轰然铺开的复合魔法阵', '卡面描述保留（不会退回「常规攻击」）');
+    ok(!!saved, '战斗已落盘');
+    const savedSkill = saved && ((saved.allies[0] || {}).skills || []).find(s => s.name === '领域展开!');
+    ok(!!savedSkill && savedSkill.desc === c.desc, '落盘对象里也带着描述（刷新后不掉）', savedSkill);
+    finishBattleV7({ silent: true });
+    resetCombatLink();
 }
 
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);

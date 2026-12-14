@@ -12,7 +12,7 @@
  *   · 「属性类/加值类」进 mods 位，「状态类/触发类」进 effects 位
  */
 
-import { LEXICON, valueAt, fitsSlot, usableAt } from './lexicon_data.js';
+import { LEXICON, LEXICON_BY_ID, valueAt, fitsSlot, usableAt } from './lexicon_data.js';
 
 export const QUALITY_LEVEL = { 普通: 1, 优良: 2, 稀有: 3, 史诗: 4, 传说: 5, 神话: 6 };
 
@@ -88,6 +88,30 @@ function conflictWith(picked, entry) {
 }
 
 /**
+ * 组合约束（协议）：同一件物品/技能内不得出现同名词条；镇天不与断江/乱星并存；
+ * 拒潮与汲川二选一。
+ * 与抽词缀用的是同一套判定（conflictWith），这里只是把它开放给校验与测试，
+ * 免得规则有两份实现、两处漂移。
+ * @param {Array<string|object>} list 词条 id 或词条对象
+ * @returns {string[]} 违规说明（空数组 = 合规）
+ */
+export function lexiconConflicts(list) {
+    const errs = [];
+    const picked = [];
+    (Array.isArray(list) ? list : []).forEach(it => {
+        const e = typeof it === 'string' ? LEXICON_BY_ID.get(it) : (it && it.entry) ? it.entry : it;
+        if (!e || !e.id) return;
+        if (picked.some(p => p.name === e.name)) {
+            errs.push('同名词条重复：' + e.name);
+        } else if (conflictWith(picked, e)) {
+            errs.push('词条冲突：' + e.name + '（镇天不与断江/乱星并存；拒潮与汲川二选一）');
+        }
+        picked.push({ name: e.name, __group: e.group });
+    });
+    return errs;
+}
+
+/**
  * 抽词缀。
  * @param {object} o
  * @param {string|number} o.quality  品质名（普通…神话）或 1–6
@@ -152,4 +176,4 @@ export function toLexList(picked) {
     return (picked || []).map(p => ({ id: p.id, lv: p.lv }));
 }
 
-export default { pickLexicon, toLexList, levelFor, textOf, attrHint, QUALITY_LEVEL };
+export default { pickLexicon, toLexList, levelFor, textOf, attrHint, lexiconConflicts, QUALITY_LEVEL };

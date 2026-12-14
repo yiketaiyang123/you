@@ -315,7 +315,8 @@ function probeOne(entry, lv) {
     if (onTarget) b.lex.push({ id: e.id, lv: level }); else a.lex.push({ id: e.id, lv: level });
     // 拒潮/汲川/断江要保证对抗成功，才能看到挡下/打断
     if (['guard_shield', 'guard_heal', 'disrupt_attack', 'suppress_both', 'interrupt_action'].includes(e.hook)) {
-        b.attrs[e.attr] = 1000;
+        // 词条表用 per 表示精神，引擎五维是 spi；写错键对抗就只靠掷骰
+        b.attrs[e.attr === 'per' ? 'spi' : e.attr] = 1000;
     }
     if (e.hook === 'assist') {
         const helper = makeUnit('协同友军', 'ally', [{ id: e.id, lv: level }], {

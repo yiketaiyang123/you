@@ -4,9 +4,22 @@
  * 数据来自 ctx.combatV7（core/combat_link.js → src/combat-v7.js）。
  * 视觉 CSS 直接从已定稿的 battle_v7.html 抽出来，在 Shadow DOM 内隔离，避免
  * 污染插件其他页面。此页只负责显示和把点击交给引擎；伤害/命中/状态都由引擎算。
+ *
+ * 关键口径：
+ *  1. 引擎一次性算完，UI 只能「回放」。所以每次行动前先给引擎状态拍快照
+ *     （U.view），演出期间页面只读这份快照，按 st.events 逐条推进血量；
+ *     演出结束后丢掉快照，回到真实状态。任何漂移都不会留下。
+ *  2. 战报不是 st.lines 的纯文本，而是按事件逐条生成（主行 + 检定次行）。
+ *  3. 新组件类名一律带 v7 前缀；不要用 v5 的 pc- / sk- / f- 短前缀。
+ *  4. 战报必须挂在 .mid 内（.fieldlog 是 absolute，父级 .mid 才是 relative）。
  */
 
 import { BATTLE_V7_CSS } from './battle_v7_style.js';
+import { LEXICON_BY_ID } from '../src/lexicon_data.js';
+
+const FRONT_LIMIT = 3;
+const LOG_MAX = 160;
+const INSTANT_EVENTS = { round: 1, aura: 1, 'aura-end': 1, over: 1, none: 1 };
 
 const V7_EXTRA_CSS = `
   :host{display:flex;flex-direction:column;height:100%;min-height:620px;color:#e8dfcc;background:#0f0d0a;
@@ -15,18 +28,32 @@ const V7_EXTRA_CSS = `
     --hp:#8fbf77;--mp:#7ba7d4;--sp:#c9a227;--bad:#c0503f;
     --f-head:Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
     --f-ui:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-  #app{flex:1 1 auto;height:auto;min-height:0;display:flex;flex-direction:column;background:radial-gradient(1000px 560px at 50% -12%,#2b2419 0%,transparent 68%),#0f0d0a;color:var(--ink);font-family:var(--f-ui)}
+  #app{flex:1 1 auto;height:100%;min-height:0;display:flex;flex-direction:column;
+    background:radial-gradient(1000px 560px at 50% -12%,#2b2419 0%,transparent 68%),#0f0d0a;
+    color:var(--ink);font-family:var(--f-ui)}
   #v7-root{display:flex;flex-direction:column;height:100%;min-height:0;flex:1 1 auto}
-  .stage{height:calc(100% - 46px)}
-  .prep,.btl{height:100%}
-  .r-log{white-space:pre-wrap;max-height:38vh;overflow:auto}
+  .stage{flex:1 1 auto;min-height:0}
+  .prep,.btl,.chr{height:100%;min-height:0}
+  /* 箭头要压在我方/敌方头像之上，但仍在战报与回合角标之下 */
+  #arrowLayer{z-index:7}
+  #floatLayer{position:fixed;inset:0;z-index:70;pointer-events:none}
+  /* .mini 在样式表里是「小卡牌」的类，不能拿来当战报行修饰类 */
+  .flrow.v7mini{font-size:8.5px;opacity:.86}
+  .flrow.v7mini .fval{font-size:9px}
   .chip.cur{outline:1px solid rgba(230,198,92,.85);box-shadow:0 0 0 2px rgba(201,162,39,.2)}
   .chip.dead{opacity:.35}
   .chip.ff{outline:1px dashed rgba(192,80,63,.9)}
   .chip.pick{cursor:crosshair;box-shadow:0 0 0 2px rgba(230,198,92,.55),0 0 16px rgba(201,162,39,.25)}
+  .chip.sup{outline:1px dashed rgba(120,168,196,.9)}
+  .chip .av.on{box-shadow:0 0 0 2px rgba(230,198,92,.75),0 0 16px rgba(201,162,39,.4)}
   .v7c.on{outline:1px solid #f0d98d}
+  .v7c.off{opacity:.4;filter:grayscale(.6)}
   .dock-empty,.cl-dim{font-size:10px;color:#8f846f}
-  @media (max-width:860px){ .btl{height:100%!important;min-height:0;padding-bottom:8px} .fieldlog{max-height:35%;overflow:auto} }
+  .v7-note{font-size:9px;color:#8f846f;line-height:1.7}
+  @media (max-width:860px){
+    .btl{height:100%!important;min-height:0;padding-bottom:8px}
+    .chr{min-height:0}
+  }
 `;
 
 let host = null;
@@ -37,266 +64,1542 @@ let U = fresh();
 
 function fresh() {
     return {
-        screen: 'prep',       // prep | btl | end
+        screen: 'prep',        // prep | btl | char
         battleSeed: '',
         testAutoOpened: false,
         tab: 'atk',
         sel: null,
         cards: [],
-        logPinned: true,
+        // 演出
+        busy: false,
+        token: 0,
+        speed: 1,
+        paused: false,
+        auto: false,
+        view: null,            // 演出期间的显示快照；null = 读真实状态
+        evCursor: 0,
+        seq: 0,
+        log: [],
+        lastActorId: '',
+        lastActorWasAI: false,
+        chain: 0,
+        // 交互态
+        supportPick: '',
+        charIdx: 0,
+        bagTab: 'item',
+        // 收尾
         aiTimer: null,
         finishTimer: null,
         finished: false,
         result: null,
         lastError: '',
+        fx: { parts: [], tint: null, flash: null, running: false },
     };
 }
+
+/* ============================ 小工具 ============================ */
+
 function esc(x) {
     return String(x == null ? '' : x)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function num(v, d = 0) { const n = Number(v); return Number.isFinite(n) ? n : d; }
-function stNow() {
-    try { return ctx && ctx.combatV7 ? ctx.combatV7.state() : null; } catch (_) { return null; }
-}
-function heroOf(st) {
-    return st && (st.allies || []).find(f => f && f.id === 'hero') || (st && st.allies && st.allies[0]) || null;
-}
-function activeOf(st) {
-    return st && (st.allies || []).concat(st.enemies || []).find(f => f && f.id === st.activeId) || null;
-}
-function orderIds(st) {
-    return (st && Array.isArray(st.order) ? st.order : []).map(x => typeof x === 'string' ? x : (x && x.id) || '').filter(Boolean);
-}
-function pct(cur, max) { return max > 0 ? Math.max(0, Math.min(100, Math.round(num(cur) / num(max) * 100))) : 0; }
-function roman(n) { return ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ'][Math.max(0, Math.min(9, Math.round(num(n, 1))))] || String(n); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function roman(n) { return ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ'][clamp(Math.round(num(n, 1)), 0, 9)] || String(n); }
+function stripTags(s) { return String(s || '').replace(/<[^>]+>/g, ''); }
+function q(sel) { return shadow ? shadow.querySelector(sel) : null; }
+function qa(sel) { return shadow ? Array.from(shadow.querySelectorAll(sel)) : []; }
+function setText(sel, txt) { const el = q(sel); if (el) el.textContent = txt == null ? '' : String(txt); }
+function setHTML(sel, html) { const el = q(sel); if (el) el.innerHTML = html == null ? '' : String(html); }
 function ecOf(id) {
     const palette = ['201,162,39', '150,125,205', '120,168,196', '196,160,100', '140,184,148', '198,124,144'];
     let h = 0;
     for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return palette[h % palette.length];
 }
+const QUALITY_RGB = {
+    '神话': '220,180,90', '传说': '205,150,80', '史诗': '170,120,210',
+    '稀有': '110,160,210', '优良': '127,185,138', '普通': '138,133,120',
+};
 function qcOf(card) {
-    return card && card.quality === '神话' ? '220,180,90'
-        : card && card.quality === '传说' ? '205,150,80'
-            : card && card.quality === '史诗' ? '170,120,210'
-                : card && card.quality === '稀有' ? '110,160,210'
-                    : '201,162,39';
+    const qn = card && card.quality;
+    return (qn && QUALITY_RGB[qn]) || '201,162,39';
 }
-function statusText(f) {
-    return (f.status || []).map(s => `${esc(s.name || s.id)}${s.turns ? '·' + s.turns : ''}`).join(' · ');
+function pct(cur, max) { return max > 0 ? clamp(Math.round(num(cur) / num(max) * 100), 0, 100) : 0; }
+
+/* ============================ 状态读取 ============================ */
+
+function stNow() {
+    try { return ctx && ctx.combatV7 ? ctx.combatV7.state() : null; } catch (_) { return null; }
 }
-function statusChips(f) {
-    return (f.status || []).map(s => `<span class="bf" style="--bc:${s.color || '150,160,130'}">${esc(s.name || s.id)}${s.lv ? roman(s.lv) : ''}${s.turns ? '·' + s.turns : ''}</span>`).join('');
+/** 页面当前该读哪份状态：演出中读快照，否则读真实状态。 */
+function vst() { return U.view || stNow(); }
+
+function findIn(st, id) {
+    if (!st || !id) return null;
+    return (st.allies || []).concat(st.enemies || []).find(f => f && (f.id === id || f.name === id)) || null;
 }
+function heroOf(st) {
+    if (!st) return null;
+    return (st.allies || []).find(f => f && f.id === 'hero') || (st.allies || [])[0] || null;
+}
+function activeOf(st) {
+    return st ? findIn(st, st.activeId) : null;
+}
+function orderIds(st) {
+    return (st && Array.isArray(st.order) ? st.order : [])
+        .map(x => (typeof x === 'string' ? x : (x && x.id) || '')).filter(Boolean);
+}
+function sideAlive(st, side) {
+    const list = side === 'enemy' ? (st.enemies || []) : (st.allies || []);
+    return list.filter(f => f && f.alive).slice().sort((a, b) => num(a.pos) - num(b.pos));
+}
+/** 单体/指向技能够得着谁：前 3 名存活（与引擎 legalTargets 同口径）。 */
+function reachOf(st, side) { return sideAlive(st, side).slice(0, FRONT_LIMIT); }
+
+/* ============================ 快照 ============================ */
+
+function snapUnit(f) {
+    return Object.assign({}, f, {
+        hp: Object.assign({}, f.hp),
+        mp: Object.assign({}, f.mp),
+        sp: Object.assign({}, f.sp),
+        attrs: Object.assign({}, f.attrs),
+        status: (f.status || []).map(s => Object.assign({}, s)),
+        slots: Object.assign({}, f.slots),
+        cd: Object.assign({}, f.cd),
+        uses: Object.assign({}, f.uses),
+        lex: (f.lex || []).slice(),
+        auraLex: (f.auraLex || []).map(x => Object.assign({}, x)),
+    });
+}
+function snapState(st) {
+    const allies = (st.allies || []).map(snapUnit);
+    const enemies = (st.enemies || []).map(snapUnit);
+    const byId = new Map(allies.concat(enemies).map(f => [f.id, f]));
+    return Object.assign({}, st, {
+        allies,
+        enemies,
+        order: (st.order || []).map(f => byId.get(f.id) || f),
+        auras: (st.auras || []).map(a => Object.assign({}, a)),
+        stat: Object.assign({}, st.stat),
+        support: Object.assign({}, st.support || {}),
+        events: [],
+        lines: [],
+    });
+}
+/** 演出收尾：把显示快照对齐到真实状态（只影响显示，不会留下漂移）。 */
+function catchUp(v, post) {
+    if (!v || !post) return;
+    (post.allies || []).concat(post.enemies || []).forEach(p => {
+        const f = findIn(v, p.id);
+        if (!f) return;
+        f.hp = Object.assign({}, p.hp);
+        f.mp = Object.assign({}, p.mp);
+        f.sp = Object.assign({}, p.sp);
+        f.status = p.status;
+        f.cd = Object.assign({}, p.cd);
+        f.uses = Object.assign({}, p.uses);
+        f.slots = Object.assign({}, p.slots);
+        f.alive = p.alive;
+        f.shield = p.shield;
+        f.intent = p.intent;
+        f.intentKind = p.intentKind;
+        f.intentCard = p.intentCard;
+    });
+    v.auras = (post.auras || []).map(a => Object.assign({}, a));
+    v.round = post.round;
+    v.turnIndex = post.turnIndex;
+    v.activeId = post.activeId;
+    v.order = (post.order || []).map(f => findIn(v, f.id) || f);
+    v.focusFire = post.focusFire;
+    v.support = Object.assign({}, post.support || {});
+    v.tactic = post.tactic;
+    v.stat = Object.assign({}, post.stat);
+    v.over = post.over;
+    v.outcome = post.outcome;
+}
+
+/* ============================ 战报 ============================ */
+
+function logPush(entry) {
+    U.log.push(entry);
+    if (U.log.length > LOG_MAX) U.log.splice(0, U.log.length - LOG_MAX);
+}
+function logRowsHTML() {
+    const rows = U.log.slice(-LOG_MAX);
+    let html = '';
+    rows.forEach((r, i) => {
+        const age = rows.length - 1 - i;
+        if (r.raw) { html += r.raw; return; }
+        html += `<div class="flrow ${r.cls || ''}${age > 7 ? ' dim' : ''}">${r.html}</div>`
+            + (r.sub ? `<div class="flsub">${r.sub}</div>` : '');
+    });
+    return html;
+}
+function paintLog() {
+    const bd = q('#fieldLog');
+    if (!bd) return;
+    bd.innerHTML = logRowsHTML();
+    void bd.offsetHeight;          // 强制回流，否则 scrollHeight 还是旧值
+    bd.scrollTop = bd.scrollHeight;
+}
+function fw(v, id, fallback) {
+    const f = findIn(v, id);
+    const name = f ? f.name : (fallback || '—');
+    const cls = f ? (f.side === 'ally' ? 'a' : 'f') : '';
+    return `<span class="fw ${cls}">${esc(name)}</span>`;
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function logRound(ev, v) {
+    U.seq = 0;
+    const names = (ev.order || []).map(id => { const f = findIn(v, id); return f ? f.name : id; }).join(' › ');
+    logPush({ raw: `<div class="flhead"><b>回合 ${esc(ev.round)}</b><span>行动顺序 ${esc(names)}</span></div><div class="flsep"></div>` });
+}
+function logHit(ev, v) {
+    U.seq += 1;
+    const tags = [];
+    if (ev.crit) tags.push('<span class="ftag crit">暴击</span>');
+    else if (ev.word && ev.word !== '命中') tags.push(`<span class="ftag">${esc(ev.word)}</span>`);
+    if (ev.parts && num(ev.parts.range) > 1) tags.push(`<span class="ftag">范围×${num(ev.parts.range)}</span>`);
+    if (ev.shieldHit > 0) tags.push(`<span class="ftag">盾吸 ${Math.round(ev.shieldHit)}</span>`);
+    const t = findIn(v, ev.targetId);
+    const left = t ? `${esc(t.name)} <b>${Math.max(0, Math.round(num(t.hp.cur)))}</b>/${Math.round(num(t.hp.max))}` : '';
+    const check = `检定 d20 ${ev.d20} + 命中 ${ev.hitBase} − 闪避 ${ev.eva} = ${ev.hitVal}`
+        + ` → <b>${esc(ev.word)}</b>（×${ev.grade ? ev.grade.rate : 1}）`;
+    logPush({
+        cls: '',
+        html: `<span class="fno">${pad2(U.seq)}</span><span class="fmain">`
+            + fw(v, ev.actorId, ev.actor) + '<span class="fmeta">→</span>' + fw(v, ev.targetId, ev.target)
+            + `<span class="fsk">${esc(ev.skill)}</span>` + tags.join('') + '<span class="fdots"></span></span>'
+            + `<span class="fval dmg">−${Math.abs(Math.round(num(ev.value)))}</span>`,
+        sub: check + (left ? '｜剩余 ' + left : ''),
+    });
+}
+function logMiss(ev, v) {
+    U.seq += 1;
+    logPush({
+        cls: '',
+        html: `<span class="fno">${pad2(U.seq)}</span><span class="fmain">`
+            + fw(v, ev.actorId, ev.actor) + '<span class="fmeta">→</span>' + fw(v, ev.targetId, ev.target)
+            + `<span class="fsk">${esc(ev.skill)}</span><span class="ftag miss">失手</span><span class="fdots"></span></span>`
+            + '<span class="fval">—</span>',
+        sub: `检定 d20 ${ev.d20} + 命中 ${num(ev.hitBase)} − 闪避 ${num(ev.eva)} = ${num(ev.total)} → <b>失手</b>`,
+    });
+}
+function logEffect(ev, v) {
+    U.seq += 1;
+    const parts = [];
+    if (ev.heal) parts.push('回复 ' + Math.round(ev.heal));
+    if (ev.shield) parts.push('护盾 +' + Math.round(ev.shield));
+    if (!parts.length) parts.push('生效');
+    const val = ev.heal ? `<span class="fval heal">+${Math.round(ev.heal)}</span>` : '<span class="fval">—</span>';
+    logPush({
+        cls: '',
+        html: `<span class="fno">${pad2(U.seq)}</span><span class="fmain">`
+            + fw(v, ev.actorId, ev.actor) + '<span class="fmeta">→</span>' + fw(v, ev.targetId, ev.target)
+            + `<span class="fsk">${esc(ev.skill)}</span><span class="fdots"></span></span>` + val,
+        sub: parts.join('｜'),
+    });
+}
+function logMini(main, sub, val) {
+    logPush({
+        cls: 'v7mini',
+        html: `<span class="fno">▏</span><span class="fmain">${main}<span class="fdots"></span></span>`
+            + `<span class="fval">${val == null ? '—' : val}</span>`,
+        sub: sub || null,
+    });
+}
+
+function logEvent(ev, v) {
+    switch (ev.kind) {
+        case 'round': return logRound(ev, v);
+        case 'hit': return logHit(ev, v);
+        case 'miss': return logMiss(ev, v);
+        case 'effect': return logEffect(ev, v);
+        case 'cover':
+            return logMini(fw(v, ev.actorId, ev.actor) + '<span class="fsk">［援护］</span>' + fw(v, ev.targetId, ev.target),
+                '替目标承担伤害', '−' + Math.abs(Math.round(num(ev.value))));
+        case 'thorns':
+            return logMini(fw(v, ev.actorId, ev.actor) + '<span class="fsk">［反震］</span>' + fw(v, ev.targetId, ev.target),
+                null, '−' + Math.abs(Math.round(num(ev.value))));
+        case 'counter':
+            return logMini(fw(v, ev.actorId, ev.actor) + '<span class="fsk">［反击］</span>' + fw(v, ev.targetId, ev.target),
+                null, '−' + Math.abs(Math.round(num(ev.value))));
+        case 'assist':
+            return logMini(fw(v, ev.actorId, ev.actor) + '<span class="fsk">［协同］</span>' + fw(v, ev.targetId, ev.target),
+                null, '−' + Math.abs(Math.round(num(ev.value))));
+        case 'interrupt':
+            return logMini(fw(v, ev.actorId, ev.actor) + `<span class="fsk">［${esc(ev.skill)}］${esc(ev.word)}</span>` + fw(v, ev.targetId, ev.target),
+                ev.roll ? `对抗 ${ev.roll.mine}:${ev.roll.theirs}` : null,
+                ev.value ? '−' + Math.abs(Math.round(num(ev.value))) : '—');
+        case 'guard':
+            return logMini(fw(v, ev.actorId, ev.actor) + `<span class="fsk">［${esc(ev.skill)}］${esc(ev.word)}</span>` + fw(v, ev.targetId, ev.target),
+                ev.roll ? `对抗 ${ev.roll.mine}:${ev.roll.theirs}` : null,
+                ev.shield ? '盾 +' + Math.round(ev.shield) : (ev.heal ? '+' + Math.round(ev.heal) : '—'));
+        case 'defend-block':
+            return logMini(fw(v, ev.actorId, ev.actor) + '<span class="fsk">［据守］</span>',
+                '挡到自己下一次行动前', '−' + Math.abs(Math.round(num(ev.value))));
+        case 'aura':
+            return logMini(`<span class="fsk">◆ ${esc(ev.name)}</span>`,
+                ev.auraKind === 'equip' ? '装备光环 · 持有即生效' : '展开 · 载体失效才解除',
+                ev.count + ' 人受益');
+        case 'aura-end':
+            return logMini(`<span class="fsk">◆ ${esc(ev.name)} 消散</span>`, esc(ev.reason || ''), '—');
+        case 'none':
+            return logMini(fw(v, ev.actorId, ev.actor) + `<span class="fsk">${esc(ev.skill)}</span>`, '未产生效果', '—');
+        case 'over':
+            return logMini(`<span class="ftag down">战斗结束</span>`, esc(ev.outcome || ''), '—');
+        default:
+            return logMini(`<span class="fsk">${esc(ev.kind)}</span>`, null, '—');
+    }
+}
+
+/* ============================ 事件回放 ============================ */
+
+function applyEventToView(v, ev) {
+    if (!v || !ev) return;
+    const k = ev.kind;
+    const dmgTo = (id, val) => {
+        const f = findIn(v, id);
+        if (!f) return;
+        f.hp.cur = clamp(num(f.hp.cur) + num(val), 0, num(f.hp.max));
+        if (f.hp.cur <= 0) f.alive = false;
+    };
+    if (k === 'hit') {
+        const t = findIn(v, ev.targetId);
+        if (t && ev.shieldHit) t.shield = Math.max(0, num(t.shield) - num(ev.shieldHit));
+        dmgTo(ev.targetId, ev.value);
+    } else if (k === 'cover') {
+        // 援护的伤害落在「援护者」身上，事件里记在 actorId
+        dmgTo(ev.actorId, ev.value);
+    } else if (k === 'thorns' || k === 'counter' || k === 'assist' || k === 'interrupt') {
+        dmgTo(ev.targetId, ev.value);
+    } else if (k === 'guard') {
+        const a = findIn(v, ev.actorId);
+        if (!a) return;
+        if (ev.shield) a.shield = num(a.shield) + num(ev.shield);
+        if (ev.heal) a.hp.cur = clamp(num(a.hp.cur) + num(ev.heal), 0, num(a.hp.max));
+    } else if (k === 'effect') {
+        const t = findIn(v, ev.targetId);
+        if (!t) return;
+        if (ev.heal) t.hp.cur = clamp(num(t.hp.cur) + num(ev.heal), 0, num(t.hp.max));
+        if (ev.shield) t.shield = num(t.shield) + num(ev.shield);
+    } else if (k === 'aura') {
+        v.auras = (v.auras || []).filter(a => a.auraId !== ev.auraId);
+        v.auras.push({ auraId: ev.auraId, kind: ev.auraKind, ownerId: ev.ownerId, ownerName: ev.owner, name: ev.name, side: ev.side, entries: [] });
+    } else if (k === 'aura-end') {
+        v.auras = (v.auras || []).filter(a => a.auraId !== ev.auraId);
+    } else if (k === 'round') {
+        v.round = ev.round;
+        v.order = (ev.order || []).map(id => findIn(v, id)).filter(Boolean);
+        v.turnIndex = 0;
+        v.activeId = ev.order && ev.order[0] ? ev.order[0] : '';
+    } else if (k === 'over') {
+        v.over = true;
+        v.outcome = ev.outcome || '';
+    }
+}
+
+/* ============================ 头像 / 站位窗口 ============================ */
+
 function chipHTML(f, st) {
     const isFoe = f.side === 'enemy';
     const active = st && st.activeId === f.id;
     const focus = st && st.focusFire === f.id;
-    const mode = U.sel && U.sel.card && U.sel.card.targetMode;
-    const pick = !!(U.sel && ((mode === 'enemy' && isFoe) || (mode === 'ally' && !isFoe) || (mode === 'twoEnemies' && isFoe) || (mode === 'threeEnemies' && isFoe)));
-    const buffs = statusChips(f);
-    return `<div class="chip ${isFoe ? 'e' : 'a'}${f.alive ? '' : ' dead'}${active ? ' cur' : ''}${focus ? ' ff' : ''}${pick ? ' pick' : ''}" data-chip data-id="${esc(f.id)}" style="--ec:${ecOf(f.id)}">
-      <span class="pos">${f.pos}</span>
-      <div class="av"><span>${esc((f.name || '?').slice(0, 1))}</span></div>
-      <div class="c-m">
-        <div class="c-n"><b>${esc(f.name)}</b><em>${isFoe ? 'Lv' + f.level : 'Lv' + f.level}</em></div>
-        <div class="c-hp"><div class="bar hp"><i style="width:${pct(f.hp.cur, f.hp.max)}%"></i></div><span class="num">${Math.max(0, Math.round(f.hp.cur))}</span></div>
-        <div class="c-sub">${buffs}${f.shield > 0 ? `<span class="c-res">盾 ${Math.round(f.shield)}</span>` : ''}</div>
-      </div>
-      <span class="no">${st && st.order ? Math.max(0, orderIds(st).indexOf(f.id) + 1) : ''}</span>
-    </div>`;
+    const mode = U.sel && U.sel.card ? U.sel.card.targetMode : '';
+    const reach = mode === 'enemy' || mode === 'twoEnemies' || mode === 'threeEnemies'
+        ? reachOf(st, 'enemy').some(x => x.id === f.id)
+        : (mode === 'ally' ? reachOf(st, 'ally').some(x => x.id === f.id) : false);
+    const pick = !!(U.sel && reach);
+    const sup = !!(st && st.support && Object.keys(st.support).some(k => st.support[k] === f.id));
+    const buffs = (f.status || []).map(s => `<span class="bf" style="--bc:${statusColor(s)}">${esc(s.name || s.id)}${s.lv ? roman(s.lv) : ''}${s.aura ? '' : (s.turns ? '·' + s.turns : '')}</span>`).join('');
+    const intent = isFoe && f.intent
+        ? `<span class="intent ${f.intentKind === 'idle' ? 'def' : 'atk'}">${esc(f.intent)}</span>` : '';
+    const res = isFoe ? '' : `<span class="c-res">MP ${Math.round(num(f.mp && f.mp.cur))} · SP ${Math.round(num(f.sp && f.sp.cur))}</span>`;
+    const shield = num(f.shield) > 0 ? `<span class="c-res">盾 ${Math.round(num(f.shield))}</span>` : '';
+    const ord = orderIds(st).indexOf(f.id) + 1;
+    return `<div class="chip ${isFoe ? 'e' : 'a'}${f.alive ? '' : ' dead'}${active ? ' act cur' : ''}${focus ? ' ff' : ''}${pick ? ' pick' : ''}${sup ? ' sup' : ''}" data-chip data-id="${esc(f.id)}" style="--ec:${ecOf(f.id)}">`
+        + `<span class="pos">${num(f.pos, 1)}</span>`
+        + `<div class="av" data-av="${esc(f.id)}"><span>${esc((f.name || '?').slice(0, 1))}</span></div>`
+        + '<div class="c-m">'
+        + `<div class="c-n"><b>${esc(f.name)}</b><em>Lv${num(f.level, 1)}</em></div>`
+        + `<div class="c-hp"><div class="bar hp"><i style="width:${pct(f.hp.cur, f.hp.max)}%"></i></div><span class="num">${Math.max(0, Math.round(num(f.hp.cur)))}</span></div>`
+        + `<div class="c-sub">${buffs}${res}${shield}${intent}</div>`
+        + '</div>'
+        + `<span class="no">${ord > 0 ? ord : ''}</span>`
+        + '</div>';
 }
-function cardHTML(card, i) {
-    const isAtk = card.kind === 'atk' || card.basic;
-    const on = U.sel && U.sel.index === i;
-    const cost = card.cost && card.cost.mp ? `MP ${card.cost.mp}` : (card.cost && card.cost.sp ? `SP ${card.cost.sp}` : '—');
-    const cd = card.cd > 0 ? `CD ${card.cd}` : (card.uses > 0 ? `×${card.uses}` : '');
-    const desc = card.effectText || card.desc || (card.power > 0 ? `威力 ${card.power}` : (card.heal > 0 ? `回复 ${card.heal}` : ''));
-    return `<button type="button" class="v7c${on ? ' on' : ''}" data-card data-i="${i}" style="--qc:${qcOf(card)}">
-      <span class="v7c-cost"><b>${esc(cost)}</b>槽</span>
-      <span class="v7c-type ${isAtk ? 'atk' : 'act'}">${isAtk ? '攻击' : '动作'}</span>
-      ${cd ? `<span class="v7c-cd">${esc(cd)}</span>` : ''}
-      <span class="v7c-sig">${esc((card.attr || (isAtk ? '攻' : '动')).slice(0, 1))}</span>
-      <b class="v7c-nm">${esc(card.name)}</b>
-      <span class="v7c-desc">${esc(desc).slice(0, 88)}</span>
-      <span class="v7c-ft"><em>${esc(card.quality || '')}</em><i>${card.power > 0 ? '威力 ' + card.power : (card.targetMode === 'self' ? '自身' : '')}</i></span>
-    </button>`;
+function statusColor(s) {
+    if (s && s.color) return s.color;
+    const e = s && s.lexId ? LEXICON_BY_ID.get(s.lexId) : null;
+    if (e && e.color) return e.color;
+    return s && s.aura ? '201,162,39' : '150,160,130';
 }
-function prepHTML(st, sig) {
-    let allies = st ? st.allies : [];
-    if (!st) {
-        try {
-            const h = (ctx.combatV7 && ctx.combatV7.hero && ctx.combatV7.hero())
-                || (ctx.combat && ctx.combat.hero && ctx.combat.hero())
-                || null;
-            const p = (ctx.combatV7 && ctx.combatV7.party && ctx.combatV7.party()) || [];
-            allies = (h ? [h] : []).concat(Array.isArray(p) ? p : []);
-        } catch (_) { allies = []; }
+function renderChips(st) {
+    const wf = sideAlive(st, 'enemy');
+    const wa = sideAlive(st, 'ally');
+    const fb = q('#foeChips'), ab = q('#allyChips');
+    if (fb) fb.innerHTML = wf.length ? wf.map(f => chipHTML(f, st)).join('') : '<span class="chips-empty">敌方已全灭</span>';
+    if (ab) ab.innerHTML = wa.length ? wa.map(f => chipHTML(f, st)).join('') : '<span class="chips-empty">我方已全灭</span>';
+}
+function centerChip(vp, chip, instant) {
+    if (!vp || !chip) return 0;
+    const target = chip.offsetLeft - (vp.clientWidth - chip.offsetWidth) / 2;
+    const left = clamp(target, 0, Math.max(0, vp.scrollWidth - vp.clientWidth));
+    if (instant) vp.scrollLeft = left;
+    else vp.scrollTo({ left, behavior: 'smooth' });
+    return Math.abs((vp.scrollLeft || 0) - left) > 2 || !instant ? 1 : 0;
+}
+function resetChipsScroll(vp, instant) {
+    if (!vp) return;
+    if (instant) vp.scrollLeft = 0;
+    else vp.scrollTo({ left: 0, behavior: 'smooth' });
+}
+function chipOf(id) { return q(`.chip[data-id="${CSS.escape ? CSS.escape(String(id)) : String(id)}"]`); }
+
+/* ============================ 行动轴 / 状态栏 / 领域 ============================ */
+
+function renderAxis(st) {
+    const box = q('#axisList');
+    if (!box) return;
+    const ids = orderIds(st);
+    box.innerHTML = ids.map((id, i) => {
+        const f = findIn(st, id);
+        if (!f) return '';
+        const cls = i === num(st.turnIndex, -1) ? ' cur' : (i < num(st.turnIndex, -1) ? ' past' : '');
+        return `<div class="axv ${f.side === 'ally' ? 'axa' : 'axf'}${cls}${f.alive ? '' : ' dead'}" data-axid="${esc(f.id)}" style="--ec:${ecOf(f.id)}">`
+            + `<span class="side">${f.side === 'ally' ? '友' : '敌'}</span>`
+            + `<div class="f">${esc(f.name.slice(0, 1))}<em>${i + 1}</em></div>`
+            + `<span class="nm">${esc(f.name)}</span></div>`;
+    }).join('');
+    const vp = q('#axisVp');
+    const cur = box.querySelector('.axv.cur');
+    if (vp && cur) {
+        const er = cur.getBoundingClientRect(), vr = vp.getBoundingClientRect();
+        const delta = (er.top + er.height / 2) - (vr.top + vr.height / 2);
+        if (Math.abs(delta) > vr.height / 2 - er.height / 2) vp.scrollTop += delta;
     }
-    const foes = st ? st.enemies : ((sig && sig.enemies) || []);
-    const foeHtml = foes.map((f, i) => `<div class="foe" style="--ec:${ecOf(f.id || f.name)}">
-      <span class="foe-ord">${i + 1}</span>
-      <div class="foe-av">${esc((f.name || '?').slice(0, 1))}</div>
-      <div class="foe-m"><div class="foe-n"><b>${esc(f.name)}</b><span>Lv${f.level || 1}</span></div>
-        <div class="foe-hp"><div class="bar hp"><i style="width:100%"></i></div><em>${f.hp && f.hp.max ? f.hp.max : (f.hp || '?')}</em></div></div>
-      <span class="foe-tg">${f.level >= 8 ? '极高' : f.level >= 6 ? '高' : '中'}</span>
-    </div>`).join('');
-    const team = allies.map((f, i) => `<div class="tm" style="--ec:${ecOf(f.id)}">
-      <span class="tm-ord">${i + 1}</span><div class="tm-av">${esc((f.name || '?').slice(0, 1))}</div>
-      <div class="tm-m"><div class="tm-n"><b>${esc(f.name)}</b><span>Lv${f.level}</span></div>
-      <div class="tm-hp"><div class="bar hp"><i style="width:${pct(f.hp.cur, f.hp.max)}%"></i></div><em>${Math.round(f.hp.cur)}/${f.hp.max}</em></div></div>
-    </div>`).join('');
-    const skills = (allies[0] && allies[0].skills || []).map((s, i) => `<div class="dpsrow"><i>${i + 1}</i><b>${esc(s.name || s.n || '技能')}</b><span>${esc(s.type || (s.slotCost === 'action' ? '动作' : '攻击'))}</span></div>`).join('');
-    return `<section class="scr on" data-s="prep"><div class="prep">
-      <div class="prep-hd"><div class="rd"><b>${st ? (st.round || 1) : 1}</b><span>轮</span></div>
-        <div class="loc"><b>${esc((st && st.name) || '遭遇战')}</b><span>${foes.length} 名敌方单位 · 全技能入场</span></div>
-        <div class="rule">每回合 <b>1 攻 + 1 动</b> · 无轮数上限 · 一方全灭为止</div></div>
-      <div class="prep-body">
-        <aside class="col col-foes"><div class="ph"><b>敌方</b><span>${foes.length} 单位</span></div><div class="foes">${foeHtml || '<p class="cl-dim">没有敌人</p>'}</div></aside>
-        <main class="col col-plan"><div class="ph"><b>交战简报</b><span>点开始后进入实时交战</span></div>
-          <div class="deploy"><div class="dp-sec"><div class="dp-lb">规则</div>
-            <ul class="dp-note"><li>每单位 1 攻击槽 + 1 动作槽，两槽用完自动轮下一位。</li>
-            <li>点牌 → 点目标；群体牌点牌即释放。</li>
-            <li>点敌方头像可设集火；队友自动按集火选择目标。</li>
-            <li>先攻每回合重掷；一方全灭结束。</li></ul></div>
-            <div class="dp-sec"><div class="dp-lb">我方技能</div><div class="dp-skills">${skills || '<div class="cl-dim">技能读取中</div>'}</div></div></div>
-        </main>
-        <aside class="col col-team"><div class="ph"><b>我方</b><span>${allies.length} 人</span></div><div class="team">${team || '<p class="cl-dim">角色快照未就绪</p>'}</div></aside>
-      </div>
-      <div class="prep-ft"><div class="hint">${st ? '战斗已建档，点击进入交战' : '点击进入交战后开始实时战斗'}</div>
-        <button class="btn-ghost" data-v7="back">返回</button>
-        <button class="btn-main" data-v7="start">进入交战</button></div>
-    </div></section>`;
 }
-function battleHTML(st) {
-    const foes = (st.enemies || []).filter(f => f.alive);
-    const allies = (st.allies || []).filter(f => f.alive);
+function renderStatusBar(st) {
+    const bar = q('#statusBar');
+    if (!bar) return;
+    const who = activeOf(st);
+    let html = '<span class="sb-lb">状态</span>';
+    if (who) html += `<span class="sb-who">${esc(who.name)}</span>`;
+    let n = 0;
+    (st.allies || []).filter(f => f && f.alive).forEach(f => {
+        (f.status || []).forEach(s => {
+            n += 1;
+            html += `<span class="stchip${s.aura ? '' : ' neg'}" data-st="${esc(f.id)}" data-sid="${esc(s.id)}" style="--bc:${statusColor(s)}">`
+                + `<i>${esc(f.name.slice(0, 1))}</i>${esc(s.name || s.id)}${s.lv ? roman(s.lv) : ''}`
+                + `<em>${s.aura ? '·光环' : '·' + num(s.turns)}</em></span>`;
+        });
+    });
+    if (!n) html += '<span class="sb-empty">我方身上没有状态</span>';
+    bar.innerHTML = html;
+}
+function renderDomain(st) {
+    const box = q('#field'), layer = q('#domainLayer'), bar = q('#domainBar'), card = q('#domainCard');
+    if (!box || !layer || !bar) return;
+    const auras = (st && st.auras) || [];
+    const skill = auras.filter(a => a.kind === 'skill').slice(-1)[0] || null;
+    if (!skill) {
+        layer.classList.remove('on');
+        bar.classList.remove('on');
+        if (card) { card.classList.remove('on'); card.innerHTML = ''; }
+        const fc = q('#foeChips'); if (fc) fc.classList.remove('in-domain');
+        return;
+    }
+    const dec = skill.side === 'enemy' ? '212,88,72' : '201,162,39';
+    const d = Math.round(Math.min(box.clientWidth || 420, box.clientHeight || 320) * 0.94);
+    layer.style.setProperty('--dm-size', d + 'px');
+    layer.style.setProperty('--dec', dec);
+    bar.style.setProperty('--dec', dec);
+    layer.classList.add('on');
+    bar.classList.add('on');
+    setText('#dmGlyph', '域');
+    setText('#dmName', `${skill.name} · ${skill.ownerName || ''}`);
+    setText('#dmTurn', '载体失效才解除');
+    setText('#dmTag', (skill.entries || []).map(x => {
+        const e = LEXICON_BY_ID.get(x.id);
+        return e ? `${e.name}${roman(x.lv)}` : x.id;
+    }).join(' · ') || '光环');
+    if (card) {
+        card.classList.add('on');
+        card.innerHTML = `<div class="dc" style="--dec:${dec}" data-aura="${esc(skill.auraId)}">`
+            + '<i>域</i>' + `<b>${esc(skill.name)}</b><span>${esc(skill.ownerName || '')} 展开</span><em>常驻</em></div>`;
+    }
+    const fc = q('#foeChips');
+    if (fc) fc.classList.toggle('in-domain', skill.side === 'ally');
+}
+function renderTurnFlag(st) {
     const cur = activeOf(st);
     const hero = heroOf(st);
     const isHero = !!(cur && hero && cur.id === hero.id);
+    setText('#tfRound', `第 ${num(st.round, 1)} 回合`);
+    setText('#tfBeat', cur ? `${cur.name}${isHero ? ' · 你的行动' : ' · AI'}` : '结算中');
+    const ids = orderIds(st);
+    const pips = q('#pips');
+    if (pips) {
+        const done = num(st.turnIndex, 0);
+        let html = '';
+        for (let k = 0; k < ids.length; k++) html += `<i class="${k < done ? 'done' : (k === done ? 'on' : '')}"></i>`;
+        pips.innerHTML = html;
+    }
+    setText('#progTxt', st.over ? '已结束' : (isHero ? '轮到你' : 'AI 行动中…'));
+    const pm = q('#placeMark'); if (pm) pm.textContent = st.name || '战场';
+    const pt = q('#placeTag'); if (pt) pt.textContent = (st.name || '战 场').split('').join(' ');
+}
+
+/* ============================ 牌区 ============================ */
+
+function cardSlotOf(card) { return (card && (card.kind === 'atk' || card.basic)) ? 'attack' : 'action'; }
+function cardBlocked(st, unit, card) {
+    if (!unit || !card) return '无牌';
+    if (card.uses > 0 && num(unit.uses && unit.uses[card.name]) >= card.uses) return '次数用完';
+    if (card.cd > 0 && num(unit.cd && unit.cd[card.name]) > num(st.round)) return '冷却中';
+    if (num(unit.mp && unit.mp.cur) < num(card.cost && card.cost.mp)) return 'MP 不足';
+    if (num(unit.sp && unit.sp.cur) < num(card.cost && card.cost.sp)) return 'SP 不足';
+    const slot = cardSlotOf(card);
+    if (slot === 'attack' && unit.slots && unit.slots.attack) return '攻击槽已用';
+    if (slot === 'action' && unit.slots && unit.slots.action) return '动作槽已用';
+    return '';
+}
+function cardDesc(card) {
+    if (!card) return '';
+    if (card.effectText) return stripTags(card.effectText);
+    if (card.desc) return stripTags(card.desc);
+    const bits = [];
+    if (card.pct > 0) bits.push(`${Math.round(card.pct * 100)}% 伤害`);
+    if (card.hits > 1) bits.push(`×${card.hits} 段`);
+    if (card.power > 0) bits.push(`威力 ${card.power}`);
+    if (card.heal > 0) bits.push(`回复 ${card.heal}`);
+    if (card.shield > 0) bits.push(`护盾 ${card.shield}`);
+    if (card.range > 1) bits.push(`范围 ×${card.range}`);
+    return bits.join(' · ') || '生效';
+}
+function cardHTML(card, i, blocked, kind) {
+    const isAtk = cardSlotOf(card) === 'attack';
+    const on = kind ? false : (U.sel && U.sel.index === i);
+    const attr = kind ? `data-bagcard data-i="${i}"` : `data-card data-i="${i}"`;
+    const mp = num(card.cost && card.cost.mp), sp = num(card.cost && card.cost.sp);
+    const cost = mp ? `<b>${mp}</b>MP` : (sp ? `<b>${sp}</b>SP` : (card.item ? '<b>×1</b>次' : '<b>—</b>'));
+    const cd = card.cd > 0 ? `CD ${card.cd}` : (card.uses > 0 ? `限 ${card.uses}` : '');
+    const sig = card.attr ? String(card.attr).slice(0, 1) : (isAtk ? '攻' : '动');
+    const ft = card.power > 0 ? '威力 ' + card.power : (card.heal > 0 ? '回复 ' + card.heal : (card.targetMode === 'self' ? '自身' : '即时'));
+    return `<button type="button" class="v7c${on ? ' on' : ''}${blocked ? ' off' : ''}" ${attr} style="--qc:${qcOf(card)}"${blocked ? ` title="${esc(blocked)}"` : ''}>`
+        + `<span class="v7c-cost">${cost}</span>`
+        + `<span class="v7c-type ${isAtk ? 'atk' : 'act'}">${isAtk ? '攻击' : '动作'}</span>`
+        + (cd ? `<span class="v7c-cd">${esc(cd)}</span>` : '')
+        + `<span class="v7c-sig">${esc(sig)}</span>`
+        + `<b class="v7c-nm">${esc(card.name)}</b>`
+        + `<span class="v7c-desc">${esc(cardDesc(card)).slice(0, 88)}</span>`
+        + `<span class="v7c-ft"><em>${esc(card.quality || '')}</em><i>${esc(ft)}</i></span>`
+        + '</button>';
+}
+function renderDock(st) {
+    const dock = q('#dock');
+    if (!dock) return;
+    const hero = heroOf(st);
+    const cur = activeOf(st);
+    const mine = !!(hero && cur && cur.id === hero.id) && !st.over && !U.busy;
+    dock.classList.toggle('on', !!hero);
+    const tabs = qa('#dockTabs button');
+    tabs.forEach(b => {
+        const slot = b.getAttribute('data-slot');
+        const used = !!(hero && hero.slots && (slot === 'atk' ? hero.slots.attack : hero.slots.action));
+        b.classList.toggle('on', U.tab === slot);
+        b.disabled = used;
+        b.textContent = (slot === 'atk' ? '攻击技能' : '动作技能') + (used ? ' · 已用' : '');
+    });
+    const pool = q('#dockPool');
+    if (!pool) return;
     const cards = U.cards || [];
-    const pool = cards.filter(c => U.tab === 'atk' ? (c.kind === 'atk' || c.basic) : c.kind !== 'atk');
-    const log = (st.lines || []).slice(-18).map(x => `<div class="flrow">${esc(x)}</div>`).join('');
-    const axis = (st.order || []).map((raw, i) => {
-        const f = typeof raw === 'string'
-            ? (st.allies || []).concat(st.enemies || []).find(x => x.id === raw)
-            : raw;
-        if (!f) return '';
-        return `<div class="axv ${f.side === 'ally' ? 'axa' : 'axf'}${f.id === st.activeId ? ' cur' : ''}${f.alive ? '' : ' dead'}" style="--ec:${ecOf(f.id)}"><span class="side">${f.side === 'ally' ? '友' : '敌'}</span><div class="f">${esc(f.name.slice(0, 1))}<em>${i + 1}</em></div><span class="nm">${esc(f.name)}</span></div>`;
+    const list = cards.filter(c => (U.tab === 'atk' ? cardSlotOf(c) === 'attack' : cardSlotOf(c) !== 'attack'));
+    if (!list.length) {
+        pool.innerHTML = '<span class="dock-empty">这一槽没有可用的牌</span>';
+    } else {
+        const busyWhy = U.busy ? '结算中' : (mine ? '' : '未轮到你');
+        pool.innerHTML = list.map(c => cardHTML(c, cards.indexOf(c), cardBlocked(st, hero, c) || busyWhy)).join('');
+    }
+    const tip = q('#dockTip');
+    if (tip) {
+        tip.textContent = st.over ? '战斗已结束'
+            : U.busy ? '结算中…'
+            : !mine ? 'AI 行动中…'
+            : (U.sel ? `点目标释放「${U.sel.card.name}」` : '点牌 → 点目标');
+    }
+    updateDockNav();
+}
+function updateDockNav() {
+    const pool = q('#dockPool');
+    if (!pool) return;
+    const more = pool.scrollWidth > pool.clientWidth + 4;
+    const l = q('#dockL'), r = q('#dockR');
+    if (l) l.style.display = more ? '' : 'none';
+    if (r) r.style.display = more ? '' : 'none';
+}
+function renderCtrl() {
+    qa('#spdGrp button').forEach(b => b.classList.toggle('on', Number(b.getAttribute('data-sp')) === U.speed));
+    const pz = q('#btnPause'); if (pz) pz.textContent = U.paused ? '继续' : '暂停';
+    const ba = q('#btnAuto'); if (ba) ba.textContent = U.auto ? '手动操作' : '自动战斗';
+}
+
+/* ============================ 简报页 ============================ */
+
+function rawHero() { try { return ctx.combatV7.hero ? ctx.combatV7.hero() : null; } catch (_) { return null; } }
+function rawParty() { try { const p = ctx.combatV7.party ? ctx.combatV7.party() : []; return Array.isArray(p) ? p : []; } catch (_) { return []; } }
+function rawSignal() { try { return ctx.combatV7.signal ? ctx.combatV7.signal() : null; } catch (_) { return null; } }
+
+function prepUnits(st, sig) {
+    if (st) return { allies: st.allies || [], foes: st.enemies || [] };
+    const h = rawHero();
+    const p = rawParty();
+    const allies = (h ? [h] : []).concat(p.filter(x => x && (!h || (x.id || x.name) !== (h.id || h.name))));
+    const foes = (sig && Array.isArray(sig.enemies)) ? sig.enemies : [];
+    return { allies, foes };
+}
+function threatOf(level) { return level >= 8 ? '极高' : (level >= 6 ? '高' : '中'); }
+function prepHTML(st, sig) {
+    const { allies, foes } = prepUnits(st, sig);
+    const foeHtml = foes.map((f, i) => `<div class="foe" style="--ec:${ecOf(f.id || f.name)}">`
+        + `<span class="foe-ord">${i + 1}</span>`
+        + `<div class="foe-av">${esc((f.name || '?').slice(0, 1))}</div>`
+        + '<div class="foe-m">'
+        + `<div class="foe-n"><b>${esc(f.name)}</b><span>Lv${num(f.level, 1)}</span></div>`
+        + `<div class="foe-hp"><div class="bar hp"><i style="width:100%"></i></div><em>${Math.round(num(f.hp && f.hp.max, f.hp))}</em></div>`
+        + '</div>'
+        + `<span class="foe-tg${threatOf(num(f.level, 1)) === '中' ? ' mid' : ''}">${threatOf(num(f.level, 1))}</span>`
+        + '</div>').join('');
+    const teamHtml = allies.map((f, i) => {
+        const hp = f.hp || { cur: 0, max: 0 };
+        const mp = f.mp || { cur: 0, max: 0 };
+        return `<div class="tm" style="--ec:${ecOf(f.id || f.name)}" data-u="${esc(f.id || f.name)}">`
+            + `<span class="tm-ord" title="站位编号">${i + 1}</span>`
+            + `<div class="tm-av">${esc((f.name || '?').slice(0, 1))}</div>`
+            + `<div class="tm-m"><div class="tm-n"><b>${esc(f.name)}</b><span>Lv${num(f.level, 1)}</span></div>`
+            + `<div class="tm-bars"><div class="bar hp"><i style="width:${pct(hp.cur, hp.max)}%"></i></div>`
+            + `<div class="bar mp"><i style="width:${pct(mp.cur, mp.max)}%"></i></div></div></div>`
+            + `<div class="tm-num">${Math.round(num(hp.cur))}</div>`
+            + `<div class="tm-mv"><button data-mv="-1" data-u="${esc(f.id || f.name)}"${i === 0 ? ' disabled' : ''} title="前移">▲</button>`
+            + `<button data-mv="1" data-u="${esc(f.id || f.name)}"${i === allies.length - 1 ? ' disabled' : ''} title="后移">▼</button></div>`
+            + '</div>';
     }).join('');
-    const statuses = allies.map(f => (f.status || []).map(s => `<span class="stchip" style="--bc:${s.color || '150,160,130'}"><i>${esc(f.name.slice(0, 1))}</i>${esc(s.name || s.id)}${s.lv ? roman(s.lv) : ''}<em>·${s.turns || ''}</em></span>`).join('')).join('');
-    return `<section class="scr on" data-s="btl"><div class="btl">
-      <div class="line line-foe"><div class="line-hd"><b>敌方</b></div><div class="chips">${foes.map(f => chipHTML(f, st)).join('') || '<span class="chips-empty">敌方已全灭</span>'}</div></div>
-      <div class="mid"><aside class="axis"><div class="axis-hd">行动</div><div class="axis-vp"><div class="axl">${axis}</div></div></aside>
-        <div class="field" id="field"><div class="scene snow"></div><div class="place-mark">${esc(st.name || '战场')}</div><div class="beam"></div><div class="glowfloor"></div><div class="horizon"></div><div class="grd"></div>
-          <div class="arena"><div class="lane"><div class="cast">${U.sel ? '<b>' + esc(U.sel.card.name) + '</b><span>点目标释放</span>' : '<b>' + esc(cur ? cur.name : '—') + '</b><span>' + (isHero ? '你的行动' : 'AI 行动中') + '</span>'}</div></div></div>
-          <div class="turn-flag"><b id="tfRound">第 ${st.round} 回合</b><span>${cur ? esc(cur.name) + (isHero ? ' · 你的行动' : ' · AI') : '结算中'}</span></div>
-          <div class="place-tag">${esc(st.name || '战 场')}</div><div class="vig"></div>
-        </div><div class="fieldlog" id="fieldLog">${log || '<div class="flrow">等待行动</div>'}</div>
-      </div>
-      <div class="line line-ally"><div class="line-hd"><b>我方</b></div><div class="chips">${allies.map(f => chipHTML(f, st)).join('') || '<span class="chips-empty">我方已全灭</span>'}</div></div>
-      <div class="statusbar" id="statusBar">${statuses || '<span class="sb-empty">我方身上没有状态</span>'}</div>
-      <div class="dock on" id="dock"><div class="dock-hd"><div class="dock-tabs"><button class="${U.tab === 'atk' ? 'on' : ''}" data-tab="atk">攻击技能</button><button class="${U.tab === 'act' ? 'on' : ''}" data-tab="act">动作技能</button></div><span class="dock-tip">${U.sel ? '点目标释放' : '点牌 → 点目标'}</span></div>
-        <div class="dock-wrap"><div class="dock-pool" id="dockPool">${pool.length ? pool.map(c => cardHTML(c, U.cards.indexOf(c))).join('') : '<span class="dock-empty">这一槽没有可用的牌</span>'}</div><button class="dock-nav l" data-nav="-1">‹</button><button class="dock-nav r" data-nav="1">›</button></div>
-      </div>
-      <div class="ctrl"><div class="ctrl-grp"><button class="on">1×</button></div>
-        <button class="ctrl-btn" data-v7="skip">跳过本回合</button>
-        <button class="ctrl-btn" data-v7="auto">自动战斗</button>
-        <div class="ctrl-prog"><span>${st.over ? '已结束' : isHero ? '轮到你' : 'AI 行动中…'}</span></div>
-        <button class="ctrl-btn" data-v7="finish">结束/收战</button></div>
-    </div></section>`;
+    const sum = (arr, pick) => arr.reduce((a, b) => a + num(pick(b)), 0);
+    const avg = (arr, pick) => (arr.length ? Math.round(sum(arr, pick) / arr.length) : 0);
+    const power = `<div class="pwr"><span>我方</span><b>${allies.length} 人</b><em>均 Lv${allies.length ? (sum(allies, f => num(f.level, 1)) / allies.length).toFixed(1) : '—'}</em></div>`
+        + `<div class="pwr"><span>敌方</span><b>${foes.length} 人</b><em>均 Lv${foes.length ? (sum(foes, f => num(f.level, 1)) / foes.length).toFixed(1) : '—'}</em></div>`
+        + `<div class="pwr"><span>总生命</span><b>${Math.round(sum(allies, f => num(f.hp && f.hp.max)))}</b><em>对方 ${Math.round(sum(foes, f => num(f.hp && f.hp.max, f.hp)))}</em></div>`
+        + `<div class="pwr"><span>均攻 / 防</span><b>${avg(allies, f => num(f.atk))} / ${avg(allies, f => num(f.def))}</b><em>对方 ${avg(foes, f => num(f.atk))} / ${avg(foes, f => num(f.def))}</em></div>`;
+    const skills = allies.map(f => `<div class="dpsrow"><i style="--ec:${ecOf(f.id || f.name)}">${esc((f.name || '?').slice(0, 1))}</i>`
+        + `<b>${esc(f.name)}</b><span>${esc((f.skills || []).map(s => s && (s.name || s.n)).filter(Boolean).join(' · ') || '无技能')}</span></div>`).join('');
+    const topLv = foes.reduce((a, b) => Math.max(a, num(b.level, 1)), 0);
+    return `<section class="scr${U.screen === 'prep' ? ' on' : ''}" data-s="prep"><div class="prep">`
+        + `<div class="prep-hd"><div class="rd"><b>${st ? num(st.round, 1) : 1}</b><span>轮</span></div>`
+        + `<div class="loc"><b>${esc((st && st.name) || (sig && sig.name) || '遭遇战')}</b><span>${foes.length} 名敌方单位 · 全技能入场</span></div>`
+        + '<div class="rule">每回合 <b>1 攻 + 1 动</b> · 无轮数上限 · 一方全灭为止</div></div>'
+        + '<div class="prep-body">'
+        + `<aside class="col col-foes"><div class="ph"><b>敌方</b><span>${foes.length} 单位 · 威胁 ${threatOf(topLv)}</span></div>`
+        + `<div class="foes" id="foeList">${foeHtml || '<p class="cl-dim">没有敌人</p>'}</div>`
+        + `<div class="env"><div class="env-row"><span>总威胁</span><b class="hi">${threatOf(topLv)}</b></div>`
+        + `<div class="env-row"><span>先攻</span><b>1d20 + 敏捷 · 每回合重掷</b></div>`
+        + `<div class="env-row"><span>可达</span><b>单体技能只打前 ${FRONT_LIMIT} 名存活</b></div></div></aside>`
+        + '<main class="col col-plan"><div class="ph"><b>交战简报</b><span>先攻每回合重检 · 全灭为止</span><em>局内点敌方头像可设集火</em></div>'
+        + '<div class="deploy"><div class="dp-sec"><div class="dp-lb">本场守则</div><ul class="dp-note">'
+        + '<li>每单位每回合 <b>1 攻击槽 + 1 动作槽</b>，可只用一个，也可放弃。</li>'
+        + '<li>没有轮数上限，<b>一方全灭</b>才结束；跳过结算按当前状态直接推算。</li>'
+        + '<li>先攻 = <b>1d20 + 敏捷</b>，每回合重检；同值比较敏捷。</li>'
+        + '<li>点牌 → 点目标释放；两槽用完自动轮下一位，<b>不用点结束</b>。</li>'
+        + '<li><b>点敌方头像</b>设集火，<b>点我方头像</b>可指定支援目标或看详情。</li>'
+        + `<li>我方列表 <b>▲▼</b> 调站位：编号 1 最前，只有前 ${FRONT_LIMIT} 名吃得到单体技能。</li>`
+        + '</ul></div>'
+        + `<div class="dp-sec"><div class="dp-lb">双方战力</div><div class="pw2" id="dpPower">${power}</div></div>`
+        + `<div class="dp-sec"><div class="dp-lb">我方技能一览</div><div class="dp-skills" id="dpSkills">${skills || '<div class="cl-dim">技能读取中</div>'}</div></div>`
+        + '</div></main>'
+        + `<aside class="col col-team"><div class="ph"><b>我方</b><span>${allies.length} 人</span></div>`
+        + `<div class="team" id="team">${teamHtml || '<p class="cl-dim">角色快照未就绪</p>'}</div>`
+        + '<div class="resbox">'
+        + `<div class="rrow"><span class="lb">HP</span><div class="bar hp"><i style="width:${pct(sum(allies, f => num(f.hp && f.hp.cur)), sum(allies, f => num(f.hp && f.hp.max)))}%"></i></div><span class="num">${Math.round(sum(allies, f => num(f.hp && f.hp.cur)))} / ${Math.round(sum(allies, f => num(f.hp && f.hp.max)))}</span></div>`
+        + `<div class="rrow"><span class="lb">MP</span><div class="bar mp"><i style="width:${pct(sum(allies, f => num(f.mp && f.mp.cur)), sum(allies, f => num(f.mp && f.mp.max)))}%"></i></div><span class="num">${Math.round(sum(allies, f => num(f.mp && f.mp.cur)))} / ${Math.round(sum(allies, f => num(f.mp && f.mp.max)))}</span></div>`
+        + `<div class="rrow"><span class="lb">SP</span><div class="bar sp"><i style="width:${pct(sum(allies, f => num(f.sp && f.sp.cur)), sum(allies, f => num(f.sp && f.sp.max)))}%"></i></div><span class="num">${Math.round(sum(allies, f => num(f.sp && f.sp.cur)))} / ${Math.round(sum(allies, f => num(f.sp && f.sp.max)))}</span></div>`
+        + '</div></aside>'
+        + '</div>'
+        + `<div class="prep-ft"><div class="hint">${st ? '战斗已建档，点击进入交战' : (foes.length ? '全技能入场，无需配牌 · 点击「进入交战」开始' : '还没有待战信号；可在设置页用「测试对战」进入')}</div>`
+        + '<button class="btn-ghost" data-v7="back">返回</button>'
+        + '<button class="btn-main" data-v7="start">进入交战</button></div>'
+        + '</div></section>';
+}
+
+/* ============================ 交战页骨架 ============================ */
+
+function btlHTML(st) {
+    const v = st || null;
+    const chips = (side) => {
+        const list = v ? sideAlive(v, side) : [];
+        return list.length ? list.map(f => chipHTML(f, v)).join('') : `<span class="chips-empty">${side === 'enemy' ? '敌方已全灭' : '我方已全灭'}</span>`;
+    };
+    return `<section class="scr${U.screen === 'btl' ? ' on' : ''}" data-s="btl"><div class="btl">`
+        + `<div class="line line-foe"><div class="line-hd"><b>敌方</b></div><div class="chips" id="foeChips">${chips('enemy')}</div></div>`
+        + '<div class="mid"><aside class="axis"><div class="axis-hd">行 动</div>'
+        + '<div class="axis-vp" id="axisVp"><div class="axl" id="axisList"></div></div></aside>'
+        + '<div class="field" id="field"><div class="scene snow" id="scene"></div><div class="place-mark" id="placeMark">战场</div>'
+        + '<div class="beam"></div><div class="glowfloor"></div><div class="horizon"></div><div class="grd"></div>'
+        + '<div class="domain" id="domainLayer"><div class="dm-tint"></div><div class="dm-ring r1"></div><div class="dm-ring r2"></div><div class="dm-core"></div><div class="dm-edge"></div></div>'
+        + '<canvas id="fx"></canvas>'
+        + '<div class="arena"><div class="lane" id="lane"><div class="halo"></div>'
+        + '<div class="cardwrap" id="cardwrap"><div class="flipcard" id="flipcard"><div class="inner">'
+        + '<div class="face back"><em>技</em></div>'
+        + '<div class="face front" id="frontFace"><span class="f-sig"></span><span class="f-glyph" id="fGlyph">技</span>'
+        + '<span class="f-cost" id="fCost">攻 1</span><span class="f-cd" id="fCd"></span>'
+        + '<span class="f-nm" id="fName"></span><span class="f-desc" id="fDesc"></span></div>'
+        + '</div></div></div>'
+        + '<div class="cast" id="cast"><b id="castName"></b><span id="castBy"></span></div>'
+        + '</div></div>'
+        + '<div class="dm-bar" id="domainBar"><i id="dmGlyph">域</i><b id="dmName"></b><span id="dmTurn"></span><em id="dmTag"></em></div>'
+        + '<div class="turn-flag"><b id="tfRound">第 1 回合</b><span id="tfBeat">先攻判定中</span></div>'
+        + '<div class="place-tag" id="placeTag">战 场</div><div class="vig"></div>'
+        + '<div class="domaincard" id="domainCard"></div>'
+        + '</div>'
+        + '<div class="fieldlog" id="fieldLog">' + logRowsHTML() + '</div>'
+        + '</div>'
+        + `<div class="line line-ally"><div class="line-hd"><b>我方</b></div><div class="chips" id="allyChips">${chips('ally')}</div></div>`
+        + '<div class="statusbar" id="statusBar"></div>'
+        + '<div class="dock on" id="dock"><div class="dock-hd"><div class="dock-tabs" id="dockTabs">'
+        + '<button class="on" data-tab="atk" data-slot="atk">攻击技能</button><button data-tab="act" data-slot="act">动作技能</button>'
+        + '</div><span class="dock-tip" id="dockTip">点牌 → 点目标</span></div>'
+        + '<div class="dock-wrap"><div class="dock-pool" id="dockPool"></div>'
+        + '<button class="dock-nav l" id="dockL" data-nav="-1">‹</button><button class="dock-nav r" id="dockR" data-nav="1">›</button></div></div>'
+        + '<div class="ctrl"><div class="ctrl-grp" id="spdGrp">'
+        + '<button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button></div>'
+        + '<button class="ctrl-btn" data-v7="skip">跳过本回合</button>'
+        + '<button class="ctrl-btn" data-v7="auto" id="btnAuto">自动战斗</button>'
+        + '<div class="ctrl-prog"><div class="pips" id="pips"></div><span id="progTxt">待演算</span></div>'
+        + '<button class="ctrl-btn" data-v7="pause" id="btnPause">暂停</button>'
+        + '<button class="ctrl-btn" data-v7="fast">跳过结算</button>'
+        + '<button class="ctrl-btn" data-v7="finish" style="color:#e0a396;border-color:rgba(192,80,63,.4)">结束/收战</button></div>'
+        + '</div></section>';
+}
+
+/* ============================ 角色页 ============================ */
+
+const ATTR_ROWS = [['str', '力'], ['agi', '敏'], ['con', '体'], ['int', '智'], ['spi', '精']];
+
+function lexRowHTML(item) {
+    const e = LEXICON_BY_ID.get(item && item.id);
+    if (!e) return '';
+    return `<span>${esc(e.name)}${roman(item.lv)}<b>${item.lv}级</b></span>`;
+}
+function attrPanelHTML(f) {
+    const at = f.attrs || {};
+    const attrHtml = ATTR_ROWS.map(([k, lb]) => `<div class="a"><span>${lb}</span><b>${num(at[k], 10)}</b></div>`).join('');
+    const checkHtml = ATTR_ROWS.map(([k, lb]) => {
+        const v = num(at[k], 10);
+        return `<span class="${v ? '' : 'zero'}">${lb}<b>${v}</b></span>`;
+    }).join('');
+    const fix = [
+        ['命中', '+' + num(f.hit)], ['闪避', '+' + num(f.eva)],
+        ['先攻', '+' + num(at.agi, 10)], ['护盾', Math.round(num(f.shield))],
+    ].map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('');
+    const atkdef = `<div class="kv hi"><span>攻击</span><b>${num(f.atk)}</b></div><div class="kv"><span>防御</span><b>${num(f.def)}</b></div>`;
+    const lex = (f.lex || []).map(lexRowHTML).join('') + (f.auraLex || []).map(x => {
+        const e = LEXICON_BY_ID.get(x && x.id);
+        if (!e) return '';
+        return `<span>${esc(e.name)}${roman(x.lv)}<b>${x.lv}级 · 光环${x.src ? '·' + esc(x.src) : ''}</b></span>`;
+    }).join('');
+    return '<div class="ap-box"><div class="ap-lb">属性</div><div class="ap-attrs">' + attrHtml + '</div></div>'
+        + '<div class="ap-box"><div class="ap-lb">五维 · 检定基数</div><div class="ap-chips">' + checkHtml + '</div></div>'
+        + '<div class="ap-box"><div class="ap-lb">战斗修正</div><div class="ap-2">' + fix + '</div></div>'
+        + '<div class="ap-box"><div class="ap-lb">攻防</div><div class="ap-2">' + atkdef + '</div></div>'
+        + '<div class="ap-box"><div class="ap-lb">词条</div><div class="ap-chips">' + (lex || '<span class="zero">无常驻词条</span>') + '</div></div>';
+}
+function gearOf(f) {
+    const raws = [rawHero()].concat(rawParty());
+    const raw = raws.find(x => x && (x.id === f.id || x.name === f.name));
+    const list = raw && (raw.gear || raw.equipment || raw.equip);
+    if (Array.isArray(list) && list.length) {
+        return list.map(g => ({
+            slot: String(g.slot || g.type || ''),
+            name: String(g.name || g.n || '未装备'),
+            q: String(g.quality || g.q || ''),
+            d: String(g.desc || g.d || ''),
+        }));
+    }
+    return null;
+}
+function gearHTML(f) {
+    const gear = gearOf(f);
+    if (!gear) return '<div class="gearbox"><div class="gearitem empty"><i>—</i><div class="gi"><b>装备快照未提供</b><span>词条见属性面板「词条」栏</span></div></div></div>';
+    return '<div class="gearbox">' + gear.map(g => {
+        const empty = !g.name || /未装备/.test(g.name);
+        return `<div class="gearitem${empty ? ' empty' : ''}" style="--qc:${QUALITY_RGB[g.q] || '138,133,120'}">`
+            + `<i>${esc((g.slot || '装').slice(0, 1))}</i>`
+            + `<div class="gi"><b>${esc(g.name)}</b><span>${esc(g.d || g.slot || '—')}</span></div></div>`;
+    }).join('') + '</div>';
+}
+function buffListHTML(f) {
+    const list = f.status || [];
+    if (!list.length) return '<div class="dim">身上没有状态</div>';
+    return list.map(s => {
+        const e = s.lexId ? LEXICON_BY_ID.get(s.lexId) : null;
+        return `<div class="buffrow" data-st="${esc(f.id)}" data-sid="${esc(s.id)}" style="--bc:${statusColor(s)}">`
+            + `<i>${esc((s.name || s.id || '?').slice(0, 1))}</i>`
+            + `<div class="bi2"><b>${esc(s.name || s.id)}${s.lv ? ' ' + roman(s.lv) : ''}</b><span>${esc(e && e.desc ? e.desc : (s.aura ? '光环 · 载体失效才解除' : ''))}</span></div>`
+            + `<em>${s.aura ? '常驻' : num(s.turns) + ' 回合'}</em></div>`;
+    }).join('');
+}
+function statHTML(st) {
+    const s = (st && st.stat) || {};
+    const rate = num(s.all) ? Math.round(num(s.hit) / num(s.all) * 100) : 0;
+    return [['造成伤害', num(s.dealt)], ['承受伤害', num(s.taken)], ['治疗量', num(s.heal)],
+        ['命中率', rate + '%'], ['出手次数', num(s.acts)], ['最重一击', num(s.best)]]
+        .map(([k, v]) => `<div class="sv"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+function bagHTML(f) {
+    if (U.bagTab === 'skill') {
+        const sks = (f.skills || []).map(s => normalizeCardLite(s, f)).filter(Boolean);
+        return { cls: 'bag-g cardgrid', cnt: sks.length + ' 张', html: sks.map((c, i) => cardHTML(c, i, '', 'bag')).join('') || '<div class="dim">没有技能</div>' };
+    }
+    const items = f.items || [];
+    return {
+        cls: 'bag-g',
+        cnt: items.length + ' 件',
+        html: items.length ? items.map((it, i) => `<div class="gearitem" style="--qc:${QUALITY_RGB[it.quality] || '138,133,120'}" data-bagitem="${i}">`
+            + `<i>物</i><div class="gi"><b>${esc(it.name || '道具')}</b><span>${esc(cardDesc(normalizeCardLite(it, f)) || '一次性')}</span></div></div>`).join('')
+            : '<div class="dim">没有携带物品</div>',
+    };
+}
+/** 角色页的卡牌只需要展示字段，不必走引擎的 normalizeCard。 */
+function normalizeCardLite(s, owner) {
+    if (!s) return null;
+    const c = Object.assign({}, s);
+    c.kind = c.kind || (num(c.power) > 0 ? 'atk' : 'act');
+    c.cost = { mp: num(c.mp != null ? c.mp : (c.cost && c.cost.mp)), sp: num(c.sp != null ? c.sp : (c.cost && c.cost.sp)) };
+    c.ownerId = owner ? owner.id : '';
+    return c;
+}
+function charHTML(st) {
+    const allies = st ? (st.allies || []) : prepUnits(null, rawSignal()).allies;
+    const idx = clamp(U.charIdx, 0, Math.max(0, allies.length - 1));
+    const f = allies[idx] || null;
+    const sel = allies.map((u, i) => `<button class="c6-sel${i === idx ? ' on' : ''}" data-char="${i}" style="--ec:${ecOf(u.id || u.name)}">`
+        + `<i>${esc((u.name || '?').slice(0, 1))}</i><b>${esc(u.name)}</b><span>Lv${num(u.level, 1)}</span></button>`).join('');
+    const bag = f ? bagHTML(f) : { cls: 'bag-g', cnt: '—', html: '<div class="dim">没有可显示的角色</div>' };
+    const hp = f ? f.hp || { cur: 0, max: 0 } : { cur: 0, max: 0 };
+    const mp = f ? f.mp || { cur: 0, max: 0 } : { cur: 0, max: 0 };
+    const sp = f ? f.sp || { cur: 0, max: 0 } : { cur: 0, max: 0 };
+    return `<section class="scr${U.screen === 'char' ? ' on' : ''}" data-s="char"><div class="chr">`
+        + `<div class="chr-hd"><div class="csel" id="charSel">${sel || '<span class="cl-dim">没有角色快照</span>'}</div>`
+        + `<div class="chr-src${st ? '' : ' mock'}"><i></i><span>${st ? '引擎状态 · 战斗中' : '角色快照 · 未开战'}</span></div></div>`
+        + '<div class="chr-body">'
+        + '<aside class="chr-left">'
+        + `<div class="portrait" id="chrPortrait"><div class="pav" id="chrAv">${esc(f ? (f.name || '?').slice(0, 1) : '—')}</div>`
+        + `<div class="pnm"><b>${esc(f ? f.name : '—')}</b><span>Lv${num(f && f.level, 1)} · ${num(f && f.tier, 1)} 阶</span></div></div>`
+        + `<div class="gear" id="gearBox">${f ? gearHTML(f) : ''}</div>`
+        + '<div class="res" id="resBox">'
+        + `<div class="rrow"><span class="lb">HP</span><div class="bar hp"><i style="width:${pct(hp.cur, hp.max)}%"></i></div><span class="num">${Math.round(num(hp.cur))} / ${Math.round(num(hp.max))}</span></div>`
+        + `<div class="rrow"><span class="lb">MP</span><div class="bar mp"><i style="width:${pct(mp.cur, mp.max)}%"></i></div><span class="num">${Math.round(num(mp.cur))} / ${Math.round(num(mp.max))}</span></div>`
+        + `<div class="rrow"><span class="lb">SP</span><div class="bar sp"><i style="width:${pct(sp.cur, sp.max)}%"></i></div><span class="num">${Math.round(num(sp.cur))} / ${Math.round(num(sp.max))}</span></div>`
+        + '</div></aside>'
+        + `<main class="chr-mid attrpanel" id="attrPanel">${f ? attrPanelHTML(f) : '<div class="dim">没有角色</div>'}</main>`
+        + '<aside class="chr-right">'
+        + `<div class="side-hd"><b>状态效果</b><span>${f && (f.status || []).length ? (f.status || []).length + ' 项' : '—'}</span></div>`
+        + `<div class="bufflist" id="buffBox">${f ? buffListHTML(f) : '<div class="dim">—</div>'}</div>`
+        + `<div class="side-hd"><b>本次遭遇</b><span>${st ? '第 ' + num(st.round, 1) + ' 回合' : '未开战'}</span></div>`
+        + `<div class="stat" id="statBox">${statHTML(st)}</div>`
+        + '</aside></div>'
+        + '<div class="bag"><div class="bag-hd"><b>物品栏</b><div class="bag-f" id="bagF">'
+        + `<button class="${U.bagTab === 'item' ? 'on' : ''}" data-bag="item">物品</button><button class="${U.bagTab === 'skill' ? 'on' : ''}" data-bag="skill">技能</button>`
+        + `</div><span class="bag-cnt">${esc(bag.cnt)}</span></div>`
+        + `<div class="${bag.cls}" id="bagGrid">${bag.html}</div></div>`
+        + '</div></section>';
+}
+
+/* ============================ 结算面板 ============================ */
+
+function rboxHTML() {
+    const r = U.result;
+    if (!r) return '';
+    const s = r.stat || {};
+    const rate = num(s.all) ? Math.round(num(s.hit) / num(s.all) * 100) : 0;
+    const sub = `用了 <b>${num(r.round, 1)}</b> 回合结束战斗<br>`
+        + `造成伤害 <b>${num(s.dealt)}</b> · 承受 <b>${num(s.taken)}</b> · 治疗 <b>${num(s.heal)}</b><br>`
+        + `出手 <b>${num(s.acts)}</b> 次 · 命中率 <b>${rate}%</b> · 最重一击 <b>${num(s.best)}</b>`;
+    const inj = `<div class="inj"><div class="inj-hd">注入正文${r.queued ? '（已入队）' : (r.test ? '（测试战不回灌）' : '（未入队）')}</div>`
+        + `<pre>${esc(r.report || '没有战报')}</pre></div>`;
+    const digest = r.digest ? `<div class="digest"><div class="dg-hd">战报回顾 · 最近 28 条</div><pre>${esc(r.digest)}</pre></div>` : '';
+    return `<div class="rt">${esc(r.title)}</div><div class="rs">${sub}</div>`
+        + inj + digest
+        + '<div class="rbtns"><button class="rbtn primary" data-v7="again">再打一场</button>'
+        + '<button class="rbtn" data-v7="prep">回到简报</button>'
+        + '<button class="rbtn" data-v7="close">关闭</button></div>';
 }
 function resultHTML() {
-    const r = U.result || {};
-    return `<section class="scr on" data-s="end"><div class="result on"><div class="rbox">
-      <div class="r-hd"><b>${r.win ? '胜利' : '战斗结束'}</b><span>${esc(r.outcome || '')}</span></div>
-      <pre class="r-log">${esc(r.report || '没有战报')}</pre>
-      <div class="r-ft"><button class="btn-ghost" data-v7="again">回到简报</button><button class="btn-main" data-v7="close">关闭</button></div>
-    </div></div></section>`;
+    return `<div class="result${U.result ? ' on' : ''}" id="result"><div class="rbox" id="rbox">${rboxHTML()}</div></div>`;
 }
-function shellHTML(st, sig) {
-    let body;
-    if (U.screen === 'end' && U.result) body = resultHTML();
-    else if (U.screen === 'btl' && st && !st.over) body = battleHTML(st);
-    else body = prepHTML(st, sig);
-    return `<div id="app"><header class="tools"><div class="brand"><i></i>交战 · v7</div>
-      <div class="seg"><button class="${U.screen === 'prep' ? 'on' : ''}" data-v7="prep">简报</button><button class="${U.screen === 'btl' ? 'on' : ''}" data-v7="btl">交战</button></div>
-      <div class="spacer"></div><span class="tool-btn">${st ? '第 ' + st.round + ' 回合' : '待战'}</span></header>
-      <div class="stage">${body}</div></div>`;
+
+/* ============================ 外壳 ============================ */
+
+function toolsHTML(st) {
+    return '<header class="tools"><div class="brand"><i></i>交战 · v7</div>'
+        + '<div class="seg" id="pageSeg">'
+        + `<button class="${U.screen === 'prep' ? 'on' : ''}" data-v7="prep">简报</button>`
+        + `<button class="${U.screen === 'btl' ? 'on' : ''}" data-v7="btl">交战</button>`
+        + `<button class="${U.screen === 'char' ? 'on' : ''}" data-v7="char">角色</button>`
+        + '</div><div class="spacer"></div>'
+        + `<span class="tool-btn">${st ? '第 ' + num(st.round, 1) + ' 回合' : '待战'}</span></header>`;
 }
+function fullHTML(st, sig) {
+    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}</style><div id="v7-root"><div id="app">`
+        + toolsHTML(st)
+        + `<div class="stage">${prepHTML(st, sig)}${btlHTML(st)}${charHTML(st)}</div>`
+        + resultHTML()
+        + '<svg id="arrowLayer" xmlns="http://www.w3.org/2000/svg"></svg>'
+        + '<div id="floatLayer"></div><div class="toast" id="toast"></div>'
+        + '</div></div>';
+}
+
+/* ============================ 绘制 ============================ */
+
 function paint() {
     if (!shadow) return;
     const st = stNow();
-    // 已经有旧种子后才算「换了一场」；第一次拿到状态不要覆盖 start 刚切的屏幕。
-    if (st && U.battleSeed && st.seed !== U.battleSeed) {
-        U.screen = 'prep';
-        U.sel = null;
-        U.result = null;
-        U.finished = false;
-        U.testAutoOpened = false;
-    }
+    const sig = rawSignal();
+
+    // 换了一场：清掉演出与战报
+    if (st && U.battleSeed && st.seed !== U.battleSeed) resetForNewBattle();
     if (st && !U.battleSeed) U.battleSeed = st.seed;
-    if (st && st.test && !U.testAutoOpened) {
-        U.testAutoOpened = true;
-        U.screen = 'btl';
-    }
-    if (st && !st.over && U.screen === 'end') {
-        U.screen = 'prep';
-        U.result = null;
-        U.finished = false;
-    }
+    if (st && st.test && !U.testAutoOpened) { U.testAutoOpened = true; U.screen = 'btl'; }
+    if (!st && U.screen === 'btl') U.screen = 'prep';
+
     if (st && !st.over) {
         try { U.cards = ctx.combatV7.cards() || []; } catch (_) { U.cards = []; }
     } else {
         U.cards = [];
     }
-    const sig = ctx && ctx.combatV7 ? (() => { try { return ctx.combatV7.signal(); } catch (_) { return null; } })() : null;
-    if (U.screen === 'btl' && (!st || st.over)) {
+    // 补齐还没消费的事件：首次挂载、刷新恢复、换了一场
+    if (st && !U.busy && !U.view) drainEvents(st, true);
+
+    // 首次（或测试用的假 Shadow）直接整份写进去
+    if (!q('#v7-root')) {
+        shadow.innerHTML = fullHTML(st, sig);
         if (st && st.over) scheduleFinish();
+        return;
     }
-    const root = shadow.querySelector('#v7-root');
-    const html = shellHTML(st, sig);
-    if (root) root.innerHTML = html;
-    else shadow.innerHTML = `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}</style><div id="v7-root">${html}</div>`;
+
+    // 增量：切屏只切 class，动态内容逐块刷新
+    qa('.scr').forEach(s => s.classList.toggle('on', s.getAttribute('data-s') === U.screen));
+    qa('#pageSeg button').forEach(b => b.classList.toggle('on', b.getAttribute('data-v7') === U.screen));
+    const tb = q('.tools .tool-btn');
+    if (tb) tb.textContent = st ? '第 ' + num(st.round, 1) + ' 回合' : '待战';
+
+    // 箭头层与飘字层挂在 #app 上（不在 .stage 内），离开交战页必须收掉，
+    // 否则上一段演出留下的箭头会压在角色页 / 简报页上
+    if (U.screen !== 'btl') {
+        clearArrow();
+        const fl = q('#floatLayer');
+        if (fl) fl.innerHTML = '';
+        qa('.chip').forEach(c => c.classList.remove('act', 'tgt'));
+    }
+
+    const v = vst();
+    if (U.screen === 'prep') {
+        const holder = q('.scr[data-s="prep"]');
+        if (holder) holder.outerHTML = prepHTML(st, sig);
+    } else if (U.screen === 'char') {
+        const holder = q('.scr[data-s="char"]');
+        if (holder) holder.outerHTML = charHTML(st);
+    } else if (v) {
+        renderChips(v);
+        renderAxis(v);
+        renderStatusBar(v);
+        renderDomain(v);
+        renderTurnFlag(v);
+        renderDock(v);
+        paintLog();
+    }
+    renderCtrl();
+    const res = q('#result');
+    if (res) {
+        res.classList.toggle('on', !!U.result);
+        setHTML('#rbox', rboxHTML());
+    }
+    if (U.screen === 'btl') resizeFX();
+
     if (U.aiTimer) { clearTimeout(U.aiTimer); U.aiTimer = null; }
-    if (U.screen === 'btl' && st && !st.over) scheduleAI();
+    if (st && st.over) scheduleFinish();
+    else if (U.screen === 'btl' && st && !U.busy) scheduleAI();
 }
+
+function resetForNewBattle() {
+    U.battleSeed = '';
+    U.sel = null;
+    U.result = null;
+    U.finished = false;
+    U.testAutoOpened = false;
+    U.view = null;
+    U.busy = false;
+    U.token += 1;
+    U.evCursor = 0;
+    U.seq = 0;
+    U.log = [];
+    U.lastActorId = '';
+    U.lastActorWasAI = false;
+    U.chain = 0;
+    U.supportPick = '';
+    U.screen = 'prep';
+    const bd = q('#fieldLog');
+    if (bd) bd.innerHTML = '';
+}
+
+/** 把已有事件一次性补进战报（刷新恢复 / 跳过结算用），不播动画。 */
+function drainEvents(st, instant) {
+    const evs = (st && st.events) || [];
+    if (U.evCursor >= evs.length) return 0;
+    const v = U.view || snapState(st);
+    for (let i = U.evCursor; i < evs.length; i++) {
+        const ev = evs[i];
+        applyEventToView(v, ev);
+        logEvent(ev, v);
+    }
+    U.evCursor = evs.length;
+    return evs.length;
+}
+
+/* ============================ 提示 ============================ */
+
+let toastTimer = null;
 function toast(msg, type) {
+    const t = q('#toast');
+    if (t) {
+        t.textContent = msg;
+        t.classList.add('on');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('on'), 1800);
+        return;
+    }
     try { ctx && ctx.toast ? ctx.toast(msg, type || 'info') : console.info(msg); } catch (_) { /* noop */ }
 }
-function setCardTargets(st, card) {
-    if (!card) return [];
-    if (card.targetMode === 'self') return [heroOf(st)?.id, card];
-    if (card.targetMode === 'allEnemies' || card.targetMode === 'allAllies' || card.targetMode === 'environment') return [];
-    return null;
+
+/* ============================ 演出层 ============================ */
+
+function wait(ms, tk) {
+    return new Promise(res => {
+        let left = Math.max(16, Math.round(ms / (U.speed || 1)));
+        const t = setInterval(() => {
+            if (tk !== undefined && U.token !== tk) { clearInterval(t); res(false); return; }
+            if (U.paused) return;
+            left -= 30;
+            if (left <= 0) { clearInterval(t); res(true); }
+        }, 30);
+    });
 }
-function playSelected(targetId) {
+function layerOrigin() {
+    const el = q('#floatLayer') || q('#arrowLayer');
+    if (!el || !el.getBoundingClientRect) return { left: 0, top: 0 };
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top };
+}
+function avatarEl(id) {
+    const chip = chipOf(id);
+    return chip ? chip.querySelector('.av') : null;
+}
+function drawArrow(fromEl, toEl, color) {
+    const svg = q('#arrowLayer');
+    // 箭头层挂在 #app 上，切到角色页/简报页时不能画，否则会压在别的页面上
+    if (!svg || !fromEl || !toEl || U.screen !== 'btl') return;
+    const o = layerOrigin();
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2 - o.left, y1 = a.top + a.height / 2 - o.top;
+    const x2 = b.left + b.width / 2 - o.left, y2 = b.top + b.height / 2 - o.top;
+    const dx = x2 - x1, dy = y2 - y1;
+    const dist = Math.max(40, Math.hypot(dx, dy));
+    const ux = dx / dist, uy = dy / dist;
+    const vertical = Math.abs(dy) > Math.abs(dx);
+    const bow = vertical ? Math.min(120, dist * 0.18) : Math.min(80, dist * 0.12);
+    const cx = (x1 + x2) / 2 + (vertical ? bow : 0);
+    const cy = (y1 + y2) / 2 + (vertical ? 0 : bow);
+    const pad = 26;
+    const sx = x1 + (vertical ? 0 : ux * pad), sy = y1 + (vertical ? uy * pad : 0);
+    const ex = x2 - (vertical ? 0 : ux * pad), ey = y2 - (vertical ? uy * pad : 0);
+    const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    const ang = Math.atan2(ey - cy, ex - cx);
+    const ah = 10, spread = 0.44;
+    const p1 = `M ${ex} ${ey} L ${ex - ah * Math.cos(ang - spread)} ${ey - ah * Math.sin(ang - spread)}`;
+    const p2 = `M ${ex} ${ey} L ${ex - ah * Math.cos(ang + spread)} ${ey - ah * Math.sin(ang + spread)}`;
+    svg.innerHTML = `<path class="arr-glow" d="${d}" stroke="rgb(${color})"/>`
+        + `<path class="arr-line" d="${d}" stroke="rgb(${color})"/>`
+        + `<path class="arr-head" d="${p1}" stroke="rgb(${color})"/>`
+        + `<path class="arr-head" d="${p2}" stroke="rgb(${color})"/>`
+        + `<circle class="arr-tip" cx="${ex}" cy="${ey}" r="13" stroke="rgb(${color})"/>`;
+    svg.classList.add('on');
+}
+function clearArrow() {
+    const svg = q('#arrowLayer');
+    if (!svg) return;
+    svg.classList.remove('on', 'dim');
+    svg.innerHTML = '';
+}
+function showCard(info, full) {
+    const wrap = q('#cardwrap'), flip = q('#flipcard'), front = q('#frontFace');
+    if (!wrap || !flip || !front) return;
+    wrap.style.setProperty('--fromY', info.fromAlly ? '96px' : '-96px');
+    wrap.classList.remove('in', 'out');
+    wrap.classList.add('pre');
+    flip.classList.remove('flip');
+    flip.classList.toggle('slim', !full);
+    front.style.setProperty('--ec', info.ec);
+    setText('#fGlyph', info.glyph);
+    setText('#fCost', info.cost);
+    const cd = q('#fCd');
+    if (cd) { cd.textContent = info.cd || ''; cd.style.display = info.cd ? '' : 'none'; }
+    setText('#fName', info.name);
+    setText('#fDesc', info.desc || '');
+    const cast = q('#cast');
+    if (cast) cast.style.setProperty('--ec', info.ec);
+    setText('#castName', info.name);
+    setText('#castBy', info.by);
+    const lane = q('#lane'); if (lane) lane.classList.add('lit');
+    const svg = q('#arrowLayer'); if (svg) svg.classList.add('dim');
+    void wrap.offsetWidth;
+    wrap.classList.remove('pre');
+    wrap.classList.add('in');
+}
+function flipCard() { const f = q('#flipcard'); if (f) f.classList.add('flip'); }
+function hideCard() {
+    const wrap = q('#cardwrap');
+    if (wrap) { wrap.classList.remove('in'); wrap.classList.add('out'); }
+    const cast = q('#cast'); if (cast) cast.classList.remove('on');
+    const lane = q('#lane'); if (lane) lane.classList.remove('lit');
+    const svg = q('#arrowLayer'); if (svg) svg.classList.remove('dim');
+}
+
+/* ---------- 粒子 ---------- */
+function resizeFX() {
+    const cvs = q('#fx');
+    if (!cvs || !cvs.getBoundingClientRect) return;
+    const r = cvs.getBoundingClientRect();
+    const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
+    cvs.width = Math.max(1, Math.round(r.width * dpr));
+    cvs.height = Math.max(1, Math.round(r.height * dpr));
+}
+function playFX(ec, small) {
+    const cvs = q('#fx');
+    if (!cvs || !cvs.getContext) return;
+    resizeFX();
+    const W = cvs.width, H = cvs.height;
+    const rgb = String(ec || '201,162,39').split(',').map(Number);
+    const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
+    const n = small ? 26 : 46;
+    for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.2832, sp = (40 + Math.random() * 240) * dpr;
+        U.fx.parts.push({
+            x: W / 2 + Math.cos(a) * 20, y: H * 0.5 + Math.sin(a) * 20,
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30,
+            life: 0, max: 0.5 + Math.random() * 0.6,
+            r: (1 + Math.random() * 2.4) * dpr,
+        });
+    }
+    U.fx.tint = { life: 0, max: 0.7, ec: rgb };
+    U.fx.flash = { life: 0, max: 0.28 };
+    if (!U.fx.running) { U.fx.running = true; requestAnimationFrame(loopFX); }
+}
+function loopFX() {
+    const cvs = q('#fx');
+    if (!cvs || !cvs.getContext) { U.fx.running = false; return; }
+    const g = cvs.getContext('2d');
+    const W = cvs.width, H = cvs.height;
+    const dt = 0.016;
+    g.clearRect(0, 0, W, H);
+    const fx = U.fx;
+    if (fx.tint) {
+        fx.tint.life += dt;
+        const k = 1 - fx.tint.life / fx.tint.max;
+        if (k <= 0) fx.tint = null;
+        else {
+            const gr = g.createRadialGradient(W / 2, H * 0.5, 0, W / 2, H * 0.5, Math.min(W, H) * 0.55);
+            gr.addColorStop(0, `rgba(${fx.tint.ec.join(',')},${0.18 * k})`);
+            gr.addColorStop(1, `rgba(${fx.tint.ec.join(',')},0)`);
+            g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        }
+    }
+    if (fx.flash) {
+        fx.flash.life += dt;
+        const k = 1 - fx.flash.life / fx.flash.max;
+        if (k <= 0) fx.flash = null;
+        else { g.fillStyle = `rgba(255,255,255,${0.1 * k})`; g.fillRect(0, 0, W, H); }
+    }
+    for (let i = fx.parts.length - 1; i >= 0; i--) {
+        const p = fx.parts[i];
+        p.life += dt;
+        if (p.life >= p.max) { fx.parts.splice(i, 1); continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vy += 40 * dt; p.vx *= 0.985; p.vy *= 0.985;
+        const k = 1 - p.life / p.max;
+        g.beginPath();
+        g.arc(p.x, p.y, p.r * (0.4 + k), 0, 6.2832);
+        g.fillStyle = `rgba(${fx.tint ? fx.tint.ec.join(',') : '201,162,39'},${0.75 * k})`;
+        g.fill();
+    }
+    if (fx.parts.length || fx.tint || fx.flash) requestAnimationFrame(loopFX);
+    else { fx.running = false; g.clearRect(0, 0, W, H); }
+}
+
+/* ---------- 飘字 / 震屏 ---------- */
+function floatAt(id, val, cls) {
+    const layer = q('#floatLayer');
+    const el = avatarEl(id);
+    if (!layer || !el || !layer.appendChild || U.screen !== 'btl') return;
+    const o = layerOrigin();
+    const r = el.getBoundingClientRect();
+    const d = document.createElement('div');
+    d.className = 'dmg ' + (cls || '');
+    d.textContent = typeof val === 'number' ? (val > 0 ? '+' + val : String(val)) : String(val);
+    d.style.left = (r.left + r.width / 2 - o.left) + 'px';
+    d.style.top = (r.top + r.height / 2 - o.top) + 'px';
+    layer.appendChild(d);
+    setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
+}
+function shakeField() {
+    const f = q('#field');
+    if (!f) return;
+    f.classList.remove('shake');
+    void f.offsetWidth;
+    f.classList.add('shake');
+}
+function markTarget(id) { const c = chipOf(id); if (c) c.classList.add('tgt'); }
+function clearTargetsAll() { qa('.chip').forEach(c => c.classList.remove('tgt', 'pick')); }
+
+function isFullActor(st, f) {
+    if (!f) return false;
+    if (f.side === 'ally') { const h = heroOf(st); return !!(h && h.id === f.id); }
+    const foes = (st.enemies || []).filter(x => x && x.alive);
+    const maxLv = foes.reduce((a, b) => Math.max(a, num(b.level, 1)), 0);
+    return num(f.level, 1) >= 7 && num(f.level, 1) >= maxLv;
+}
+function rawCardOf(f, name) {
+    if (!f || !name) return null;
+    const all = (f.skills || []).concat(f.items || []);
+    return all.find(s => s && (s.name || s.n) === name) || null;
+}
+
+/**
+ * 一次引擎行动 = 一段演出。
+ * 六段式：箭头 → 卡背 → 翻面 → 特效 → 结算 → 收场。
+ * 主角与 Boss 走完整档，杂兵与 AI 连续行动走精简档。
+ */
+async function perform(evs, pre, post, tk, opts) {
+    opts = opts || {};
+    const actor = findIn(pre, pre.activeId);
+    const first = evs.find(e => e.skill);
+    const name = first ? first.skill : '';
+    const tgtIds = [];
+    evs.forEach(e => {
+        if ((e.kind === 'hit' || e.kind === 'miss' || e.kind === 'effect') && e.targetId && !tgtIds.includes(e.targetId)) tgtIds.push(e.targetId);
+    });
+    const isAtk = evs.some(e => e.kind === 'hit' || e.kind === 'miss');
+    const full = !opts.slim && isFullActor(pre, actor);
+
+    if (!name || opts.fast) {
+        // 没有牌面可演（跳过回合 / 快进）：直接落战报
+        for (const ev of evs) { applyEventToView(pre, ev); logEvent(ev, pre); }
+        catchUp(pre, post);
+        renderChips(pre); renderAxis(pre); renderStatusBar(pre); renderDomain(pre); renderTurnFlag(pre); paintLog();
+        return true;
+    }
+
+    // ① 出手者滚到正中，对面归位；滚到位再开演
+    const ownVp = actor && actor.side === 'ally' ? q('#allyChips') : q('#foeChips');
+    const oppVp = actor && actor.side === 'ally' ? q('#foeChips') : q('#allyChips');
+    resetChipsScroll(oppVp);
+    const chip = actor ? chipOf(actor.id) : null;
+    const moved = centerChip(ownVp, chip);
+    qa('.chip').forEach(c => c.classList.remove('act'));
+    if (chip) { chip.classList.add('act'); const av = chip.querySelector('.av'); if (av) av.classList.add('on'); }
+    renderTurnFlag(pre);
+    if (!await wait(moved ? 340 : 120, tk)) return false;
+
+    // ② 箭头
+    const from = actor ? avatarEl(actor.id) : null;
+    const to = tgtIds.length ? avatarEl(tgtIds[0]) : from;
+    const arrowCl = actor && actor.side === 'ally' ? '201,162,39' : '212,88,72';
+    if (from && to) drawArrow(from, to, arrowCl);
+    tgtIds.forEach(markTarget);
+    if (!tgtIds.length && actor) markTarget(actor.id);
+    if (!await wait(full ? 460 : 300, tk)) return false;
+
+    // ③ 卡背
+    const raw = rawCardOf(actor, name);
+    showCard({
+        fromAlly: !!(actor && actor.side === 'ally'),
+        ec: raw ? qcOf(raw) : ecOf(actor ? actor.id : ''),
+        glyph: (name || '技').slice(0, 1),
+        cost: isAtk ? '攻 1' : '动 1',
+        cd: raw && raw.cd > 0 ? 'CD ' + raw.cd : '',
+        name,
+        desc: raw ? cardDesc(raw) : '',
+        by: actor ? actor.name + ' · Lv' + num(actor.level, 1) : '',
+    }, full);
+    if (!await wait(full ? 420 : 280, tk)) return false;
+
+    // ④ 翻面
+    flipCard();
+    if (!await wait(full ? 460 : 340, tk)) return false;
+
+    // ⑤ 特效
+    const cast = q('#cast'); if (cast) cast.classList.add('on');
+    playFX(raw ? qcOf(raw) : ecOf(actor ? actor.id : ''), !full);
+    if (!await wait(full ? 320 : 220, tk)) return false;
+
+    // ⑥ 结算：逐事件推进血量、落战报、飘字
+    for (const ev of evs) {
+        if (U.token !== tk) return false;
+        applyEventToView(pre, ev);
+        logEvent(ev, pre);
+        if (ev.kind === 'hit') {
+            floatAt(ev.targetId, Math.round(num(ev.value)), ev.crit ? 'crit' : '');
+            shakeField();
+        } else if (ev.kind === 'miss') {
+            floatAt(ev.targetId, '失手', 'miss');
+        } else if (ev.kind === 'effect' && ev.heal) {
+            floatAt(ev.targetId, Math.round(num(ev.heal)), 'heal');
+        } else if (ev.kind === 'cover') {
+            floatAt(ev.actorId, Math.round(num(ev.value)), 'small');
+        } else if (ev.kind === 'thorns' || ev.kind === 'counter' || ev.kind === 'assist' || ev.kind === 'interrupt') {
+            if (ev.value) floatAt(ev.targetId, Math.round(num(ev.value)), 'small');
+        }
+        renderChips(pre);
+        paintLog();
+        if (!INSTANT_EVENTS[ev.kind]) { if (!await wait(full ? 240 : 150, tk)) return false; }
+    }
+    catchUp(pre, post);
+    renderChips(pre); renderAxis(pre); renderStatusBar(pre); renderDomain(pre); renderTurnFlag(pre); paintLog();
+    if (!await wait(full ? 440 : 280, tk)) return false;
+
+    // ⑦ 收场
+    hideCard();
+    clearArrow();
+    clearTargetsAll();
+    if (!await wait(full ? 150 : 90, tk)) return false;
+    return true;
+}
+
+/** 包住一次引擎调用：先拍快照，再回放新增事件。 */
+async function runAction(fn, opts) {
+    if (U.busy) return;
     const st = stNow();
-    if (!st || !U.sel) return;
-    const card = U.sel.card;
-    const mode = card.targetMode;
-    const targets = (mode === 'enemy' || mode === 'ally') ? [targetId] : [];
-    if ((mode === 'enemy' || mode === 'ally') && !targetId) { toast('请选择目标'); return; }
-    const r = (() => {
-        try { return ctx.combatV7.play(card, targets); } catch (e) { toast('出牌失败：' + String(e && e.message || e), 'err'); return null; }
-    })();
-    if (!r) return;
-    if (!r.ok) { toast('无法出牌：' + (r.reason || '未知'), 'err'); paint(); return; }
+    if (!st || st.over) return;
+    const pre = snapState(st);
+    const cursor = (st.events || []).length;
+    let r;
+    try { r = fn(); } catch (e) { toast('操作失败：' + String(e && e.message || e), 'err'); return; }
+    if (!r || r.ok === false) {
+        if (r && r.reason) toast('无法执行：' + r.reason, 'err');
+        paint();
+        return;
+    }
+    const post = stNow();
+    const evs = ((post && post.events) || []).slice(cursor);
+    U.busy = true;
     U.sel = null;
-    if (st.over) scheduleFinish();
+    const tk = ++U.token;
+    U.view = pre;
+    // 牌区要立刻反映「已出牌」：清掉选中高亮与「点目标释放…」提示，
+    // 否则整段演出期间 dock 都停在出牌前的状态
+    renderDock(pre);
+    const actorId = pre.activeId;
+    const heroId = (heroOf(pre) || {}).id;
+    const aiNow = !!actorId && actorId !== heroId;
+    const opts2 = Object.assign({}, opts || {});
+    // AI 连续行动时自动走精简档，不拖沓
+    if (U.auto || (aiNow && U.lastActorWasAI)) opts2.slim = true;
+    let done = false;
+    try { done = await perform(evs, pre, post, tk, opts2); } catch (_) { done = false; }
+    if (U.token !== tk) return;
+    U.view = null;
+    U.busy = false;
+    U.evCursor = ((post && post.events) || []).length;
+    U.lastActorId = actorId;
+    U.lastActorWasAI = aiNow;
     paint();
+    if (done && post && post.over) scheduleFinish();
 }
-function start() {
+
+/* ============================ 详情弹窗 / 悬浮菜单 ============================ */
+
+function closeModal() {
+    qa('.skdet').forEach(el => el.remove());
+    closeMenu();
+}
+function modal(html, qc) {
+    closeModal();
+    const app = q('#app');
+    if (!app || !app.appendChild) return null;
+    const box = document.createElement('div');
+    box.className = 'skdet';
+    box.style.setProperty('--qc', qc || '201,162,39');
+    box.innerHTML = `<div class="sd-box">${html}</div>`;
+    app.appendChild(box);
+    box.addEventListener('click', e => {
+        if (e.target === box || (e.target.closest && e.target.closest('.sd-x'))) box.remove();
+    });
+    return box;
+}
+function openCardDetail(card) {
+    if (!card) return;
+    const isAtk = cardSlotOf(card) === 'attack';
+    const lex = (card.lex || []).map(x => {
+        const e = x.entry || LEXICON_BY_ID.get(x.id);
+        if (!e) return '';
+        return `<div class="e"><b>${esc(e.name)}${roman(x.lv)}</b><span>${esc(e.desc || '')}</span></div>`;
+    }).join('');
+    const mp = num(card.cost && card.cost.mp), sp = num(card.cost && card.cost.sp);
+    const body = `<div class="sd-hd"><b>${esc(card.name)}</b><button class="sd-x">✕</button></div>`
+        + '<div class="sd-body">'
+        + `<div class="sd-kv"><span>品质</span><b class="q">${esc(card.quality || '—')}</b></div>`
+        + `<div class="sd-kv"><span>类型</span><b>${isAtk ? '攻击（占攻击槽）' : '动作（占动作槽）'}</b></div>`
+        + `<div class="sd-kv"><span>目标</span><b>${esc(targetLabel(card.targetMode))}</b></div>`
+        + (card.range > 1 ? `<div class="sd-kv"><span>范围</span><b>最终伤害 ×${card.range}</b></div>` : '')
+        + `<div class="sd-kv"><span>消耗</span><b>${mp ? 'MP ' + mp : (sp ? 'SP ' + sp : (card.item ? '一次性' : '—'))}</b></div>`
+        + `<div class="sd-kv"><span>冷却</span><b>${card.cd > 0 ? 'CD ' + card.cd + ' 回合' : (card.uses > 0 ? '本场 ' + card.uses + ' 次' : '无')}</b></div>`
+        + (card.power > 0 ? `<div class="sd-kv"><span>威力</span><b>${card.power}</b></div>` : '')
+        + (card.pct > 0 ? `<div class="sd-kv"><span>倍率</span><b>${Math.round(card.pct * 100)}%${card.hits > 1 ? ' × ' + card.hits + ' 段' : ''}</b></div>` : '')
+        + `<div class="sd-sec"><i>描述</i><p>${esc(cardDesc(card))}</p></div>`
+        + (lex ? `<div class="sd-sec"><i>词条</i><div class="sd-eff">${lex}</div></div>` : '')
+        + '</div>';
+    modal(body, qcOf(card));
+}
+function targetLabel(mode) {
+    return ({
+        self: '自身', ally: '单体友方', allAllies: '全体友方', enemy: '单体敌方',
+        allEnemies: '全体敌方', twoEnemies: '两名敌方', threeEnemies: '三名敌方', environment: '环境',
+    })[mode] || mode || '—';
+}
+function openStatusDetail(unitId, statusId) {
+    const st = vst();
+    const f = findIn(st, unitId);
+    const s = f && (f.status || []).find(x => x.id === statusId);
+    if (!f || !s) { toast('这个状态已经消失了'); return; }
+    const e = s.lexId ? LEXICON_BY_ID.get(s.lexId) : null;
+    const body = `<div class="sd-hd"><b>${esc(s.name || s.id)}${s.lv ? ' ' + roman(s.lv) : ''}</b><button class="sd-x">✕</button></div>`
+        + '<div class="sd-body">'
+        + `<div class="sd-kv"><span>归属</span><b>${esc(f.name)}</b></div>`
+        + `<div class="sd-kv"><span>等级</span><b>${s.lv ? roman(s.lv) + '（' + s.lv + ' 级）' : '—'}</b></div>`
+        + `<div class="sd-kv"><span>剩余</span><b>${s.aura ? '光环 · 不按回合计时，载体失效才解除' : num(s.turns) + ' 回合'}</b></div>`
+        + `<div class="sd-sec"><i>效果</i><p>${esc(e && e.desc ? e.desc : '—')}</p></div>`
+        + '<div class="sd-sec"><i>说明</i><p>同名状态不叠加，只取更高等级；普通驱散驱不掉光环。</p></div>'
+        + '</div>';
+    modal(body, statusColor(s));
+}
+function openUnitDetail(unitId) {
+    const st = vst();
+    const f = findIn(st, unitId);
+    if (!f) return;
+    const cards = (f.skills || []).concat(f.items || []).map(s => normalizeCardLite(s, f)).filter(Boolean);
+    const body = `<div class="sd-hd"><b>${esc(f.name)}</b><span style="font-size:9px;color:#8f846f">Lv${num(f.level, 1)} · ${num(f.tier, 1)} 阶</span><button class="sd-x">✕</button></div>`
+        + '<div class="sd-body">'
+        + '<div class="res">'
+        + [['HP', f.hp, 'hp'], ['MP', f.mp, 'mp'], ['SP', f.sp, 'sp']].map(([lb, v, cls]) =>
+            `<div class="rrow"><span class="lb">${lb}</span><div class="bar ${cls}"><i style="width:${pct(v && v.cur, v && v.max)}%"></i></div><span class="num">${Math.round(num(v && v.cur))} / ${Math.round(num(v && v.max))}</span></div>`).join('')
+        + '</div>'
+        + `<div class="sd-sec"><i>属性面板</i>${attrPanelHTML(f)}</div>`
+        + `<div class="sd-sec"><i>装备</i>${gearHTML(f)}</div>`
+        + (f.intent ? `<div class="sd-kv"><span>意图</span><b>${esc(f.intent)}</b></div>` : '')
+        + ((f.status || []).length ? `<div class="sd-sec"><i>状态</i><div class="bufflist">${buffListHTML(f)}</div></div>` : '')
+        + `<div class="sd-sec"><i>技能 · ${cards.length} 张</i><div class="cardgrid">${cards.map((c, i) => cardHTML(c, i, '', 'bag')).join('')}</div></div>`
+        + '</div>';
+    const box = modal(body, ecOf(f.id));
+    if (box) {
+        Array.from(box.querySelectorAll('.v7c')).forEach(el => el.addEventListener('click', () => {
+            const i = Number(el.getAttribute('data-i'));
+            if (cards[i]) openCardDetail(cards[i]);
+        }));
+        Array.from(box.querySelectorAll('.buffrow')).forEach(el => el.addEventListener('click', () => {
+            openStatusDetail(el.getAttribute('data-st'), el.getAttribute('data-sid'));
+        }));
+    }
+}
+function closeMenu() { const el = q('#popmenu'); if (el) el.remove(); }
+function popMenu(anchor, items) {
+    closeMenu();
+    const app = q('#app');
+    if (!app || !app.appendChild || !anchor || !anchor.getBoundingClientRect) return;
+    const r = anchor.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'popmenu';
+    el.id = 'popmenu';
+    el.innerHTML = items.map((it, i) => `<button data-i="${i}"><i>${it.icon || '·'}</i>${esc(it.label)}${it.hint ? `<em>${esc(it.hint)}</em>` : ''}</button>`).join('');
+    app.appendChild(el);
+    const o = layerOrigin();
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const vw = (typeof innerWidth === 'number' && innerWidth) || 1024;
+    const vh = (typeof innerHeight === 'number' && innerHeight) || 768;
+    el.style.left = Math.max(8, Math.min(r.left - o.left, vw - w - 8)) + 'px';
+    el.style.top = Math.min(vh - h - 8, r.bottom - o.top + 4) + 'px';
+    el.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        closeMenu();
+        items[i].act();
+    }));
+}
+function enemyMenu(f, anchor) {
+    const st = vst();
+    const isFF = st && st.focusFire === f.id;
+    popMenu(anchor, [
+        {
+            icon: '◎', label: isFF ? '取消集火' : '设为集火', hint: '队友优先攻击此人',
+            act: () => {
+                try { ctx.combatV7.focus(isFF ? '' : f.id); } catch (_) { /* noop */ }
+                toast(isFF ? '已取消集火' : '集火：' + f.name);
+                paint();
+            },
+        },
+        { icon: '☰', label: '查看详情', act: () => openUnitDetail(f.id) },
+    ]);
+}
+function allyMenu(f, anchor) {
+    popMenu(anchor, [
+        {
+            icon: '⇢', label: '指定支援目标', hint: '下回合优先打这个目标',
+            act: () => { U.supportPick = f.id; toast('点一个敌人，作为 ' + f.name + ' 的支援目标'); },
+        },
+        { icon: '☰', label: '查看详情', act: () => openUnitDetail(f.id) },
+    ]);
+}
+
+/* ============================ 行动调度 ============================ */
+
+function scheduleAI() {
     const st = stNow();
-    if (st) { U.screen = 'btl'; paint(); return; }
-    const r = ctx.combatV7.startFromSignal();
-    if (!r.ok) { toast('无法进入交战：' + (r.reason || '未知'), 'err'); paint(); return; }
-    U.screen = 'btl'; paint();
+    if (!st || st.over || U.screen !== 'btl' || U.busy) return;
+    const hero = heroOf(st);
+    const active = activeOf(st);
+    if (!active) return;
+    if (hero && hero.id === active.id && !U.auto) return;
+    if (U.aiTimer) clearTimeout(U.aiTimer);
+    U.aiTimer = setTimeout(() => {
+        U.aiTimer = null;
+        const s = stNow();
+        if (!s || s.over) { if (s && s.over) scheduleFinish(); return; }
+        const h = heroOf(s);
+        const a = activeOf(s);
+        if (!a || (h && h.id === a.id && !U.auto)) { paint(); return; }
+        runAction(() => ctx.combatV7.stepAI());
+    }, 300);
+}
+function scheduleFinish() {
+    if (U.finished || U.finishTimer) return;
+    U.finishTimer = setTimeout(() => { U.finishTimer = null; doFinish(); }, 650);
 }
 function doFinish() {
     if (U.finished) return;
+    const st = stNow();
+    const stat = st && st.stat ? Object.assign({}, st.stat) : {};
+    const round = st ? num(st.round, 1) : 0;
+    const digest = st && st.lines ? st.lines.slice(-28).join('\n') : '';
+    const name = st ? st.name : '';
     U.finished = true;
     let r;
     try { r = ctx.combatV7.finish(); } catch (e) {
@@ -305,102 +1608,206 @@ function doFinish() {
         return;
     }
     if (!r || !r.ok) { toast('收战失败：' + (r && r.reason || '未知'), 'err'); U.finished = false; return; }
-    U.result = { report: r.report || '', outcome: r.outcome || '', win: /敌方全灭|胜利/.test(r.outcome || '') && !/我方全灭|失败|败/.test(r.outcome || ''), auto: r.auto || null };
-    U.screen = 'end';
+    const outcome = String(r.outcome || '');
+    const win = /敌方全灭|胜利|撤离/.test(outcome) && !/我方全灭|失败|败/.test(outcome);
+    U.result = {
+        title: win ? '胜利' : (/我方全灭|失败|败/.test(outcome) ? '战败' : '战斗结束'),
+        outcome, report: r.report || '', queued: !!r.queued, test: !!r.test,
+        stat, round, digest, name,
+    };
     U.sel = null;
     paint();
 }
-function scheduleFinish() {
-    if (U.finished || U.finishTimer) return;
-    U.finishTimer = setTimeout(() => { U.finishTimer = null; doFinish(); }, 650);
-}
-function scheduleAI() {
+function start() {
     const st = stNow();
-    if (!st || st.over || U.screen !== 'btl') return;
-    const hero = heroOf(st);
-    const active = activeOf(st);
-    if (!active) return;
-    if (hero && hero.id === active.id) return;
-    if (U.aiTimer) clearTimeout(U.aiTimer);
-    U.aiTimer = setTimeout(() => {
-        U.aiTimer = null;
-        const s = stNow();
-        if (!s || s.over) { if (s && s.over) scheduleFinish(); return; }
-        const h = heroOf(s);
-        const a = activeOf(s);
-        if (!a || (h && h.id === a.id)) { paint(); return; }
-        const r = ctx.combatV7.stepAI();
-        if (!r.ok) { paint(); return; }
-        paint();
-    }, 420);
+    if (st) { U.screen = 'btl'; paint(); return; }
+    let r;
+    try { r = ctx.combatV7.startFromSignal(); } catch (e) { toast('无法进入交战：' + String(e && e.message || e), 'err'); return; }
+    if (!r || !r.ok) { toast('无法进入交战：' + ((r && r.reason) || '未知'), 'err'); paint(); return; }
+    U.screen = 'btl';
+    paint();
 }
+function fastForward() {
+    const st = stNow();
+    if (!st || st.over || U.busy) return;
+    toast('按当前状态直接推算');
+    U.token += 1;
+    U.busy = false;
+    U.view = null;
+    const cursor = (st.events || []).length;
+    let r;
+    try { r = ctx.combatV7.auto(); } catch (e) { toast('推算失败：' + String(e && e.message || e), 'err'); return; }
+    if (!r || r.ok === false) { toast('无法推算：' + ((r && r.reason) || '未知'), 'err'); return; }
+    const post = stNow();
+    const v = snapState(post);
+    for (let i = cursor; i < ((post && post.events) || []).length; i++) {
+        const ev = post.events[i];
+        applyEventToView(v, ev);
+        logEvent(ev, v);
+    }
+    U.evCursor = ((post && post.events) || []).length;
+    paint();
+    if (post && post.over) scheduleFinish();
+}
+function playSelected(targetId) {
+    const st = stNow();
+    if (!st || !U.sel) return;
+    const card = U.sel.card;
+    const mode = card.targetMode;
+    const need = mode === 'enemy' || mode === 'ally';
+    if (need && !targetId) { toast('请选择目标'); return; }
+    runAction(() => ctx.combatV7.play(card, need ? [targetId] : []));
+}
+function reorder(u, dir) {
+    if (!ctx.combatV7 || !ctx.combatV7.reorder) { toast('当前接线不支持调整站位', 'warn'); return; }
+    let r;
+    try { r = ctx.combatV7.reorder(u, dir); } catch (_) { r = null; }
+    if (r && r.ok === false) { toast('无法调整站位：' + (r.reason || ''), 'warn'); return; }
+    paint();
+}
+
+/* ============================ 点击 ============================ */
+
 function onClick(ev) {
-    const t = ev.target && ev.target.closest ? ev.target.closest('[data-v7],[data-card],[data-chip],[data-tab],[data-nav]') : null;
-    if (!t) return;
+    const t = ev && ev.target && ev.target.closest
+        ? ev.target.closest('[data-v7],[data-card],[data-bagcard],[data-chip],[data-tab],[data-nav],[data-st],[data-char],[data-bag],[data-mv],[data-bagitem],[data-aura],[data-sp]')
+        : null;
+    if (!t) { closeMenu(); return; }
     const st = stNow();
-    if (t.hasAttribute('data-tab')) { U.tab = t.getAttribute('data-tab') === 'act' ? 'act' : 'atk'; U.sel = null; paint(); return; }
-    if (t.hasAttribute('data-nav')) {
-        const pool = shadow.querySelector('#dockPool');
-        if (pool) pool.scrollBy({ left: Number(t.getAttribute('data-nav')) * 180, behavior: 'smooth' });
+
+    if (t.hasAttribute('data-sp')) {
+        U.speed = clamp(Number(t.getAttribute('data-sp')) || 1, 1, 8);
+        renderCtrl();
         return;
     }
+    if (t.hasAttribute('data-st')) {
+        openStatusDetail(t.getAttribute('data-st'), t.getAttribute('data-sid'));
+        return;
+    }
+    if (t.hasAttribute('data-char')) { U.charIdx = Number(t.getAttribute('data-char')) || 0; paint(); return; }
+    if (t.hasAttribute('data-bag')) { U.bagTab = t.getAttribute('data-bag') === 'skill' ? 'skill' : 'item'; paint(); return; }
+    if (t.hasAttribute('data-mv')) { reorder(t.getAttribute('data-u'), Number(t.getAttribute('data-mv'))); return; }
+    if (t.hasAttribute('data-bagcard')) {
+        // 详情弹窗里的卡牌由弹窗自己的监听器处理，避免开两层
+        if (t.closest && t.closest('.skdet')) return;
+        const i = Number(t.getAttribute('data-i'));
+        const allies = st ? (st.allies || []) : prepUnits(null, rawSignal()).allies;
+        const f = allies[clamp(U.charIdx, 0, Math.max(0, allies.length - 1))];
+        const list = U.bagTab === 'skill'
+            ? (f ? (f.skills || []).map(s => normalizeCardLite(s, f)).filter(Boolean) : [])
+            : (f ? (f.items || []).map(s => normalizeCardLite(s, f)).filter(Boolean) : []);
+        if (list[i]) openCardDetail(list[i]);
+        return;
+    }
+    if (t.hasAttribute('data-bagitem')) {
+        const i = Number(t.getAttribute('data-bagitem'));
+        const allies = st ? (st.allies || []) : prepUnits(null, rawSignal()).allies;
+        const f = allies[clamp(U.charIdx, 0, Math.max(0, allies.length - 1))];
+        const it = f && (f.items || [])[i];
+        if (it) openCardDetail(normalizeCardLite(it, f));
+        return;
+    }
+    if (t.hasAttribute('data-aura')) {
+        const v = vst();
+        const a = ((v && v.auras) || []).find(x => x.auraId === t.getAttribute('data-aura'));
+        if (a) {
+            modal(`<div class="sd-hd"><b>${esc(a.name)}</b><button class="sd-x">✕</button></div><div class="sd-body">`
+                + `<div class="sd-kv"><span>载体</span><b>${esc(a.ownerName || '')}</b></div>`
+                + `<div class="sd-kv"><span>类型</span><b>${a.kind === 'equip' ? '装备光环（持有即生效）' : '技能光环（需释放）'}</b></div>`
+                + `<div class="sd-kv"><span>计时</span><b>不按回合，载体失效才解除</b></div>`
+                + '<div class="sd-sec"><i>词条</i><div class="sd-eff">'
+                + (a.entries || []).map(x => {
+                    const e = LEXICON_BY_ID.get(x.id);
+                    return `<div class="e"><b>${esc(e ? e.name : x.id)}${roman(x.lv)}</b><span>${esc(e && e.desc ? e.desc : '')}</span></div>`;
+                }).join('') + '</div></div></div>', a.side === 'enemy' ? '212,88,72' : '201,162,39');
+        }
+        return;
+    }
+    if (t.hasAttribute('data-tab')) { U.tab = t.getAttribute('data-tab') === 'act' ? 'act' : 'atk'; U.sel = null; paint(); return; }
+    if (t.hasAttribute('data-nav')) {
+        const pool = q('#dockPool');
+        if (pool && pool.scrollBy) pool.scrollBy({ left: Number(t.getAttribute('data-nav')) * 180, behavior: 'smooth' });
+        return;
+    }
+
     if (t.hasAttribute('data-v7')) {
         const k = t.getAttribute('data-v7');
         if (k === 'start') return start();
         if (k === 'prep') { U.screen = 'prep'; U.sel = null; paint(); return; }
         if (k === 'btl') { if (st) { U.screen = 'btl'; paint(); } else start(); return; }
-        if (k === 'skip') { if (st) { ctx.combatV7.skip(); paint(); } return; }
+        if (k === 'char') { U.screen = 'char'; U.sel = null; paint(); return; }
+        if (k === 'back') { U.screen = 'prep'; paint(); return; }
+        if (k === 'skip') { if (st && !st.over) runAction(() => ctx.combatV7.skip()); return; }
         if (k === 'auto') {
-            if (!st) return;
-            const r = ctx.combatV7.auto();
-            if (r.ok) { if (stNow() && stNow().over) scheduleFinish(); else paint(); }
+            U.auto = !U.auto;
+            toast(U.auto ? '全自动：主角也交给 AI' : '手动操作：轮到你时停手');
+            paint();
             return;
         }
+        if (k === 'pause') { U.paused = !U.paused; toast(U.paused ? '已暂停' : '继续'); renderCtrl(); return; }
+        if (k === 'fast') return fastForward();
         if (k === 'finish') return doFinish();
-        if (k === 'again') { U.screen = 'prep'; U.result = null; U.finished = false; paint(); return; }
-        if (k === 'close') { try { ctx.closePanel?.(); } catch (_) { /* noop */ } return; }
-        if (k === 'back') { U.screen = 'prep'; paint(); return; }
+        if (k === 'again') { U.result = null; U.finished = false; U.screen = 'prep'; paint(); return; }
+        if (k === 'close') { try { ctx.closePanel && ctx.closePanel(); } catch (_) { /* noop */ } return; }
+        return;
     }
+
     if (t.hasAttribute('data-card')) {
         const i = Number(t.getAttribute('data-i'));
         const card = U.cards[i];
-        if (!card) return;
-        if (!st || st.over) return;
-        if (!heroOf(st) || !activeOf(st) || activeOf(st).id !== heroOf(st).id) {
-            toast('现在是 AI 行动，轮到你时再出牌', 'warn');
-            return;
-        }
+        if (!card || !st || st.over || U.busy) return;
+        const hero = heroOf(st), cur = activeOf(st);
+        if (!hero || !cur || cur.id !== hero.id) { toast('现在是 AI 行动，轮到你时再出牌', 'warn'); return; }
+        if (U.sel && U.sel.index === i) { U.sel = null; paint(); return; }
+        const blocked = cardBlocked(st, hero, card);
+        if (blocked) { toast('这张牌现在不能用：' + blocked, 'warn'); return; }
         U.sel = { card, index: i };
-        if (card.targetMode === 'self') {
-            const h = heroOf(st);
-            if (h) { const r = ctx.combatV7.play(card, [h.id]); if (!r.ok) toast('无法出牌：' + (r.reason || ''), 'err'); U.sel = null; }
-        } else if (card.targetMode === 'allEnemies' || card.targetMode === 'allAllies' || card.targetMode === 'environment') {
-            const r = ctx.combatV7.play(card, []);
-            if (!r.ok) toast('无法出牌：' + (r.reason || ''), 'err');
-            U.sel = null;
+        const mode = card.targetMode;
+        if (mode === 'self' || mode === 'allEnemies' || mode === 'allAllies' || mode === 'environment'
+            || mode === 'twoEnemies' || mode === 'threeEnemies') {
+            playSelected('');
+            return;
         }
         paint();
         return;
     }
+
     if (t.hasAttribute('data-chip')) {
         const id = t.getAttribute('data-id');
-        const f = st && (st.allies || []).concat(st.enemies || []).find(x => x.id === id);
+        const v = vst();
+        const f = findIn(v, id);
         if (!f) return;
-        if (U.sel) {
-            const mode = U.sel.card.targetMode;
-            if (mode === 'enemy' || mode === 'ally' || mode === 'twoEnemies' || mode === 'threeEnemies') {
-                if (mode === 'twoEnemies' || mode === 'threeEnemies') {
-                    const r = ctx.combatV7.play(U.sel.card, []);
-                    if (!r.ok) toast('无法出牌：' + (r.reason || ''), 'err');
-                    U.sel = null;
-                } else playSelected(id);
-                paint();
+        // 支援选目标
+        if (U.supportPick && f.side === 'enemy') {
+            if (!reachOf(v, 'enemy').some(x => x.id === id)) { toast('前排还没倒，够不到后排'); return; }
+            const who = findIn(v, U.supportPick);
+            if (ctx.combatV7 && ctx.combatV7.support) {
+                try { ctx.combatV7.support(U.supportPick, id); } catch (_) { /* noop */ }
             }
+            toast((who ? who.name : '队友') + ' 会优先攻击 ' + f.name);
+            U.supportPick = '';
+            paint();
             return;
         }
-        if (f.side === 'enemy') { try { ctx.combatV7.focus(id); } catch (_) { /* noop */ } paint(); }
+        // 已选牌 → 释放
+        if (U.sel && !U.busy) {
+            const mode = U.sel.card.targetMode;
+            if (mode === 'enemy' || mode === 'ally') {
+                const side = mode === 'enemy' ? 'enemy' : 'ally';
+                if (!reachOf(v, side).some(x => x.id === id)) { toast('前排还没倒，够不到 ' + f.name); return; }
+                playSelected(id);
+                return;
+            }
+        }
+        // 无选牌：弹菜单
+        const chip = chipOf(id) || t;
+        if (f.side === 'enemy') enemyMenu(f, chip);
+        else allyMenu(f, chip);
     }
 }
+
+/* ============================ 生命周期 ============================ */
+
 function ensureShadow(el) {
     if (!el) return null;
     if (shadow && host === el) return shadow;
@@ -412,32 +1819,37 @@ function ensureShadow(el) {
     unbind = () => { try { shadow.removeEventListener('click', onClick); } catch (_) { /* noop */ } };
     return shadow;
 }
+function stopTimers() {
+    if (U.aiTimer) clearTimeout(U.aiTimer);
+    if (U.finishTimer) clearTimeout(U.finishTimer);
+    U.aiTimer = null; U.finishTimer = null;
+}
+
 export function renderCombat(c, hostEl) {
     ctx = c;
     if (!ensureShadow(hostEl)) return '';
-    if (!U.screen || (U.screen === 'end' && !U.result)) U.screen = 'prep';
+    if (!U.screen) U.screen = 'prep';
+    const st = stNow();
+    if (st) drainEvents(st, true);
     paint();
     return shadow ? shadow.innerHTML : '';
 }
 export function bindCombat(c, hostEl) {
     ctx = c;
     ensureShadow(hostEl);
-    return () => {
-        if (U.aiTimer) clearTimeout(U.aiTimer);
-        if (U.finishTimer) clearTimeout(U.finishTimer);
-        U.aiTimer = null; U.finishTimer = null;
-        if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; }
-    };
+    return () => { stopTimers(); if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; } };
 }
 export function refreshCombat(c, hostEl) {
     ctx = c;
     if (hostEl && host !== hostEl) ensureShadow(hostEl);
+    const st = stNow();
+    if (st) drainEvents(st, true);
     paint();
     return shadow ? shadow.innerHTML : '';
 }
 export function teardownCombat() {
-    if (U.aiTimer) clearTimeout(U.aiTimer);
-    if (U.finishTimer) clearTimeout(U.finishTimer);
+    stopTimers();
+    U.token += 1;
     if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; }
     shadow = null; host = null; ctx = null; U = fresh();
 }

@@ -108,15 +108,13 @@ import {
     getActionBridgeDiag,
 } from './core/action_bridge.js';
 import {
-    installCombatLink, startBattle, act as actBattle, finishBattle,
-    getBattleState, heroFighter, suggestEnemy, abortBattle, getCombatDiag, battleReport,
-    heroCards, cardsOfUnit, previewDeck, planBattle, stepBattle, runRoundBattle,
-    setTactic, autoDeck,
-    pendingEncounter, startPendingBattle, dropPendingEncounter, feedSignal,
+    installCombatLink, heroFighter, suggestEnemy,
+    pendingEncounter, dropPendingEncounter, feedSignal,
     getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
-    partyFighters, suggestAlly, heroIn, resetCombatLink,
+    partyFighters, suggestAlly, resetCombatLink,
     startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
     heroV7, cardsV7, playCardV7, skipV7, autoV7, setV7Focus, setV7Tactic,
+    setV7Support, reorderV7, statV7, intentsV7, aurasV7,
     finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
 } from './core/combat_link.js';
 import {
@@ -311,30 +309,13 @@ function toast(msg, type = 'info') {
 /**
  * 收战 + 战报自动回灌（P2-7）。
  *
- * finishBattle() 只把战报放进注入队列，而队列的落点是「最后一条玩家消息」——
+ * finishBattleV7() 只把战报放进注入队列，而队列的落点是「最后一条玩家消息」——
  * 所以原先打完不说话，战报就一直躺着。这里补上缺的那一环：由插件自己发一条
  * 最短的用户消息，战报贴在它后面一起发出去，正文 AI 随即接写。
  *
  * 发不出去也不吞战报：所有「不发」的理由都带一句可读说明回给 UI。
  * UI 与调试接口共用本函数，避免两条路走出两种行为。
  */
-function finishWithReport(opts) {
-    const r = finishBattle(opts);
-    if (!r || !r.ok) return r;
-    if (!r.queued) {
-        r.auto = { ok: false, reason: 'no-pending', note: '没有待发战报（本次未入队）' };
-        return r;
-    }
-    r.auto = autoSendReport({
-        enabled: settings.combatAutoReport !== false,
-        pending: () => pendingCount() > 0,
-        generating: () => isHostGenerating(),
-        inputDirty: () => hasSendTextareaInput(),
-        send: (text) => sendUserMessage(text),
-    });
-    return r;
-}
-
 /** 战斗页要按这个开关决定收战提示怎么写。 */
 function combatAutoEnabled() {
     return settings.combatAutoReport !== false;
@@ -469,9 +450,9 @@ const deps = {
     combatV7: {
         mounted: () => combatMounted,
         state: () => getBattleStateV7(),
-        start: (opts) => startBattleV7(opts),
-        startTest: (opts) => startTestBattleV7(opts),
-        startFromSignal: (opts) => startPendingBattleV7(opts),
+        start: (o) => startBattleV7(o),
+        startTest: (o) => startTestBattleV7(o),
+        startFromSignal: (o) => startPendingBattleV7(o),
         cards: () => cardsV7(),
         play: (card, targets) => playCardV7(card, targets),
         skip: () => skipV7(),
@@ -479,47 +460,30 @@ const deps = {
         stepAI: () => stepAIV7(),
         focus: (id) => setV7Focus(id),
         tactic: (t) => setV7Tactic(t),
-        finish: (opts) => finishWithReportV7(opts),
+        support: (allyId, targetId) => setV7Support(allyId, targetId),
+        reorder: (id, dir) => reorderV7(id, dir),
+        stat: () => statV7(),
+        intent: () => intentsV7(),
+        domain: () => aurasV7(),
+        finish: (o) => finishWithReportV7(o),
         abort: () => abortBattleV7(),
         hero: () => heroV7() || heroFighter(),
+        // 单位来源：卡内队友（MVU 读）与临时友方（AI 生成，需夹紧）
         party: () => partyFighters(),
-        diag: () => getV7Diag(),
-        autoEnabled: () => combatAutoEnabled(),
-        signal: () => pendingEncounter(),
-        clearSignal: () => dropPendingEncounter(),
-    },
-    // 战斗页（v2.1 旧接口，保留给旧测试；新页不再调用）
-    combat: {
-        mounted: () => combatMounted,
-        state: () => getBattleState(),
-        start: (opts) => startBattle(opts),
-        act: (orders) => actBattle(orders),
-        finish: (opts) => finishWithReport(opts),
-        autoEnabled: () => combatAutoEnabled(),
-        abort: () => abortBattle(),
-        hero: () => heroFighter(),
         suggest: (spec) => suggestEnemy(spec),
-        // v2.17 单位来源：卡内队友（MVU 读）与临时友方（AI 生成，需夹紧）
-        party: () => partyFighters(),
         ally: (spec) => suggestAlly(spec),
-        heroInState: () => heroIn(getBattleState()),
-        preview: () => battleReport(),
         room: () => currentRoomInfo(),
-        // 配牌：WOA.combat.cards() 看卡池 → deck([[攻,动]×3]) → plan() → step()/runRound()
-        cards: () => heroCards(),
-        cardsOf: (id) => cardsOfUnit(id),
-        // deck() 不带参数 = 看当前配牌；带参数 = 覆盖配牌（等同 plan）
-        deck: (d) => (d ? planBattle(d) : ((getBattleState() || {}).plans || null)),
-        check: (d) => previewDeck(d),
-        plan: (d) => planBattle(d),
-        step: () => stepBattle(),
-        runRound: () => runRoundBattle(),
-        tactic: (t) => setTactic(t),
-        auto: () => autoDeck(),
-        // P1-4：正文 AI 给的待战信号（战斗桥接协议里的 BATTLE_SIGNAL）
+        diag: () => getV7Diag(),
+        // 战报自动回灌：autoReport() 回答「现在会不会发、卡在哪条闸门」
+        autoReport: () => combatAutoDiag(),
+        autoEnabled: () => combatAutoEnabled(),
+        // 战牌状态：board() 读；board(rec) 写（'result' 可直接预览战果牌）
+        board: (v) => (v === undefined ? getBoard() : setBoard(v)),
+        // 手动试一次逃跑检定（不改待战，除非成功）
+        flee: () => maybeAutoFlee(),
+        // 正文 AI 的待战信号（BATTLE_SIGNAL）
         signal: () => pendingEncounter(),
         clearSignal: () => dropPendingEncounter(),
-        startFromSignal: (o) => startPendingBattle(o),
         feedSignal: (t) => feedSignal(t),
     },
     craft: {
@@ -552,7 +516,6 @@ let itemMounted = false;
 let itemScope = '';
 let lastRepairScope = '';
 let hostRef = null;        // 宿主引用（切聊天时补挂物品要用）
-let combatStore = null;
 let combatV7Store = null;
 /** 战牌状态：{kind:'pending'|'fighting'|'result', ...}（持久化，刷新后要能恢复） */
 let combatBoard = null;
@@ -670,16 +633,10 @@ async function mountItemLink(host) {
 
         // 战斗系统：数值本地算，战报走注入队列；生命在收战时一次性写回
         try {
-            try { combatStore = await storage.read(scope, 'combat') || null; } catch (_) { combatStore = null; }
             // 战牌状态与待战遭遇都要落盘：刷新页面后按钮要能回来
             try { combatBoard = await storage.read(scope, 'battle_board') || null; } catch (_) { combatBoard = null; }
             try { restorePending(await storage.read(scope, 'battle_pending')); } catch (_) { /* noop */ }
             const b = installCombatLink({
-                load: () => combatStore,
-                save: (v) => {
-                    combatStore = v;
-                    try { storage.write(scope, 'combat', v); } catch (_) { /* noop */ }
-                },
                 loadV7: () => combatV7Store,
                 saveV7: (v) => {
                     combatV7Store = v;
@@ -798,11 +755,8 @@ async function boot() {
         // 所以开战仍会被 no-hero 挡住；等 MVU 就绪后 mountItemLink 再热更新 snapshot。
         try {
             const sc = storage.chatScope(getCtx());
-            try { combatStore = (await storage.read(sc, 'combat')) || null; } catch (_) { combatStore = null; }
             try { combatV7Store = (await storage.read(sc, 'combat_v7')) || null; } catch (_) { combatV7Store = null; }
             installCombatLink({
-                load: () => combatStore,
-                save: (v) => { combatStore = v; try { storage.write(sc, 'combat', v); } catch (_) { /* noop */ } },
                 loadV7: () => combatV7Store,
                 saveV7: (v) => { combatV7Store = v; try { storage.write(sc, 'combat_v7', v); } catch (_) { /* noop */ } },
                 boardLoad: () => combatBoard,
@@ -956,8 +910,11 @@ async function boot() {
                 tables: () => craftTables(),
                 diag: () => getCraftDiag(),
             },
-            // v7 真实战斗页
+            // v7 真实战斗页（唯一战斗通道）
+            //   WOA.combatV7.start({enemies:[{name:'霜狼',level:6}]})
+            //   → cards() 看牌区 → play(card, [targetId]) / skip() / stepAI() → finish()
             combatV7: {
+                mounted: () => combatMounted,
                 state: () => getBattleStateV7(),
                 start: (o) => startBattleV7(o),
                 startTest: (o) => startTestBattleV7(o),
@@ -968,19 +925,21 @@ async function boot() {
                 auto: () => autoV7(),
                 stepAI: () => stepAIV7(),
                 focus: (id) => setV7Focus(id),
+                tactic: (t) => setV7Tactic(t),
+                support: (allyId, targetId) => setV7Support(allyId, targetId),
+                reorder: (id, dir) => reorderV7(id, dir),
+                stat: () => statV7(),
+                intent: () => intentsV7(),
+                domain: () => aurasV7(),
+                hero: () => heroV7() || heroFighter(),
+                // 单位来源：卡内队友（读 MVU 队伍）与临时友方（AI 生成，需夹紧）
+                party: () => partyFighters(),
+                suggest: (spec) => suggestEnemy(spec),
+                ally: (spec) => suggestAlly(spec),
+                room: () => currentRoomInfo(),
                 finish: (o) => finishWithReportV7(o),
                 abort: () => abortBattleV7(),
                 diag: () => getV7Diag(),
-            },
-            // 战斗（v2.1）：配牌三击一轮，数值本地算，战报进注入队列
-            //   WOA.combat.start({enemies:[{name:'霜狼',level:6}]})
-            //   → WOA.combat.cards() 看卡池 → auto() / deck([[攻,动]×3]) → step() / runRound() → finish()
-            combat: {
-                mounted: () => combatMounted,
-                start: (o) => startBattle(o),
-                act: (o) => actBattle(o || []),
-                finish: (o) => finishWithReport(o),
-                abort: () => abortBattle(),
                 // 战报自动回灌：autoReport() 回答「现在会不会发、卡在哪条闸门」
                 autoReport: () => combatAutoDiag(),
                 autoEnabled: () => combatAutoEnabled(),
@@ -988,30 +947,9 @@ async function boot() {
                 board: (v) => (v === undefined ? getBoard() : setBoard(v)),
                 // 手动试一次逃跑检定（不改待战，除非成功）
                 flee: () => maybeAutoFlee(),
-                state: () => getBattleState(),
-                report: () => battleReport(),
-                preview: () => battleReport(),
-        suggest: (spec) => suggestEnemy(spec),
-        // v2.17 单位来源：卡内队友（读 MVU 队伍）与临时友方（AI 生成，需夹紧）
-        party: () => partyFighters(),
-        ally: (spec) => suggestAlly(spec),
-        heroInState: () => heroIn(getBattleState()),
-        diag: () => getCombatDiag(),
-                // 配牌层（v2.1）
-                cards: () => heroCards(),
-                cardsOf: (id) => cardsOfUnit(id),
-                // deck() 不带参数 = 看当前配牌；带参数 = 覆盖配牌（等同 plan）
-                deck: (d) => (d ? planBattle(d) : ((getBattleState() || {}).plans || null)),
-                check: (d) => previewDeck(d),
-                plan: (d) => planBattle(d),
-                auto: () => autoDeck(),
-                tactic: (t) => setTactic(t),
-                step: () => stepBattle(),
-                runRound: () => runRoundBattle(),
-                // P1-4：正文 AI 的待战信号（BATTLE_SIGNAL）
+                // 正文 AI 的待战信号（BATTLE_SIGNAL）
                 signal: () => pendingEncounter(),
                 clearSignal: () => dropPendingEncounter(),
-                startFromSignal: (o) => startPendingBattle(o),
                 feedSignal: (t) => feedSignal(t),
             },
             // 统一注入队列：WOA.inject.pending() / WOA.inject.flush()

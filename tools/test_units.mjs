@@ -6,17 +6,21 @@
  *   玩家 / 卡内队友  → 数值来自插件角色页（MVU 派生），AI 不许给
  *   敌人 / 临时友方  → 正文 AI 现场生成，数值必须夹紧
  *
- * 验五件事：
+ * v2.1 通道已彻底清空（用户 2026-12-13 定），开战 / 收战 / 放弃全部走 v7。
+ *
+ * 验六件事：
  *   1. BATTLE_SIGNAL 的 friends 解析（含夹紧、上限、坏字段不拖垮敌人）
  *   2. 卡内队伍读取（map / 数组 / 英文键 / 排除主角 / 不误吃物品容器）
  *   3. 组队顺序：主角恒在第 0 位，同名去重（卡内优先于 AI）
  *   4. 收战只写主角一个人（队友/临时友方不落 MVU）
  *   5. 临时友方缺字段时补得合理（不是 0 攻 0 血的废人）
+ *   6. 人数上限（我方最多 5 人）
  */
 import { parseSignalBody, parseBattleSignal, setPendingEncounter, getPendingEncounter, clearPendingEncounter, MAX_FRIENDS, bandOf } from '../core/battle_signal.js';
 import {
-    installCombatLink, startBattle, finishBattle, abortBattle,
-    heroFighter, suggestAlly, partyFighters, heroIn,
+    installCombatLink, resetCombatLink,
+    startBattleV7, finishBattleV7, abortBattleV7,
+    heroFighter, suggestAlly, partyFighters, heroV7,
 } from '../core/combat_link.js';
 import { readPartyUnits } from '../core/party.js';
 import { takePending, clearPending } from '../core/injector.js';
@@ -195,7 +199,7 @@ const snapWith = (party) => ({
     party: party || [],
 });
 installCombatLink({
-    load: () => null, save: () => {},
+    loadV7: () => null, saveV7: () => {},
     snapshot: () => snapWith([{
         id: 'party:塞西', name: '塞西', side: 'ally', fromCard: true, level: 7,
         hp: { cur: 700, max: 980 }, attrs: { str: 8, agi: 9, con: 9, int: 14, spi: 12 },
@@ -208,7 +212,7 @@ installCombatLink({
     const hf = heroFighter();
     eq(hf.name, '林言', '主角来自快照');
 
-    const r = startBattle({
+    const r = startBattleV7({
         name: '试炼',
         seed: 'units#1',
         enemies: [{ name: '霜狼', level: 3 }],
@@ -222,11 +226,11 @@ installCombatLink({
     eq(st.allies[2].name, '游侠 凯', 'AI 临时友方排最后');
     eq(st.allies[1].fromCard, true, '卡内队友带 fromCard 标记');
     ok(st.allies[1].hp.max === 980, '卡内队友血量用卡里的 980', st.allies[1].hp);
-    eq(heroIn(st).id, 'hero', 'heroIn 取到主角');
-    abortBattle();
+    eq(heroV7().id, 'hero', 'heroV7 取到主角');
+    abortBattleV7();
 
     // 同名：AI 也写了一个「塞西」→ 丢掉 AI 的，留卡内的
-    const r2 = startBattle({
+    const r2 = startBattleV7({
         seed: 'units#2',
         enemies: [{ name: '霜狼', level: 3 }],
         friends: [{ name: '塞西', level: 20 }, { name: '凯', level: 4 }],
@@ -239,7 +243,7 @@ installCombatLink({
 
     // 4. 收战只写主角
     committed = null;
-    finishBattle({ silent: true });
+    finishBattleV7({ silent: true });
     ok(Array.isArray(committed), '收战调用了写回');
     eq(committed.length, 1, '只写 1 个单位（队友不落 MVU）');
     eq(committed[0].id, 'hero', '写回的是主角');
@@ -267,15 +271,15 @@ group('[5] 人数上限：队伍再长也拉不出六个人');
         long.push({ name: '随从' + i, level: 3, hp: { cur: 500, max: 500 } });
     }
     installCombatLink({
-        load: () => null, save: () => {},
+        loadV7: () => null, saveV7: () => {},
         snapshot: () => snapWith(long),
         commit: () => {}, getPack: () => null,
     });
-    const r = startBattle({ seed: 'units#cap', enemies: [{ name: '狼', level: 3 }] });
+    const r = startBattleV7({ seed: 'units#cap', enemies: [{ name: '狼', level: 3 }] });
     ok(r.ok, '九人队伍也能开战', r);
     eq(r.state.allies.length, 5, '我方截断到 5 人（含主角）');
     eq(r.state.allies[0].id, 'hero', '截断后主角仍在第 0 位');
-    abortBattle();
+    abortBattleV7();
 }
 
 /* ---------------------------------------------------------------- 7 */

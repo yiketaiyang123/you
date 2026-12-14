@@ -1604,29 +1604,58 @@ test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物',
 // 这一条是被真事逼出来的：v2.1 的配牌接口当时只挂进了内部 deps（给 UI 用），
 // 控制台 WOA.combat 还是 v2.0 的老样子，`WOA.combat.auto()` 直接 undefined。
 // 而交接文件写的是"一切以 WOA.* 控制台接口为准"，等于文档承诺了不存在的东西。
-test('接口一致性：WOA.combat 与 deps.combat 的配牌方法不得单边漂移', () => {
+// v2.1 已彻底清空（用户 2026-12-13 定），现在只剩 v7 一条通道：
+//   ① deps.combatV7 与 WOA.combatV7 的方法不得单边漂移；
+//   ② v2.1 的接口名一个都不许复活（否则「清空」只是口号）。
+test('接口一致性：combatV7 内外一致，且 v2.1 通道已彻底清空', () => {
     const src = readText('index.js');
     const at = src.indexOf('globalThis.WOA');
     assert.ok(at > 0, 'index.js 里找不到 globalThis.WOA');
     const inner = src.slice(0, at);      // deps（UI 用）
     const outer = src.slice(at);         // 控制台 WOA
     const api = [
-        'cards: () => heroCards()',
-        'cardsOf: (id) => cardsOfUnit(id)',
-        'deck: (d) =>',
-        'check: (d) => previewDeck(d)',
-        'plan: (d) => planBattle(d)',
-        'auto: () => autoDeck()',
-        'tactic: (t) => setTactic(t)',
-        'step: () => stepBattle()',
-        'runRound: () => runRoundBattle()',
+        'state: () => getBattleStateV7()',
+        'start: (o) => startBattleV7(o)',
+        'startTest: (o) => startTestBattleV7(o)',
+        'startFromSignal: (o) => startPendingBattleV7(o)',
+        'cards: () => cardsV7()',
+        'play: (card, targets) => playCardV7(card, targets)',
+        'skip: () => skipV7()',
+        'auto: () => autoV7()',
+        'stepAI: () => stepAIV7()',
+        'focus: (id) => setV7Focus(id)',
+        'tactic: (t) => setV7Tactic(t)',
+        'support: (allyId, targetId) => setV7Support(allyId, targetId)',
+        'reorder: (id, dir) => reorderV7(id, dir)',
+        'stat: () => statV7()',
+        'intent: () => intentsV7()',
+        'domain: () => aurasV7()',
+        'finish: (o) => finishWithReportV7(o)',
+        'abort: () => abortBattleV7()',
+        'diag: () => getV7Diag()',
+        'party: () => partyFighters()',
+        'suggest: (spec) => suggestEnemy(spec)',
+        'ally: (spec) => suggestAlly(spec)',
+        'signal: () => pendingEncounter()',
+        'clearSignal: () => dropPendingEncounter()',
+        'feedSignal: (t) => feedSignal(t)',
     ];
     for (const k of api) {
-        assert.ok(inner.includes(k), 'deps.combat 缺 ' + k);
-        assert.ok(outer.includes(k), 'WOA.combat 缺 ' + k + '（控制台接口与 UI 不一致）');
+        assert.ok(inner.includes(k), 'deps.combatV7 缺 ' + k);
+        assert.ok(outer.includes(k), 'WOA.combatV7 缺 ' + k + '（控制台接口与 UI 不一致）');
     }
-    // deck() 不带参数要能看配牌，不能只做 plan 的别名
-    assert.ok(outer.includes("d ? planBattle(d) :"), 'WOA.combat.deck() 无参时应返回当前配牌');
+    // v2.1 的接口名一个都不许回来（注意 V7 后缀的名字不算）
+    const dead = [
+        'startBattle(', 'finishBattle(', 'abortBattle(', 'getBattleState()', 'getCombatDiag',
+        'battleReport', 'heroCards', 'cardsOfUnit', 'previewDeck', 'planBattle', 'stepBattle',
+        'runRoundBattle', 'autoDeck', 'startPendingBattle(', 'heroIn(', 'normalizeBattle',
+        'combatStore', 'deps.combat ', 'WOA.combat.',
+    ];
+    const link = readText('core/combat_link.js');
+    for (const k of dead) {
+        assert.ok(!src.includes(k), 'index.js 里 v2.1 接口复活：' + k);
+        assert.ok(!link.includes(k), 'core/combat_link.js 里 v2.1 接口复活：' + k);
+    }
 });
 
 console.log('\n' + '='.repeat(60));

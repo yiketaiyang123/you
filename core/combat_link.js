@@ -2,13 +2,16 @@
  * core/combat_link.js — 战斗内核与插件的接线层
  * ============================================================================
  * 职责边界：
- *   战斗数值     Combat（src/combat-keeper.js）本地算，不问 AI
+ *   战斗数值     CombatV7（src/combat-v7.js）本地算，不问 AI
  *   战斗状态     插件 storage 按 chatScope 存，不写进 state / stat_data
  *   生命与资源   战斗结束时一次性写回 stat_data（卡自带状态栏跟着刷新）
  *   战报         走 core/injector.js 的 battle 组，玩家发送后贴在消息尾部
  *
  * 为什么战斗状态不写 stat_data：写到一半的回合、临时 CD、本次遭遇的敌人表，
  * 都不该出现在玩家变量里。写进去卡脚本会尝试解析，出一次错就整楼红。
+ *
+ * v2.1（配牌三击一轮）已彻底清空：这里只剩 v7 一条通道。
+ * src/combat-keeper.js 只保留 normAttrs / TIER_COEF 两个工具函数。
  */
 
 import Combat from '../src/combat-keeper.js';
@@ -17,9 +20,7 @@ import { recordOf, pushBattleRecord } from './battle_log.js';
 import { queueSection } from './injector.js';
 import { BANDS, bandOf, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
 
-let battle = null;         // 旧 v2.1 遭遇（旧测试与旧 API 保留，不再给新战斗页）
 let battleV7 = null;       // v7 真实战斗页状态
-let persist = null;        // (v) => void
 let persistV7 = null;      // (v) => void
 let snapFn = null;         // () => snapshot（item_link.getSnapshot）
 let commitFn = null;       // (allies) => void  写回 HP/MP/SP
@@ -73,7 +74,7 @@ function scaleOf() {
     };
 }
 
-/** @param {object} deps { load(), save(v), snapshot(), commit(allies), getPack() } */
+/** @param {object} deps { loadV7(), saveV7(v), snapshot(), commit(allies), getPack() } */
 export function installCombatLink(deps = {}) {
     if (installed) {
         // 允许热更新依赖：玩家重新解析世界规则后，刻度要立刻生效，
@@ -82,12 +83,12 @@ export function installCombatLink(deps = {}) {
         if (typeof deps.snapshot === 'function') snapFn = deps.snapshot;
         if (typeof deps.commit === 'function') commitFn = deps.commit;
         if (typeof deps.consume === 'function') consumeFn = deps.consume;
-        if (typeof deps.save === 'function') persist = deps.save;
+        if (typeof deps.saveV7 === 'function') persistV7 = deps.saveV7;
         if (typeof deps.boardSave === 'function') boardSave = deps.boardSave;
         if (typeof deps.pendingSave === 'function') pendingSave = deps.pendingSave;
         return { ok: true, already: true };
     }
-    persist = typeof deps.save === 'function' ? deps.save : null;
+    persistV7 = typeof deps.saveV7 === 'function' ? deps.saveV7 : null;
     snapFn = typeof deps.snapshot === 'function' ? deps.snapshot : null;
     commitFn = typeof deps.commit === 'function' ? deps.commit : null;
     consumeFn = typeof deps.consume === 'function' ? deps.consume : null;
@@ -95,7 +96,6 @@ export function installCombatLink(deps = {}) {
     boardSave = typeof deps.boardSave === 'function' ? deps.boardSave : null;
     pendingSave = typeof deps.pendingSave === 'function' ? deps.pendingSave : null;
     try { board = typeof deps.boardLoad === 'function' ? (deps.boardLoad() || null) : null; } catch (_) { board = null; }
-    try { battle = normalizeBattle(typeof deps.load === 'function' ? deps.load() : null); } catch (e) { battle = null; }
     try { battleV7 = typeof deps.loadV7 === 'function' ? (deps.loadV7() || null) : null; } catch (e) { battleV7 = null; }
     installed = true;
     return { ok: true };
@@ -103,9 +103,7 @@ export function installCombatLink(deps = {}) {
 
 /** 切聊天时复位战斗接线：进行中的战斗、战牌与待战都不能跨聊天。 */
 export function resetCombatLink() {
-    battle = null;
     battleV7 = null;
-    persist = null;
     persistV7 = null;
     snapFn = null;
     commitFn = null;
@@ -119,40 +117,6 @@ export function resetCombatLink() {
     // 待战遭遇是模块级内存：换聊天不主动清，旧聊天的「进入对战」会一直挂在新聊天上。
     clearPendingEncounter();
     return { ok: true };
-}
-
-/**
- * 旧存档归一化：v2.0 存下来的战斗对象没有 plan/beat 字段，
- * 直接读会拿到 undefined 并在第一步就崩。这里补齐默认值。
- */
-export function normalizeBattle(b) {
-    if (!b || typeof b !== 'object') return null;
-    if (!Array.isArray(b.allies)) b.allies = [];
-    if (!Array.isArray(b.enemies)) b.enemies = [];
-    if (!Array.isArray(b.lines)) b.lines = [];
-    if (!Array.isArray(b.log)) b.log = [];
-    if (!b.beat) b.beat = Number(b.round) || 0;
-    if (b.beatInRound == null) b.beatInRound = 0;
-    if (!b.beatsPerRound) b.beatsPerRound = Combat.BEATS_PER_ROUND;
-    if (!b.plans || typeof b.plans !== 'object') b.plans = {};
-    if (!Array.isArray(b.itemUses)) b.itemUses = [];
-    b.allies.concat(b.enemies).forEach(f => {
-        if (!f) return;
-        if (!f.cd) f.cd = {};
-        if (!f.uses) f.uses = {};
-        if (f.guardBeat == null) f.guardBeat = -1;
-        // v2.5 新增字段：旧存档没有它们，缺一个就会在结算时崩在 undefined 上
-        if (f.shield == null) f.shield = 0;
-        if (!Array.isArray(f.status)) f.status = [];
-        if (!Array.isArray(f.mods)) f.mods = [];
-        if (!Array.isArray(f.items)) f.items = [];
-        f._cards = null;          // 解析缓存不跨档，读档后重算
-    });
-    return b;
-}
-
-function save() {
-    try { if (persist) persist(battle); } catch (e) { /* noop */ }
 }
 
 /* ---------------------------------------------------------------- 信号 */
@@ -187,28 +151,6 @@ export function restorePending(enc) {
 export function dropPendingEncounter() {
     const r = clearPendingEncounter();
     persistPending(null);
-    return r;
-}
-
-/**
- * 用待战信号直接开战（对战按钮点下去就是这一步）。
- * 开成功后清掉信号，避免同一场被点两次。
- */
-export function startPendingBattle(opts = {}) {
-    // 已经有一场打到一半：不许被新信号顶掉，否则玩家的局凭空消失
-    if (battle && !battle.over) return { ok: false, reason: 'in-battle' };
-    const p = getPendingEncounter();
-    if (!p || !Array.isArray(p.enemies) || !p.enemies.length) {
-        return { ok: false, reason: 'no-signal' };
-    }
-    const r = startBattle({
-        ...opts,
-        enemies: p.enemies,
-        // 信号里的临时友方（AI 现场生成）；显式传 friends 时以调用方为准
-        friends: (Array.isArray(opts.friends) && opts.friends.length) ? opts.friends : (p.allies || []),
-        name: opts.name || '遭遇战',
-    });
-    if (r.ok) clearPendingEncounter();
     return r;
 }
 
@@ -252,16 +194,6 @@ export function heroFighter() {
         // 消耗品也进卡池（v2.7）：从背包里按可结算数值筛出来的
         items: Array.isArray(snap.items) ? snap.items : [],
     };
-}
-
-/**
- * 一场战斗里的主角（v2.17）。
- * 以前各处都写 `battle.allies[0]`，一旦有队友加入，「第 0 个还一定是玩家吗」
- * 就变成隐性约定。统一从这里取，配牌 / 卡池 / 写回都不会认错人。
- */
-export function heroIn(st) {
-    const list = (st && Array.isArray(st.allies)) ? st.allies : [];
-    return list.find(f => f && f.id === 'hero') || list[0] || null;
 }
 
 /**
@@ -450,123 +382,6 @@ export function suggestEnemy(spec) {
 }
 
 /**
- * 开一场战斗。
- *
- * v2.17 单位来源（用户 2026-12-11 定）：
- *   主角      heroFighter()      ← 插件角色页快照（含装备词条与技能）
- *   卡内队友  partyFighters()    ← MVU 队伍容器，数值即玩家在状态栏看到的
- *   临时友方  opts.friends[]     ← 正文 AI 现场生成（已由信号层夹紧）
- *   敌人      opts.enemies[]     ← 正文 AI 现场生成（已由信号层夹紧）
- *
- * @param {object} opts { enemies:[{name,level,...}], friends?:[{name,level}], name, seed, allies? }
- *   allies 仅在调试/测试时显式传入完整名单（第 0 位当主角），正常流程不要用它。
- */
-export function startBattle(opts = {}) {
-    const hero = heroFighter();
-    if (!hero) { lastError = 'no-hero'; return { ok: false, reason: 'no-hero' }; }
-    const enemies = (opts.enemies || []).map(e => (e && e.attrs ? e : suggestEnemy(e)));
-    if (!enemies.length) { lastError = 'no-enemies'; return { ok: false, reason: 'no-enemies' }; }
-
-    const allies = buildAllies(hero, opts);
-
-    battle = Combat.buildEncounter({
-        name: opts.name || '遭遇战',
-        seed: opts.seed || (Date.now() + '#' + enemies.map(e => e.name).join(',')),
-        allies,
-        enemies,
-        tactic: opts.tactic || 'focus',
-        scale: scaleOf(),      // 这张卡的评级表 / 层级系数 / 减伤分母
-    });
-    save();
-    lastError = '';
-    setBoard({
-        kind: 'fighting', at: Date.now(), name: battle.name,
-        enemies: (battle.enemies || []).map(e => ({ name: e.name, level: e.level })),
-    });
-    return { ok: true, state: battle };
-}
-
-/** 打一个回合。orders 为空 = 双方全部普攻。 */
-export function act(orders = []) {
-    if (!battle) return { ok: false, reason: 'no-battle' };
-    if (battle.over) return { ok: false, reason: 'already-over' };
-    Combat.round(battle, orders);
-    save();
-    return { ok: true, state: battle, over: battle.over, outcome: battle.outcome };
-}
-
-/**
- * 收战：战报入队 + 生命写回。
- * @returns {object} { ok, report, queued }
- */
-export function finishBattle(opts = {}) {
-    if (!battle) return { ok: false, reason: 'no-battle' };
-    if (!battle.over) Combat.finish(battle, opts.outcome || '停战');
-
-    // 经验按世界规则包的成长规则算（不是插件自己拍的数字）
-    try {
-        let pg = null;
-        try { pg = packRef ? (packRef() || {}).progression : null; } catch (_) { pg = null; }
-        const exp = Combat.expFromBattle(battle, pg);
-        if (exp > 0) battle.rewards = Object.assign({}, battle.rewards || {}, { exp });
-    } catch (_) { /* noop */ }
-
-    const text = Combat.report(battle);
-    let queued = false;
-    if (text && opts.silent !== true) {
-        try { queued = queueSection('battle', [text]); } catch (e) { lastError = String(e && e.message || e); }
-    }
-    // 只写主角的 HP/MP/SP。
-    // 队友（卡内）与临时友方（AI 生成）的当前值不在这份 stat_data 的主角落上：
-    // 硬写会造出幽灵字段，卡脚本解析到未知键可能整楼报错。
-    try {
-        const h = heroIn(battle);
-        if (commitFn && h) commitFn([h]);
-    } catch (e) { lastError = String(e && e.message || e); }
-    // 存档一条战斗记录（插件页的「战斗记录」用它渲染结算面板）
-    try {
-        const rec = recordOf(battle, {
-            scene: battle.scene || opts.scene || '',
-            report: text,
-            exp: battle.rewards && battle.rewards.exp,
-            loot: battle.rewards && battle.rewards.loot,
-        });
-        // finishBattle 是同步接口（调用方直接读返回值），所以这里不 await：
-        // 记录写盘失败不影响收战结果，最多丢一条历史。
-        Promise.resolve(pushBattleRecord(rec)).catch(() => {});
-    } catch (e) { lastError = String(e && e.message || e); }
-    // 用掉的消耗品：收战统一扣数量（战斗中途写 MVU 会和战斗副本打架）
-    try {
-        const uses = Array.isArray(battle.itemUses) ? battle.itemUses : [];
-        if (uses.length && consumeFn) consumeFn(uses);
-        battle.itemUses = [];
-    } catch (e) { lastError = String(e && e.message || e); }
-
-    const done = { report: text, state: battle, queued };
-    // 结果牌：玩家打完就把「胜利 / 失败 + 战报」留在原地，点开就能看。
-    const outcome = String(battle.outcome || opts.outcome || '战斗结束');
-    const aliveFoes = (battle.enemies || []).filter(e => e && e.alive).length;
-    setBoard({
-        kind: 'result', at: Date.now(), outcome,
-        win: aliveFoes === 0, report: text || '',
-        enemies: (battle.enemies || []).map(e => ({ name: e.name, level: e.level })),
-    });
-    persistPending(null);          // 这场已经结算，待战作废
-    battle = null;
-    save();
-    return { ok: true, ...done };
-}
-
-export function abortBattle() {
-    // 放弃 ≠ 打完：待战恢复成「可再次进入」，牌子继续挂着
-    const name = battle ? battle.name : '';
-    battle = null;
-    save();
-    setBoard({ kind: 'pending', at: Date.now(), name, resumed: true });
-    return { ok: true };
-}
-
-/**
  * 逃跑检定（玩家没点交战牌就直接回复时由事件层调用）。
  *
  * 公式与卡内「逃跑」动作牌完全一致：d20 + 敏捷 > 12 + 目标敏捷。
@@ -576,7 +391,7 @@ export function abortBattle() {
  */
 export function attemptFlee() {
     const p = getPendingEncounter();
-    if (battle) return { ok: false, reason: 'in-battle' };
+    if (isBattlingV7()) return { ok: false, reason: 'in-battle' };
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
 
     const hero = heroFighter();
@@ -609,8 +424,6 @@ export function attemptFlee() {
     }
     return { ok: true, escape, line, total, dc };
 }
-
-export function getBattleState() { return battle; }
 
 /* ============================ v7 真实战斗 ============================ */
 
@@ -810,6 +623,54 @@ export function setV7Tactic(t) {
     saveV7();
     return { ok: true, tactic: battleV7.tactic };
 }
+/**
+ * 指定某个队友的支援目标（优先于集火）。传空 targetId = 取消。
+ * 与引擎 aiTargetIds 的 support 分支同口径：只在可达窗口里生效。
+ */
+export function setV7Support(allyId, targetId) {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    if (!battleV7.support || typeof battleV7.support !== 'object') battleV7.support = {};
+    const a = String(allyId || '');
+    if (!a) return { ok: false, reason: 'no-ally' };
+    if (targetId) battleV7.support[a] = String(targetId);
+    else delete battleV7.support[a];
+    saveV7();
+    return { ok: true, support: { ...battleV7.support } };
+}
+/**
+ * 调整我方站位：只换 pos，不动先攻顺序。
+ * 单体技能的可达窗口按 pos 排序取前 3 名存活，所以换位立刻生效。
+ */
+export function reorderV7(id, dir) {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    const list = (battleV7.allies || []).filter(f => f && f.alive).slice().sort((a, b) => (a.pos || 0) - (b.pos || 0));
+    const i = list.findIndex(f => f.id === id);
+    const j = i + (Number(dir) < 0 ? -1 : 1);
+    if (i < 0) return { ok: false, reason: 'not-found' };
+    if (j < 0 || j >= list.length) return { ok: false, reason: 'edge' };
+    const tmp = list[i].pos;
+    list[i].pos = list[j].pos;
+    list[j].pos = tmp;
+    saveV7();
+    return { ok: true, order: (battleV7.allies || []).slice().sort((a, b) => (a.pos || 0) - (b.pos || 0)).map(f => f.id) };
+}
+/** 我方战果统计（结算面板 / 角色页用）。 */
+export function statV7() {
+    const s = battleV7 && battleV7.stat;
+    return s ? { ...s } : null;
+}
+/** 敌方意图预告：[{ id, name, intent, kind }] */
+export function intentsV7() {
+    if (!battleV7) return [];
+    return (battleV7.enemies || []).filter(f => f && f.alive).map(f => ({
+        id: f.id, name: f.name, intent: f.intent || '', kind: f.intentKind || 'idle', card: f.intentCard || '',
+    }));
+}
+/** 当前生效的光环（含装备光环与技能光环）。 */
+export function aurasV7() {
+    if (!battleV7 || !Array.isArray(battleV7.auras)) return [];
+    return battleV7.auras.map(a => ({ ...a, entries: (a.entries || []).map(x => ({ ...x })) }));
+}
 export function finishBattleV7(opts = {}) {
     if (!battleV7) return { ok: false, reason: 'no-battle' };
     if (!battleV7.over) CombatV7.finish(battleV7, opts.outcome || '停战');
@@ -865,128 +726,12 @@ export function getV7Diag() {
 }
 export { v7Hero as heroV7 };
 
-
-/* ---------------------------------------------------------------- 配牌（v2.1） */
-
-/** 主角可用的卡（卡池用）。没开战也能取，准备屏要它。 */
-export function heroCards() {
-    const me = heroIn(battle);
-    // 卡面文案必须取「当前」的快照：
-    // 战斗存档里存的是开战那一刻的技能副本，旧档 / 重进会话后它们没有描述，
-    // 卡池就会退回「常规攻击 / 自身增益」——玩家会以为描述丢了。
-    // 只补展示字段（desc / effects / type / tags），数值仍用战斗副本，避免中途改数。
-    const live = {};
-    try {
-        const snap = snapFn ? snapFn() : null;
-        ((snap && snap.skills) || []).forEach(s => { if (s && s.name) live[s.name] = s; });
-        ((snap && snap.items) || []).forEach(s => { if (s && s.name) live[s.name] = s; });
-    } catch (_) { /* noop */ }
-
-    const f = me || heroFighter();
-    if (!f) return [];
-    return Combat.cardsOf(f).map(c => {
-        const s = live[c.name];
-        const card = Object.assign({}, c);
-        if (!s) return card;
-        if (!card.desc) card.desc = s.desc || '';
-        if (!card.effectText) card.effectText = s.effectText || '';
-        if (!card.type) card.type = s.type || '';
-        if (!card.effects || !card.effects.length) card.effects = s.effects || [];
-        if (!card.tags || !card.tags.length) card.tags = s.tags || [];
-        return card;
-    });
-}
-
-/** 某个单位当前可用的卡（队友/敌人自动配牌展示用）。 */
-export function cardsOfUnit(id) {
-    const f = battle ? Combat.findFighter(battle, id) : null;
-    return f ? Combat.cardsOf(f).map(c => Object.assign({}, c)) : [];
-}
-
-/** 预检：只算，不改状态。UI 拿它灰化槽位。 */
-export function previewDeck(deck) {
-    if (!battle) return { ok: false, reason: 'no-battle', slots: [] };
-    return Combat.validateDeck(battle, deck, heroIn(battle));
-}
-
-/** 写入本轮配牌（主角）。 */
-export function planBattle(deck) {
-    if (!battle) return { ok: false, reason: 'no-battle' };
-    if (battle.over) return { ok: false, reason: 'already-over' };
-    const r = Combat.plan(battle, deck);
-    save();
-    return r;
-}
-
-/** 战斗策略：集火 focus / 分散 spread / 护佑 guard。影响我方挑目标。 */
-export function setTactic(t) {
-    if (!battle) return { ok: false, reason: 'no-battle' };
-    battle.tactic = (t === 'spread' || t === 'guard') ? t : 'focus';
-    save();
-    return { ok: true, tactic: battle.tactic };
-}
-
-/**
- * 引擎侧自动配牌（UI「自动配牌」按钮用）。
- * 与队友/敌人开局自动配牌走同一套规则，所以玩家按出来的牌和自己不看时的
- * 队友排法是一致的，不会出现「手动自动两套强度」。
- * @returns {Array<{attack:object|null, action:object|null}>}
- */
-export function autoDeck(id) {
-    if (!battle) return [];
-    const f = id ? Combat.findFighter(battle, id) : heroIn(battle);
-    if (!f) return [];
-    return Combat.autoDeal(battle, f).map(b => ({
-        attack: b.attack ? Combat.asCard(f, b.attack) : null,
-        action: b.action ? Combat.asCard(f, b.action) : null,
-    }));
-}
-
-/** 推一击。返回本击新增的战报行，供 UI 逐条演出。 */
-export function stepBattle() {
-    if (!battle) return { ok: false, reason: 'no-battle' };
-    if (battle.over) return { ok: false, reason: 'already-over' };
-    const beforeLine = battle.lines.length;
-    const beforeEv = (battle.events || []).length;
-    Combat.step(battle);
-    save();
-    return {
-        ok: true, state: battle, over: battle.over, outcome: battle.outcome,
-        lines: battle.lines.slice(beforeLine),
-        events: (battle.events || []).slice(beforeEv),
-    };
-}
-
-/** 推完本轮（3 击）。 */
-export function runRoundBattle() {
-    if (!battle) return { ok: false, reason: 'no-battle' };
-    if (battle.over) return { ok: false, reason: 'already-over' };
-    const beforeLine = battle.lines.length;
-    const beforeEv = (battle.events || []).length;
-    Combat.runRound(battle);
-    save();
-    return {
-        ok: true, state: battle, over: battle.over, outcome: battle.outcome,
-        lines: battle.lines.slice(beforeLine),
-        events: (battle.events || []).slice(beforeEv),
-    };
-}
-
-/** 当前战斗的战报（UI 预览用，不消费状态）。 */
-export function battleReport() {
-    return battle ? Combat.report(battle) : '';
-}
-export function isBattling() { return (!!battle && !battle.over) || isBattlingV7(); }
-export function getCombatDiag() { return { installed, active: !!battle, round: battle ? battle.round : 0, lastError }; }
+export function isBattling() { return isBattlingV7(); }
 
 export default {
-    installCombatLink, heroFighter, suggestEnemy, startBattle, act, finishBattle,
-    abortBattle, getBattleState, isBattling, getCombatDiag, battleReport,
-    // v2.1 配牌
-    normalizeBattle, heroCards, cardsOfUnit, previewDeck, planBattle, setTactic, autoDeck,
-    stepBattle, runRoundBattle,
+    installCombatLink, heroFighter, suggestEnemy, isBattling, attemptFlee,
     // v2.17 单位来源
-    heroIn, partyFighters, suggestAlly,
+    partyFighters, suggestAlly,
     // v7 真实战斗页
     startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
     heroV7, cardsV7, playCardV7, skipV7, autoV7, setV7Focus, setV7Tactic,
