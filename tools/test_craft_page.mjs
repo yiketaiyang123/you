@@ -72,6 +72,8 @@ const html = renderToHTML(ctx);
 ok(html.includes('锻造') && html.includes('炼金') && html.includes('裁缝'), '工艺方式按钮齐全');
 ok(html.includes('身份') && html.includes('锻造师'), '身份职业条读取快照');
 ok(html.includes('data-craft-category') && html.includes('剑'), '产物大类与具体形态可选');
+ok(!/data-craft-pick="quality"/.test(html), '品质不能由玩家点选');
+ok(html.includes('目标品质'), '品质由材料推导并展示');
 ok(html.includes('生产技能'), '生产技能栏');
 ok(html.includes('铁匠之魂'), '生产被动进入技能栏');
 ok(html.includes('精炼淬火'), '生产主动进入技能栏');

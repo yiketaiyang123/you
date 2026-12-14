@@ -29,6 +29,33 @@ function esc(x) { return ctx?.esc?.(x) ?? String(x ?? ''); }
 function toast(m, t) { try { ctx?.toast?.(m, t); } catch (_) { /* noop */ } }
 function num(v, d) { const n = Number(v); return isFinite(n) ? n : (d || 0); }
 
+function qualityOrder() {
+    const q = tables().qualities;
+    return Array.isArray(q) && q.length ? q : QUALITIES;
+}
+function qualityRank(q) {
+    const i = qualityOrder().indexOf(String(q || ''));
+    return i < 0 ? 0 : i;
+}
+/** 品质由材料推导：优先取“有至少两种不同材料”的最高品质档；没有成对材料时取最高材料品质。 */
+function deriveQuality(mats) {
+    const groups = {};
+    const order = qualityOrder();
+    (mats || []).forEach(m => {
+        if (!m || !m.name) return;
+        const it = bagItems().find(x => x.name === m.name);
+        const q = it?.quality || form?.quality || '普通';
+        if (!groups[q]) groups[q] = new Set();
+        groups[q].add(m.name);
+    });
+    let paired = '';
+    order.forEach(q => { if ((groups[q]?.size || 0) >= 2) paired = q; });
+    if (paired) return paired;
+    let highest = '';
+    order.forEach(q => { if ((groups[q]?.size || 0) > 0) highest = q; });
+    return highest || '普通';
+}
+
 function snapshot() {
     try { return ctx?.items?.snapshot?.() || null; } catch (_) { return null; }
 }
@@ -73,6 +100,7 @@ function ensureScope() {
         lastRes = null;
     }
     if (!form) form = defaultForm();
+    form.quality = deriveQuality(form.mats);
 }
 function bagItems() {
     const s = snapshot();
@@ -334,7 +362,7 @@ function html() {
     const t = tables();
     const s = snapshot();
     const hasMats = materialItems().length > 0;
-    const pick = (field) => chipRow(field, field === 'type' ? t.types : t.qualities, form[field]);
+    const pick = (field) => chipRow(field, field === 'type' ? t.types : [], form[field]);
     return `<div class="wx-craft wv-craft">
         ${methodBar()}
         ${profBar()}
@@ -344,7 +372,7 @@ function html() {
         <div class="craft-target">
             ${categoryRow()}
             <div class="craft-target-row"><span>产出</span><div class="wx-chips">${pick('type')}</div></div>
-            <div class="craft-target-row"><span>品质</span><div class="wx-chips">${pick('quality')}</div></div>
+            <div class="craft-quality">目标品质 <b>${esc(form.quality || '普通')}</b><small>由投入材料品质推导；至少两种不同名称的同品质材料才不会降级</small></div>
             <input class="wx-input" data-craft-name value="${esc(form.name || '')}" placeholder="产出名称（留空自动命名）" aria-label="产出名称">
         </div>
         ${s ? '' : '<div class="wx-char-empty">未检测到 MVU 变量，工坊暂时不可用。</div>'}
@@ -372,6 +400,7 @@ function materialTraits(it) {
 }
 
 function collectSpec() {
+    form.quality = deriveQuality(form.mats);
     const mats = (form.mats || []).map(m => {
         const it = bagItems().find(x => x.name === m.name);
         return {
