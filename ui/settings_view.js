@@ -1368,10 +1368,10 @@ async function onClick(e) {
                 break;
             }
             try {
-                if (ctx.switchTab) ctx.switchTab('combat');
-                else ctx.openPanel?.('combat');
+                if (ctx.openPanel) ctx.openPanel('combat');
+                else if (ctx.switchTab) ctx.switchTab('combat');
             } catch (_) { /* noop */ }
-            toast('测试遭遇已生成：点「进入交战」开始', 'ok');
+            toast('测试对战已打开：直接打，或回简报看阵容', 'ok');
             break;
         }
         case 'reinjectCombat': {

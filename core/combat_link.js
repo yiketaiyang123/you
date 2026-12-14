@@ -686,7 +686,8 @@ export function startBattleV7(opts = {}) {
  * 有真实角色快照时用真实角色；没有时给一套完整测试角色，保证功能能手动验。
  */
 export function startTestBattleV7(opts = {}) {
-    const realHero = heroFighter();
+    // 测试入口固定用测试角色：真实角色当前 HP 可能已是 0（刚倒地/存档残留），
+    // 拿它做测试会在第一次敌方行动就直接全灭，测不到牌和界面。
     const testHero = {
         id: 'hero',
         name: '测试者',
@@ -739,7 +740,8 @@ export function startTestBattleV7(opts = {}) {
     ];
     const r = startBattleV7({
         ...opts,
-        hero: realHero || testHero,
+        hero: testHero,
+        allies: [testHero],
         enemies,
         name: opts.name || '测试遭遇 · 手动战斗',
         test: true,
