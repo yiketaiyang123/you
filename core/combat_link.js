@@ -357,6 +357,7 @@ export function suggestEnemy(spec) {
     return {
         id: s.id || s.name,
         name: s.name || '敌人',
+        boss: s.boss === true || s.isBoss === true,
         side: 'enemy',
         level,
         tier,
@@ -436,6 +437,7 @@ function toV7Unit(spec, side, pos) {
         id: String(s.id || s.name || (side + ':' + pos)),
         name: String(s.name || '无名者'),
         side,
+        boss: s.boss === true || s.isBoss === true,
         pos: Math.max(1, Math.round(Number(s.pos) || pos)),
         level: Math.max(1, Math.round(Number(s.level) || 1)),
         attrs,

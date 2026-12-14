@@ -1,0 +1,292 @@
+import { LEXICON_BY_ID } from '../src/lexicon_data.js';
+
+const modes=['标准','极致','精简'];
+const key='woa.battle.visuals.v1';
+export function modeIndex(next) {
+    try {
+        if (next != null) localStorage.setItem(key,String(next));
+        const i=Number(localStorage.getItem(key));
+        if (modes[i]) return i;
+    } catch { /* private browsing */ }
+    return next ?? 0;
+}
+export function setMode(root,mode,speed) {
+    if(!root) return;
+    root.dataset.detail=String(mode);
+    root.style.setProperty('--tempo',String(speed));
+    const button=root.querySelector('[data-v7="visuals"]');
+    if(button) button.textContent='特效 · '+modes[mode];
+}
+export const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const many=(n,draw)=>Array.from({length:n},(_,i)=>draw(i,360*i/n)).join('');
+const palette={
+    fire:'#ff8951',ice:'#88e4ff',wind:'#69ffd8',stone:'#ffcb77',void:'#ca91ff',
+    heal:'#70ffc0',ward:'#83baff',steel:'#ffe2a0',retort:'#ff8389'
+};
+const affinity={__proto__:null,STR:'fire',AGI:'wind',CON:'stone',INT:'ice',PER:'void',力量:'fire',敏捷:'wind',体质:'stone',智力:'ice',精神:'void',灼热:'fire',锐风:'wind',磐岩:'stone',冰冷:'ice',幽冥:'void',str:'fire',agi:'wind',con:'stone',int:'ice',spi:'void',per:'void'};
+export function school(card,rs,ev={}) {
+    if(ev.heal || card?.heal) return 'heal';
+    if(ev.shield || ev.kind==='guard' || ev.kind==='cover' || ev.kind==='defend') return 'ward';
+    if(['counter','assist','thorns','interrupt'].includes(ev.kind)) return 'retort';
+    const elem=rs.map(r=>affinity[r.id.split('_').at(-1)]).find(Boolean);
+    return affinity[card?.visualElement] || affinity[card?.dmgType] || elem || affinity[card?.attr] ||
+        (rs[0]?.group==='bloom'?'heal':rs[0]?.group==='ward'?'ward':'steel');
+}
+export function avatarState(f,leader) {
+    const effects=(f.status||[]).map(x=>LEXICON_BY_ID.get(x.lexId)).filter(Boolean);
+    const bound=effects.some(e=>['interrupt_action','disrupt_attack','suppress_both'].includes(e.hook));
+    const dot=effects.find(e=>e.hook==='dot_pct');
+    const c=palette[affinity[dot?.id.split('_').at(-1)] || 'void'];
+    return `<span aria-hidden="true" class="vt-state">${f.hp?.cur<=f.hp?.max*.25?'<i class="vt-low"></i>':''}
+        ${f.shield>0?'<i class="vt-shield"></i>':''}${leader?'<i class="vt-crown">♛</i>':''}
+        ${dot?`<i class="vt-dot" style="color:${c}"></i>`:''}
+        ${bound?'<i class="vt-chain"></i>':''}<i class="vt-reticle"></i></span>`;
+}
+const ring=`<g stroke="currentColor" fill="none"><circle r="96"/><circle r="89" stroke-dasharray="1 3" stroke-width="4"/>
+    <circle r="81"/><circle r="54"/>${many(12,(_,a)=>`<path transform="rotate(${a})" d="M0-94L5-71 0-54-5-71Z M-18-79L0-64 18-79"/>`)}
+    <path d="M0-80L69 40H-69ZM0 80L69-40H-69Z"/></g>`;
+const tower=`<path d="M0 0V-105H6V-145L13-152 19-212 25-152 32-145V-107H40V0ZM39 0V-73L49-91V-135L55-168 61-135V-95L82-68V0Z"/>
+    <path stroke="#e6c081" stroke-width="2" d="M15-120v13m8-13v13m-8 9v9m8-9v9m30-21v10m5-10v10M18-211v-12m-5 6h10"/>`;
+export function arenaArt(){
+    return `<div class="vt-hall" aria-hidden="true">
+    <svg class="vt-land" viewBox="0 0 840 320" preserveAspectRatio="none">
+    <path fill="#303449" d="M0 120L101 66 194 142 224 124 310 175 380 150 452 171 583 106 619 121 716 56 840 136V320H0Z"/>
+    <path fill="#181e31" d="M0 130L118 164 211 135 333 211 490 197 596 167 658 181 783 115 840 129V320H0Z"/>
+    ${[1,-1].map(d=>`<g transform="translate(${d===1?0:840} 0) scale(${d} 1)">
+    <g fill="#161727" transform="translate(177 213) scale(.51)">${tower}</g>
+    <g fill="#0e1221" transform="translate(50 240)">${tower}</g>
+    <path fill="#0a0d18" d="M0 176L105 202 148 194 205 211 318 219 430 219V320H0Z"/>
+    <path d="M110 207L345 217M35 205L352 220M0 231L368 221M16 304L370 223M200 320L390 223M338 320L408 223" stroke="#807055" opacity=".36"/>
+    <path fill="#080a13" d="M0 0H296Q19 56 37 224L48 320H0Z"/>
+    <path d="M310 0Q10 60 47 260M335 0Q28 58 56 238M42 114L56 144 44 184 31 148Z" stroke="#d4ad6e" opacity=".52"/>
+    </g>`).join('')}</svg>
+    <div class="vt-haze"></div>
+    <div class="vt-floor"><svg viewBox="-100 -100 200 200">${ring}</svg></div>
+    <div class="vt-motes">${many(30,i=>`<i style="left:${(i*61.8)%100}%;top:${30+i*i*13%70}%;animation-delay:-${i*.53}s"></i>`)}</div>
+    ${many(4,i=>`<i class="vt-corner" style="transform:scale(${i%2?-1:1},${i>1?-1:1});${i%2?'right':'left'}:6px;${i>1?'bottom':'top'}:6px"></i>`)}
+    </div><div class="vt-intro"></div>`;
+}
+export function opening(field,st){
+    if(!field || reduced()) return;
+    const box=field.querySelector('.vt-intro');
+    if(!box) return;
+    field.closest('.btl')?.classList.add('vt-launch');
+    box.onanimationend=box.onanimationcancel=()=>field.closest('.btl')?.classList.remove('vt-launch');
+    box.innerHTML='<strong></strong><span></span>';
+    box.firstChild.textContent=st.name || '遭遇战';
+    box.lastChild.textContent='第 '+st.round+' 回合  ·  '+(st.order?.[0]?.name || '双方')+' 先攻';
+    box.classList.remove('visible');void box.offsetWidth;box.classList.add('visible');
+}
+export function outcome(title){
+    const defeat=title==='战败';
+    return `<div class="vt-emblem ${defeat?'lost':''}" aria-hidden="true"><svg viewBox="-100 -100 200 200">${ring}</svg><b>${defeat?'✧':title==='胜利'?'♛':'◇'}</b></div>`;
+}
+
+
+// Layer coordinates stay local to the battle shadow root.
+function point(layer,node){
+    const o=layer.getBoundingClientRect(),r=node?.getBoundingClientRect();
+    if(!r?.width || !r.height) return null;
+    return [r.left+r.width/2-o.left,r.top+r.height/2-o.top];
+}
+function transient(layer,cls,ms,x=0,y=0) {
+    const el=document.createElement('div');
+    el.className='vt-transient '+cls;
+    el.style.cssText=`left:${x}px;top:${y}px;--life:${ms}ms`;
+    el.onanimationend=e=>{if(e.target===el)el.remove()};
+    const old=layer.querySelectorAll('.vt-transient');
+    if(old.length>=16) old[0].remove();
+    layer.appendChild(el);
+    return el;
+}
+const heads={
+    fire:'M-35 2Q-17 0-26-8Q-11-3-13-10Q17-3 6 6Q-3 14-24 6L-14 4Z',
+    ice:'M-28 0L-9-7 14 0-9 7ZM-9-7V7M-28 0H14',
+    stone:'M-14-6L-5-11 9-7 13 3 4 10-9 7ZM-14-6L4 0 9-7M4 0V10',
+    wind:'M-20-22Q31 0-20 22Q9 0-20-22ZM-30-18Q8 0-30 18',
+    void:'M-35-8Q-28 18-10-5A10 10 0 1 1-9 6Q-24 12-35-8Z',
+    heal:'M-4-11H4V-4H11V4H4V11H-4V4H-11V-4H-4Z',
+    ward:'M-10-9L0-14 10-9V9L0 14-10 9ZM-5-5L0-8 5-5V5L0 8-5 5Z',
+    steel:'M-31 0L-14-4 16 0-14 4Z',
+    retort:'M-28 6L-8-5-10 1 18-6-4 7-3 2Z'
+};
+export function flight(layer,source,target,type,level,ms,mode,miss){
+    if(!layer || reduced() || mode===2) return false;
+    const from=point(layer,source),to=point(layer,target);
+    if(!from || !to) return false;
+    const [x,y]=from,[tx,ty]=to;
+    const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy);
+    if(len<8) return false;
+    const el=transient(layer,'vt-flight',ms);
+    el.style.color=palette[type];
+    const endX=tx+(miss?(tx>layer.clientWidth/2?-36:36):0);
+    const count=mode===1?Math.min(4,1+Math.floor(level/2)):level>=5?2:1;
+    const bend=Math.min(len*.32,95);
+    el.innerHTML=`<svg width="100%" height="100%" fill="none" stroke-linecap="round">
+    ${many(count,i=>{
+        const h=(i%2===0?1:-1)*bend*(.48+.32*i);
+        const path=`M${x} ${y}Q${(x+endX)/2-h*dy/len} ${(y+ty)/2+h*dx/len} ${endX} ${ty}`;
+        return `<g opacity="${i?.72:1}">
+          <path d="${path}" stroke="currentColor" stroke-width="${i?2:5}" opacity=".32" pathLength="100" class="vt-streak"/>
+          <path d="${path}" stroke="currentColor" stroke-width="1.6" pathLength="100" class="vt-streak"/>
+          <path d="${path}" stroke="#fff9db" stroke-width=".9" pathLength="100" class="vt-streak"/>
+          <g class="vt-head" style="offset-path:path('${path}')"><path d="${heads[type]}" fill="currentColor" stroke="white" stroke-width="1.1" transform="scale(${i?.55:.72+level*.07})"/><circle r="3" fill="#fff"/></g>
+        </g>`;
+    })}</svg>`;
+    return true;
+}
+export function feedback(layer,avatar,ev,type,dead,mode,speed){
+    if(!layer || reduced() || mode===2) return;
+    const p=point(layer,avatar);
+    if(!p) return;
+    const block=ev.mitigation || ev.shieldHit>0 || ev.kind==='guard' || ev.kind==='defend';
+    const crit=ev.crit?(ev.grade?.rate>=2?3:ev.grade?.rate>=1.6?2:1):0;
+    const el=transient(layer,'vt-contact', (dead?870:crit?660:485)/speed,...p);
+    el.style.color=block?palette.ward:crit?'#ffcb53':palette[type];
+    const n=mode===1?20:10;
+    const tag=[ev.mitigation?ev.mitigation+' −'+ev.mitigated:'',ev.shieldHit?'盾 −'+Math.round(ev.shieldHit):'',crit?ev.word:'',
+        ['counter','thorns','assist','interrupt','cover','guard'].includes(ev.kind)?ev.skill:'',
+        ev.shield?'盾 +'+Math.round(ev.shield):'',dead?'倒下':''].filter(Boolean).join(' · ');
+    if(tag){
+        const badge=document.createElement('b');badge.textContent=tag;
+        badge.style.left=Math.max(52-p[0],Math.min(layer.clientWidth-52-p[0],0))+'px';
+        el.appendChild(badge);
+    }
+    if(ev.kind==='miss')return;
+    const halo=document.createElement('div');
+    halo.className='vt-shards';
+    halo.innerHTML=`<svg viewBox="-60 -60 120 120" fill="none" stroke="currentColor">
+    ${block?'<path d="M0-34L30-17V17L0 34-30 17V-17Z" fill="#88ddff28" stroke-width="2"/>':''}
+    ${crit?'<circle r="31" stroke-width="2"/><circle r="36" stroke-dasharray="9 3"/>':''}
+    ${many(n,(i,a)=>`<path transform="rotate(${a})" d="M0-19L${i%3+1}-${29+i%5} 0-${37+(i*13)%22}Z" fill="currentColor" opacity="${.4+i%4*.19}"/>`)}
+    </svg>`;
+    el.appendChild(halo);
+    if(dead){
+        const ghost=avatar.cloneNode(true);
+        ghost.removeAttribute('data-av');
+        ghost.className='vt-ghost';
+        el.appendChild(ghost);
+    }
+    if(crit>=2 && mode===1){
+        const shock=transient(layer,'vt-shock',420/speed,...p);
+        if(crit===3) shock.innerHTML=`<svg width="100%" height="100%" stroke="#ffe4af" stroke-width="1" fill="none">${many(9,(_,a)=>`<path transform="rotate(${a})" d="M0 0L24 12 68 5 100 24 179 15 237 47M68 5L91-12 119-16"/>`)}</svg>`;
+    }
+}
+export function recoil(chip,before,ev,speed,mode){
+    if(!chip || reduced())return;
+    const bar=chip.querySelector('.bar.hp');
+    const cur=parseFloat(bar?.firstElementChild?.style.width);
+    if(before>cur){
+        const trail=document.createElement('span');
+        trail.className='vt-lag';
+        trail.style.cssText=`left:${cur}%;width:${before-cur}%;--life:${500/speed}ms`;
+        bar.appendChild(trail);
+    }
+    if(mode===2)return;
+    chip.classList.add(ev.kind==='miss'?'vt-dodge':ev.heal?'vt-recover':ev.value<0?'vt-hit':'vt-aegis');
+}
+
+
+export const theatreCSS=`
+#v7-root{--tempo:1;--spell:#e4bb73}
+.vt-hall,.vt-land,.vt-haze,.vt-motes,.vt-intro{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vt-hall{z-index:2;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,#665264 0,#29334a 39%,#101323 79%)}
+.vt-land{opacity:.88}
+.vt-haze{background:radial-gradient(ellipse 70% 19% at 50% 65%,color-mix(in srgb,var(--spell) 24%,transparent),transparent),linear-gradient(0deg,#090b16a6,transparent 60%);transition:opacity .4s}
+.vt-floor{position:absolute;left:50%;top:73%;width:min(71%,62vh);transform:translate(-50%,-50%) scaleY(.27);color:var(--spell);opacity:.46}
+.vt-floor svg{display:block;width:100%;animation:vr-orbit 95s linear infinite}
+.vt-motes i{position:absolute;width:2px;height:2px;background:#fff4d4;box-shadow:0 0 6px 1px var(--spell);border-radius:50%;animation:vt-drift 6s linear infinite}
+@keyframes vt-drift{0%{opacity:0;transform:translateY(24px)}42%{opacity:.87}100%{opacity:0;transform:translate(28px,-85px)}}
+.vt-corner{position:absolute;width:32px;height:20px;border-top:1px solid #d9b775;border-left:1px solid #d9b775}
+.vt-corner:after{content:"";position:absolute;top:2px;left:2px;width:5px;height:5px;transform:rotate(45deg);border:1px solid #dfbe80}
+.mid.v7-casting .vt-land{opacity:.34}
+.mid.v7-casting .vt-hall{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--spell) 26%,#101120),#080b14 74%)}
+.mid.v7-casting .vt-intro{display:none}
+.vt-intro{display:none;z-index:15}
+#field.vt-critical .vt-hall{animation:vt-dark calc(.38s / var(--tempo)) ease-out}
+@keyframes vt-dark{8%{filter:brightness(.28);transform:scale(1.06)}100%{filter:brightness(1);transform:scale(1)}}
+#v7-root[data-detail="1"] .vt-motes i:nth-child(3n){width:3px;height:3px;animation-duration:4s}
+#v7-root[data-detail="1"] .vt-haze{animation:vt-mist 6s ease-in-out infinite alternate}
+@keyframes vt-mist{to{opacity:.5;transform:scaleX(1.2)}}
+#v7-root .mid:has(.vt-intro.visible):not(.v7-casting) .fieldlog{transition:opacity .18s}
+#v7-root .vt-crown{left:45%;top:-12px;line-height:1}
+#v7-root .vt-launch .chip{animation:vt-march .45s ease-out both}
+#v7-root .vt-launch .chip:nth-child(even){animation-delay:.12s}
+@keyframes vt-march{from{opacity:0;transform:translateX(-14px)}}
+#result:has(.lost){background:radial-gradient(ellipse,#431b22e8,#09090bf7);backdrop-filter:grayscale(1) blur(6px)}
+#result:has(.lost) .rbox{border-color:#92494a}
+#result:has(.vt-emblem:not(.lost)) .rbox{box-shadow:0 0 65px #e9b04824}
+#result .rbox .rs{animation:vt-stats .4s .3s both}
+@keyframes vt-stats{from{opacity:0;transform:translateY(8px)}}
+.vt-hall .vt-land{pointer-events:none}
+@media(max-width:540px){.vt-land{width:100%;height:100%}.vt-floor{width:83%}}
+
+.vt-intro.visible{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(transparent,#070813cc,transparent);animation:vt-entry 1.45s both}
+.vt-intro strong{color:#fff0cd;font:600 clamp(18px,2.2vw,30px) var(--f-head);letter-spacing:.23em;text-shadow:0 0 15px #ffb960}
+.vt-intro span{font-size:12px;color:#edcf95;border-top:1px solid #ddbd7777;padding:6px 20px}
+@keyframes vt-entry{0%{opacity:0;scale:.9}20%,68%{opacity:1;scale:1}100%{opacity:0;scale:1.08;visibility:hidden}}
+#v7-root .vt-mode{flex:none;font:11px var(--f-ui);border:1px solid #93744188;padding:5px 9px;color:#e8cc93;border-radius:5px;background:#241e1a;cursor:pointer}
+@media(max-width:420px){.tools .tool-btn{display:none}.tools .brand{font-size:10px}.tools .vt-mode{margin-left:auto}}
+.chip .av{position:relative;overflow:visible}
+.chip .av .vt-state,.vt-state i{position:absolute;inset:-2px;pointer-events:none;border-radius:50%;display:block}
+.cur .vt-state{outline:1.5px dashed #ffe19c;outline-offset:2px}
+.vt-state .vt-low{box-shadow:0 0 12px #ff4a43,inset 0 0 8px #d30017;animation:vt-pulse 1s ease-in-out infinite alternate}
+.vt-state .vt-shield{border:2px solid #8cdaff;box-shadow:0 0 7px #46abff,inset 0 0 9px #78baff}
+.vt-state .vt-crown{top:-11px;left:52%;font:16px Georgia;color:#ffe396;text-shadow:0 1px 3px #351602}
+.chip:has(.vt-crown) .bar.hp{height:6px;outline:1px solid #ac8059}
+.vt-state .vt-dot{border:2px dotted currentColor;animation:vr-orbit 6s linear infinite;box-shadow:0 0 10px currentColor}
+.vt-chain:before,.vt-chain:after{content:"";position:absolute;inset:46% -5%;border:2px dashed #d4c9ee;background:#413057;transform:rotate(37deg)}
+.vt-chain:after{transform:rotate(-37deg)}
+.chip:is(.ff,.pick,.tgt) .vt-reticle{inset:-5px;background:repeating-conic-gradient(#ffe197 0deg 30deg,transparent 30deg 90deg);mask:radial-gradient(closest-side,transparent 83%,black 85%);animation:vr-orbit 4s linear infinite}
+.chip:is(.ff,.tgt) .vt-reticle{background:repeating-conic-gradient(#ff7161 0deg 44deg,transparent 44deg 90deg)}
+@keyframes vt-pulse{to{opacity:.45}}
+.bar.hp .vt-lag{position:absolute;top:0;bottom:0;background:#ffb775;transform-origin:left;animation:vt-lag var(--life) ease-out both}
+@keyframes vt-lag{0%,36%{scale:1 1}100%{scale:0 1}}
+.chip.vt-hit{animation:vt-kick calc(.26s / var(--tempo)) both}
+.chip.vt-dodge{animation:vt-step calc(.32s / var(--tempo)) both}
+.chip.vt-recover{animation:vt-green calc(.48s / var(--tempo)) both}
+.chip.vt-aegis{animation:vt-blue calc(.38s / var(--tempo)) both}
+@keyframes vt-kick{15%{filter:brightness(2.2);translate:-5px 0}50%{translate:3px 0}}
+@keyframes vt-step{35%{translate:14px 0;opacity:.55;filter:drop-shadow(-12px 0 3px #93bfff)}}
+@keyframes vt-green{30%{box-shadow:inset 0 0 18px #57e8a4aa}}
+@keyframes vt-blue{30%{box-shadow:inset 0 0 18px #56bff5aa}}
+#v7-root .cardwrap.pre{transform:translate(-50%,-50%) translate(var(--launch-x,0px),var(--launch-y,0px)) scale(.2) rotate(-10deg);opacity:.4}
+#v7-root .cardwrap.in{transition-duration:calc(.38s / var(--tempo)),calc(.17s / var(--tempo))}
+#v7-root .flipcard .inner{transition-duration:calc(.45s / var(--tempo))}
+#v7-root .cardwrap.pre .inner{transition:none}
+#v7-root .lane.vt-release .cardwrap{transform:translate(-50%,-50%) scale(.24);opacity:0;transition:all calc(.19s / var(--tempo)) ease-in}
+.lane.vt-release .vr-altar{opacity:.23;transition:opacity .24s}
+.vt-transient{position:absolute;pointer-events:none;animation:vt-life var(--life) linear both}
+.vt-flight{width:100%;height:100%;overflow:visible}
+.vt-flight svg{overflow:visible}
+.vt-head{offset-rotate:auto;offset-anchor:0px 0px;animation:vt-fly var(--life) linear both;filter:drop-shadow(0 0 5px currentColor)}
+.vt-streak{stroke-dasharray:42 142;animation:vt-tail var(--life) linear both}
+@keyframes vt-fly{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes vt-tail{from{stroke-dashoffset:42}to{stroke-dashoffset:-58}}
+@keyframes vt-life{0%,94%{opacity:1}100%{opacity:0}}
+.vt-contact b{position:absolute;white-space:nowrap;transform:translate(-50%,23px);font:600 12px var(--f-ui);text-shadow:0 1px 4px #000;background:#100f18df;padding:2px 6px;border-radius:4px}
+.vt-shards,.vt-ghost{position:absolute;translate:-50% -50%;animation:vt-break var(--life) ease-out both}
+.vt-shards{width:124px;filter:drop-shadow(0 0 4px currentColor)}
+.vt-ghost{width:40px;height:40px;border:1px solid #b8aaa3;background:#211e22;color:#ccc;border-radius:50%;display:grid;place-items:center;animation:vt-ash var(--life) ease-out both}
+.vt-ghost .vt-state{display:none}
+@keyframes vt-break{0%{scale:.25}28%{opacity:1}100%{scale:1.3;opacity:0}}
+@keyframes vt-ash{0%{clip-path:inset(0);opacity:1}100%{clip-path:inset(0 0 100%);opacity:0;transform:translateY(-38px) rotate(-22deg)}}
+.vt-shock{width:170vmax;height:170vmax;translate:-50% -50%;background:radial-gradient(circle,transparent 3%,#f6bc5930 5%,#07081770 22%);animation:vt-wave var(--life) both}
+.vt-shock svg{position:absolute;left:50%;top:50%;overflow:visible}
+@keyframes vt-wave{from{scale:.68;opacity:1}to{scale:1;opacity:0}}
+#floatLayer{overflow:hidden}
+#floatLayer .dmg{z-index:5}
+#floatLayer .dmg.crit{font-size:clamp(26px,4vw,52px);color:#ffe792}
+#result .rbox{max-height:90dvh;overflow:auto}
+.vt-emblem{position:relative;display:grid;place-items:center;width:88px;aspect-ratio:1;margin:0 auto 8px;color:#ffe1a0;animation:realm-land .65s both}
+.vt-emblem svg{position:absolute;width:100%;animation:vr-orbit 26s linear infinite}
+.vt-emblem b{font-size:28px;text-shadow:0 0 12px currentColor}
+.vt-emblem.lost,.rbox:has(.lost) .rt{color:#dc796e}
+.vt-emblem.lost{clip-path:polygon(0 0,53% 0,43% 50%,59% 43%,50% 100%,0 100%,0 0,58% 0,48% 47%,64% 40%,55% 100%,100% 100%,100% 0)}
+#v7-root:not([data-detail="1"]) .vt-motes i:nth-child(even),#v7-root[data-detail="2"] :is(.vt-motes,.vt-floor,.vr-altar,.vt-intro,.vt-shards,.halo,#fx){display:none}
+#v7-root[data-detail="2"] :is(.realm-sky,.realm-orbits,.vr-spin,.vt-reticle,.vt-dot,.vt-low){animation:none}
+@media(prefers-reduced-motion:reduce){.vt-motes,.vt-intro,.vt-floor{display:none!important}}
+`;
+export function light(field,type) {
+    field?.style.setProperty('--spell',palette[type] || palette.steel);
+}

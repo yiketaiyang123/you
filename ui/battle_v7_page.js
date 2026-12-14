@@ -1,3 +1,4 @@
+import { arenaArt, avatarState, feedback, flight, light, modeIndex, opening, outcome, recoil, reduced, school, setMode, theatreCSS } from './battle_theatre.js';
 import { realmKind, regalia, renderRealms, realmCSS } from './battle_realms.js';
 /**
  * ui/battle_v7_page.js — 真实战斗页（v7）
@@ -78,6 +79,8 @@ function fresh() {
         busy: false,
         token: 0,
         speed: 1,
+        detail: modeIndex(),
+        introduced: false,
         paused: false,
         auto: false,
         view: null,            // 演出期间的显示快照；null = 读真实状态
@@ -425,10 +428,11 @@ function chipHTML(f, st) {
         ? `<span class="intent ${f.intentKind === 'idle' ? 'def' : 'atk'}">${esc(f.intent)}</span>` : '';
     const res = isFoe ? '' : `<span class="c-res">MP ${Math.round(num(f.mp && f.mp.cur))} · SP ${Math.round(num(f.sp && f.sp.cur))}</span>`;
     const shield = num(f.shield) > 0 ? `<span class="c-res">盾 ${Math.round(num(f.shield))}</span>` : '';
+    const leader = isFoe && (f.boss || (num(f.level) >= 7 && st.enemies.every(x=>x.id===f.id || num(x.level)<num(f.level))));
     const ord = orderIds(st).indexOf(f.id) + 1;
     return `<div class="chip ${isFoe ? 'e' : 'a'}${f.alive ? '' : ' dead'}${active ? ' act cur' : ''}${focus ? ' ff' : ''}${pick ? ' pick' : ''}${sup ? ' sup' : ''}" data-chip data-id="${esc(f.id)}" style="--ec:${ecOf(f.id)}">`
         + `<span class="pos">${num(f.pos, 1)}</span>`
-        + `<div class="av" data-av="${esc(f.id)}"><span>${esc((f.name || '?').slice(0, 1))}</span></div>`
+        + `<div class="av" data-av="${esc(f.id)}"><span>${esc((f.name || '?').slice(0, 1))}</span>${avatarState(f,leader)}</div>`
         + '<div class="c-m">'
         + `<div class="c-n"><b>${esc(f.name)}</b><em>Lv${num(f.level, 1)}</em></div>`
         + `<div class="c-hp"><div class="bar hp"><i style="width:${pct(f.hp.cur, f.hp.max)}%"></i></div><span class="num">${Math.max(0, Math.round(num(f.hp.cur)))}</span></div>`
@@ -454,7 +458,7 @@ function centerChip(vp, chip, instant) {
     if (!vp || !chip) return 0;
     const target = chip.offsetLeft - (vp.clientWidth - chip.offsetWidth) / 2;
     const left = clamp(target, 0, Math.max(0, vp.scrollWidth - vp.clientWidth));
-    if (instant) vp.scrollLeft = left;
+    if (instant) vp.scrollTo({left, behavior:'instant'});
     else vp.scrollTo({ left, behavior: 'smooth' });
     return Math.abs((vp.scrollLeft || 0) - left) > 2 || !instant ? 1 : 0;
 }
@@ -619,6 +623,7 @@ function updateDockNav() {
     if (r) r.style.display = more ? '' : 'none';
 }
 function renderCtrl() {
+    setMode(q('#v7-root'), U.detail, U.speed);
     qa('#spdGrp button').forEach(b => b.classList.toggle('on', Number(b.getAttribute('data-sp')) === U.speed));
     const pz = q('#btnPause'); if (pz) pz.textContent = U.paused ? '继续' : '暂停';
     const ba = q('#btnAuto'); if (ba) ba.textContent = U.auto ? '手动操作' : '自动战斗';
@@ -723,6 +728,7 @@ function btlHTML(st) {
         + '<div class="axis-vp" id="axisVp"><div class="axl" id="axisList"></div></div></aside>'
         + '<div class="field" id="field"><div class="scene snow" id="scene"></div><div class="place-mark" id="placeMark">战场</div>'
         + '<div class="beam"></div><div class="glowfloor"></div><div class="horizon"></div><div class="grd"></div>'
+        + arenaArt()
         + '<div class="domain" id="domainLayer"></div>'
         + '<canvas id="fx"></canvas>'
         + '<div class="arena"><div class="lane" id="lane"><div class="halo"></div><div class="vr-altar"></div>'
@@ -906,7 +912,7 @@ function rboxHTML() {
     const inj = `<div class="inj"><div class="inj-hd">注入正文${r.queued ? '（已入队）' : (r.test ? '（测试战不回灌）' : '（未入队）')}</div>`
         + `<pre>${esc(r.report || '没有战报')}</pre></div>`;
     const digest = r.digest ? `<div class="digest"><div class="dg-hd">战报回顾 · 最近 28 条</div><pre>${esc(r.digest)}</pre></div>` : '';
-    return `<div class="rt">${esc(r.title)}</div><div class="rs">${sub}</div>`
+    return outcome(r.title) + `<div class="rt">${esc(r.title)}</div><div class="rs">${sub}</div>`
         + inj + digest
         + '<div class="rbtns"><button class="rbtn primary" data-v7="again">再打一场</button>'
         + '<button class="rbtn" data-v7="prep">回到简报</button>'
@@ -925,10 +931,11 @@ function toolsHTML(st) {
         + `<button class="${U.screen === 'btl' ? 'on' : ''}" data-v7="btl">交战</button>`
         + `<button class="${U.screen === 'char' ? 'on' : ''}" data-v7="char">角色</button>`
         + '</div><div class="spacer"></div>'
+        + '<button type="button" data-v7="visuals" class="vt-mode" title="切换特效档位：标准、极致、精简">特效</button>'
         + `<span class="tool-btn">${st ? '第 ' + num(st.round, 1) + ' 回合' : '待战'}</span></header>`;
 }
 function fullHTML(st, sig) {
-    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}${battlePolish}${runeCSS}${backCSS}${realmCSS}</style><div id="v7-root"><div id="app">`
+    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}${battlePolish}${runeCSS}${backCSS}${realmCSS}${theatreCSS}</style><div id="v7-root"><div id="app">`
         + toolsHTML(st)
         + `<div class="stage">${prepHTML(st, sig)}${btlHTML(st)}${charHTML(st)}</div>`
         + resultHTML()
@@ -987,6 +994,10 @@ function paint() {
         const holder = q('.scr[data-s="char"]');
         if (holder) holder.outerHTML = charHTML(st);
     } else if (v) {
+        if (!U.introduced && !v.over && !U.busy) {
+            U.introduced = true;
+            if (v.round === 1 && !v.actions && U.detail !== 2) opening(q('#field'),v);
+        }
         renderChips(v);
         renderAxis(v);
         renderStatusBar(v);
@@ -1010,6 +1021,8 @@ function paint() {
 }
 
 function resetForNewBattle() {
+    U.introduced = false;
+    setHTML('#floatLayer','');
     hideCard();
     stopTimers();
     U.paused = false;
@@ -1125,6 +1138,12 @@ function showCard(info, full) {
     const wrap = q('#cardwrap'), flip = q('#flipcard'), front = q('#frontFace');
     if (!wrap || !flip || !front) return;
     q('.mid')?.classList.add('v7-casting');
+    const start = info.source?.getBoundingClientRect(), stage = q('#field')?.getBoundingClientRect();
+    if (start && stage) {
+        wrap.style.setProperty('--launch-x', (start.left+start.width/2-stage.left-stage.width/2)+'px');
+        wrap.style.setProperty('--launch-y', (start.top+start.height/2-stage.top-stage.height/2)+'px');
+    }
+    q('#lane')?.classList.remove('vt-release');
     wrap.style.setProperty('--fromY', info.fromAlly ? '96px' : '-96px');
     wrap.classList.remove('in', 'out');
     wrap.classList.add('pre');
@@ -1159,6 +1178,8 @@ function showCard(info, full) {
 }
 function flipCard() { const f = q('#flipcard'); if (f) f.classList.add('flip'); }
 function hideCard() {
+    q('#lane')?.classList.remove('vt-release');
+    light(q('#field'));
     q('.mid')?.classList.remove('v7-casting');
     const wrap = q('#cardwrap');
     if (wrap) { wrap.classList.remove('in'); wrap.classList.add('out'); }
@@ -1177,14 +1198,15 @@ function resizeFX() {
     cvs.height = Math.max(1, Math.round(r.height * dpr));
 }
 function playFX(ec, small, palette, level) {
-    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (U.detail === 2 || reduced()) return;
     const cvs = q('#fx');
     if (!cvs || !cvs.getContext) return;
     resizeFX();
     const W = cvs.width, H = cvs.height;
     const rgb = String(ec || '201,162,39').split(',').map(Number);
     const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
-    const n = (small ? 20 : 36) + level * (small ? 3 : 9);
+    const n = Math.round(((small ? 20 : 36) + level * (small ? 3 : 9)) * (U.detail===1 ? 1 : .58));
+    if (U.fx.parts.length > 150-n) U.fx.parts.splice(0,U.fx.parts.length+n-150);
     for (let i = 0; i < n; i++) {
         const a = Math.random() * 6.2832, sp = (40 + Math.random() * 240) * dpr;
         U.fx.parts.push({
@@ -1205,7 +1227,7 @@ function loopFX(now) {
     if (!cvs || !cvs.getContext) { U.fx.running = false; return; }
     const g = cvs.getContext('2d');
     const W = cvs.width, H = cvs.height;
-    const dt = Math.min(.05, (now - (U.fx.last || now)) / 1000);
+    const dt = Math.min(.08, (now - (U.fx.last || now)) * U.speed / 1000);
     U.fx.last = now;
     g.clearRect(0, 0, W, H);
     const fx = U.fx;
@@ -1271,6 +1293,7 @@ function clearTargetsAll() { qa('.chip').forEach(c => c.classList.remove('tgt', 
 function isFullActor(st, f) {
     if (!f) return false;
     if (f.side === 'ally') { const h = heroOf(st); return !!(h && h.id === f.id); }
+    if (f.boss) return true;
     const foes = (st.enemies || []).filter(x => x && x.alive);
     const maxLv = foes.reduce((a, b) => Math.max(a, num(b.level, 1)), 0);
     return num(f.level, 1) >= 7 && num(f.level, 1) >= maxLv;
@@ -1298,7 +1321,7 @@ async function perform(evs, pre, post, tk, opts) {
         if ((e.kind === 'hit' || e.kind === 'miss' || e.kind === 'effect') && e.targetId && !tgtIds.includes(e.targetId)) tgtIds.push(e.targetId);
     });
     const isAtk = evs.some(e => e.kind === 'hit' || e.kind === 'miss');
-    const full = !opts.slim && isFullActor(pre, actor);
+    const full = U.detail !== 2 && !opts.slim && isFullActor(pre, actor);
 
     if (!name || opts.fast) {
         // 没有牌面可演（跳过回合 / 快进）：直接落战报
@@ -1323,7 +1346,7 @@ async function perform(evs, pre, post, tk, opts) {
     const from = actor ? avatarEl(actor.id) : null;
     const to = tgtIds.length ? avatarEl(tgtIds[0]) : from;
     const arrowCl = actor && actor.side === 'ally' ? '201,162,39' : '212,88,72';
-    if (from && to) drawArrow(from, to, arrowCl);
+    if (from && to && from !== to) drawArrow(from, to, arrowCl);
     tgtIds.forEach(markTarget);
     if (!tgtIds.length && actor) markTarget(actor.id);
     if (!await wait(full ? 460 : 300, tk)) return false;
@@ -1332,8 +1355,11 @@ async function perform(evs, pre, post, tk, opts) {
     const raw = opts.card || rawCardOf(actor, name);
     const rs = runes(raw);
     const palette = rs.map(r=>r.color.slice(1).match(/../g).map(h=>parseInt(h,16)));
+    light(q('#field'),school(raw,rs));
+    if (U.detail === 1 && U.screen === 'btl') flight(q('#floatLayer'),from,q('#field'),school(raw,rs),rs[0]?.lv || 1,360/U.speed,U.detail,false);
+    clearArrow();
     showCard({
-        rs, realm: realmKind(raw), quality: raw?.quality || raw?.q, attack: isAtk,
+        source: from, rs, realm: realmKind(raw), quality: raw?.quality || raw?.q, attack: isAtk,
         fromAlly: !!(actor && actor.side === 'ally'),
         ec: raw ? qcOf(raw) : ecOf(actor ? actor.id : ''),
         glyph: (name || '技').slice(0, 1),
@@ -1352,16 +1378,43 @@ async function perform(evs, pre, post, tk, opts) {
     // ⑤ 特效
     const cast = q('#cast'); if (cast) cast.classList.add('on');
     playFX(raw ? qcOf(raw) : ecOf(actor ? actor.id : ''), !full, palette, rs[0]?.lv || 1);
-    if (!await wait(full ? 320 : 220, tk)) return false;
+    if (!await wait(full ? 230 : 130, tk)) return false;
+    q('#lane')?.classList.add('vt-release');
+    let strikes = 0;
 
     // ⑥ 结算：逐事件推进血量、落战报、飘字
     for (const ev of evs) {
         if (U.token !== tk) return false;
+        const victimId = ['cover','guard'].includes(ev.kind) ? ev.actorId : ev.targetId;
+        const victim = victimId && findIn(pre,victimId);
+        const before = victim ? pct(victim.hp.cur,victim.hp.max) : 0;
+        const visible = U.screen === 'btl' && victim && victim.alive;
+        const reaction = ['counter','assist','interrupt','thorns'].includes(ev.kind);
+        const type = school(reaction ? null : raw,rs,ev);
+        if (visible && (reaction || ['hit','miss','effect','guard','cover','defend'].includes(ev.kind))) {
+            const dest = avatarEl(victimId);
+            const origin = reaction ? avatarEl(ev.actorId) : q('#field');
+            const duration = strikes++ ? 150 : full ? 350 : 210;
+            const vp = dest?.closest('.chips');
+            if (vp && (dest.getBoundingClientRect().left < vp.getBoundingClientRect().left ||
+                dest.getBoundingClientRect().right > vp.getBoundingClientRect().right)) {
+                centerChip(vp,chipOf(victimId),true);
+            }
+            if (flight(q('#floatLayer'),origin,dest,type,rs[0]?.lv || 1,duration/U.speed,U.detail,ev.kind==='miss')) {
+                if (!await wait(duration,tk)) return false;
+            }
+        }
         applyEventToView(pre, ev);
         logEvent(ev, pre);
         if (ev.kind === 'hit') {
             floatAt(ev.targetId, Math.round(num(ev.value)), ev.crit ? 'crit' : '');
-            shakeField();
+            if (U.detail !== 2 && !reduced() && (U.detail===1 || ev.crit)) shakeField();
+            if (U.detail === 1 && ev.crit && !reduced()) {
+                const field = q('#field');
+                field?.classList.remove('vt-critical');
+                if (field) void field.offsetWidth;
+                field?.classList.add('vt-critical');
+            }
         } else if (ev.kind === 'miss') {
             floatAt(ev.targetId, '失手', 'miss');
         } else if (ev.kind === 'effect' && ev.heal) {
@@ -1372,21 +1425,32 @@ async function perform(evs, pre, post, tk, opts) {
             if (ev.value) floatAt(ev.targetId, Math.round(num(ev.value)), 'small');
         }
         const id = ev.kind === 'cover' || ev.kind === 'guard' ? ev.actorId : ev.targetId;
-        if (id) {
+        const fallen = visible && !victim.alive;
+        if (id && visible && U.screen === 'btl') {
             const av = avatarEl(id);
-            impact(av, ev);
-            if (ev.kind === 'hit' || ev.kind === 'effect') {
+            feedback(q('#floatLayer'),av,ev,type,fallen,U.detail,U.speed);
+            if (U.detail !== 2) impact(av, ev);
+            if (U.detail !== 2 && (ev.kind === 'hit' || ev.kind === 'effect')) {
                 burst(q('#floatLayer'), av, rs, U.speed);
-            } else if (['guard','interrupt','counter','assist','thorns','cover'].includes(ev.kind)) {
+            } else if (U.detail !== 2 && ['guard','interrupt','counter','assist','thorns','cover'].includes(ev.kind)) {
                 const owner = findIn(pre, ev.actorId);
                 const refs = [...(owner?.lex || []), ...(owner?.status || []).map(s=>({id:s.lexId,lv:s.lv}))];
                 const actual = runes({lex:refs}).filter(r=>r.name===ev.skill || r.hook===ev.kind);
                 burst(q('#floatLayer'), av, actual, U.speed);
             }
         }
-        renderChips(pre);
+        if (fallen && U.detail !== 2 && !reduced()) {
+            const dying = chipOf(id);
+            if (dying) dying.style.opacity = '0';
+            if (!await wait(post?.over ? 400 : 220, tk)) return false;
+        }
+        if (!INSTANT_EVENTS[ev.kind]) {
+            renderChips(pre);
+            if (visible && !fallen && U.screen === 'btl') recoil(chipOf(id),before,ev,U.speed,U.detail);
+        }
         paintLog();
-        if (!INSTANT_EVENTS[ev.kind]) { if (!await wait(full ? 240 : 150, tk)) return false; }
+        const hitStop = ev.crit && U.detail !== 2 && !reduced() ? (ev.grade?.rate >= 2 ? 155 : 70) : 0;
+        if (!INSTANT_EVENTS[ev.kind] && !await wait((full ? 260 : 155)+hitStop,tk)) return false;
     }
     catchUp(pre, post);
     renderChips(pre); renderAxis(pre); renderStatusBar(pre); renderDomain(pre); renderTurnFlag(pre); paintLog();
@@ -1624,9 +1688,9 @@ function doFinish() {
     }
     if (!r || !r.ok) { toast('收战失败：' + (r && r.reason || '未知'), 'err'); U.finished = false; return; }
     const outcome = String(r.outcome || '');
-    const win = /敌方全灭|胜利|撤离/.test(outcome) && !/我方全灭|失败|败/.test(outcome);
+    const win = /敌方全灭|胜利/.test(outcome) && !/我方全灭|失败|败/.test(outcome);
     U.result = {
-        title: win ? '胜利' : (/我方全灭|失败|败/.test(outcome) ? '战败' : '战斗结束'),
+        title: win ? '胜利' : (/我方全灭|失败|败/.test(outcome) ? '战败' : /撤离/.test(outcome) ? '撤离' : '战斗结束'),
         outcome, report: r.report || '', queued: !!r.queued, test: !!r.test,
         stat, round, digest, name,
     };
@@ -1747,6 +1811,11 @@ function onClick(ev) {
 
     if (t.hasAttribute('data-v7')) {
         const k = t.getAttribute('data-v7');
+        if (k === 'visuals') {
+            U.detail = modeIndex((U.detail+1)%3);
+            renderCtrl();
+            return;
+        }
         if (k === 'start') return start();
         if (k === 'prep') { U.screen = 'prep'; U.sel = null; paint(); return; }
         if (k === 'btl') { if (st) { U.screen = 'btl'; paint(); } else start(); return; }

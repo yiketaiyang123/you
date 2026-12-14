@@ -186,6 +186,7 @@ export function createFighter(spec = {}) {
         items: Array.isArray(spec.items) ? spec.items.slice() : [],
         // 单位来源标记（v2.17）：卡内队友 / AI 临时友方。
         // 收战只写主角一个人，UI 也要靠它区分「卡里的人」和「AI 现编的人」。
+        boss: spec.boss === true || spec.isBoss === true,
         fromCard: spec.fromCard === true,
         fromAI: spec.fromAI === true,
         cd: {},
@@ -1134,6 +1135,7 @@ function attackOne(st, actor, target, card, targetCount) {
             kind: 'hit', actorId: actor.id, actor: actor.name, targetId: target.id, target: target.name,
             skill: card.name, word: hv.grade.word, value: -Math.abs(real), crit: hv.grade.rate >= 1.3,
             d20: hv.d20, hitVal: hv.total, hitBase: hv.atkHit, eva: hv.defEva,
+            mitigation: red.cut > 0 ? red.name : '', mitigated: Math.round(red.cut || 0),
             grade: hv.grade, parts: { base: last.base, absorbed, trueDmg, covered, range: d.range }, shieldHit: absorbed,
         });
         if (!target.alive) break;

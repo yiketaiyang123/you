@@ -166,6 +166,9 @@ function parseUnit(f, idx, label, side, warnings, errors) {
             if (!o.name) return null;
             if (Number.isFinite(Number(s.power))) o.power = Math.max(0, Math.round(Number(s.power)));
             if (s.kind === 'act' || s.kind === '动作') o.kind = 'act';
+            // 只给演出传元素，保留信号原有的伤害计算规则。
+            const element = s.element || s.dmgType || s.attr;
+            if (typeof element === 'string') o.visualElement = element.slice(0, 12);
             return o;
         }).filter(Boolean)
         : [];
@@ -179,6 +182,7 @@ function parseUnit(f, idx, label, side, warnings, errors) {
         hp: { cur: hp, max: hp },
         skills,
     };
+    if (f.boss === true || f.isBoss === true) unit.boss = true;
     if (isObj(f.items)) unit.items = f.items;
     return { unit, count };
 }
