@@ -349,12 +349,13 @@ function collectSpec() {
 
 function addMaterial(name) {
     if (!name) return;
-    let row = (form.mats || []).find(m => m.name === name);
-    if (row) { row.count = num(row.count, 1) + 1; return; }
+    const named = (form.mats || []).filter(m => m.name);
+    if (named.length >= 4) { toast('投料台最多 4 份材料', 'warn'); return; }
+    // 原型是「点一次 + 投一份」：同一材料点两次就是两份独立投入，
+    // 不再把一个看不见的 count 越点越大。这样不会出现「只点了一次却提示需要 5 份」。
     const empty = (form.mats || []).find(m => !m.name);
     if (empty) { empty.name = name; empty.count = 1; return; }
-    if ((form.mats || []).length < 4) form.mats.push({ name, count: 1 });
-    else toast('投料台最多 4 种材料', 'warn');
+    form.mats.push({ name, count: 1 });
 }
 
 function clearIncompatibleMaterials(nextIndustry) {
