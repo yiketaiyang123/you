@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HEADER, WRAP_OPEN, WRAP_CLOSE } from '../core/injector.js';
+import { HEADER, WRAP_OPEN, WRAP_CLOSE, INJECT_OPEN, INJECT_CLOSE } from '../core/injector.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'ui', 'hide_injection.js'), 'utf8');
@@ -56,6 +56,9 @@ ok(literalOf('FIND_BODY_CALC') && literalOf('FIND_BODY_CALC').indexOf('以下是
     'v1.9 首版措辞有独立的清理正则', literalOf('FIND_BODY_CALC'));
 ok(literalOf('FIND_BODY_OLD') && literalOf('FIND_BODY_OLD').indexOf('<插件注入>') > 0,
     'v1.8 外壳有独立的清理正则', literalOf('FIND_BODY_OLD'));
+const wrapped = literalOf('FIND_BODY_WRAPPED');
+ok(!!wrapped && wrapped.indexOf('插件工具执行结果') > 0, '当前外壳有独立的隐藏正则', wrapped);
+ok(INJECT_OPEN === '[插件工具执行结果]' && INJECT_CLOSE === '[插件工具执行结果]', '外壳首尾标记为定稿值', { INJECT_OPEN, INJECT_CLOSE });
 
 console.log('\n[4] 用户输入署名块');
 ok(WRAP_OPEN === '<用户本轮输入>' && WRAP_CLOSE === '</用户本轮输入>', '署名标签常量为定稿值', { WRAP_OPEN, WRAP_CLOSE });

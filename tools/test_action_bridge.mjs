@@ -13,7 +13,7 @@
 import { performAction, configureActionBridge, installActionBridge, pendingActions, getActionBridgeDiag } from '../core/action_bridge.js';
 import {
     installInjector, compose, stripInjection, section, queueSection, queueRaw, clearPending,
-    flush, getInjectorDiag, HEADER, WRAP_OPEN, WRAP_CLOSE, WRAP_BODY, GROUPS,
+    flush, getInjectorDiag, HEADER, INJECT_OPEN, INJECT_CLOSE, WRAP_OPEN, WRAP_CLOSE, WRAP_BODY, GROUPS,
 } from '../core/injector.js';
 
 let pass = 0, fail = 0;
@@ -36,10 +36,11 @@ installInjector({
 
 /** 宿主 markdownOnly 规则（与 ui/hide_injection.js 保持一致）。 */
 const RENDER_BODY = /\n*以下为工具插件执行结果[\s\S]*$/;
+const RENDER_BODY_WRAPPED = /\n*\[插件工具执行结果\][\s\S]*$/;
 const RENDER_BODY_CALC = /\n*以下是工具插件计算结构[\s\S]*$/;
 const RENDER_BODY_OLD = /\n*<插件注入>[\s\S]*$/;
 const RENDER_WRAP = /\n*<用户本轮输入>\n[\s\S]*?\n<\/用户本轮输入>/g;
-const render = s => String(s).replace(RENDER_BODY, '').replace(RENDER_BODY_CALC, '')
+const render = s => String(s).replace(RENDER_BODY_WRAPPED, '').replace(RENDER_BODY, '').replace(RENDER_BODY_CALC, '')
     .replace(RENDER_BODY_OLD, '').replace(RENDER_WRAP, '').trim();
 
 /* ------------------------------------------------------------ [1] 外壳 */
@@ -52,10 +53,17 @@ const composed = compose('我把材料摆上砧台，抡起锤子。', [{ group:
 ok(composed.startsWith('我把材料摆上砧台，抡起锤子。\n\n' + WRAP_OPEN), '原话在最前，零包裹', composed.slice(0, 40));
 ok((composed.match(/我把材料摆上砧台/g) || []).length === 1, '原话只出现一次（不回显）');
 ok(composed.includes(`${WRAP_OPEN}\n${WRAP_BODY}\n${WRAP_CLOSE}`), '署名块用 {{user}} 占位');
-ok(composed.includes(`${WRAP_CLOSE}\n${HEADER}`), '</用户本轮输入> 与首句紧贴');
+ok(composed.includes(`${WRAP_CLOSE}\n${INJECT_OPEN}\n${HEADER}`), '</用户本轮输入> 与外壳首句紧贴');
+ok(composed.includes(INJECT_CLOSE), '外壳闭合');
 ok(composed.includes(HEADER), '全局首句在');
 ok(HEADER.startsWith('以下为工具插件执行结果'), '首句定性为「插件执行的结果」');
 ok(!composed.includes('<插件注入>'), '不再使用大包裹标签');
+
+ctx.name1 = '林言';
+const named = compose('我敲下最后一锤。', [{ group: 'craft', blocks: ['{{user}}消耗霜铁锭×1，成功制作【测试剑】。'] }]);
+ok(named.includes('林言消耗霜铁锭×1'), '写入前把 {{user}} 替换为宿主 persona');
+ok(!named.includes('{{user}}'), '最终消息不再留下 user 占位符');
+delete ctx.name1;
 
 /* ------------------------------------------------------------ [2] 分块 */
 

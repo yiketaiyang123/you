@@ -962,14 +962,14 @@ const Craft = (function () {
         var industry = s.industry
             || (res.pack && Array.isArray(res.pack.craftDomains) && res.pack.craftDomains[0])
             || '';
-        var how = '，以' + (industry || '手工') + '之法';
+        var how = '以' + (industry || '手工') + '之法';
         // 产物只给「原型」：类型与品质用方括号标签，详细描述交给正文 AI 补全
-        //   {{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作[武器][优秀]【霜铁长剑】，成色极佳，几无瑕疵，获得经验: 320。
+        //   {{user}}消耗霜铁锭×2、冰髓×1，成功以锻造之法制作[武器][优秀]【霜铁长剑】，成色极佳，几无瑕疵，获得经验: 320。
         var slot = (res.output && res.output.slot) || s.slot || '';
         var form = s.form || (res.output && res.output.form) || '';
         var tag = '[' + (SLOT_LABEL[slot] || '物品') + (form ? '·' + form : '') + '][' + (res.quality || '') + ']';
         var expTail = res.exp > 0 ? '，获得经验: ' + res.exp : '';
-        var line1 = '{{user}}消耗' + mats + how + '成功制作' + tag + '【' + name + '】' + extra + expTail + '。';
+        var line1 = '{{user}}消耗' + mats + '，成功' + how + '制作' + tag + '【' + name + '】' + extra + expTail + '。';
         var traitText = (s.materials || []).filter(function (m) { return m.traits && m.traits.length; })
             .map(function (m) { return m.name + '：' + m.traits.join('/'); }).join('；');
         var facts = [

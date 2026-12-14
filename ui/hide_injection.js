@@ -33,6 +33,7 @@
 
 export const HIDE_RULE_ID = 'woa-hide-injection';                 // 旧 id（v1.6 及以前），保留用于清理
 export const HIDE_RULE_BODY = 'woa-hide-injection-body';          // 抹掉注入块（当前格式）
+export const HIDE_RULE_BODY_WRAPPED = 'woa-hide-injection-body-wrapped'; // 抹掉 [插件工具执行结果] 外壳
 export const HIDE_RULE_BODY_CALC = 'woa-hide-injection-body-calc'; // 抹掉注入块（v1.9 首版「计算结构」）
 export const HIDE_RULE_BODY_OLD = 'woa-hide-injection-body-old';  // 抹掉注入块（v1.8 的 <插件注入>）
 export const HIDE_RULE_WRAP = 'woa-hide-injection-wrap';          // 抹掉用户输入署名块
@@ -40,6 +41,8 @@ export const HIDE_RULE_NAME = '世界优化助手 · 隐藏注入块（仅显示
 
 /** 从注入首句一直到消息结尾。锚点与 core/injector.js 的 HEADER 保持一致。 */
 const FIND_BODY = '/\\n*以下为工具插件执行结果[\\s\\S]*$/';
+/** v2.21 外层标记：从 [插件工具执行结果] 一直抹到消息结尾（含尾标）。 */
+const FIND_BODY_WRAPPED = '/\\n*\\[插件工具执行结果\\][\\s\\S]*$/';
 /** v1.9 首版措辞（「计算结构」），历史楼层里还留着。 */
 const FIND_BODY_CALC = '/\\n*以下是工具插件计算结构[\\s\\S]*$/';
 /** v1.8 的 <插件注入> 外壳（历史楼层里还留着）。 */
@@ -73,12 +76,13 @@ export function getHideRuleState() {
         && s.disabledExtensions.indexOf('regex') !== -1);
     const find = id => (supported ? s.regex.find(x => x && x.id === id) : null);
     const body = find(HIDE_RULE_BODY);
+    const wrapped = find(HIDE_RULE_BODY_WRAPPED);
     const wrap = find(HIDE_RULE_WRAP);
     return {
         supported: supported && !disabledExt,
         disabledExt,
-        installed: !!body && !!wrap,
-        active: !!body && body.disabled !== true && !!wrap && wrap.disabled !== true,
+        installed: !!body && !!wrapped && !!wrap,
+        active: !!body && body.disabled !== true && !!wrapped && wrapped.disabled !== true && !!wrap && wrap.disabled !== true,
         pattern: body ? body.findRegex : '',
     };
 }
@@ -99,6 +103,7 @@ function buildRules() {
     };
     return [
         Object.assign({}, base, { id: HIDE_RULE_BODY, findRegex: FIND_BODY, replaceString: '' }),
+        Object.assign({}, base, { id: HIDE_RULE_BODY_WRAPPED, findRegex: FIND_BODY_WRAPPED, replaceString: '' }),
         Object.assign({}, base, { id: HIDE_RULE_BODY_CALC, findRegex: FIND_BODY_CALC, replaceString: '' }),
         Object.assign({}, base, { id: HIDE_RULE_BODY_OLD, findRegex: FIND_BODY_OLD, replaceString: '' }),
         Object.assign({}, base, { id: HIDE_RULE_WRAP, findRegex: FIND_WRAP, replaceString: '' }),
@@ -139,7 +144,7 @@ export function removeHideRule() {
     const s = ctx.extensionSettings;
     if (!s || !Array.isArray(s.regex)) return false;
     let hit = false;
-    [HIDE_RULE_BODY, HIDE_RULE_BODY_CALC, HIDE_RULE_BODY_OLD, HIDE_RULE_WRAP, HIDE_RULE_WRAP + '-legacy', HIDE_RULE_ID].forEach(id => {
+    [HIDE_RULE_BODY, HIDE_RULE_BODY_WRAPPED, HIDE_RULE_BODY_CALC, HIDE_RULE_BODY_OLD, HIDE_RULE_WRAP, HIDE_RULE_WRAP + '-legacy', HIDE_RULE_ID].forEach(id => {
         let i = s.regex.findIndex(x => x && x.id === id);
         while (i !== -1) { s.regex.splice(i, 1); hit = true; i = s.regex.findIndex(x => x && x.id === id); }
     });
@@ -151,5 +156,5 @@ export function removeHideRule() {
 
 export default {
     ensureHideRule, removeHideRule, canHideInjection, getHideRuleState,
-    HIDE_RULE_ID, HIDE_RULE_BODY, HIDE_RULE_BODY_CALC, HIDE_RULE_BODY_OLD, HIDE_RULE_WRAP,
+    HIDE_RULE_ID, HIDE_RULE_BODY, HIDE_RULE_BODY_WRAPPED, HIDE_RULE_BODY_CALC, HIDE_RULE_BODY_OLD, HIDE_RULE_WRAP,
 };

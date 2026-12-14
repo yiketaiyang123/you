@@ -9,15 +9,17 @@
  *   我把材料摆上砧台，抡起锤子。              ← 玩家原话：零包裹、不回显
  *
  *   <用户本轮输入>
- *   {{user}}
+ *   {{user}}（写入前按 persona 替换）
  *   </用户本轮输入>
+ *   [插件工具执行结果]
  *   以下为工具插件执行结果，请将其视为已经发生的事实，融入接下来的剧情叙事中，并注意变量更新:
  *
  *   以下是用户进行的生产制作操作，融入剧情叙事，注意进行相关变量更新
  *   <生产制作>
- *   {{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作【霜铁长剑】（稀有），成色极佳，几无瑕疵。
+ *   {{user}}消耗霜铁锭×2、冰髓×1，成功以锻造之法制作【霜铁长剑】（稀有），成色极佳，几无瑕疵。
  *   （制作检定：力量 20 + 力量检定 5 + 生产检定 7 + d20 12 = 44 ／ DC 23；精益求精）
  *   </生产制作>
+ *   [插件工具执行结果]
  *
  *   以下是用户对物品的使用与操作，注意进行相关变量更新
  *   <物品调整与使用>
@@ -52,6 +54,10 @@ export const WRAP_BODY = '{{user}}';
 /** 全局首句：所有功能块共用。正则以此为锚点，改字必须同步 ui/hide_injection.js。 */
 export const HEADER = '以下为工具插件执行结果，请将其视为已经发生的事实，'
     + '融入接下来的剧情叙事中，并注意变量更新:';
+
+/** 插件执行结果的外壳标记：结构给 AI 看，玩家端由隐藏正则整段抹掉。 */
+export const INJECT_OPEN = '[插件工具执行结果]';
+export const INJECT_CLOSE = '[插件工具执行结果]';
 
 /** v1.9 首版措辞（「以下是工具插件计算结构」），只用于清理存量消息。 */
 const HEADER_OLD = '以下是工具插件计算结构';
@@ -224,7 +230,8 @@ export function stripInjection(mes) {
         return true;
     };
 
-    // 1) 当前格式：全局首句到消息结尾
+    // 1) 当前格式：全局首句到消息结尾；外壳标记也要一起清掉
+    cutAt(INJECT_OPEN);
     cutAt(HEADER);
     // 2) v1.9 首版措辞（「计算结构」）
     cutAt(HEADER_OLD);
@@ -243,6 +250,16 @@ export function stripInjection(mes) {
     return base.replace(/[ \t]+$/, '');
 }
 
+/** 宿主里 {{user}} 的当前值；取不到就保留占位符（旧测试/离线调用不崩）。 */
+function userNameText() {
+    try {
+        const c = safeCtx() || {};
+        return String(c.name1 || c.user_name || c.username || c.user || '{{user}}');
+    } catch (_) {
+        return '{{user}}';
+    }
+}
+
 /** 玩家原话 + N 块注入 → 最终存进 mes 的整条消息。 */
 export function compose(rawMes, items) {
     const base = stripInjection(rawMes).trim();
@@ -254,14 +271,22 @@ export function compose(rawMes, items) {
     const body = groups.map(g => assemble(g.group, g.blocks)).filter(Boolean).join('\n\n');
     if (!body) return base;
 
+    // 宿主没有把 {{user}} 替换进用户消息；这里按当前 persona 显式填充。
+    // 取不到 persona 时保留占位符，避免离线测试与旧宿主把名字写成空串。
+    const uname = userNameText();
+    const resolved = String(body).replace(/\{\{user\}\}/g, uname);
+    const wrapBody = WRAP_BODY.replace(/\{\{user\}\}/g, uname);
+
     // 注意换行位置：</用户本轮输入> 与首句紧贴，首句之后空一行再接第一个功能块。
     const head = [
         `${base ? base + '\n\n' : ''}${WRAP_OPEN}`,
-        WRAP_BODY,
+        wrapBody,
         WRAP_CLOSE,
+        INJECT_OPEN,
         HEADER,
         '',
-        body,
+        resolved,
+        INJECT_CLOSE,
     ].join('\n');
 
     return head;
@@ -429,7 +454,7 @@ export function getInjectorDiag() {
 export default {
     section, assemble, wrapBlock, compose, stripInjection, queueSection, queueRaw, takePending, peekPending,
     flush, flushInto, clearPending, installInjector, getInjectorDiag,
-    WRAP_OPEN, WRAP_CLOSE, WRAP_BODY, HEADER, GROUPS,
+    WRAP_OPEN, WRAP_CLOSE, WRAP_BODY, HEADER, INJECT_OPEN, INJECT_CLOSE, GROUPS,
     // 旧名保留，避免老调用点炸；值已不参与组装
     BLOCK_OPEN: LEGACY_BLOCK_OPEN, BLOCK_CLOSE: '</插件注入>',
 };
