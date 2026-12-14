@@ -113,6 +113,7 @@ import {
     getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
     partyFighters, suggestAlly, resetCombatLink,
     startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
+    isTestBattleV7,
     heroV7, cardsV7, playCardV7, skipV7, autoV7, setV7Focus, setV7Tactic,
     setV7Support, reorderV7, statV7, intentsV7, aurasV7,
     finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
@@ -127,7 +128,11 @@ import {
 } from './ui/settings_panel.js';
 import { refreshMap, teardownMap } from './ui/map_page.js';
 import { showText } from './ui/shell.js';
+import {
+    openBattleStage, closeBattleStage, isBattleStageOpen, refreshBattleStage, teardownBattleStage,
+} from './ui/battle_stage.js';
 import { ensureHideRule } from './ui/hide_injection.js';
+import { teardownCombatLab } from './ui/combat_lab.js';
 import {
     installBattleLog, loadBattleRecords, listBattleRecords, clearBattleRecords,
 } from './core/battle_log.js';
@@ -348,7 +353,7 @@ function maybeAutoFlee() {
     if (settings.modules && settings.modules.COMBAT_SYSTEM === false) return { ok: false, reason: 'off' };
     const p = pendingEncounter();
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
-    if (isBattling()) return { ok: false, reason: 'in-battle' };
+    if (isBattling() && !isTestBattleV7()) return { ok: false, reason: 'in-battle' };
     if (p.fleeTried) return { ok: false, reason: 'tried' };
 
     p.fleeTried = true;
@@ -395,7 +400,8 @@ const deps = {
     /** 正文 AI 发来新的战斗信号：顶掉上一张战果牌，并把待战落盘（刷新后能回来）。 */
     onBattlePending: (sig) => {
         try {
-            if (isBattling()) return;      // 打到一半时不顶掉当前局面
+            // 打到一半时不顶掉当前局面（测试战斗不算：它跟正文那场待战互不相干）
+            if (isBattling() && !isTestBattleV7()) return;
             setBoard(null);
             persistPending(sig);
         } catch (_) { /* noop */ }
@@ -406,32 +412,43 @@ const deps = {
         try { showText('战报 · ' + (b.outcome || '战斗结束'), b.report, { copyable: true }); }
         catch (_) { toast('战报：' + String(b.report).slice(0, 80), 'warn'); }
     },
-    // 战斗记录（只读回顾，战斗 tab 顶部）
+    // 战斗记录（只读回顾，战报页用）
     battleRecords: () => listBattleRecords(),
+    clearBattleRecords: () => clearBattleRecords(),
     renderTail,
     refreshMinimap,
     refreshWorkbench,
     openWorkbench,
     onChatChanged,
     leave: leaveFacilityNow,
-    // 交战牌点下去就是这里：开战 + 切到战斗页（准备阶段）
+    // 交战牌点下去就是这里：开战 + 打开对战全屏层（准备阶段）
     openBattle: () => {
         const r = startPendingBattleV7();
         if (!r.ok) {
+            // 已经有一场在打：交战牌点下去 = 回到对战界面（对战层可能只是被收起来了）
+            if (r.reason === 'in-battle') {
+                try { openBattleStage(shellCtx, { note: '战斗进行中 · 关掉只是收起界面' }); } catch (_) { /* noop */ }
+                return r;
+            }
             const M = {
                 'no-signal': '没有待战信号（可能已经开过战了）',
                 'no-hero': '还没读到角色数据（MVU 未就绪），无法进入战斗',
                 'no-enemies': '敌人数据为空，无法进入战斗',
-                'in-battle': '已经有一场战斗在进行中，先打完或放弃再来',
+                'in-test': '正在打测试战斗：先在对战界面里收战或放弃，再接正文这场遭遇',
             };
             toast(M[r.reason] || ('无法进入战斗：' + (r.reason || '未知原因')), 'err');
             return r;
         }
-        try { openPanel(); switchTab('combat'); } catch (_) { /* noop */ }
+        try { openBattleStage(shellCtx, { note: '关掉只是收起界面，战斗不会丢' }); } catch (_) { /* noop */ }
         try { renderTail(); } catch (_) { /* noop */ }
         toast('进入战斗准备：' + (r.state?.enemies?.length || 0) + ' 名敌人', 'ok');
         return r;
     },
+    // 对战界面（独立全屏层）：只有交战牌与设置页「战斗测试」会打开它
+    openBattleStage: (opts) => openBattleStage(shellCtx, opts || {}),
+    closeBattleStage: () => closeBattleStage(),
+    isBattleStageOpen: () => isBattleStageOpen(),
+    refreshBattleStage: () => refreshBattleStage(),
     // 角色页（v1.8）：只读快照 + 写操作，与 API 完全同一条路
     items: {
         mounted: () => itemMounted,
@@ -450,6 +467,7 @@ const deps = {
     combatV7: {
         mounted: () => combatMounted,
         state: () => getBattleStateV7(),
+        isTest: () => isTestBattleV7(),
         start: (o) => startBattleV7(o),
         startTest: (o) => startTestBattleV7(o),
         startFromSignal: (o) => startPendingBattleV7(o),
@@ -501,6 +519,8 @@ const deps = {
 /** 停用插件时清理所有监听 / 观察器 / UI / 提示，避免残留（可从控制台执行 WOA.teardown()）。 */
 function teardown() {
     try { teardownPipeline(); } catch (e) { console.warn('[WOA] 停用清理失败', e); }
+    try { teardownBattleStage(); } catch (e) { console.warn('[WOA] 对战层清理失败', e); }
+    try { teardownCombatLab(); } catch (e) { console.warn('[WOA] 战斗测试页清理失败', e); }
     try { teardownShell(); } catch (e) { console.warn('[WOA] UI 清理失败', e); }
     try { teardownMap(); } catch (e) { /* noop */ }
     shellCtx = null;
@@ -916,6 +936,7 @@ async function boot() {
             combatV7: {
                 mounted: () => combatMounted,
                 state: () => getBattleStateV7(),
+                isTest: () => isTestBattleV7(),
                 start: (o) => startBattleV7(o),
                 startTest: (o) => startTestBattleV7(o),
                 startFromSignal: (o) => startPendingBattleV7(o),

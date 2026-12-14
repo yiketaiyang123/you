@@ -99,8 +99,12 @@ export function lexiconConflicts(list) {
     const errs = [];
     const picked = [];
     (Array.isArray(list) ? list : []).forEach(it => {
-        const e = typeof it === 'string' ? LEXICON_BY_ID.get(it) : (it && it.entry) ? it.entry : it;
-        if (!e || !e.id) return;
+        // 入参可以是 id、{id,lv}（引擎里的词条形状）或词条对象本身
+        const e = typeof it === 'string' ? LEXICON_BY_ID.get(it)
+            : (it && it.entry) ? it.entry
+            : (it && it.id && LEXICON_BY_ID.get(it.id)) ? LEXICON_BY_ID.get(it.id)
+            : it;
+        if (!e || !e.id || !e.name) return;
         if (picked.some(p => p.name === e.name)) {
             errs.push('同名词条重复：' + e.name);
         } else if (conflictWith(picked, e)) {

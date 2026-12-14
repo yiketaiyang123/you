@@ -4,7 +4,7 @@
 import {
     installCombatLink, resetCombatLink, startBattleV7, getBattleStateV7,
     cardsV7, playCardV7, stepAIV7, finishBattleV7, getV7Diag,
-    startPendingBattleV7, startTestBattleV7,
+    startPendingBattleV7, startTestBattleV7, getBoard, isTestBattleV7,
 } from '../core/combat_link.js';
 import { setPendingEncounter, clearPendingEncounter } from '../core/battle_signal.js';
 
@@ -96,6 +96,38 @@ const testBattle = startTestBattleV7();
 ok(testBattle.ok && getBattleStateV7()?.test === true, '测试按钮生成真实测试遭遇');
 const testFinish = finishBattleV7({ silent: true });
 ok(testFinish.ok && testFinish.test === true && testFinish.queued === false, '测试遭遇收战不向正文回灌');
+
+/* ---------- 测试战斗完全隔离（用户定：不读角色面板 / 不写 MVU / 不进战报 / 不动战牌 / 不落盘） ---------- */
+const boardBefore = getBoard();
+const savedBefore = saved;
+const committedBefore = snap.committed;
+const labHero = {
+    id: 'hero', name: '摆阵主角', side: 'ally', level: 8,
+    attrs: { str: 70, agi: 50, con: 50, int: 40, spi: 40 },
+    hp: { cur: 3000, max: 3000 }, mp: { cur: 900, max: 900 }, sp: { cur: 500, max: 500 },
+    atk: 200, def: 170, hit: 20, eva: 8, lex: [], skills: [], items: [],
+};
+const labMate = { ...labHero, id: 'ally:x', name: '摆阵队友' };
+const labFoe = {
+    id: 'enemy:y', name: '摆阵敌人', side: 'enemy', level: 6,
+    attrs: { str: 35, agi: 20, con: 25, int: 12, spi: 12 },
+    hp: { cur: 2000, max: 2000 }, atk: 130, def: 150, hit: 9, eva: 3, lex: [], skills: [], items: [],
+};
+const lab = startTestBattleV7({ name: '战斗测试', units: { hero: labHero, allies: [labHero, labMate], enemies: [labFoe] } });
+ok(lab.ok, '战斗测试页给全单位时能开战', lab);
+ok(isTestBattleV7() && getBattleStateV7().test === true, '标记为测试战斗');
+ok(getBattleStateV7().allies.length === 2, '用的是测试页的 2 个我方，不是角色面板', getBattleStateV7().allies.map(x => x.name));
+ok(getBattleStateV7().allies[0].name === '摆阵主角', '主角来自测试页');
+ok(getBoard() === boardBefore, '测试战斗不动正文战牌');
+ok(saved === savedBefore, '测试战斗不落盘');
+const blocked = startBattleV7({ enemies: [{ name: '不该开', level: 3 }] });
+ok(!blocked.ok && blocked.reason === 'in-test', '测试战斗进行中挡住真实开战', blocked);
+const labFin = finishBattleV7({ silent: true });
+ok(labFin.ok && labFin.test === true && labFin.queued === false, '测试收战不向正文回灌');
+ok(snap.committed === committedBefore, '测试收战不写回 MVU', snap.committed);
+ok(getBoard() === boardBefore, '测试收战后正文战牌原样不动');
+ok(saved === savedBefore, '测试收战不落盘');
+ok(getV7Diag().active === false, '测试收战后清空进行中状态');
 resetCombatLink();
 
 console.log(`v7 接线：${pass} 通过 / ${fail} 失败`);

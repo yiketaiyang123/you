@@ -96,10 +96,13 @@ function pool(v, fallback) {
 function normalizeLex(list) {
     return (Array.isArray(list) ? list : []).map(x => {
         if (typeof x === 'string') return { id: x, lv: 1, used: 0 };
+        const turns = Number(x && x.turns);
         return {
             id: String(x && (x.id || x.name) || ''),
             lv: clamp(Math.round(num(x && x.lv, 1)), 1, 6),
             used: Math.max(0, Math.round(num(x && x.used))),
+            // 卡上写明的持续（测试台组装用）；不写就按词条内置 / 默认 2 回合
+            turns: Number.isFinite(turns) && turns >= 1 ? Math.round(turns) : undefined,
         };
     }).filter(x => {
         const e = x.id && LEXICON_BY_ID.get(x.id);
@@ -955,7 +958,7 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
         pushLine(st, `${target.name}抵抗了【${entry.name}】`);
         return null;
     }
-    const s = statusFromEntry(entry, ref.lv, turns || (entry.turns || {})[ref.lv] || 2);
+    const s = statusFromEntry(entry, ref.lv, turns || ref.turns || (entry.turns || {})[ref.lv] || 2);
     if (!s) return null;
     addStatus(target, s);
     pushLine(st, `${target.name}获得【${entry.name}】${s.turns}回合`);

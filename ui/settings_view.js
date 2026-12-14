@@ -235,13 +235,12 @@ function skeleton() {
               '</div>' +
             '</div></details>' +
           '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗测试台 · 61 条词条</span>' +
-            '<span class="wx-sbadge">本地</span></summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗测试</span>' +
+            '<span class="wx-sbadge">本地 · 不碰存档</span></summary>' +
             '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin-top:0">不用等正文 AI 发交战信号。可以直接生成测试遭遇并进入新战斗页；也可以打开词条测试台，自由组装词条、添加木桩敌人。</p>' +
+              '<p class="wx-hintline" style="margin-top:0">在这里摆一场想测的战斗：自己与队友的实力和技能、敌人的数量与强度，技能按协议用词条拼。配好点「进入对战界面」，对战读的是这里的数据，不读角色面板，也不会写存档、不回灌正文。</p>' +
               '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="startTestBattle">直接进入测试对战页</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="openCombatLab">打开词条测试台</button>' +
+                '<button type="button" class="wx-btn primary sm" data-wx-act="openCombatLab">打开战斗测试</button>' +
               '</div>' +
             '</div></details>' +
         '</div></details>' +
@@ -1359,19 +1358,6 @@ async function onClick(e) {
         case 'openBridge': bridgeModal(); break;
         case 'openCombatLab': {
             openCombatLab(ctx);
-            break;
-        }
-        case 'startTestBattle': {
-            const r = ctx.combatV7?.startTest?.();
-            if (!r || !r.ok) {
-                toast('无法进入测试对战：' + (r?.reason || '未知原因'), 'err');
-                break;
-            }
-            try {
-                if (ctx.openPanel) ctx.openPanel('combat');
-                else if (ctx.switchTab) ctx.switchTab('combat');
-            } catch (_) { /* noop */ }
-            toast('测试对战已打开：直接打，或回简报看阵容', 'ok');
             break;
         }
         case 'reinjectCombat': {

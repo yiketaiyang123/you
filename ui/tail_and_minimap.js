@@ -117,16 +117,17 @@ function buildBattleCardHtml(p, board) {
             '<span class="woa-bc-go">看战报<i>›</i></span>' +
         '</div>';
     }
-    // 战斗中：牌子留着但不可点，避免重复开战
+    // 战斗中：牌子留着，点一下回到对战界面（对战层可能只是被收起来了）
     if (board && board.kind === 'fighting') {
-        return '<div class="woa-root woa-battlecard woa-bc-result fighting">' +
+        return '<div class="woa-root woa-battlecard woa-bc-result fighting" role="button" tabindex="0"' +
+            ' aria-label="回到对战界面" data-woa-action="battle-prep">' +
             '<span class="woa-bc-crest"><span>⚔</span></span>' +
             '<span class="woa-bc-main">' +
                 '<span class="woa-bc-kicker">交 战</span>' +
                 '<span class="woa-bc-title">战斗进行中</span>' +
-                '<span class="woa-bc-foes">打开「战斗」页继续编排与推演</span>' +
+                '<span class="woa-bc-foes">点击回到对战界面继续</span>' +
             '</span>' +
-            '<span class="woa-bc-go">进行中</span>' +
+            '<span class="woa-bc-go">继续<i>›</i></span>' +
         '</div>';
     }
 

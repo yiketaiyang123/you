@@ -90,6 +90,7 @@ function fresh() {
         // 收尾
         aiTimer: null,
         finishTimer: null,
+        suspended: false,      // 对战全屏层收起时为 true：冻结演出与 AI 计时
         finished: false,
         result: null,
         lastError: '',
@@ -727,7 +728,7 @@ function prepHTML(st, sig) {
         + `<div class="rrow"><span class="lb">SP</span><div class="bar sp"><i style="width:${pct(sum(allies, f => num(f.sp && f.sp.cur)), sum(allies, f => num(f.sp && f.sp.max)))}%"></i></div><span class="num">${Math.round(sum(allies, f => num(f.sp && f.sp.cur)))} / ${Math.round(sum(allies, f => num(f.sp && f.sp.max)))}</span></div>`
         + '</div></aside>'
         + '</div>'
-        + `<div class="prep-ft"><div class="hint">${st ? '战斗已建档，点击进入交战' : (foes.length ? '全技能入场，无需配牌 · 点击「进入交战」开始' : '还没有待战信号；可在设置页用「测试对战」进入')}</div>`
+        + `<div class="prep-ft"><div class="hint">${st ? '战斗已建档，点击进入交战' : (foes.length ? '全技能入场，无需配牌 · 点击「进入交战」开始' : '这里只会在有战斗时出现；真实战斗从正文末尾的交战牌进入，测试战斗在设置页「战斗测试」里配好后进入')}</div>`
         + '<button class="btn-ghost" data-v7="back">返回</button>'
         + '<button class="btn-main" data-v7="start">进入交战</button></div>'
         + '</div></section>';
@@ -1029,6 +1030,7 @@ function paint() {
     if (U.screen === 'btl') resizeFX();
 
     if (U.aiTimer) { clearTimeout(U.aiTimer); U.aiTimer = null; }
+    if (U.suspended) return;                 // 对战层收起来时：不排 AI、不自动收战
     if (st && st.over) scheduleFinish();
     else if (U.screen === 'btl' && st && !U.busy) scheduleAI();
 }
@@ -1748,7 +1750,14 @@ function onClick(ev) {
         if (k === 'fast') return fastForward();
         if (k === 'finish') return doFinish();
         if (k === 'again') { U.result = null; U.finished = false; U.screen = 'prep'; paint(); return; }
-        if (k === 'close') { try { ctx.closePanel && ctx.closePanel(); } catch (_) { /* noop */ } return; }
+        if (k === 'close') {
+            // 对战界面现在是独立全屏层：关层，不关插件面板
+            try {
+                if (ctx.closeBattleStage) ctx.closeBattleStage();
+                else if (ctx.closePanel) ctx.closePanel();
+            } catch (_) { /* noop */ }
+            return;
+        }
         return;
     }
 
@@ -1853,4 +1862,19 @@ export function teardownCombat() {
     if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; }
     shadow = null; host = null; ctx = null; U = fresh();
 }
-export default { renderCombat, bindCombat, refreshCombat, teardownCombat };
+
+/**
+ * 对战全屏层用：收起层时冻结演出与 AI 计时，回来时继续。
+ * 只冻结 UI 的推进，不动引擎里的战斗状态 —— 交战牌点回来还能接着打。
+ */
+export function setCombatSuspended(v) {
+    U.suspended = !!v;
+    if (U.suspended) { U.paused = true; stopTimers(); }
+    else { U.paused = false; }
+}
+export function isCombatSuspended() { return !!U.suspended; }
+
+export default {
+    renderCombat, bindCombat, refreshCombat, teardownCombat,
+    setCombatSuspended, isCombatSuspended,
+};

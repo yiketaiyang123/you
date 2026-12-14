@@ -1,430 +1,675 @@
 /**
- * ui/combat_lab.js — 战斗词条测试台
+ * ui/combat_lab.js — 设置页「战斗测试」
  * ============================================================================
- * 从设置页入口打开，不依赖正文 AI / BATTLE_SIGNAL / MVU。
- * 可以：
- *   - 选任意词条、任意 1–6 级，挂到自己 / 目标 / 测试牌
- *   - 添加/删除敌人，调整等级和属性
- *   - 自己攻击、自己动作、敌人行动、推一轮、重置
- *   - 一键逐条探测全部 61 条词条
- * 结果只显示在弹窗内，不写存档、不注入聊天。
+ * 摆一场想测的战斗，然后点「进入对战界面」：
+ *   · 我方：主角 + 队友（最多 5 人），等级 / 五维 / HP·MP·SP / 攻防命中闪避都能改
+ *   · 敌方：数量随意（最多 8 个），每个都能单独设实力与技能
+ *   · 技能：按《物品技能生成协议》用词条拼 —— 词条数 = 品质等级，一条效果行最多 2 条，
+ *           效果句数 = ⌈词条数 ÷ 2⌉（神话 6 条 = 3 句）。规则全部由 src/lexicon_build.js 判，
+ *           这里只负责摆界面，不另写一份规则。
+ *
+ * 隔离（用户定：完全隔离）：
+ *   对战读的是这里配的数据，**不读角色面板**；开出来的测试战斗不写 MVU、
+ *   不进注入队列、不进战报记录、不动正文战牌、不落盘。
  */
 
-import C, {
-    createBattle, createFighter, playCard, skipTurn, currentFighter,
-    findFighter, allFighters, report,
-} from '../src/combat-v7.js';
-import { LEXICON, LEXICON_BY_ID, valueAt } from '../src/lexicon_data.js';
+import {
+    QUALITIES, POWER_RANGE, COST_RANGE, TARGETS, DMG_TYPES, DOMAIN_KINDS,
+    qualityLevel, lexCount, lineCount, levelRange, verbOf, defaultTurns,
+    describeValue, effectLinesOf, validateBuild, buildSkill, randomLex, toLines, optionsFor,
+} from '../src/lexicon_build.js';
+import { LEXICON_BY_ID } from '../src/lexicon_data.js';
 
-const $ = (root, sel) => root && root.querySelector ? root.querySelector(sel) : null;
-const $$ = (root, sel) => root && root.querySelectorAll ? Array.from(root.querySelectorAll(sel)) : [];
+/** 与 core/combat_link.js 的 MAX_ALLIES 一致：超出会被接线层按顺序截断。 */
+const MAX_ALLIES = 5;
+const MAX_ENEMIES = 8;
+
+const ATTRS = [['str', '力量'], ['agi', '敏捷'], ['con', '体质'], ['int', '智力'], ['spi', '精神']];
+const KINDS = [['atk', '攻击技'], ['act', '动作技'], ['passive', '被动']];
 
 const LAB = {
     root: null,
-    actorLex: [],
-    targetLex: [],
-    cardLex: [],
+    ctx: null,
+    close: null,
+    allies: [],
     enemies: [],
-    targetIndex: 0,
-    targetMode: 'enemy',
-    st: null,
-    log: [],
+    builder: null,     // { key, index, spec }
+    msg: null,         // { type:'err'|'ok', text }
+    uid: 0,
 };
 
-function esc(ctx, s) {
-    if (ctx && typeof ctx.esc === 'function') return ctx.esc(s);
+/* ------------------------------------------------------------------ 工具 */
+
+function esc(s) {
+    if (LAB.ctx && typeof LAB.ctx.esc === 'function') return LAB.ctx.esc(s);
     return String(s == null ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-function makeEnemy(i) {
+function num(v, d = 0) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+function clampInt(v, lo, hi, d) {
+    const n = Math.round(num(v, d));
+    return Math.max(lo, Math.min(hi, n));
+}
+function unitByKey(key) {
+    return LAB.allies.concat(LAB.enemies).find(u => u && u.key === key) || null;
+}
+
+const CSS_ID = 'cl-css';
+const CSS = `
+.wx-modal.cl-wide{max-width:min(880px,96vw);max-height:92vh;display:flex;flex-direction:column;padding:14px 16px}
+.wx-modal.cl-wide .wx-modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px}
+.cl-note{font-size:11px;color:var(--wx-sub);margin:0 0 10px;line-height:1.75}
+.cl-sec{margin:0 0 14px}
+.cl-sec>h4{margin:0 0 6px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cl-unit{border:1px solid var(--wx-line);border-radius:10px;background:var(--wx-surface2);padding:9px 10px;margin:0 0 8px}
+.cl-unit.cl-hero{border-color:var(--wx-accent2)}
+.cl-uhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.cl-uhead b{font-size:12px}
+.cl-f{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--wx-sub)}
+.cl-f>input,.cl-f>select{height:26px;border:1px solid var(--wx-line);border-radius:7px;
+  background:var(--wx-surface);color:var(--wx-text);padding:0 6px;font-size:11.5px;min-width:0}
+.cl-f>input[type=number]{width:64px}
+.cl-f>input[type=text]{width:92px}
+.cl-row{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}
+.cl-skill{border:1px dashed var(--wx-line);border-radius:8px;padding:6px 8px;margin:5px 0;background:var(--wx-surface)}
+.cl-skill b{font-size:12px}
+.cl-tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:999px;
+  background:var(--wx-accent-soft);color:var(--wx-accent);margin-left:5px}
+.cl-dim{color:var(--wx-sub);font-size:11px}
+.cl-eff{font-size:11px;color:var(--wx-sub);margin-top:3px;line-height:1.65;word-break:break-all}
+.cl-builder{border:1px solid var(--wx-accent2);border-radius:10px;padding:9px 10px;margin:8px 0;background:var(--wx-surface)}
+.cl-builder h5{margin:0 0 6px;font-size:12px}
+.cl-line{border:1px solid var(--wx-line);border-radius:8px;padding:6px 7px;margin:6px 0;background:var(--wx-surface2)}
+.cl-ln{font-size:11px;color:var(--wx-sub);margin-right:6px}
+.cl-lex{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:3px 0}
+.cl-lex select{height:26px;border:1px solid var(--wx-line);border-radius:7px;
+  background:var(--wx-surface);color:var(--wx-text);font-size:11.5px;max-width:250px}
+.cl-need{font-size:11px;padding:4px 8px;border-radius:7px;background:var(--wx-blue-soft);color:var(--wx-blue);margin:6px 0}
+.cl-err{font-size:11px;color:#B3261E;background:#FDECEA;border-radius:7px;padding:5px 8px;margin:5px 0;line-height:1.65}
+.cl-warn{font-size:11px;color:#8A6D1F;background:#FBF3DF;border-radius:7px;padding:5px 8px;margin:5px 0;line-height:1.65}
+.cl-foot{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:9px 0 2px;background:var(--wx-surface);border-top:1px solid var(--wx-line);margin-top:10px}
+.cl-foot .cl-sp{flex:1 1 auto}
+.cl-msg{font-size:11.5px;margin:6px 0;line-height:1.6}
+.cl-msg.err{color:#B3261E}
+.cl-msg.ok{color:var(--wx-ok)}
+`;
+
+function ensureCss() {
+    if (typeof document === 'undefined' || document.getElementById(CSS_ID)) return;
+    const st = document.createElement('style');
+    st.id = CSS_ID;
+    st.textContent = CSS;
+    document.head.appendChild(st);
+}
+
+/* ------------------------------------------------------------------ 模型 */
+
+function makeUnit(side, i, isHero) {
+    const ally = side === 'ally';
+    LAB.uid += 1;
     return {
-        name: '木桩 ' + (i + 1),
-        level: 5,
-        hpMax: 10000,
-        atk: 80,
-        def: 100,
-        hit: 5,
-        eva: 0,
-        attrs: { str: 30, agi: 30, con: 30, int: 30, spi: 30 },
+        key: side + '-' + LAB.uid,
+        side,
+        isHero: !!isHero,
+        name: isHero ? '测试者' : (ally ? '队友 ' + i : '敌人 ' + i),
+        level: ally ? 6 : 5,
+        attrs: ally
+            ? { str: 60, agi: 45, con: 45, int: 35, spi: 35 }
+            : { str: 30, agi: 20, con: 25, int: 12, spi: 12 },
+        hpMax: ally ? 2400 : 1800,
+        mpMax: ally ? 800 : 300,
+        spMax: ally ? 600 : 200,
+        atk: ally ? 180 : 120,
+        def: ally ? 160 : 180,
+        hit: ally ? 18 : 8,
+        eva: ally ? 6 : 2,
+        skills: [],
     };
 }
-function resetAll() {
-    LAB.actorLex = [];
-    LAB.targetLex = [];
-    LAB.cardLex = [];
-    LAB.enemies = [makeEnemy(0)];
-    LAB.targetIndex = 0;
-    LAB.targetMode = 'enemy';
-    LAB.log = [];
-    buildBattle();
+function makeSkillSpec() {
+    return {
+        name: '',
+        kind: 'atk',
+        quality: '普通',
+        target: '单体敌方',
+        dmgType: '物理',
+        pct: 1,
+        power: POWER_RANGE[1][1],
+        hits: 1,
+        costMp: COST_RANGE[1][0],
+        costSp: 0,
+        cd: 0,
+        uses: 0,
+        domain: '',
+        lines: [],
+    };
 }
 function resetLab() {
-    const keepActor = LAB.actorLex.slice();
-    const keepTarget = LAB.targetLex.slice();
-    const keepCard = LAB.cardLex.slice();
-    resetAll();
-    LAB.actorLex = keepActor;
-    LAB.targetLex = keepTarget;
-    LAB.cardLex = keepCard;
-    buildBattle();
+    LAB.uid = 0;
+    LAB.allies = [makeUnit('ally', 1, true)];
+    LAB.enemies = [makeUnit('enemy', 1, false)];
+    LAB.builder = null;
+    LAB.msg = null;
 }
-function makeUnit(name, side, lex, cfg, pos) {
-    return createFighter({
-        id: side === 'ally' ? 'lab-ally' : 'lab-enemy-' + pos,
-        name,
-        side,
-        pos,
-        level: cfg.level,
-        attrs: cfg.attrs || { str: 50, agi: 50, con: 50, int: 50, spi: 50 },
-        hp: { max: cfg.hpMax || 10000 },
-        mp: { max: cfg.mpMax || 5000 },
-        sp: { max: cfg.spMax || 5000 },
-        atk: cfg.atk || 100,
-        def: cfg.def || 100,
-        hit: cfg.hit == null ? 10 : cfg.hit,
-        eva: cfg.eva == null ? 0 : cfg.eva,
-        lex,
+
+/** 换品质时把威力/消耗摆到新区间的起点，免得一上来就红一片。 */
+function applyQuality(spec, q) {
+    const L = qualityLevel(q);
+    spec.quality = QUALITIES[L - 1];
+    // 动作技 / 被动不写威力：留着会被 validateBuild 记一条「已忽略」警告
+    spec.power = spec.kind === 'atk' ? POWER_RANGE[L][0] : 0;
+    spec.costMp = COST_RANGE[L][0];
+    spec.costSp = 0;
+    // 已选的词条等级跟着新品质夹回区间
+    (spec.lines || []).forEach(line => {
+        (line.lex || []).forEach(x => {
+            const e = LEXICON_BY_ID.get(x.id);
+            const r = e && levelRange(e, L);
+            if (r) x.lv = Math.max(r[0], Math.min(r[1], Math.round(num(x.lv, r[0]))));
+        });
     });
 }
-function buildBattle() {
-    const ally = makeUnit('测试者', 'ally', LAB.actorLex, {
-        level: 6, hpMax: 20000, atk: 150, def: 150, hit: 15, eva: 5,
-        attrs: { str: 60, agi: 60, con: 60, int: 60, spi: 60 },
-    }, 1);
-    // 协同/援护需要同侧另一个单位；测试台给一个只带协同词条的辅助友军。
-    const helperLex = LAB.actorLex.filter(x => {
-        const e = LEXICON_BY_ID.get(x.id);
-        return e && e.hook === 'assist';
-    });
-    const allies = helperLex.length
-        ? [ally, makeUnit('协同测试友军', 'ally', helperLex, {
-            level: 5, hpMax: 5000, atk: 80, def: 80, hit: 5, eva: 0,
-            attrs: { str: 30, agi: 30, con: 30, int: 30, spi: 30 },
-        }, 2)]
-        : [ally];
-    const enemies = LAB.enemies.map((e, i) => makeUnit(e.name, 'enemy', LAB.targetLex, {
-        level: e.level, hpMax: e.hpMax, atk: e.atk, def: e.def, hit: e.hit, eva: e.eva, attrs: e.attrs,
-    }, i + 1));
-    LAB.st = createBattle({ seed: 'lab-' + Date.now(), allies, enemies });
-    forceActive(LAB.st, ally.id);
-    LAB.log = ['测试开始 · 我方 ' + allies.length + ' 人 / 敌方 ' + enemies.length + ' 人'];
-}
-function forceActive(st, id) {
-    const f = findFighter(st, id);
-    if (!f) return;
-    let idx = st.order.findIndex(x => x.id === id);
-    if (idx < 0) { st.order.unshift(f); idx = 0; }
-    st.order = st.order.filter(x => x.id !== id || x === f);
-    st.turnIndex = idx;
-    st.activeId = id;
-    st.phase = 'turn';
-}
-function activeActor() {
-    return LAB.st ? currentFighter(LAB.st) : null;
-}
-function currentTarget() {
-    if (!LAB.st) return null;
-    return (LAB.st.enemies || [])[LAB.targetIndex] || null;
-}
-function chips(list, side) {
-    return (list || []).map((x, i) => {
-        const e = LEXICON_BY_ID.get(x.id);
-        return `<button type="button" class="cl-chip" data-cl="del" data-side="${side}" data-i="${i}" title="点击移除">${esc(null, e ? e.name : x.id)} <b>${x.lv}</b> ×</button>`;
-    }).join('') || '<span class="cl-dim">未添加</span>';
-}
-function optionList() {
-    return LEXICON.map(e => `<option value="${esc(null, e.id)}">${esc(null, e.name)} [${e.lvMin}-${e.lvMax}]</option>`).join('');
-}
-function levelOptions() {
-    return [1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} 级</option>`).join('');
-}
-function renderBody() {
-    const st = LAB.st;
-    const a = st ? st.allies[0] : null;
-    const t = currentTarget();
-    const status = st ? allFighters(st).map(f => `<div class="cl-statline"><b>${esc(null, f.name)}</b> HP ${f.hp.cur}/${f.hp.max} · 盾 ${f.shield} · 槽 ${f.slots.attack ? '攻已用' : '攻可用'} / ${f.slots.action ? '动已用' : '动可用'}${f.status.length ? ' · ' + f.status.map(s => `${esc(null, s.name || s.id)}${s.turns || ''}`).join(' / ') : ''}</div>`).join('') : '';
-    const events = st ? (st.events || []).slice(-10).map(e => `<div class="cl-ev"><span>${esc(null, e.kind)}</span> ${esc(null, e.actor || '')}${e.target ? ' → ' + esc(null, e.target) : ''} ${esc(null, e.skill || '')} <b>${e.value != null ? e.value : ''}</b></div>`).join('') : '';
-    const lines = st ? report(st).split('\n').slice(-24).join('\n') : '尚未开始';
-    const enemyOpts = LAB.enemies.map((e, i) => `<option value="${i}"${i === LAB.targetIndex ? ' selected' : ''}>${esc(null, e.name)} Lv${e.level}</option>`).join('');
-    return `<div class="cl-root">
-      <div class="cl-note">这是一个本地测试台：不会发信号、不会读取聊天、不会写 MVU。词条挂上后点执行，结果只在这里显示。</div>
-      <div class="cl-grid">
-        <section class="cl-card">
-          <h4>测试者</h4>
-          <div class="cl-kv"><span>HP</span><b>${a ? a.hp.cur + ' / ' + a.hp.max : '—'}</b><span>攻/防</span><b>${a ? a.atk + ' / ' + a.def : '—'}</b></div>
-          <div class="cl-label">持有词条</div>
-          <div class="cl-chips">${chips(LAB.actorLex, 'actor')}</div>
-        </section>
-        <section class="cl-card">
-          <h4>目标 / 敌人</h4>
-          <div class="cl-row">
-            <select id="cl-target">${enemyOpts}</select>
-            <button type="button" class="wx-btn sm" data-cl="enemyAdd">加木桩</button>
-            <button type="button" class="wx-btn danger sm" data-cl="enemyDel">删当前</button>
-          </div>
-          <div class="cl-kv"><span>当前目标</span><b>${t ? esc(null, t.name) + ' HP ' + t.hp.cur + '/' + t.hp.max : '无'}</b></div>
-          <div class="cl-label">敌方持有词条（应用到所有木桩）</div>
-          <div class="cl-chips">${chips(LAB.targetLex, 'target')}</div>
-        </section>
-      </div>
 
-      <section class="cl-card">
-        <h4>词条库 · 自由组装</h4>
-        <div class="cl-row">
-          <select id="cl-entry">${optionList()}</select>
-          <select id="cl-lv">${levelOptions()}</select>
-          <button type="button" class="wx-btn sm" data-cl="addActor">加到自己</button>
-          <button type="button" class="wx-btn sm" data-cl="addTarget">加到目标</button>
-          <button type="button" class="wx-btn sm" data-cl="addCard">加到测试牌</button>
-        </div>
-        <div class="cl-label">测试牌词条（点执行时使用）</div>
-        <div class="cl-chips">${chips(LAB.cardLex, 'card')}</div>
-        <div class="cl-row">
-          <select id="cl-targetmode">
-            <option value="enemy"${LAB.targetMode === 'enemy' ? ' selected' : ''}>单体敌方</option>
-            <option value="allEnemies"${LAB.targetMode === 'allEnemies' ? ' selected' : ''}>全体敌方</option>
-            <option value="ally"${LAB.targetMode === 'ally' ? ' selected' : ''}>单体友方</option>
-            <option value="self"${LAB.targetMode === 'self' ? ' selected' : ''}>自身</option>
-          </select>
-          <button type="button" class="wx-btn sm" data-cl="probe">逐条探测当前词条</button>
-          <button type="button" class="wx-btn sm" data-cl="probeAll">全部 61 条自检</button>
-        </div>
-      </section>
+function defaultLexFor(spec) {
+    const opts = optionsFor(spec.quality, 'skill').filter(o => o.range);
+    if (!opts.length) return null;
+    const o = opts[0];
+    return { id: o.id, lv: o.range[0] };
+}
 
-      <div class="cl-actions">
-        <button type="button" class="wx-btn primary sm" data-cl="attack">自己普攻</button>
-        <button type="button" class="wx-btn sm" data-cl="action">自己动作</button>
-        <button type="button" class="wx-btn sm" data-cl="enemyAct">敌人行动</button>
-        <button type="button" class="wx-btn sm" data-cl="round">推一轮</button>
-        <button type="button" class="wx-btn danger sm" data-cl="reset">重置测试</button>
-      </div>
+/* ------------------------------------------------------------------ 渲染 */
 
-      <div class="cl-status">${status}</div>
-      <div class="cl-label">最近事件</div>
-      <div class="cl-events">${events || '<span class="cl-dim">还没有事件</span>'}</div>
-      <div class="cl-label">战报 / 自检结果</div>
-      <pre class="cl-log">${esc(null, LAB.log.join('\n') || lines)}</pre>
+function fieldNum(label, key, f, value, opt = {}) {
+    const step = opt.step ? ` step="${opt.step}"` : '';
+    const min = opt.min != null ? ` min="${opt.min}"` : '';
+    const max = opt.max != null ? ` max="${opt.max}"` : '';
+    return `<label class="cl-f">${esc(label)}<input type="number" data-cl="unit-field" data-key="${esc(key)}"`
+        + ` data-f="${esc(f)}" value="${esc(value)}"${step}${min}${max}></label>`;
+}
+
+function renderSkill(u, spec, i) {
+    const v = validateBuild(spec);
+    const kindLabel = (KINDS.find(k => k[0] === spec.kind) || ['', '技能'])[1];
+    const lines = effectLinesOf(spec);
+    return `<div class="cl-skill">
+      <b>${esc(spec.name || '（未命名技能）')}</b>
+      <span class="cl-tag">${esc(kindLabel)} · ${esc(spec.quality)}</span>
+      <span class="cl-dim">${v.count} 条词条 / ${v.lines} 句效果</span>
+      <button type="button" class="wx-btn sm" data-cl="skill-open" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
+      <button type="button" class="wx-btn danger sm" data-cl="skill-del" data-key="${esc(u.key)}" data-i="${i}">删除</button>
+      ${v.ok ? '' : `<div class="cl-err">${esc(v.errors[0])}</div>`}
+      <div class="cl-eff">${lines.map(l => esc(l)).join('<br>') || '（还没有效果行）'}</div>
     </div>`;
 }
+
+function lexOptions(spec, curId) {
+    const opts = optionsFor(spec.quality, 'skill');
+    return opts.map(o => {
+        const range = o.range ? (o.range[0] + '–' + o.range[1] + '级') : '此品质不可用';
+        const dis = o.range ? '' : ' disabled';
+        const sel = o.id === curId ? ' selected' : '';
+        return `<option value="${esc(o.id)}"${sel}${dis}>${esc(o.name)}（${esc(o.verb)}）${esc(range)}</option>`;
+    }).join('');
+}
+function lvOptions(spec, x) {
+    const e = LEXICON_BY_ID.get(x.id);
+    const r = e && levelRange(e, spec.quality);
+    if (!r) return `<option value="${esc(x.lv)}" selected>${esc(x.lv)} 级</option>`;
+    let out = '';
+    for (let lv = r[0]; lv <= r[1]; lv++) {
+        out += `<option value="${lv}"${lv === Number(x.lv) ? ' selected' : ''}>${lv} 级 · ${esc(describeValue(e, lv))}</option>`;
+    }
+    return out;
+}
+
+/** 组装器的「要几条 / 几句」提示（数值改动时只重画这一块，不动按钮）。 */
+function valsHTML(spec) {
+    const v = validateBuild(spec);
+    const L = qualityLevel(spec.quality);
+    return '<div class="cl-need">「' + esc(QUALITIES[L - 1]) + '」要正好 <b>' + lexCount(L)
+        + '</b> 条词条、最多 <b>' + lineCount(L)
+        + '</b> 句效果（一句最多 2 条，且「获得」与「施加/附加」不能同句）—— 现在 '
+        + v.count + ' 条 / ' + v.lines + ' 句。'
+        + (spec.kind === 'atk' ? '威力区间 ' + POWER_RANGE[L][0] + '–' + POWER_RANGE[L][1] + '，' : '')
+        + '消耗区间 ' + COST_RANGE[L][0] + '–' + COST_RANGE[L][1] + '。</div>';
+}
+/** 组装器的报错 / 警告（同样只重画这一块）。 */
+function msgsHTML(spec) {
+    const v = validateBuild(spec);
+    return v.errors.map(e => '<div class="cl-err">' + esc(e) + '</div>').join('')
+        + v.warnings.map(e => '<div class="cl-warn">' + esc(e) + '</div>').join('');
+}
+/** 只替换组装器里的提示块：数值框失焦时不能整页重绘，否则刚按下的按钮会被换掉、那一次点击就丢了。 */
+function repaintVals() {
+    const b = LAB.builder;
+    if (!b || !LAB.root || !LAB.root.querySelector) return;
+    const a = LAB.root.querySelector('#cl-vals');
+    if (a) a.innerHTML = valsHTML(b.spec);
+    const m = LAB.root.querySelector('#cl-msgs');
+    if (m) m.innerHTML = msgsHTML(b.spec);
+}
+
+function renderBuilder(u) {
+    const b = LAB.builder;
+    const spec = b.spec;
+    const passive = spec.kind === 'passive';
+
+    const sel = (f, list, cur) => `<select data-cl="skill-field" data-f="${esc(f)}">`
+        + list.map(o => {
+            const val = Array.isArray(o) ? o[0] : o;
+            const lab = Array.isArray(o) ? o[1] : o;
+            return `<option value="${esc(val)}"${String(val) === String(cur) ? ' selected' : ''}>${esc(lab)}</option>`;
+        }).join('') + '</select>';
+    const numF = (label, f, value, opt = {}) => {
+        const step = opt.step ? ` step="${opt.step}"` : '';
+        const min = opt.min != null ? ` min="${opt.min}"` : '';
+        return `<label class="cl-f">${esc(label)}<input type="number" data-cl="skill-field" data-f="${esc(f)}"`
+            + ` value="${esc(value)}"${step}${min}></label>`;
+    };
+
+    const lines = (spec.lines || []).map((line, li) => {
+        const lex = (line.lex || []).map((x, xi) => {
+            const e = LEXICON_BY_ID.get(x.id);
+            return `<div class="cl-lex">
+              <select data-cl="lex-id" data-li="${li}" data-xi="${xi}">${lexOptions(spec, x.id)}</select>
+              <select data-cl="lex-lv" data-li="${li}" data-xi="${xi}">${lvOptions(spec, x)}</select>
+              <span class="cl-dim">${esc(e ? (e.note || '') : '')}</span>
+              <button type="button" class="wx-btn danger sm" data-cl="lex-del" data-li="${li}" data-xi="${xi}">×</button>
+            </div>`;
+        }).join('');
+        const showTurns = !passive && (line.lex || []).some(x => {
+            const e = LEXICON_BY_ID.get(x.id);
+            return e && verbOf(e) !== '附加';
+        });
+        const defTurns = (() => {
+            const x = (line.lex || [])[0];
+            const e = x && LEXICON_BY_ID.get(x.id);
+            return e ? defaultTurns(e, x.lv) : 2;
+        })();
+        return `<div class="cl-line">
+          <span class="cl-ln">第 ${li + 1} 句</span>
+          ${showTurns ? `<label class="cl-f">持续<input type="number" min="1" data-cl="line-turns" data-li="${li}" value="${esc(line.turns != null ? line.turns : defTurns)}"></label>` : ''}
+          <button type="button" class="wx-btn danger sm" data-cl="line-del" data-li="${li}">删这一句</button>
+          ${lex}
+          ${(line.lex || []).length < 2 ? `<button type="button" class="wx-btn sm" data-cl="lex-add" data-li="${li}">＋ 加一条词条</button>` : '<span class="cl-dim">这一句已满 2 条</span>'}
+        </div>`;
+    }).join('');
+
+    return `<div class="cl-builder">
+      <h5>组装技能 · ${esc(u.name || '')}</h5>
+      <div class="cl-row">
+        <label class="cl-f">名字<input type="text" data-cl="skill-field" data-f="name" value="${esc(spec.name)}"></label>
+        <label class="cl-f">类型${sel('kind', KINDS, spec.kind)}</label>
+        <label class="cl-f">品质${sel('quality', QUALITIES, spec.quality)}</label>
+        <label class="cl-f">目标${sel('target', TARGETS, passive ? '自身' : spec.target)}</label>
+      </div>
+      <div class="cl-row">
+        ${spec.kind === 'atk' ? `
+        <label class="cl-f">伤害类型${sel('dmgType', DMG_TYPES, spec.dmgType)}</label>
+        ${numF('威力', 'power', spec.power, { min: 0 })}
+        ${numF('伤害比例', 'pct', spec.pct, { step: '0.05', min: 0 })}
+        ${numF('段数', 'hits', spec.hits, { min: 1 })}` : ''}
+        ${numF('消耗MP', 'costMp', spec.costMp, { min: 0 })}
+        ${numF('消耗SP', 'costSp', spec.costSp, { min: 0 })}
+        ${numF('冷却', 'cd', spec.cd, { min: 0 })}
+        ${numF('次数', 'uses', spec.uses, { min: 0 })}
+        <label class="cl-f">领域${sel('domain', [['', '无'], ...Object.keys(DOMAIN_KINDS).map(k => [k, k])], spec.domain)}</label>
+      </div>
+      <div id="cl-vals">${valsHTML(spec)}</div>
+      ${lines || '<div class="cl-dim">还没有效果句。点「＋ 加一句」或「随机组装」。</div>'}
+      <div class="cl-row">
+        <button type="button" class="wx-btn sm" data-cl="line-add">＋ 加一句</button>
+        <button type="button" class="wx-btn sm" data-cl="skill-random">按品质随机组装</button>
+      </div>
+      <div id="cl-msgs">${msgsHTML(spec)}</div>
+      <div class="cl-row">
+        <button type="button" class="wx-btn primary sm" data-cl="skill-save">保存这个技能</button>
+        <button type="button" class="wx-btn sm" data-cl="skill-cancel">取消</button>
+      </div>
+    </div>`;
+}
+
+function renderUnit(u) {
+    const isAlly = u.side === 'ally';
+    const head = `<div class="cl-uhead">
+      <b>${esc(u.isHero ? '主角' : (isAlly ? '队友' : '敌人'))}</b>
+      <label class="cl-f">名字<input type="text" data-cl="unit-field" data-key="${esc(u.key)}" data-f="name" value="${esc(u.name)}"></label>
+      ${fieldNum('等级', u.key, 'level', u.level, { min: 1, max: 99 })}
+      ${u.isHero ? '' : `<button type="button" class="wx-btn danger sm" data-cl="unit-del" data-key="${esc(u.key)}">删除</button>`}
+    </div>`;
+    const attrs = `<div class="cl-row">` + ATTRS.map(([k, label]) =>
+        `<label class="cl-f">${esc(label)}<input type="number" data-cl="unit-attr" data-key="${esc(u.key)}" data-a="${k}" value="${esc(u.attrs[k])}"></label>`
+    ).join('') + `</div>`;
+    const stats = `<div class="cl-row">
+      ${fieldNum('HP上限', u.key, 'hpMax', u.hpMax, { min: 1 })}
+      ${fieldNum('MP上限', u.key, 'mpMax', u.mpMax, { min: 0 })}
+      ${fieldNum('SP上限', u.key, 'spMax', u.spMax, { min: 0 })}
+      ${fieldNum('攻击', u.key, 'atk', u.atk, { min: 0 })}
+      ${fieldNum('防御', u.key, 'def', u.def, { min: 0 })}
+      ${fieldNum('命中', u.key, 'hit', u.hit)}
+      ${fieldNum('闪避', u.key, 'eva', u.eva)}
+    </div>`;
+    const skills = u.skills.length
+        ? u.skills.map((s, i) => renderSkill(u, s, i)).join('')
+        : '<div class="cl-dim">没有技能（只有普攻与防御）。</div>';
+    const builder = (LAB.builder && LAB.builder.key === u.key) ? renderBuilder(u) : '';
+    return `<section class="cl-unit${u.isHero ? ' cl-hero' : ''}">
+      ${head}${attrs}${stats}
+      <div class="cl-row"><b style="font-size:11.5px">技能</b>
+        <button type="button" class="wx-btn sm" data-cl="skill-open" data-key="${esc(u.key)}" data-i="-1">＋ 加技能</button>
+      </div>
+      ${skills}${builder}
+    </section>`;
+}
+
+function renderBody() {
+    const msg = LAB.msg
+        ? `<div class="cl-msg ${LAB.msg.type === 'err' ? 'err' : 'ok'}">${esc(LAB.msg.text)}</div>`
+        : '';
+    return `<div class="cl-root">
+      <p class="cl-note">本地测试台：这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
+        技能按《物品技能生成协议》用词条拼：词条数 = 品质等级（普通 1 … 神话 6），一句效果最多 2 条词条，句数 = ⌈词条数 ÷ 2⌉。</p>
+      ${msg}
+      <div class="cl-sec">
+        <h4>我方（${LAB.allies.length} / ${MAX_ALLIES}）
+          <button type="button" class="wx-btn sm" data-cl="unit-add" data-side="ally">＋ 加队友</button>
+        </h4>
+        ${LAB.allies.map(renderUnit).join('')}
+      </div>
+      <div class="cl-sec">
+        <h4>敌方（${LAB.enemies.length} / ${MAX_ENEMIES}）
+          <button type="button" class="wx-btn sm" data-cl="unit-add" data-side="enemy">＋ 加敌人</button>
+        </h4>
+        ${LAB.enemies.map(renderUnit).join('')}
+      </div>
+      <div class="cl-foot">
+        <button type="button" class="wx-btn sm" data-cl="reset">重置为默认</button>
+        <span class="cl-sp"></span>
+        <button type="button" class="wx-btn primary" data-cl="start">进入对战界面</button>
+      </div>
+    </div>`;
+}
+
 function paint() {
     if (!LAB.root) return;
     LAB.root.innerHTML = renderBody();
 }
-function parseSide(side) {
-    if (side === 'actor') return LAB.actorLex;
-    if (side === 'target') return LAB.targetLex;
-    return LAB.cardLex;
+
+/* ------------------------------------------------------------------ 交互 */
+
+function setMsg(type, text) { LAB.msg = { type, text }; }
+
+function openBuilder(key, index) {
+    const u = unitByKey(key);
+    if (!u) return;
+    if (index >= 0 && u.skills[index]) {
+        LAB.builder = { key, index, spec: JSON.parse(JSON.stringify(u.skills[index])) };
+    } else {
+        LAB.builder = { key, index: -1, spec: makeSkillSpec() };
+    }
+    paint();
 }
-function addEntry(side) {
-    const root = LAB.root;
-    const id = $('#cl-entry', root)?.value;
-    const lv = Number($('#cl-lv', root)?.value) || 1;
-    if (!id) return;
-    const e = LEXICON_BY_ID.get(id);
-    if (!e) return;
-    if (lv < e.lvMin || lv > e.lvMax) {
-        LAB.log.push(`[拒绝] ${e.name} 的可用等级是 ${e.lvMin}–${e.lvMax}`);
+function saveSkill() {
+    const b = LAB.builder;
+    if (!b) return;
+    const u = unitByKey(b.key);
+    if (!u) { LAB.builder = null; paint(); return; }
+    const v = validateBuild(b.spec);
+    if (!v.ok) { setMsg('err', '这个技能还不合规：' + v.errors[0]); paint(); return; }
+    if (b.index < 0) u.skills.push(b.spec);
+    else u.skills[b.index] = b.spec;
+    LAB.builder = null;
+    setMsg('ok', '技能「' + b.spec.name + '」已保存（' + v.count + ' 条词条 / ' + v.lines + ' 句效果）');
+    paint();
+}
+function randomAssemble() {
+    const b = LAB.builder;
+    if (!b) return;
+    const lex = randomLex(b.spec.quality, 'skill');
+    if (!lex.length) { setMsg('err', '这个品质抽不到合规组合（同名/冲突/凑不出句数），手选吧'); paint(); return; }
+    b.spec.lines = toLines(lex);
+    if (!String(b.spec.name || '').trim()) b.spec.name = b.spec.quality + '试招';
+    setMsg('ok', '已随机组装 ' + lex.length + ' 条词条');
+    paint();
+}
+
+/** 把界面上的单位 + 技能方案转成引擎能直接吃的对象；不合规的技能收集成错误。 */
+function collectUnits() {
+    const errors = [];
+    const conv = (u) => {
+        const hp = clampInt(u.hpMax, 1, 99999999, 1);
+        const mp = clampInt(u.mpMax, 0, 99999999, 0);
+        const sp = clampInt(u.spMax, 0, 99999999, 0);
+        const out = {
+            id: u.isHero ? 'hero' : (u.side + ':' + u.key),
+            name: String(u.name || '').trim() || (u.side === 'ally' ? '队友' : '敌人'),
+            side: u.side,
+            level: clampInt(u.level, 1, 99, 1),
+            attrs: {
+                str: num(u.attrs.str), agi: num(u.attrs.agi), con: num(u.attrs.con),
+                int: num(u.attrs.int), spi: num(u.attrs.spi),
+            },
+            hp: { cur: hp, max: hp },
+            atk: num(u.atk), def: num(u.def), hit: num(u.hit), eva: num(u.eva),
+            lex: [], skills: [], items: [],
+        };
+        if (mp > 0) out.mp = { cur: mp, max: mp };
+        if (sp > 0) out.sp = { cur: sp, max: sp };
+        const tag = (u.isHero ? '主角' : (u.side === 'ally' ? '队友' : '敌人')) + '「' + out.name + '」';
+        u.skills.forEach((spec, i) => {
+            const r = buildSkill(spec);
+            if (!r.ok) { errors.push(tag + '的技能「' + (spec.name || ('#' + (i + 1))) + '」：' + r.errors[0]); return; }
+            if (r.passive) out.lex.push(...r.lex);
+            else out.skills.push(r.card);
+        });
+        return out;
+    };
+    const allies = LAB.allies.map(conv);
+    const enemies = LAB.enemies.map(conv);
+    // 接线层按名字去重（同名队友会被悄悄丢掉），这里先说清楚
+    const seen = {};
+    allies.forEach((a, i) => {
+        if (i === 0) { seen[a.name] = 1; return; }
+        if (seen[a.name]) errors.push('我方有重名「' + a.name + '」：接线层会只留第一个，改个名字');
+        seen[a.name] = 1;
+    });
+    return { errors, allies, enemies, hero: allies[0] || null };
+}
+
+function startBattle() {
+    const { errors, allies, enemies, hero } = collectUnits();
+    if (errors.length) { setMsg('err', errors.join('；')); paint(); return; }
+    if (!hero || !enemies.length) { setMsg('err', '至少要有一个我方和一个敌方'); paint(); return; }
+    const cv = LAB.ctx && LAB.ctx.combatV7;
+    if (!cv || typeof cv.startTest !== 'function') { setMsg('err', '当前接线没有测试开战接口'); paint(); return; }
+    const r = cv.startTest({ name: '战斗测试', units: { hero, allies, enemies } });
+    if (!r || !r.ok) {
+        const M = {
+            'in-battle': '还有一场真实战斗没收战：先把它打完或放弃，再开测试',
+            'in-test': '已经有一场测试战斗在打：先收战或放弃',
+        };
+        setMsg('err', M[r && r.reason] || ('开不了测试战斗：' + ((r && r.reason) || '未知原因')));
+        paint();
+        return;
+    }
+    try { if (LAB.close) LAB.close(); } catch (_) { /* noop */ }
+    try {
+        if (LAB.ctx && typeof LAB.ctx.openBattleStage === 'function') {
+            LAB.ctx.openBattleStage({ note: '测试战斗 · 数据来自战斗测试页，不写存档、不回灌正文' });
+        }
+    } catch (_) { /* noop */ }
+}
+
+function onClick(ev) {
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-cl]') : null;
+    if (!t) return;
+    const k = t.getAttribute('data-cl');
+    const key = t.getAttribute('data-key');
+    const li = Number(t.getAttribute('data-li'));
+    const xi = Number(t.getAttribute('data-xi'));
+    const i = Number(t.getAttribute('data-i'));
+
+    if (k === 'unit-add') {
+        const side = t.getAttribute('data-side');
+        const list = side === 'ally' ? LAB.allies : LAB.enemies;
+        const cap = side === 'ally' ? MAX_ALLIES : MAX_ENEMIES;
+        if (list.length >= cap) { setMsg('err', (side === 'ally' ? '我方' : '敌方') + '最多 ' + cap + ' 个'); paint(); return; }
+        list.push(makeUnit(side, list.length + 1, false));
         paint(); return;
     }
-    const list = parseSide(side);
-    // 同一名词条不重复挂；同名词条换级
-    const old = list.find(x => x.id === id);
-    if (old) old.lv = lv;
-    else list.push({ id, lv });
-    LAB.log.push(`[加入] ${e.name} ${lv}级 → ${side === 'actor' ? '自己' : side === 'target' ? '目标' : '测试牌'}`);
-    buildBattle();
-    paint();
-}
-function removeEntry(side, i) {
-    const list = parseSide(side);
-    if (list[i]) list.splice(i, 1);
-    buildBattle();
-    paint();
-}
-function appendResult(label, result) {
-    const st = LAB.st;
-    LAB.log.push('--- ' + label + ' ---');
-    if (result && result.ok === false) LAB.log.push('未执行：' + (result.reason || '未知'));
-    if (st) LAB.log.push(...st.lines.slice(-8));
-    paint();
-}
-function playerAttack() {
-    if (!LAB.st) buildBattle();
-    if (LAB.st.over) { LAB.log.push('战斗已结束 · 点重置'); paint(); return; }
-    const a = LAB.st.allies[0];
-    forceActive(LAB.st, a.id);
-    const t = currentTarget();
-    if (!t) { LAB.log.push('没有目标'); paint(); return; }
-    const r = playCard(LAB.st, a, {
-        name: '测试普攻', kind: 'atk', power: 200, pct: 1, target: 'enemy',
-        lex: LAB.cardLex.slice(),
-    }, [t.id]);
-    appendResult('自己普攻', r);
-}
-function playerAction() {
-    if (!LAB.st) buildBattle();
-    if (LAB.st.over) { LAB.log.push('战斗已结束 · 点重置'); paint(); return; }
-    const a = LAB.st.allies[0];
-    forceActive(LAB.st, a.id);
-    const t = LAB.targetMode === 'self' ? a : (LAB.targetMode === 'ally' ? a : currentTarget());
-    if (!t) { LAB.log.push('没有目标'); paint(); return; }
-    const r = playCard(LAB.st, a, {
-        name: '测试动作', kind: 'act', target: LAB.targetMode,
-        lex: LAB.cardLex.slice(),
-    }, [t.id]);
-    appendResult('自己动作', r);
-}
-function enemyAct() {
-    if (!LAB.st) buildBattle();
-    const t = currentTarget();
-    if (!t) return;
-    forceActive(LAB.st, t.id);
-    const a = LAB.st.allies[0];
-    const r = playCard(LAB.st, t, { name: '敌人攻击', kind: 'atk', power: 120, pct: 1, target: 'enemy' }, [a.id]);
-    appendResult('敌人行动', r);
-}
-function nextRound() {
-    if (!LAB.st) buildBattle();
-    if (LAB.st.over) { LAB.log.push('战斗已结束 · 点重置'); paint(); return; }
-    // 把当前行动者剩余槽跳掉，直到整轮结束；最多 12 个行动
-    let guard = 0;
-    const r0 = LAB.st.round;
-    while (!LAB.st.over && LAB.st.round === r0 && guard++ < 20) skipTurn(LAB.st);
-    LAB.log.push('--- 推一轮 ---');
-    LAB.log.push(...LAB.st.lines.slice(-10));
-    paint();
-}
-function probeOne(entry, lv) {
-    const e = LEXICON_BY_ID.get(entry.id || entry);
-    if (!e) return false;
-    const level = Math.max(e.lvMin, Math.min(e.lvMax, Number(lv) || e.lvMin));
-    const a = makeUnit('探测者', 'ally', [], {
-        level: 6, hpMax: 20000, atk: 150, def: 150, hit: 20, eva: 5,
-        attrs: { str: 100, agi: 100, con: 100, int: 100, spi: 100 },
-    }, 1);
-    const b = makeUnit('探测目标', 'enemy', [], {
-        level: 5, hpMax: 20000, atk: 80, def: 100, hit: 5, eva: 0,
-        attrs: { str: 100, agi: 100, con: 0, int: 100, spi: 100 },
-    }, 1);
-    const extra = [];
-    // 防守/负面放目标；其他放自己
-    const onTarget = ['guard_shield', 'guard_heal', 'disrupt_attack', 'suppress_both',
-        'interrupt_action', 'dot_pct', 'check_down', 'hit_down', 'eva_down', 'resist_down',
-        'counter', 'thorns', 'block', 'deflect'].includes(e.hook);
-    if (onTarget) b.lex.push({ id: e.id, lv: level }); else a.lex.push({ id: e.id, lv: level });
-    // 拒潮/汲川/断江要保证对抗成功，才能看到挡下/打断
-    if (['guard_shield', 'guard_heal', 'disrupt_attack', 'suppress_both', 'interrupt_action'].includes(e.hook)) {
-        // 词条表用 per 表示精神，引擎五维是 spi；写错键对抗就只靠掷骰
-        b.attrs[e.attr === 'per' ? 'spi' : e.attr] = 1000;
+    if (k === 'unit-del') {
+        const u = unitByKey(key);
+        if (!u || u.isHero) return;
+        const list = u.side === 'ally' ? LAB.allies : LAB.enemies;
+        if (list.length <= 1) { setMsg('err', '至少留一个'); paint(); return; }
+        list.splice(list.indexOf(u), 1);
+        if (LAB.builder && LAB.builder.key === key) LAB.builder = null;
+        paint(); return;
     }
-    if (e.hook === 'assist') {
-        const helper = makeUnit('协同友军', 'ally', [{ id: e.id, lv: level }], {
-            level: 5, hpMax: 5000, atk: 80, def: 80, hit: 5, eva: 0,
-            attrs: { str: 30, agi: 30, con: 30, int: 30, spi: 30 },
-        }, 2);
-        extra.push(helper);
+    if (k === 'skill-open') { openBuilder(key, i); return; }
+    if (k === 'skill-del') {
+        const u = unitByKey(key);
+        if (!u) return;
+        u.skills.splice(i, 1);
+        if (LAB.builder && LAB.builder.key === key) LAB.builder = null;
+        paint(); return;
     }
-    if (e.hook === 'cover') {
-        const guardian = makeUnit('援护友军', 'enemy', [{ id: e.id, lv: level }], {
-            level: 5, hpMax: 5000, atk: 80, def: 80, hit: 5, eva: 0,
-            attrs: { str: 30, agi: 30, con: 30, int: 30, spi: 30 },
-        }, 2);
-        extra.push(guardian);
+    if (k === 'skill-save') { saveSkill(); return; }
+    if (k === 'skill-cancel') { LAB.builder = null; paint(); return; }
+    if (k === 'skill-random') { randomAssemble(); return; }
+    if (k === 'line-add') {
+        const b = LAB.builder; if (!b) return;
+        const x = defaultLexFor(b.spec);
+        b.spec.lines.push({ lex: x ? [x] : [] });
+        paint(); return;
     }
-    const st = createBattle({
-        seed: 'probe-' + e.id + '-' + level,
-        allies: [a].concat(extra.filter(x => x.side === 'ally')),
-        enemies: [b].concat(extra.filter(x => x.side === 'enemy')),
-    });
-    st.allies[0].hp.cur = Math.max(1, Math.floor(st.allies[0].hp.max * 0.6));
-    forceActive(st, a.id);
-    let card;
-    if (['heal', 'shield'].includes(e.hook)) card = { name: '探测术', kind: 'act', target: 'self', lex: [{ id: e.id, lv: level }] };
-    else if (e.hook === 'interrupt_action') card = { name: '探测动作', kind: 'act', target: 'enemy', lex: [{ id: 'CHECKDOWN_STR', lv: 3 }] };
-    else if (['dot_pct', 'check_down', 'hit_down', 'eva_down', 'resist_down'].includes(e.hook)) card = { name: '探测攻击', kind: 'atk', power: 200, pct: 1, target: 'enemy', lex: [{ id: e.id, lv: level }] };
-    else card = { name: '探测攻击', kind: 'atk', power: 200, pct: 1, target: 'enemy', lex: [{ id: e.id, lv: level }] };
-    const r = playCard(st, a, card, [b.id]);
-    LAB.log.push(`[自检] ${e.name} ${level}级 · ${r.ok ? '已执行' : '未执行(' + r.reason + ')'} · 事件 ${st.events.length}`);
-    if (st.lines.length) LAB.log.push('  ' + st.lines.slice(-3).join('\n  '));
-    return true;
+    if (k === 'line-del') { const b = LAB.builder; if (!b) return; b.spec.lines.splice(li, 1); paint(); return; }
+    if (k === 'lex-add') {
+        const b = LAB.builder; if (!b) return;
+        const line = b.spec.lines[li]; if (!line || line.lex.length >= 2) return;
+        const x = defaultLexFor(b.spec);
+        if (x) line.lex.push(x);
+        paint(); return;
+    }
+    if (k === 'lex-del') {
+        const b = LAB.builder; if (!b) return;
+        const line = b.spec.lines[li]; if (!line) return;
+        line.lex.splice(xi, 1);
+        if (!line.lex.length) b.spec.lines.splice(li, 1);
+        paint(); return;
+    }
+    if (k === 'reset') { resetLab(); setMsg('ok', '已重置为默认测试阵容'); paint(); return; }
+    if (k === 'start') { startBattle(); return; }
 }
-function probeCurrent() {
-    const id = $('#cl-entry', LAB.root)?.value;
-    const lv = Number($('#cl-lv', LAB.root)?.value) || 1;
-    if (!id) return;
-    probeOne(id, lv);
-    paint();
-}
-function probeAll() {
-    let n = 0, fail = 0;
-    LEXICON.forEach(e => {
-        try { probeOne(e, e.lvMax); n++; } catch (_) { fail++; LAB.log.push('[自检失败] ' + e.name); }
-    });
-    LAB.log.push(`[自检汇总] ${n} / ${LEXICON.length} 条已执行，异常 ${fail}`);
-    paint();
-}
-function bind() {
-    if (!LAB.root) return;
-    LAB.root.addEventListener('click', (ev) => {
-        const t = ev.target && ev.target.closest ? ev.target.closest('[data-cl]') : null;
-        if (!t) return;
-        const k = t.getAttribute('data-cl');
-        if (k === 'del') { removeEntry(t.getAttribute('data-side'), Number(t.getAttribute('data-i'))); return; }
-        if (k === 'addActor') return addEntry('actor');
-        if (k === 'addTarget') return addEntry('target');
-        if (k === 'addCard') return addEntry('card');
-        if (k === 'enemyAdd') {
-            LAB.enemies.push(makeEnemy(LAB.enemies.length));
-            buildBattle(); paint(); return;
+
+function onChange(ev) {
+    const t = ev.target;
+    if (!t || !t.getAttribute) return;
+    const k = t.getAttribute('data-cl');
+    if (!k) return;
+    const key = t.getAttribute('data-key');
+    const f = t.getAttribute('data-f');
+
+    if (k === 'unit-field') {
+        const u = unitByKey(key);
+        if (!u) return;
+        if (f === 'name') { u.name = t.value; return; }          // 文本不重绘，保住光标
+        u[f] = num(t.value, 0);
+        return;                                                  // 数值已经显示在框里，不必重绘
+    }
+    if (k === 'unit-attr') {
+        const u = unitByKey(key);
+        if (!u) return;
+        u.attrs[t.getAttribute('data-a')] = num(t.value, 0);
+        return;
+    }
+    if (k === 'skill-field') {
+        const b = LAB.builder; if (!b) return;
+        const spec = b.spec;
+        if (f === 'name') { spec.name = t.value; return; }
+        if (f === 'kind') {
+            spec.kind = t.value;
+            if (spec.kind === 'passive') {
+                spec.target = '自身';
+                spec.domain = '';
+                spec.lines.forEach(l => { delete l.turns; });
+            } else if (spec.target === '自身' && spec.kind === 'atk') {
+                spec.target = '单体敌方';
+            }
+            paint(); return;
         }
-        if (k === 'enemyDel') {
-            if (LAB.enemies.length <= 1) { LAB.log.push('至少保留一个敌人'); paint(); return; }
-            LAB.enemies.splice(LAB.targetIndex, 1);
-            LAB.targetIndex = Math.max(0, Math.min(LAB.targetIndex, LAB.enemies.length - 1));
-            buildBattle(); paint(); return;
-        }
-        if (k === 'attack') return playerAttack();
-        if (k === 'action') return playerAction();
-        if (k === 'enemyAct') return enemyAct();
-        if (k === 'round') return nextRound();
-        if (k === 'probe') return probeCurrent();
-        if (k === 'probeAll') return probeAll();
-        if (k === 'reset') {
-            const keepActor = LAB.actorLex.slice();
-            const keepTarget = LAB.targetLex.slice();
-            const keepCard = LAB.cardLex.slice();
-            resetLab();
-            LAB.actorLex = keepActor; LAB.targetLex = keepTarget; LAB.cardLex = keepCard;
-            buildBattle(); paint(); return;
-        }
-    });
-    LAB.root.addEventListener('change', (ev) => {
-        const id = ev.target && ev.target.id;
-        if (id === 'cl-target') { LAB.targetIndex = Number(ev.target.value) || 0; buildBattle(); paint(); }
-        if (id === 'cl-targetmode') { LAB.targetMode = ev.target.value; paint(); }
-    });
+        if (f === 'quality') { applyQuality(spec, t.value); paint(); return; }
+        if (f === 'dmgType' || f === 'target' || f === 'domain') { spec[f] = t.value; paint(); return; }
+        // 数值框的 change 是在失焦时触发的：此刻用户可能正按着某个按钮，
+        // 整页重绘会把那个按钮换掉、那一次点击就丢了。只更新提示块。
+        spec[f] = num(t.value, 0);
+        repaintVals(); return;
+    }
+    if (k === 'lex-id') {
+        const b = LAB.builder; if (!b) return;
+        const line = b.spec.lines[Number(t.getAttribute('data-li'))];
+        if (!line) return;
+        const xi = Number(t.getAttribute('data-xi'));
+        const e = LEXICON_BY_ID.get(t.value);
+        const r = e && levelRange(e, b.spec.quality);
+        line.lex[xi] = { id: t.value, lv: r ? r[0] : (e ? e.lvMin : 1) };
+        paint(); return;
+    }
+    if (k === 'lex-lv') {
+        const b = LAB.builder; if (!b) return;
+        const line = b.spec.lines[Number(t.getAttribute('data-li'))];
+        if (!line) return;
+        const x = line.lex[Number(t.getAttribute('data-xi'))];
+        if (x) x.lv = Math.max(1, Math.round(num(t.value, 1)));
+        paint(); return;
+    }
+    if (k === 'line-turns') {
+        const b = LAB.builder; if (!b) return;
+        const line = b.spec.lines[Number(t.getAttribute('data-li'))];
+        if (!line) return;
+        const v = Math.round(num(t.value, 1));
+        if (v >= 1) line.turns = v; else delete line.turns;
+        repaintVals(); return;
+    }
 }
+
+function bind(root) {
+    root.addEventListener('click', onClick);
+    root.addEventListener('change', onChange);
+}
+
+/**
+ * 从设置页「战斗测试」打开。
+ * @param {object} ctx 插件 ctx（要带 combatV7.startTest / openBattleStage / openModal / esc）
+ */
 export function openCombatLab(ctx) {
-    LAB.root = null;
-    LAB.actorLex = [];
-    LAB.targetLex = [];
-    LAB.cardLex = [];
-    LAB.enemies = [makeEnemy(0)];
-    LAB.targetIndex = 0;
-    LAB.targetMode = 'enemy';
-    LAB.log = [];
-    buildBattle();
-    const { ov } = ctx.openModal({
-        title: '战斗测试台 · 61 条词条',
+    ensureCss();
+    LAB.ctx = ctx || {};
+    LAB.close = null;
+    resetLab();
+    const { ov, close } = ctx.openModal({
+        title: '战斗测试 · 本地摆阵',
         bodyHtml: '<div id="cl-mount"></div>',
         buttons: [{ label: '关闭', cls: '' }],
-        onOpen: (root) => {
+        onOpen: (root, closeFn) => {
+            const modal = root.querySelector ? root.querySelector('.wx-modal') : null;
+            if (modal && modal.classList) modal.classList.add('cl-wide');
             LAB.root = root.querySelector('#cl-mount');
+            if (closeFn) LAB.close = closeFn;
             paint();
-            bind();
+            bind(LAB.root);
         },
     });
+    if (!LAB.close) LAB.close = close;
     return ov;
 }
-export default { openCombatLab };
+
+/** 停用插件时清状态（层由 shell 的 teardown 统一移除）。 */
+export function teardownCombatLab() {
+    LAB.root = null; LAB.ctx = null; LAB.close = null;
+    LAB.builder = null; LAB.msg = null;
+}
+
+export default { openCombatLab, teardownCombatLab };

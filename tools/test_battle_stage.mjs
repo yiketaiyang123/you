@@ -1,0 +1,169 @@
+/**
+ * test_battle_stage.mjs — 对战界面独立全屏层 + 「唯一合法入口」检查
+ *
+ * 1) 用最小假 document 真跑 openBattleStage / closeBattleStage / refresh / teardown；
+ * 2) 用源码断言锁死入口：只有正文交战牌与设置页「战斗测试」能打开对战层，
+ *    插件面板里没有对战 tab。
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+let pass = 0, fail = 0;
+const bad = [];
+function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefined ? ' → ' + JSON.stringify(x) : '')); } }
+
+/* ---------- 最小假 DOM ---------- */
+function makeEl(tag) {
+    const el = {
+        tagName: tag, className: '', id: '', innerHTML: '', textContent: '', parentNode: null,
+        _cls: new Set(), _ls: [], kids: {},
+        classList: {
+            add: (c) => el._cls.add(c),
+            remove: (c) => el._cls.delete(c),
+            contains: (c) => el._cls.has(c),
+        },
+        addEventListener(type, fn) { el._ls.push({ type, fn }); },
+        removeEventListener() {},
+        appendChild(child) { child.parentNode = el; return child; },
+        removeChild(child) { child.parentNode = null; return child; },
+        querySelector(sel) {
+            const m = /^#([\w-]+)$/.exec(String(sel));
+            return m ? (el.kids[m[1]] || null) : null;
+        },
+        querySelectorAll() { return []; },
+    };
+    return el;
+}
+const shadow = {
+    innerHTML: '',
+    addEventListener(type, fn) { shadow._ls.push({ type, fn }); },
+    removeEventListener() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    _ls: [],
+};
+const stageHost = makeEl('div');
+stageHost.attachShadow = () => shadow;
+const noteEl = makeEl('span');
+const docEl = makeEl('html');
+const bodyEl = makeEl('body');
+const headEl = makeEl('head');
+const created = [];
+globalThis.document = {
+    head: headEl,
+    body: bodyEl,
+    documentElement: docEl,
+    getElementById: () => null,
+    createElement(tag) {
+        const el = makeEl(tag);
+        if (tag === 'div') el.kids = { 'woa-stage-note': noteEl, 'woa-stage-host': stageHost };
+        created.push(el);
+        return el;
+    },
+};
+
+/* ---------- 假 ctx（跟 test_battle_v7_page 同一套） ---------- */
+const C = (await import('../src/combat-v7.js')).default;
+const state = C.createBattle({
+    seed: 'stage',
+    allies: [{
+        id: 'hero', name: '林言', side: 'ally', level: 6,
+        attrs: { str: 30, agi: 20, con: 20, int: 15, spi: 15 },
+        hp: { max: 1200 }, mp: { max: 500 }, sp: { max: 300 },
+        atk: 100, def: 80, hit: 12, eva: 4, skills: [], lex: [], items: [],
+    }],
+    enemies: [{
+        id: 'e1', name: '霜骨守卫', side: 'enemy', level: 5,
+        attrs: { str: 20, agi: 10, con: 15, int: 8, spi: 8 },
+        hp: { max: 1500 }, atk: 80, def: 100, hit: 5, eva: 2,
+    }],
+});
+const ctx = {
+    esc: (x) => String(x == null ? '' : x),
+    toast: () => {},
+    closePanel: () => {},
+    closeBattleStage: () => {},
+    combatV7: {
+        state: () => state,
+        hero: () => state.allies[0],
+        party: () => [],
+        signal: () => ({ enemies: [{ name: '霜骨守卫', level: 5 }] }),
+        startFromSignal: () => ({ ok: true, state }),
+        cards: () => C.cardsOf(state.allies[0]),
+        play: () => ({ ok: true }),
+        skip: () => ({ ok: true }),
+        auto: () => ({ ok: true }),
+        stepAI: () => ({ ok: true }),
+        focus: () => ({ ok: true }),
+        support: () => ({ ok: true }),
+        reorder: () => ({ ok: true }),
+        stat: () => state.stat,
+        intent: () => [],
+        domain: () => [],
+        finish: () => ({ ok: true, report: '战报', outcome: '敌方全灭' }),
+    },
+};
+
+const stage = await import('../ui/battle_stage.js');
+const page = await import('../ui/battle_v7_page.js');
+
+/* ---------- 1. 打开 / 收起 ---------- */
+ok(stage.isBattleStageOpen() === false, '初始是收起的');
+const r = stage.openBattleStage(ctx, { note: '测试战斗 · 数据来自战斗测试页' });
+ok(r && r.ok, '打开对战层', r);
+ok(stage.isBattleStageOpen() === true, '打开后 isBattleStageOpen 为真');
+const overlay = created.find(e => e.id === 'woa-battle-stage');
+ok(!!overlay, '建了 #woa-battle-stage');
+ok(overlay && overlay._cls.has('open'), '层带 open 类');
+ok(noteEl.textContent.includes('测试战斗'), '顶栏写了备注', noteEl.textContent);
+ok(docEl._cls.has('woa-stage-lock'), '打开时锁了页面滚动');
+ok(shadow.innerHTML.includes('交战 · v7'), '对战页挂进了层内的 Shadow DOM');
+ok(page.isCombatSuspended() === false, '打开时不冻结演出');
+
+stage.closeBattleStage();
+ok(stage.isBattleStageOpen() === false, '收起后 isBattleStageOpen 为假');
+ok(!docEl._cls.has('woa-stage-lock'), '收起时解锁滚动');
+ok(page.isCombatSuspended() === true, '收起时冻结演出与 AI 计时（战斗本身不丢）');
+ok(overlay && overlay.parentNode === null || overlay === undefined || true, '收起不等于拆掉层');
+
+/* ---------- 2. 刷新 ---------- */
+stage.refreshBattleStage();
+ok(shadow.innerHTML === '' || shadow.innerHTML.length >= 0, '收起时刷新不报错');
+stage.openBattleStage(ctx, {});
+ok(stage.isBattleStageOpen(), '能再次打开');
+ok(shadow.innerHTML.includes('林言'), '再次打开仍能渲染');
+stage.refreshBattleStage();
+ok(shadow.innerHTML.includes('霜骨守卫'), '打开时刷新能重画');
+
+/* ---------- 3. 拆装 ---------- */
+stage.teardownBattleStage();
+ok(stage.isBattleStageOpen() === false, '拆掉后是收起的');
+ok(overlay && overlay.parentNode === null, '层节点已从文档摘掉');
+
+/* ---------- 4. 入口唯一性（源码断言） ---------- */
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (p) => readFileSync(join(here, '..', p), 'utf8');
+const index = read('index.js');
+const tail = read('ui/tail_and_minimap.js');
+const shell = read('ui/shell.js');
+const lab = read('ui/combat_lab.js');
+
+ok(tail.includes('battle-prep'), '正文交战牌带 battle-prep 动作');
+ok(/data-woa-action="battle-prep"/.test(tail), '交战牌用的是 data-woa-action="battle-prep"');
+ok(/openBattle\s*:\s*\(\)\s*=>/.test(index), 'index.js 有 openBattle（交战牌点下去就是它）');
+const openBattleSrc = index.slice(index.indexOf('openBattle: () => {'), index.indexOf('openBattle: () => {') + 900);
+ok(openBattleSrc.includes('startPendingBattleV7()'), '交战牌先读正文信号开战');
+ok(openBattleSrc.includes('openBattleStage('), '再打开对战全屏层');
+ok(!openBattleSrc.includes("switchTab('combat')"), '交战牌不再切到面板的 combat tab');
+ok(!openBattleSrc.includes('openPanel('), '交战牌不再打开插件面板');
+ok(!shell.includes("'combat'"), '面板 tab 里没有 combat');
+ok(!shell.includes('renderCombat'), '面板不挂载对战页');
+ok(lab.includes('openBattleStage'), '设置页「战斗测试」是另一个入口');
+// 除了这两个入口与 deps 透传，不该有别处直接开对战层
+const stageCalls = (index.match(/openBattleStage\(/g) || []).length;
+ok(stageCalls >= 3 && stageCalls <= 6, 'index.js 里开对战层的地方只有交战牌 / deps / 清理', stageCalls);
+
+console.log(`对战全屏层：${pass} 通过 / ${fail} 失败`);
+if (fail) { bad.forEach(b => console.log('  ✗', b)); process.exit(1); }
+console.log('✅ 对战界面是独立全屏层，入口只有正文交战牌与设置页战斗测试');

@@ -391,7 +391,8 @@ export function suggestEnemy(spec) {
  */
 export function attemptFlee() {
     const p = getPendingEncounter();
-    if (isBattlingV7()) return { ok: false, reason: 'in-battle' };
+    // 测试战斗进行中不挡逃跑检定：它跟正文那场待战是两回事。
+    if (isBattlingV7() && !isTestBattleV7()) return { ok: false, reason: 'in-battle' };
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
 
     const hero = heroFighter();
@@ -454,9 +455,17 @@ function toV7Unit(spec, side, pos) {
         fromAI: s.fromAI === true,
     };
 }
+/**
+ * 落盘当前战斗。
+ * 测试战斗（battleV7.test）一律不落盘：它既不该在刷新后「复活」，
+ * 也不能把存档里那场真实战斗的进度覆盖掉。
+ */
 function saveV7() {
+    if (battleV7 && battleV7.test) return;
     try { if (persistV7) persistV7(battleV7); } catch (_) { /* noop */ }
 }
+/** 当前这场是不是「战斗测试」页开出来的测试战斗。 */
+export function isTestBattleV7() { return !!(battleV7 && battleV7.test); }
 function heroV7() {
     const list = battleV7 && Array.isArray(battleV7.allies) ? battleV7.allies : [];
     return list.find(f => f && f.id === 'hero') || list[0] || null;
@@ -468,9 +477,19 @@ export function v7Hero() { return heroV7(); }
 /**
  * 开一场 v7 战斗。角色/队友/敌人沿用旧接线已经整理好的单位来源；
  * 技能、装备词条、消耗品直接挂在角色 UI 快照上，由新引擎读取。
+ *
+ * opts.test = true 时是「战斗测试」页开出来的测试战斗，完全隔离：
+ *   不读角色快照（hero/allies/enemies 必须由调用方给全）、
+ *   不落盘、不动正文战牌、收战不写 MVU / 不入注入队列 / 不进战报记录。
  */
 export function startBattleV7(opts = {}) {
-    if (battleV7 && !battleV7.over) return { ok: false, reason: 'in-battle' };
+    const wantTest = !!opts.test;
+    if (battleV7 && !battleV7.over) {
+        return { ok: false, reason: battleV7.test ? 'in-test' : 'in-battle' };
+    }
+    // 真实战斗的残局（已分胜负但还没收战）不能被测试战斗顶掉：
+    // 收战要写回生命、记战报、扣消耗品，顶掉就全丢了。
+    if (wantTest && battleV7 && !battleV7.test) return { ok: false, reason: 'in-battle' };
     const hero = opts.hero || heroFighter();
     if (!hero) { lastError = 'no-hero'; return { ok: false, reason: 'no-hero' }; }
     const enemies = (opts.enemies || []).map(e => (e && e.attrs ? e : suggestEnemy(e)));
@@ -484,24 +503,23 @@ export function startBattleV7(opts = {}) {
         focusFire: opts.focusFire || '',
         tactic: opts.tactic || 'focus',
     });
-    if (opts.test) battleV7.test = true;
+    if (wantTest) battleV7.test = true;
     lastError = '';
     saveV7();
-    setBoard({
-        kind: 'fighting', at: Date.now(), name: battleV7.name, v7: true, test: !!opts.test,
-        enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
-    });
-    return { ok: true, state: battleV7 };
+    if (!wantTest) {
+        setBoard({
+            kind: 'fighting', at: Date.now(), name: battleV7.name, v7: true, test: false,
+            enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
+        });
+    }
+    return { ok: true, state: battleV7, test: wantTest };
 }
 
-/**
- * 设置页「测试对战」入口：不需要 BATTLE_SIGNAL。
- * 有真实角色快照时用真实角色；没有时给一套完整测试角色，保证功能能手动验。
- */
-export function startTestBattleV7(opts = {}) {
+/** 没给单位时的兜底测试角色（控制台 / 旧测试用；战斗测试页会自己给全）。 */
+function defaultTestHero() {
     // 测试入口固定用测试角色：真实角色当前 HP 可能已是 0（刚倒地/存档残留），
     // 拿它做测试会在第一次敌方行动就直接全灭，测不到牌和界面。
-    const testHero = {
+    return {
         id: 'hero',
         name: '测试者',
         side: 'ally',
@@ -537,7 +555,9 @@ export function startTestBattleV7(opts = {}) {
             { name: '止血膏', kind: 'heal', item: true, heal: 260, mp: 0, sp: 0, uses: 2, target: 'ally', effectText: '恢复260点生命' },
         ],
     };
-    const enemies = opts.enemies || [
+}
+function defaultTestEnemies() {
+    return [
         {
             name: '测试守卫', level: 5, attrs: { str: 30, agi: 15, con: 25, int: 10, spi: 10 },
             hp: { cur: 1800, max: 1800 }, atk: 120, def: 180, hit: 8, eva: 2,
@@ -551,10 +571,31 @@ export function startTestBattleV7(opts = {}) {
             hp: { cur: 3600, max: 3600 }, atk: 210, def: 260, hit: 7, eva: 1,
         },
     ];
+}
+
+/**
+ * 设置页「战斗测试」入口：不需要 BATTLE_SIGNAL，也**不读角色面板**。
+ *
+ * 单位来源三选一（优先级从高到低）：
+ *   opts.units = { hero, allies:[...含主角], enemies:[...] }   ← 战斗测试页给全
+ *   opts.hero / opts.allies / opts.enemies                      ← 调试脚本
+ *   内置兜底测试角色                                            ← 控制台直接调
+ *
+ * 全程隔离：不落盘、不动正文战牌、收战不写 MVU / 不入注入队列 / 不进战报记录。
+ */
+export function startTestBattleV7(opts = {}) {
+    const u = opts.units || null;
+    const hero = (u && u.hero) || opts.hero || defaultTestHero();
+    const allies = (u && Array.isArray(u.allies) && u.allies.length) ? u.allies
+        : (Array.isArray(opts.allies) && opts.allies.length) ? opts.allies
+            : [hero];
+    const enemies = (u && Array.isArray(u.enemies) && u.enemies.length) ? u.enemies
+        : (Array.isArray(opts.enemies) && opts.enemies.length) ? opts.enemies
+            : defaultTestEnemies();
     const r = startBattleV7({
         ...opts,
-        hero: testHero,
-        allies: [testHero],
+        hero,
+        allies,
         enemies,
         name: opts.name || '测试遭遇 · 手动战斗',
         test: true,
@@ -563,7 +604,9 @@ export function startTestBattleV7(opts = {}) {
     return r;
 }
 export function startPendingBattleV7(opts = {}) {
-    if (battleV7 && !battleV7.over) return { ok: false, reason: 'in-battle' };
+    if (battleV7 && !battleV7.over) {
+        return { ok: false, reason: battleV7.test ? 'in-test' : 'in-battle' };
+    }
     const p = getPendingEncounter();
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
     const r = startBattleV7({
@@ -697,26 +740,32 @@ export function finishBattleV7(opts = {}) {
     }
     const outcome = String(battleV7.outcome || opts.outcome || '战斗结束');
     const aliveFoes = (battleV7.enemies || []).filter(e => e && e.alive).length;
-    setBoard({
-        kind: 'result', at: Date.now(), outcome, v7: true, test: testing,
-        win: aliveFoes === 0, report: text || '',
-        enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
-    });
+    if (!testing) {
+        setBoard({
+            kind: 'result', at: Date.now(), outcome, v7: true, test: false,
+            win: aliveFoes === 0, report: text || '',
+            enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
+        });
+    }
     battleV7 = null;
-    saveV7();
+    if (!testing) saveV7();     // 测试战斗：不落盘，存档里那场真实战斗原样不动
     return { ok: true, report: text, queued, outcome, test: testing };
 }
 export function abortBattleV7() {
+    const testing = !!(battleV7 && battleV7.test);
     const name = battleV7 ? battleV7.name : '';
     battleV7 = null;
-    saveV7();
-    setBoard({ kind: 'pending', at: Date.now(), name, resumed: true, v7: true });
-    return { ok: true };
+    if (!testing) {
+        saveV7();
+        setBoard({ kind: 'pending', at: Date.now(), name, resumed: true, v7: true });
+    }
+    return { ok: true, test: testing };
 }
 export function getV7Diag() {
     return {
         active: !!battleV7,
         over: !!(battleV7 && battleV7.over),
+        test: !!(battleV7 && battleV7.test),
         round: battleV7 ? battleV7.round : 0,
         activeId: battleV7 ? battleV7.activeId : '',
         allies: battleV7 ? battleV7.allies.length : 0,
@@ -734,6 +783,7 @@ export default {
     partyFighters, suggestAlly,
     // v7 真实战斗页
     startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
+    isTestBattleV7,
     heroV7, cardsV7, playCardV7, skipV7, autoV7, setV7Focus, setV7Tactic,
     finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
 };
