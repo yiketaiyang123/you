@@ -43,6 +43,7 @@ import {
 } from '../core/pipeline_interceptor.js';
 import { getHideRuleState } from './hide_injection.js';
 import { buildTranscriptHtml } from './fmt_transcript.js';
+import { openCombatLab } from './combat_lab.js';
 
 let ctx = null;
 let host = null;
@@ -231,6 +232,16 @@ function skeleton() {
               '<div class="wx-actions">' +
                 '<button type="button" class="wx-btn primary sm" data-wx-act="reinjectCombat">重新注入战斗协议</button>' +
                 '<button type="button" class="wx-btn danger sm" data-wx-act="delCombatBridge">删除战斗协议条目</button>' +
+              '</div>' +
+            '</div></details>' +
+          '<details class="wx-sub"><summary>' +
+            '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗测试台 · 61 条词条</span>' +
+            '<span class="wx-sbadge">本地</span></summary>' +
+            '<div class="wx-subbody">' +
+              '<p class="wx-hintline" style="margin-top:0">不用等正文 AI 发交战信号。可以直接生成测试遭遇并进入新战斗页；也可以打开词条测试台，自由组装词条、添加木桩敌人。</p>' +
+              '<div class="wx-actions">' +
+                '<button type="button" class="wx-btn primary sm" data-wx-act="startTestBattle">直接进入测试对战页</button>' +
+                '<button type="button" class="wx-btn sm" data-wx-act="openCombatLab">打开词条测试台</button>' +
               '</div>' +
             '</div></details>' +
         '</div></details>' +
@@ -1346,6 +1357,23 @@ async function onClick(e) {
         }
         case 'showFullMap': await showFullMap(); break;
         case 'openBridge': bridgeModal(); break;
+        case 'openCombatLab': {
+            openCombatLab(ctx);
+            break;
+        }
+        case 'startTestBattle': {
+            const r = ctx.combatV7?.startTest?.();
+            if (!r || !r.ok) {
+                toast('无法进入测试对战：' + (r?.reason || '未知原因'), 'err');
+                break;
+            }
+            try {
+                if (ctx.switchTab) ctx.switchTab('combat');
+                else ctx.openPanel?.('combat');
+            } catch (_) { /* noop */ }
+            toast('测试遭遇已生成：点「进入交战」开始', 'ok');
+            break;
+        }
         case 'reinjectCombat': {
             if (s.modules?.COMBAT_SYSTEM === false) {
                 toast('战斗系统模块已关闭，先开启它再注入协议', 'warn');

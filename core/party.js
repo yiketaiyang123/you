@@ -20,6 +20,7 @@
  */
 
 import ItemKeeper from '../src/item-keeper.js';
+import { parseItemProtocol } from '../src/lexicon_parse.js';
 
 /** 队伍容器的字段名。按顺序取第一个「像队伍」的。 */
 var PARTY_KEYS = [
@@ -120,6 +121,94 @@ function readAttrs(member, pack) {
     });
     // 五维一个都没读到 = 这个成员没有可用的属性，交给引擎按等级兜底
     return Object.keys(out).length ? out : null;
+}
+
+/**
+ * 队友的装备/效果文本 → 战斗词条。
+ * 队友不一定走 ItemKeeper（它不是主角），所以这里只做只读协议反查；
+ * 读不出词条就返回空，不让一场战斗因为队友少了一件装备整页失败。
+ */
+function readEquipLex(member) {
+    if (!member || typeof member !== 'object') return [];
+    var out = [], seen = {};
+    (Array.isArray(member.equipLex) ? member.equipLex : []).forEach(function (x) {
+        if (x && x.id) { var k0 = x.id + ':' + (x.lv || 1); if (!seen[k0]) { seen[k0] = 1; out.push({ id: x.id, lv: x.lv || 1 }); } }
+    });
+    var keys = ['装备', '装备栏', '穿戴', '武器', '防具', '护甲', '饰品', '首饰', 'equipment', 'equips', 'gear'];
+    var list = [];
+    keys.forEach(function (k) {
+        var v = member[k];
+        if (!v) return;
+        if (Array.isArray(v)) v.forEach(function (x) { if (x && typeof x === 'object') list.push(x); });
+        else if (typeof v === 'object') {
+            Object.keys(v).forEach(function (n) { if (v[n] && typeof v[n] === 'object') list.push(v[n]); });
+        }
+    });
+    list.forEach(function (it) {
+        var pp = null;
+        try { pp = parseItemProtocol(it, null); } catch (_) { pp = null; }
+        (pp && pp.lex || []).forEach(function (x) {
+            var key = x.id + ':' + x.lv;
+            if (seen[key]) return;
+            seen[key] = 1;
+            out.push({ id: x.id, lv: x.lv });
+        });
+    });
+    return out;
+}
+
+/** 队友装备的基础攻/防（卡里写多少读多少；没有就交给引擎按等级兜底）。 */
+function readEquipBase(member) {
+    if (!member || typeof member !== 'object') return { atk: 0, def: 0 };
+    var keys = ['装备', '装备栏', '穿戴', '武器', '防具', '护甲', '饰品', '首饰', 'equipment', 'equips', 'gear'];
+    var atk = 0, def = 0;
+    function add(it) {
+        if (!it || typeof it !== 'object') return;
+        var b = it.base || {};
+        atk += Number(it['攻击'] || it.atk || b.atk || 0) || 0;
+        def += Number(it['防御'] || it.def || b.def || 0) || 0;
+    }
+    keys.forEach(function (k) {
+        var v = member[k];
+        if (!v) return;
+        if (Array.isArray(v)) v.forEach(add);
+        else if (typeof v === 'object') Object.keys(v).forEach(function (n) { add(v[n]); });
+    });
+    return { atk: atk, def: def };
+}
+
+/** 队友背包里能从效果文本读出的消耗品 → 战斗动作牌。 */
+function readPartyItems(member) {
+    if (!member || typeof member !== 'object') return [];
+    var keys = ['背包', '行囊', '物品', '道具', 'bag', 'inventory', 'items'];
+    var list = [];
+    keys.forEach(function (k) {
+        var v = member[k];
+        if (!v) return;
+        if (Array.isArray(v)) v.forEach(function (x) { if (x && typeof x === 'object') list.push(x); });
+        else if (typeof v === 'object') {
+            Object.keys(v).forEach(function (n) {
+                if (v[n] && typeof v[n] === 'object') {
+                    var it = Object.assign({}, v[n]);
+                    if (!it['名称'] && !it.name) it['名称'] = n;
+                    list.push(it);
+                }
+            });
+        }
+    });
+    var out = [];
+    list.forEach(function (it) {
+        var blob = [it['名称'], it['类型'], it['效果'], it['描述'], it.effectText, it.desc, JSON.stringify(it.effects || '')].join(' ');
+        var hm = blob.match(/(?:恢复|回复|治疗|愈合)[^0-9]{0,6}(\d+)/);
+        var mm = blob.match(/(?:法力|魔力|灵力|MP|mp)[^0-9]{0,8}(\d+)|(\d+)\s*点?\s*(?:法力|魔力|灵力)/i);
+        var heal = Number(hm && hm[1]) || 0;
+        var mp = Number((mm && (mm[1] || mm[2])) || 0);
+        if (!heal && !mp) return;
+        var name = String(it['名称'] || it.name || '').trim();
+        if (!name) return;
+        out.push({ name: name, kind: 'heal', item: true, heal: heal, mp: mp, sp: 0, uses: Number(it['数量'] || it.count || 1) || 1, desc: String(it['描述'] || it.desc || ''), effectText: String(it['效果'] || it.effectText || '') });
+    });
+    return out.slice(0, 8);
 }
 
 /** 读技能：数组 / map / 单字符串都收。 */
@@ -240,6 +329,7 @@ export function readPartyUnits(statData, pack, opt) {
         var level = Number(levelRaw);
         if (!Number.isFinite(level) || level <= 0) level = 1;
 
+        var eq = readEquipBase(m);
         out.push({
             id: 'party:' + name,
             name: name,
@@ -251,10 +341,12 @@ export function readPartyUnits(statData, pack, opt) {
             mp: readPool(pick(m, MP_KEYS)) || undefined,
             sp: readPool(pick(m, SP_KEYS)) || undefined,
             skills: readSkills(m),
+            lex: readEquipLex(m),
+            items: readPartyItems(m),
             // 攻击/防御/命中/闪避：卡里没写就让引擎按等级与属性算，
             // 硬编一个数反而会让「1 级随从」打出 3 级伤害。
-            atk: Number.isFinite(Number(pick(m, ['攻击', '攻击力', 'atk']))) ? Number(pick(m, ['攻击', '攻击力', 'atk'])) : undefined,
-            def: Number.isFinite(Number(pick(m, ['防御', '防御力', 'def']))) ? Number(pick(m, ['防御', '防御力', 'def'])) : undefined,
+            atk: Number.isFinite(Number(pick(m, ['攻击', '攻击力', 'atk']))) ? Number(pick(m, ['攻击', '攻击力', 'atk'])) : (eq.atk || undefined),
+            def: Number.isFinite(Number(pick(m, ['防御', '防御力', 'def']))) ? Number(pick(m, ['防御', '防御力', 'def'])) : (eq.def || undefined),
             hit: Number.isFinite(Number(pick(m, ['命中', 'hit']))) ? Number(pick(m, ['命中', 'hit'])) : undefined,
             eva: Number.isFinite(Number(pick(m, ['闪避', 'eva']))) ? Number(pick(m, ['闪避', 'eva'])) : undefined,
         });

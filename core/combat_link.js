@@ -12,12 +12,15 @@
  */
 
 import Combat from '../src/combat-keeper.js';
+import CombatV7 from '../src/combat-v7.js';
 import { recordOf, pushBattleRecord } from './battle_log.js';
 import { queueSection } from './injector.js';
 import { BANDS, bandOf, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
 
-let battle = null;         // 当前遭遇（Combat.buildEncounter 的产物）
+let battle = null;         // 旧 v2.1 遭遇（旧测试与旧 API 保留，不再给新战斗页）
+let battleV7 = null;       // v7 真实战斗页状态
 let persist = null;        // (v) => void
+let persistV7 = null;      // (v) => void
 let snapFn = null;         // () => snapshot（item_link.getSnapshot）
 let commitFn = null;       // (allies) => void  写回 HP/MP/SP
 let consumeFn = null;      // (names[]) => void 收战时扣掉用掉的消耗品
@@ -93,6 +96,7 @@ export function installCombatLink(deps = {}) {
     pendingSave = typeof deps.pendingSave === 'function' ? deps.pendingSave : null;
     try { board = typeof deps.boardLoad === 'function' ? (deps.boardLoad() || null) : null; } catch (_) { board = null; }
     try { battle = normalizeBattle(typeof deps.load === 'function' ? deps.load() : null); } catch (e) { battle = null; }
+    try { battleV7 = typeof deps.loadV7 === 'function' ? (deps.loadV7() || null) : null; } catch (e) { battleV7 = null; }
     installed = true;
     return { ok: true };
 }
@@ -100,7 +104,9 @@ export function installCombatLink(deps = {}) {
 /** 切聊天时复位战斗接线：进行中的战斗、战牌与待战都不能跨聊天。 */
 export function resetCombatLink() {
     battle = null;
+    battleV7 = null;
     persist = null;
+    persistV7 = null;
     snapFn = null;
     commitFn = null;
     consumeFn = null;
@@ -305,6 +311,8 @@ function normalizeAlly(spec) {
             : { cur: band.hp, max: band.hp },
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
         mods: Array.isArray(s.mods) ? s.mods.slice() : [],
+        lex: Array.isArray(s.lex) ? s.lex.slice() : (Array.isArray(s.equipLex) ? s.equipLex.slice() : []),
+        items: Array.isArray(s.items) ? s.items.slice() : [],
     };
     if (s.mp && Number(s.mp.max) > 0) out.mp = { cur: Number(s.mp.cur), max: Number(s.mp.max) };
     if (s.sp && Number(s.sp.max) > 0) out.sp = { cur: Number(s.sp.cur), max: Number(s.sp.max) };
@@ -346,6 +354,8 @@ export function suggestAlly(spec) {
             : { cur: band.hp, max: band.hp },
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
         mods: Array.isArray(s.mods) ? s.mods.slice() : [],
+        lex: Array.isArray(s.lex) ? s.lex.slice() : [],
+        items: Array.isArray(s.items) ? s.items.slice() : [],
     };
 }
 
@@ -425,8 +435,16 @@ export function suggestEnemy(spec) {
         def: Number(s.def) || defBand,
         hit: Number(s.hit) || Math.round(tier * 3),
         eva: Number(s.eva) || Math.round(tier * 2),
-        hp: { cur: Number(s.hp) || hpBand, max: Number(s.hp) || hpBand },
+        hp: (() => {
+            const rawHp = s.hp && typeof s.hp === 'object'
+                ? Number(s.hp.max || s.hp.cur || 0)
+                : Number(s.hp);
+            const v = rawHp || hpBand;
+            return { cur: v, max: v };
+        })(),
         skills: s.skills || [],
+        items: Array.isArray(s.items) ? s.items.slice() : [],
+        lex: Array.isArray(s.lex) ? s.lex.slice() : [],
         _coef: coef,
     };
 }
@@ -594,6 +612,258 @@ export function attemptFlee() {
 
 export function getBattleState() { return battle; }
 
+/* ============================ v7 真实战斗 ============================ */
+
+/** 旧接口存档对象与 v7 引擎对象之间只做形状转换，不重算数值。 */
+function toV7Unit(spec, side, pos) {
+    const s = spec || {};
+    const attrs = (typeof Combat.normAttrs === 'function') ? Combat.normAttrs(s.attrs) : (s.attrs || {});
+    return {
+        id: String(s.id || s.name || (side + ':' + pos)),
+        name: String(s.name || '无名者'),
+        side,
+        pos: Math.max(1, Math.round(Number(s.pos) || pos)),
+        level: Math.max(1, Math.round(Number(s.level) || 1)),
+        attrs,
+        hp: s.hp && Number(s.hp.max) > 0
+            ? { cur: Number(s.hp.cur != null ? s.hp.cur : s.hp.max), max: Number(s.hp.max) }
+            : undefined,
+        mp: s.mp && Number(s.mp.max) > 0 ? { cur: Number(s.mp.cur), max: Number(s.mp.max) } : undefined,
+        sp: s.sp && Number(s.sp.max) > 0 ? { cur: Number(s.sp.cur), max: Number(s.sp.max) } : undefined,
+        atk: Number(s.atk) || 0,
+        def: Number(s.def) || 0,
+        hit: Number(s.hit) || 0,
+        eva: Number(s.eva) || 0,
+        lex: Array.isArray(s.lex) ? s.lex.slice() : [],
+        skills: Array.isArray(s.skills) ? s.skills.slice() : [],
+        items: Array.isArray(s.items) ? s.items.slice() : [],
+        fromCard: s.fromCard === true,
+        fromAI: s.fromAI === true,
+    };
+}
+function saveV7() {
+    try { if (persistV7) persistV7(battleV7); } catch (_) { /* noop */ }
+}
+function heroV7() {
+    const list = battleV7 && Array.isArray(battleV7.allies) ? battleV7.allies : [];
+    return list.find(f => f && f.id === 'hero') || list[0] || null;
+}
+export function getBattleStateV7() { return battleV7; }
+export function isBattlingV7() { return !!battleV7 && !battleV7.over; }
+export function v7Hero() { return heroV7(); }
+
+/**
+ * 开一场 v7 战斗。角色/队友/敌人沿用旧接线已经整理好的单位来源；
+ * 技能、装备词条、消耗品直接挂在角色 UI 快照上，由新引擎读取。
+ */
+export function startBattleV7(opts = {}) {
+    if (battleV7 && !battleV7.over) return { ok: false, reason: 'in-battle' };
+    const hero = opts.hero || heroFighter();
+    if (!hero) { lastError = 'no-hero'; return { ok: false, reason: 'no-hero' }; }
+    const enemies = (opts.enemies || []).map(e => (e && e.attrs ? e : suggestEnemy(e)));
+    if (!enemies.length) { lastError = 'no-enemies'; return { ok: false, reason: 'no-enemies' }; }
+    const allies = buildAllies(hero, opts);
+    battleV7 = CombatV7.createBattle({
+        name: opts.name || '遭遇战',
+        seed: opts.seed || (Date.now() + '#' + enemies.map(e => e.name).join(',')),
+        allies: allies.map((f, i) => toV7Unit(f, 'ally', i + 1)),
+        enemies: enemies.map((f, i) => toV7Unit(f, 'enemy', i + 1)),
+        focusFire: opts.focusFire || '',
+        tactic: opts.tactic || 'focus',
+    });
+    if (opts.test) battleV7.test = true;
+    lastError = '';
+    saveV7();
+    setBoard({
+        kind: 'fighting', at: Date.now(), name: battleV7.name, v7: true, test: !!opts.test,
+        enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
+    });
+    return { ok: true, state: battleV7 };
+}
+
+/**
+ * 设置页「测试对战」入口：不需要 BATTLE_SIGNAL。
+ * 有真实角色快照时用真实角色；没有时给一套完整测试角色，保证功能能手动验。
+ */
+export function startTestBattleV7(opts = {}) {
+    const realHero = heroFighter();
+    const testHero = {
+        id: 'hero',
+        name: '测试者',
+        side: 'ally',
+        level: 6,
+        attrs: { str: 60, agi: 45, con: 45, int: 35, spi: 35 },
+        hp: { cur: 2400, max: 2400 },
+        mp: { cur: 800, max: 800 },
+        sp: { cur: 600, max: 600 },
+        atk: 180,
+        def: 160,
+        hit: 18,
+        eva: 6,
+        lex: [
+            { id: 'FLAT_DMG', lv: 3 },
+            { id: 'CHECKUP_STR', lv: 3 },
+            { id: 'RESIST_UP', lv: 3 },
+        ],
+        skills: [
+            {
+                name: '试炼重击', kind: 'atk', quality: '稀有', power: 320, pct: 1,
+                target: '单体敌方', effectText: '［100%物理伤害］［附加3级额外固定伤害］',
+            },
+            {
+                name: '霜环', kind: 'atk', quality: '史诗', power: 180, pct: 0.6,
+                target: '全体敌方', aoe: true, effectText: '［60%冰冷伤害］',
+            },
+            {
+                name: '铁壁', kind: 'act', quality: '优良', target: 'self',
+                effectText: '［自身］［获得3级坚固］［持续2回合］',
+            },
+        ],
+        items: [
+            { name: '止血膏', kind: 'heal', item: true, heal: 260, mp: 0, sp: 0, uses: 2, target: 'ally', effectText: '恢复260点生命' },
+        ],
+    };
+    const enemies = opts.enemies || [
+        {
+            name: '测试守卫', level: 5, attrs: { str: 30, agi: 15, con: 25, int: 10, spi: 10 },
+            hp: { cur: 1800, max: 1800 }, atk: 120, def: 180, hit: 8, eva: 2,
+        },
+        {
+            name: '测试游魂', level: 6, attrs: { str: 15, agi: 25, con: 15, int: 30, spi: 30 },
+            hp: { cur: 1200, max: 1200 }, atk: 150, def: 100, hit: 12, eva: 8,
+        },
+        {
+            name: '测试巨兽', level: 7, attrs: { str: 45, agi: 10, con: 40, int: 8, spi: 8 },
+            hp: { cur: 3600, max: 3600 }, atk: 210, def: 260, hit: 7, eva: 1,
+        },
+    ];
+    const r = startBattleV7({
+        ...opts,
+        hero: realHero || testHero,
+        enemies,
+        name: opts.name || '测试遭遇 · 手动战斗',
+        test: true,
+    });
+    if (r.ok) r.test = true;
+    return r;
+}
+export function startPendingBattleV7(opts = {}) {
+    if (battleV7 && !battleV7.over) return { ok: false, reason: 'in-battle' };
+    const p = getPendingEncounter();
+    if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
+    const r = startBattleV7({
+        ...opts,
+        enemies: p.enemies,
+        friends: (Array.isArray(opts.friends) && opts.friends.length) ? opts.friends : (p.allies || []),
+        name: opts.name || '遭遇战',
+    });
+    if (r.ok) clearPendingEncounter();
+    return r;
+}
+export function cardsV7() {
+    const h = heroV7();
+    return h ? CombatV7.cardsOf(h) : [];
+}
+export function playCardV7(card, targetIds) {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    if (battleV7.over) return { ok: false, reason: 'already-over' };
+    const r = CombatV7.playCard(battleV7, battleV7.activeId, card, targetIds);
+    if (r.ok) saveV7();
+    return r;
+}
+export function skipV7() {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    CombatV7.skipTurn(battleV7); saveV7();
+    return { ok: true, state: battleV7 };
+}
+/** 只让当前单位走一次 AI（不把整场跑完）。 */
+export function stepAIV7() {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    if (battleV7.over) return { ok: false, reason: 'already-over' };
+    const before = battleV7.activeId;
+    const r = CombatV7.autoAct(battleV7);
+    if (r && r.ok !== false) saveV7();
+    return { ok: !!(r && r.ok !== false), state: battleV7, before, after: battleV7.activeId };
+}
+export function autoV7() {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    if (battleV7.over) return { ok: false, reason: 'already-over' };
+    let n = 0;
+    while (battleV7 && !battleV7.over && n++ < 100) {
+        const r = CombatV7.autoAct(battleV7);
+        if (!r || r.ok === false) break;
+    }
+    saveV7();
+    return { ok: true, state: battleV7 };
+}
+export function setV7Focus(id) {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    battleV7.focusFire = String(id || '');
+    saveV7();
+    return { ok: true, focusFire: battleV7.focusFire };
+}
+export function setV7Tactic(t) {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    battleV7.tactic = (t === 'spread' || t === 'guard') ? t : 'focus';
+    saveV7();
+    return { ok: true, tactic: battleV7.tactic };
+}
+export function finishBattleV7(opts = {}) {
+    if (!battleV7) return { ok: false, reason: 'no-battle' };
+    if (!battleV7.over) CombatV7.finish(battleV7, opts.outcome || '停战');
+    const testing = !!battleV7.test;
+    const text = CombatV7.report(battleV7);
+    let queued = false;
+    if (text && opts.silent !== true && !testing) {
+        try { queued = queueSection('battle', [text]); } catch (e) { lastError = String(e && e.message || e); }
+    }
+    if (!testing) {
+        try {
+            const h = heroV7();
+            if (commitFn && h) commitFn([h]);
+        } catch (e) { lastError = String(e && e.message || e); }
+        try {
+            const rec = recordOf(battleV7, { report: text, scene: battleV7.name || '' });
+            Promise.resolve(pushBattleRecord(rec)).catch(() => {});
+        } catch (e) { lastError = String(e && e.message || e); }
+        try {
+            const uses = Array.isArray(battleV7.itemUses) ? battleV7.itemUses : [];
+            if (uses.length && consumeFn) consumeFn(uses);
+            battleV7.itemUses = [];
+        } catch (e) { lastError = String(e && e.message || e); }
+    }
+    const outcome = String(battleV7.outcome || opts.outcome || '战斗结束');
+    const aliveFoes = (battleV7.enemies || []).filter(e => e && e.alive).length;
+    setBoard({
+        kind: 'result', at: Date.now(), outcome, v7: true, test: testing,
+        win: aliveFoes === 0, report: text || '',
+        enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
+    });
+    battleV7 = null;
+    saveV7();
+    return { ok: true, report: text, queued, outcome, test: testing };
+}
+export function abortBattleV7() {
+    const name = battleV7 ? battleV7.name : '';
+    battleV7 = null;
+    saveV7();
+    setBoard({ kind: 'pending', at: Date.now(), name, resumed: true, v7: true });
+    return { ok: true };
+}
+export function getV7Diag() {
+    return {
+        active: !!battleV7,
+        over: !!(battleV7 && battleV7.over),
+        round: battleV7 ? battleV7.round : 0,
+        activeId: battleV7 ? battleV7.activeId : '',
+        allies: battleV7 ? battleV7.allies.length : 0,
+        enemies: battleV7 ? battleV7.enemies.length : 0,
+        lastError,
+    };
+}
+export { v7Hero as heroV7 };
+
+
 /* ---------------------------------------------------------------- 配牌（v2.1） */
 
 /** 主角可用的卡（卡池用）。没开战也能取，准备屏要它。 */
@@ -704,7 +974,7 @@ export function runRoundBattle() {
 export function battleReport() {
     return battle ? Combat.report(battle) : '';
 }
-export function isBattling() { return !!battle && !battle.over; }
+export function isBattling() { return (!!battle && !battle.over) || isBattlingV7(); }
 export function getCombatDiag() { return { installed, active: !!battle, round: battle ? battle.round : 0, lastError }; }
 
 export default {
@@ -715,4 +985,8 @@ export default {
     stepBattle, runRoundBattle,
     // v2.17 单位来源
     heroIn, partyFighters, suggestAlly,
+    // v7 真实战斗页
+    startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
+    heroV7, cardsV7, playCardV7, skipV7, autoV7, setV7Focus, setV7Tactic,
+    finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
 };

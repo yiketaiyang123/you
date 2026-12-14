@@ -14,7 +14,7 @@ import { renderSettings, refreshSettings, focusGroup } from './settings_view.js'
 import { renderMap, refreshMap } from './map_page.js';
 import { renderCharacter, refreshCharacter, showCharacterTab, teardownCharacter } from './character_v2.js';
 import { renderCraft, refreshCraft, showCraft, teardownCraft } from './craft_page.js';
-import { renderCombat, bindCombat, refreshCombat, teardownCombat } from './combat_page.js';
+import { renderCombat, bindCombat, refreshCombat, teardownCombat } from './battle_v7_page.js';
 import { mountGuide, maybeShowGuide, forceShowGuide, teardownGuide } from './onboarding.js';
 
 let deps = null;

@@ -115,6 +115,9 @@ import {
     pendingEncounter, startPendingBattle, dropPendingEncounter, feedSignal,
     getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
     partyFighters, suggestAlly, heroIn, resetCombatLink,
+    startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
+    heroV7, cardsV7, playCardV7, skipV7, autoV7, setV7Focus, setV7Tactic,
+    finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
 } from './core/combat_link.js';
 import {
     installInjector, getInjectorDiag, flush as flushInjections,
@@ -337,6 +340,23 @@ function combatAutoEnabled() {
     return settings.combatAutoReport !== false;
 }
 
+function finishWithReportV7(opts) {
+    const r = finishBattleV7(opts);
+    if (!r || !r.ok) return r;
+    if (!r.queued) {
+        r.auto = { ok: false, reason: 'no-pending', note: '没有待发战报（本次未入队）' };
+        return r;
+    }
+    r.auto = autoSendReport({
+        enabled: settings.combatAutoReport !== false,
+        pending: () => pendingCount() > 0,
+        generating: () => isHostGenerating(),
+        inputDirty: () => hasSendTextareaInput(),
+        send: (text) => sendUserMessage(text),
+    });
+    return r;
+}
+
 /**
  * 玩家没点交战牌就直接发言 → 视为尝试脱离，做一次逃跑检定。
  *
@@ -415,7 +435,7 @@ const deps = {
     leave: leaveFacilityNow,
     // 交战牌点下去就是这里：开战 + 切到战斗页（准备阶段）
     openBattle: () => {
-        const r = startPendingBattle();
+        const r = startPendingBattleV7();
         if (!r.ok) {
             const M = {
                 'no-signal': '没有待战信号（可能已经开过战了）',
@@ -445,7 +465,30 @@ const deps = {
         diag: () => getCharacterSheetDiag(),
         mounted: () => characterSheetMounted,
     },
-    // 战斗页（v2.1）：配牌三击一轮，全部走 combat_link
+    // 战斗页（v7）：真实对战页只走这一组
+    combatV7: {
+        mounted: () => combatMounted,
+        state: () => getBattleStateV7(),
+        start: (opts) => startBattleV7(opts),
+        startTest: (opts) => startTestBattleV7(opts),
+        startFromSignal: (opts) => startPendingBattleV7(opts),
+        cards: () => cardsV7(),
+        play: (card, targets) => playCardV7(card, targets),
+        skip: () => skipV7(),
+        auto: () => autoV7(),
+        stepAI: () => stepAIV7(),
+        focus: (id) => setV7Focus(id),
+        tactic: (t) => setV7Tactic(t),
+        finish: (opts) => finishWithReportV7(opts),
+        abort: () => abortBattleV7(),
+        hero: () => heroV7() || heroFighter(),
+        party: () => partyFighters(),
+        diag: () => getV7Diag(),
+        autoEnabled: () => combatAutoEnabled(),
+        signal: () => pendingEncounter(),
+        clearSignal: () => dropPendingEncounter(),
+    },
+    // 战斗页（v2.1 旧接口，保留给旧测试；新页不再调用）
     combat: {
         mounted: () => combatMounted,
         state: () => getBattleState(),
@@ -510,6 +553,7 @@ let itemScope = '';
 let lastRepairScope = '';
 let hostRef = null;        // 宿主引用（切聊天时补挂物品要用）
 let combatStore = null;
+let combatV7Store = null;
 /** 战牌状态：{kind:'pending'|'fighting'|'result', ...}（持久化，刷新后要能恢复） */
 let combatBoard = null;
 let combatMounted = false;
@@ -533,6 +577,9 @@ async function hydrateBattle(scope) {
     try {
         restorePending(await storage.read(scope, 'battle_pending'));
     } catch (_) { /* noop */ }
+    try {
+        combatV7Store = (await storage.read(scope, 'combat_v7')) || null;
+    } catch (_) { combatV7Store = null; }
 }
 
 async function mountItemLink(host) {
@@ -632,6 +679,11 @@ async function mountItemLink(host) {
                 save: (v) => {
                     combatStore = v;
                     try { storage.write(scope, 'combat', v); } catch (_) { /* noop */ }
+                },
+                loadV7: () => combatV7Store,
+                saveV7: (v) => {
+                    combatV7Store = v;
+                    try { storage.write(scope, 'combat_v7', v); } catch (_) { /* noop */ }
                 },
                 boardLoad: () => combatBoard,
                 boardSave: (v) => {
@@ -747,9 +799,12 @@ async function boot() {
         try {
             const sc = storage.chatScope(getCtx());
             try { combatStore = (await storage.read(sc, 'combat')) || null; } catch (_) { combatStore = null; }
+            try { combatV7Store = (await storage.read(sc, 'combat_v7')) || null; } catch (_) { combatV7Store = null; }
             installCombatLink({
                 load: () => combatStore,
                 save: (v) => { combatStore = v; try { storage.write(sc, 'combat', v); } catch (_) { /* noop */ } },
+                loadV7: () => combatV7Store,
+                saveV7: (v) => { combatV7Store = v; try { storage.write(sc, 'combat_v7', v); } catch (_) { /* noop */ } },
                 boardLoad: () => combatBoard,
                 boardSave: (v) => {
                     combatBoard = v;
@@ -900,6 +955,22 @@ async function boot() {
                 mode: (m) => setCraftReportMode(m),
                 tables: () => craftTables(),
                 diag: () => getCraftDiag(),
+            },
+            // v7 真实战斗页
+            combatV7: {
+                state: () => getBattleStateV7(),
+                start: (o) => startBattleV7(o),
+                startTest: (o) => startTestBattleV7(o),
+                startFromSignal: (o) => startPendingBattleV7(o),
+                cards: () => cardsV7(),
+                play: (card, targets) => playCardV7(card, targets),
+                skip: () => skipV7(),
+                auto: () => autoV7(),
+                stepAI: () => stepAIV7(),
+                focus: (id) => setV7Focus(id),
+                finish: (o) => finishWithReportV7(o),
+                abort: () => abortBattleV7(),
+                diag: () => getV7Diag(),
             },
             // 战斗（v2.1）：配牌三击一轮，数值本地算，战报进注入队列
             //   WOA.combat.start({enemies:[{name:'霜狼',level:6}]})

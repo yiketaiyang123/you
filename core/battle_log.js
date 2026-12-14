@@ -92,7 +92,7 @@ export function recordOf(st, meta) {
         at: Date.now(),
         scene: String(meta.scene || ''),
         outcome: String((st && st.outcome) || ''),
-        win: /全灭|胜利|胜/.test(String((st && st.outcome) || '')) && !/败/.test(String((st && st.outcome) || '')),
+        win: /敌方全灭|胜利|胜/.test(String((st && st.outcome) || '')) && !/我方全灭|败/.test(String((st && st.outcome) || '')),
         escaped: /撤离|脱离/.test(String((st && st.outcome) || '')),
         beats: Number(st && st.beat) || 0,
         rounds: Math.max(1, Math.round(rounds)),
