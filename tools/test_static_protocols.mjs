@@ -25,7 +25,8 @@ ok(CRAFT_PROTOCOL.startsWith('<生产制作协议>'), '协议头正确');
 ok(CRAFT_PROTOCOL.includes('锻造') && CRAFT_PROTOCOL.includes('炼金') && CRAFT_PROTOCOL.includes('烹饪') && CRAFT_PROTOCOL.includes('裁缝'), '四行业齐全');
 ok(CRAFT_PROTOCOL.includes('普通 6 / 优良 10 / 稀有 16 / 史诗 22 / 传说 30 / 神话 40'), 'DC 基准齐全');
 ok(CRAFT_PROTOCOL.includes('插件只给品质原型'), '产出边界写清');
-ok(CRAFT_PROTOCOL.includes('不写进物品/技能效果行'), '生产词条不混入物品协议');
+ok(CRAFT_PROTOCOL.includes('生产技能必须同时带'), '生产技能双标签约束');
+ok(CRAFT_PROTOCOL.includes('注入正文时必须带'), '注入材料/经验/时间约束');
 ok(CRAFT_PROTOCOL.length > 800, '生产协议不是空壳', CRAFT_PROTOCOL.length);
 
 console.log('[3] 固定规则与桥接状态');

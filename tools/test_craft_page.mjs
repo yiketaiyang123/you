@@ -37,6 +37,9 @@ const PRE = {
     dc: { total: 20, parts: [{ label: '基础', value: 16 }, { label: '材料', value: 4 }] },
     bonus: { fixed: 29, attr: '力量', attrVal: 20, attrMod: 5, craftMod: 4, parts: [{ label: '力量', value: 20 }, { label: '力量检定', value: 5 }, { label: '生产检定', value: 4 }] },
     missing: [], short: [], lowQuality: [],
+    outputQuality: '稀有', downgraded: false,
+    time: { minutes: 240, text: '4小时' },
+    scene: { labels: ['创意工坊'], advantage: true },
     resources: { need: { hp: 20, mp: 0, sp: 30 }, have: { hp: 100, mp: 100, sp: 100 }, ok: true, lack: [], blocked: [] },
 };
 const ctx = {
@@ -49,6 +52,12 @@ const ctx = {
             types: { BASIC: '基础加工', SEMI: '半成品', FINAL: '成品' },
             industry: { 锻造: {}, 炼金: {}, 烹饪: {}, 裁缝: {} },
             qualities: ['普通', '优良', '稀有', '史诗', '传说', '神话'],
+            forms: {
+                锻造: { 武器: ['剑', '锤'], 护甲: ['重甲'], 工具: ['铁锤'] },
+                炼金: { 药水: ['治疗药剂'] },
+                烹饪: { 增益餐食: ['炖菜'] },
+                裁缝: { 布皮甲: ['布甲'] },
+            },
         }),
         skills: () => SKILLS,
         recipes: () => RECIPES,
@@ -62,6 +71,7 @@ const ctx = {
 const html = renderToHTML(ctx);
 ok(html.includes('锻造') && html.includes('炼金') && html.includes('裁缝'), '工艺方式按钮齐全');
 ok(html.includes('身份') && html.includes('锻造师'), '身份职业条读取快照');
+ok(html.includes('data-craft-category') && html.includes('剑'), '产物大类与具体形态可选');
 ok(html.includes('生产技能'), '生产技能栏');
 ok(html.includes('铁匠之魂'), '生产被动进入技能栏');
 ok(html.includes('精炼淬火'), '生产主动进入技能栏');

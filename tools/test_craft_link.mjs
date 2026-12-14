@@ -34,7 +34,8 @@ function makeWorld(over) {
                     匠人手套: { 品质: '稀有', 类型: '饰品', 标签: ['生产检定: +3'], 位置: '手部' },
                 },
                 技能: {
-                    铁匠之魂: { 品质: '稀有', 类型: '被动', 消耗: '无', 标签: ['生产检定: +4'] },
+                    铁匠之魂: { 品质: '稀有', 类型: '被动', 消耗: '无', 标签: ['[生产]', '[锻造]', '生产检定: +4'] },
+                    精炼淬火: { 品质: '优良', 类型: '主动', 消耗: '300 MP', 标签: ['[生产]', '[锻造]', '生产检定: +2'] },
                     烈焰锤: { 品质: '史诗', 类型: '主动', 消耗: '300 MP', 标签: ['力量检定: +3'] },
                 },
             },
@@ -72,34 +73,55 @@ ok(sources.indexOf('幸运骰子') >= 0, '背包里的骰子被采集（不装�
 ok(sources.indexOf('备用长剑') < 0, '背包里的武器没穿 → 不算');
 ok(sources.indexOf('匠人手套') >= 0, '装备栏的饰品算');
 
+console.log('[1.5] 身份职业生产加成');
+const profWorld = makeWorld();
+profWorld.stat_data.主角.身份 = ['锻造协会注册专家'];
+live = profWorld;
+const profPre = precheck(spec);
+eq(profPre.bonus.craftMod, 10, '锻造注册专家 +3 进入生产检定');
+eq(profPre.needDC, 19, '锻造专家生产DC -4 进入最终 DC');
+ok(profPre.profession.some(x => x.industry === '锻造' && x.rank === '稀有'), '职业条识别锻造专家');
+
+const sceneWorld = makeWorld();
+sceneWorld.stat_data.主角.资产 = {
+    创意工坊: { 类型: '工坊/厨房', 标签: ['类型:工坊/厨房'], 效果: { 小型工坊: '进行任意生产、制作时获得[优势]' } },
+};
+live = sceneWorld;
+const scenePre = precheck(spec);
+ok(scenePre.scene && scenePre.scene.advantage === true, '场景设备进入预检');
+ok(scenePre.scene.labels.length > 0, '场景预检带来源');
+live = makeWorld();
+
 console.log('[2] 主动技能：手动勾选 + 扣资源');
 const skills = listSkills();
 const fire = skills.find(s => s.name === '烈焰锤');
 ok(!!fire && fire.type === '主动', '烈焰锤识别为主动技能');
 eq(fire.cost, { hp: 0, mp: 300, sp: 0 }, '消耗 300 MP');
-ok(fire.production === false, '战斗主动技能不标记为生产技能');
+ok(fire.production === false, '没有双标签的战斗主动技能不标记为生产技能');
+const prod = skills.find(s => s.name === '精炼淬火');
+ok(!!prod && prod.production === true, '双标签主动生产技能进入生产标记');
 const smithSoul = skills.find(s => s.name === '铁匠之魂');
 ok(!!smithSoul && smithSoul.production === true, '生产被动技能进入生产标记');
 
 const before = precheck(spec);
 eq(before.bonus.attrMod, 0, '不勾选时力量检定 0');
-const after = precheck(spec, { useSkills: ['烈焰锤'] });
-eq(after.bonus.attrMod, 3, '勾选后力量检定 +3');
+const after = precheck(spec, { useSkills: ['精炼淬火'] });
+eq(after.bonus.attrMod, 0, '生产主动技能不提供力量检定');
 eq(after.resources.need.mp, 300, '资源预检含技能消耗 300 MP');
 
 console.log('[3] 资源不足要拦下');
 const poor = makeWorld();
 poor.stat_data.主角.法力值.当前 = 100;
 live = poor;
-const bad = precheck(spec, { useSkills: ['烈焰锤'] });
+const bad = precheck(spec, { useSkills: ['精炼淬火'] });
 ok(bad.resources.ok === false, '法力 100 < 300 → 资源不足');
-const blockedRun = await craftNow({ spec, useSkills: ['烈焰锤'], rng: () => 0.5 });
+const blockedRun = await craftNow({ spec, useSkills: ['精炼淬火'], rng: () => 0.5 });
 eq(blockedRun.reason, 'resources', 'craftNow 直接拒绝，不改数据');
 
 console.log('[4] 制作：扣料 + 扣资源 + 入队');
 live = makeWorld();
 clearPending();
-const r1 = await craftNow({ spec, useSkills: ['烈焰锤'], rng: () => 0.55 });
+const r1 = await craftNow({ spec, useSkills: ['精炼淬火'], rng: () => 0.55 });
 ok(r1.ok, '制作成功');
 eq(live.stat_data.主角.背包['霜铁锭'].数量, 4, '霜铁锭 6-2=4');
 eq(live.stat_data.主角.背包['冰髓'].数量, 5, '冰髓 6-1=5');
@@ -111,6 +133,11 @@ eq(blocks[0].group, 'craft', '归入生产组');
 const craftBody = blocks[0].blocks[0];
 ok(craftBody.indexOf('{{user}}消耗') === 0, '第三人称陈述，{{user}} 指代玩家', craftBody);
 ok(craftBody.indexOf('制作检定') > 0, '带检定明细');
+ok(craftBody.indexOf('材料消耗：') > 0, '注入附带消耗材料');
+ok(craftBody.indexOf('经验：') > 0, '注入附带经验');
+ok(craftBody.indexOf('制作时间：') > 0, '注入附带制作时间');
+eq(r1.exp, 400, '稀有成品按卡内生产经验表给 400 EXP');
+ok(r1.time && r1.time.minutes > 0, '制作时间有默认值');
 
 console.log('[5] 配方复用：一模一样');
 ok(r1.output.base === null, '生产产物只出品质原型，不随机基础值');
@@ -125,7 +152,7 @@ const forged = ItemKeeper.forge({ 名称: '霜铁长剑', 品质: '稀有' }, 'e
 eq(forged.base, null, '换到装备栏仍是原型（CRAFTED 表命中）');
 
 console.log('[7] 技能清单可读');
-ok(skills.length === 2, '两个技能');
+ok(skills.length === 3, '三个技能');
 ok(skills.every(s => typeof s.costText === 'string'), '每个都带消耗文本');
 
 console.log(`\n${'─'.repeat(46)}`);

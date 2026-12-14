@@ -1235,6 +1235,8 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 .craft-target-row { display: flex; align-items: center; gap: 7px; }
 .craft-target-row > span { width: 30px; flex: none; font-size: 9px; color: var(--wx-sub); }
 .craft-target .wx-input { height: 29px; font-size: 10px; }
+.craft-target-row .wx-input { flex: 1; min-width: 0; }
+.craft-result-facts { margin-top: 5px; font-size: 8.5px; line-height: 1.5; color: var(--wx-sub); }
 .craft-skillbars { display: flex; flex-direction: column; gap: 5px; }
 .craft-skillbar { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 42px; padding: 6px 8px;
     text-align: left; border: 1px solid var(--wx-line); border-radius: 8px; background: var(--wx-surface2);

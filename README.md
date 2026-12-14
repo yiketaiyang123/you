@@ -1,6 +1,6 @@
 # 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.20.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.21.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
 >
 > **当前阶段口径（2026-12-13，先读）**
 > - 只服务**命定西幻**这张卡；五维固定为 **力量 / 敏捷 / 体质 / 智力 / 精神**，不再使用“本世界原词/任意属性”。
@@ -10,6 +10,8 @@
 > - 物品与生产各有独立开关（`itemProtocolActive` / `craftProtocolActive`）；只开一个不会误注入另一个，关掉一个也不会动另一个。
 > - 接管会跳过卡内《变量输出规则 / 变量更新规则》；旧版误关的变量规则会按快照自动修复。换聊天会清空待战与战牌，不再残留「进入对战」。
 > - 修仙/其他模板是后续阶段：命定西幻完全跑通后再做模板替换，当前不假装兼容。
+>
+> **v2.21.0**：**生产规则补齐**。生产技能必须同时带 `[生产]` 和行业标签；职业阶级解析生产加成；半成品/成品必须两种不同名称的同品质材料；工坊可选择武器/药水/餐食/服装等大类与具体形态；场景设备默认给一档优势；制作注入正文 AI 时附带消耗材料、经验和制作时间。
 >
 > **v2.20.0**：**工坊 UI 上线**。按 `04_UI原型/item_skill_card_v2.html` 的工坊结构新增第五个 tab：工艺方式 → 身份条 → 投料台 → 生产技能 → 材料库 → 制作/配方。生产类主动与被动技能进入生产技能栏；材料库只收带当前工艺标签的材料（锻造材料只进锻造，炼金材料只进炼金），装备、消耗品和战斗技能不再混入工坊。
 >

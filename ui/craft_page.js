@@ -39,15 +39,21 @@ function tables() {
         types: Object.values(t?.types || {}).filter(Boolean).length ? Object.values(t.types) : TYPES,
         industries: Object.keys(t?.industry || {}).length ? Object.keys(t.industry) : INDUSTRIES,
         qualities: Array.isArray(t?.qualities) && t.qualities.length ? t.qualities : QUALITIES,
+        forms: t?.forms || {},
+        exp: t?.exp || {},
     };
 }
 function defaultForm() {
     const t = tables();
+    const industry = t.industries[0] || '锻造';
+    const cats = Object.keys(t.forms[industry] || {});
     return {
         type: t.types.includes('成品') ? '成品' : (t.types[0] || '成品'),
-        industry: t.industries[0] || '锻造',
+        industry,
         quality: '普通',
         name: '',
+        category: cats[0] || '',
+        form: (cats[0] && t.forms[industry][cats[0]][0]) || '',
         mats: [{ name: '', count: 1 }],
         skills: [],
     };
@@ -159,9 +165,13 @@ function productionBonus() {
 function profBar() {
     const id = identityText() || '未登记身份';
     const bonus = pre?.bonus?.craftMod != null ? pre.bonus.craftMod : productionBonus();
-    const dc = skillList().filter(s => s.production === true).reduce((a, s) => a + num(s.bonus?.dc), 0);
+    const dc = pre?.bonus?.dcReduce != null
+        ? pre.bonus.dcReduce
+        : skillList().filter(s => s.production === true).reduce((a, s) => a + num(s.bonus?.dc), 0);
+    const profs = (pre?.profession || []).map(x => `<span class="craft-prof-chip">${esc(x.industry)}·${esc(x.rank)}</span>`).join('');
     return `<div class="craft-prof">
         <span class="craft-prof-k">身份</span><b>${esc(id)}</b>
+        ${profs}
         <span class="craft-prof-chip">生产检定 +${esc(num(bonus))}</span>
         ${dc > 0 ? `<span class="craft-prof-chip">生产DC -${esc(num(dc))}</span>` : ''}
     </div>`;
@@ -185,9 +195,9 @@ function stagingHtml() {
         <div class="craft-slots">${slots.join('')}</div>
         <div class="craft-arrow">→</div>
         <div class="craft-output">
-            <span class="craft-output-big">${esc(form.name ? String(form.name).slice(0, 1) : '?')}</span>
-            <b>${esc(form.name || '投入材料')}</b>
-            <small>${esc(form.quality || '普通')} · ${esc(form.type || '成品')}</small>
+            <span class="craft-output-big">${esc(form.name ? String(form.name).slice(0, 1) : (form.form ? String(form.form).slice(0, 1) : '?'))}</span>
+            <b>${esc(form.name || form.form || '投入材料')}</b>
+            <small>${esc(form.quality || '普通')} · ${esc(form.form || form.type || '成品')}</small>
         </div>
     </div>`;
 }
@@ -211,7 +221,7 @@ function skillSection() {
     const passive = st.list.filter(s => s.passive);
     if (!active.length && !passive.length) {
         return `<div class="craft-sec"><div class="craft-sec-h"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
-            <div class="wx-char-empty">技能栏里没有生产类技能。战斗技能不会放进工坊；生产技能的标签/效果里需要写「生产检定」或行业名。</div></div>`;
+            <div class="wx-char-empty">技能栏里没有生产类技能。战斗技能不会放进工坊；生产技能必须同时带 [生产] 和 [锻造/炼金/烹饪/裁缝] 标签。</div></div>`;
     }
     return `<div class="craft-sec">
         <div class="craft-sec-h"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
@@ -240,6 +250,24 @@ function materialShelf() {
     </div>`;
 }
 
+function categoryRow() {
+    const t = tables();
+    const cats = Object.keys(t.forms[form.industry] || {});
+    if (!cats.length) return '';
+    const forms = t.forms[form.industry][form.category] || [];
+    return `<div class="craft-target-row"><span>产物</span>
+        <select class="wx-input" data-craft-category aria-label="产物大类">${cats.map(x => `<option value="${esc(x)}"${x === form.category ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <select class="wx-input" data-craft-form aria-label="具体形态">${forms.map(x => `<option value="${esc(x)}"${x === form.form ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    </div>`;
+}
+
+function sceneLine() {
+    const p = pre?.scene || snapshot()?.scene;
+    if (!p) return '';
+    const text = p.labels?.length ? p.labels.join('；') : '未识别到明确生产设备';
+    return `<div class="craft-prof"><span class="craft-prof-k">场景</span><b>${esc(text)}</b>${p.advantage ? '<span class="craft-prof-chip">优势</span>' : ''}</div>`;
+}
+
 function preHtml() {
     if (!pre) return '<div class="craft-pre hint">先选材料和参数，再点「预检」。</div>';
     const p = pre;
@@ -256,9 +284,10 @@ function preHtml() {
     if (p.resources?.blocked?.length) lacks.push('技能被拦下：' + p.resources.blocked.map(b => b.name).join('、'));
     const parts = Array.isArray(p.bonus?.parts) ? p.bonus.parts.map(x => x.label + ' ' + x.value).join(' + ') : '';
     return `<div class="craft-pre">
-        <div class="craft-pre-top"><b>${p.ok && p.resources?.ok !== false ? '可开工' : '需要处理'}</b><span>${rate}% 成功</span></div>
+        <div class="craft-pre-top"><b>${p.ok && p.resources?.ok !== false ? (p.downgraded ? '可制作 · 品质降级' : '可开工') : '需要处理'}</b><span>${rate}% 成功</span></div>
         <div class="craft-pre-line"><span>固定值</span><b>${esc(fixed)}</b><em>${esc(parts || '核心属性 + 检定 + 生产加成')}</em></div>
         <div class="craft-pre-line"><span>目标 DC</span><b>${esc(dc)}</b><em>${esc((p.dc?.parts || []).map(x => x.label + ' ' + x.value).join(' · '))}</em></div>
+        <div class="craft-pre-line"><span>产出</span><b>${esc(p.outputQuality || form.quality || '')}</b><em>${esc(p.downgraded ? '两种不同材料不足，按品质降级结算' : '按投入品质结算')} · ${esc(p.time?.text || '时间待估')}</em></div>
         <div class="craft-pre-line"><span>资源</span><b>HP ${esc(num(p.resources?.need?.hp))} · MP ${esc(num(p.resources?.need?.mp))} · SP ${esc(num(p.resources?.need?.sp))}</b><em>${esc(p.resources?.ok ? '充足' : '不足')}</em></div>
         ${lacks.length ? `<div class="wx-pre-warn">${esc(lacks.join('；'))}</div>` : ''}
     </div>`;
@@ -273,6 +302,11 @@ function resultHtml() {
         <div class="craft-result-h"><b>${esc(title)}</b><span>${r.queued ? '已写入制作结果' : '未写入队列'}</span></div>
         <p>${esc(r.summary || r.reason || (r.output && r.output.name) || '没有结果说明')}</p>
         ${r.output?.name ? `<div class="craft-result-out">${esc(r.output.quality || '')} · ${esc(r.output.name)}</div>` : ''}
+        <div class="craft-result-facts">${esc([
+            '材料：' + ((r.consume || []).map(x => x.name + '×' + x.count).join('、') || '无'),
+            '经验：' + (r.exp > 0 ? '+' + r.exp + ' EXP' : '0 EXP'),
+            '时间：' + (r.time?.text || '未记录'),
+        ].join(' · '))}</div>
     </div>`;
 }
 
@@ -304,9 +338,11 @@ function html() {
     return `<div class="wx-craft wv-craft">
         ${methodBar()}
         ${profBar()}
+        ${sceneLine()}
         ${stagingHtml()}
         <p class="craft-hint">投入材料开始 · 结果未知${pre ? ' · 预检已更新' : ''}</p>
         <div class="craft-target">
+            ${categoryRow()}
             <div class="craft-target-row"><span>产出</span><div class="wx-chips">${pick('type')}</div></div>
             <div class="craft-target-row"><span>品质</span><div class="wx-chips">${pick('quality')}</div></div>
             <input class="wx-input" data-craft-name value="${esc(form.name || '')}" placeholder="产出名称（留空自动命名）" aria-label="产出名称">
@@ -329,6 +365,12 @@ function html() {
     </div>`;
 }
 
+function materialTraits(it) {
+    const raw = it?.traits ?? it?.['特性'] ?? it?.fields?.['特性'] ?? it?.fields?.['材料特性'] ?? it?.tags;
+    const arr = Array.isArray(raw) ? raw : (raw == null ? [] : [raw]);
+    return arr.map(x => String(x || '').trim()).filter(x => x && !/^(锻造|炼金|烹饪|裁缝|材料)$/.test(x)).slice(0, 6);
+}
+
 function collectSpec() {
     const mats = (form.mats || []).map(m => {
         const it = bagItems().find(x => x.name === m.name);
@@ -336,14 +378,17 @@ function collectSpec() {
             name: String(m.name || '').trim(),
             quality: (it && it.quality) || form.quality || '普通',
             count: Math.max(1, Math.round(Number(m.count) || 1)),
+            traits: materialTraits(it),
         };
     }).filter(m => m.name);
     return {
         type: form.type,
         industry: form.industry,
         quality: form.quality,
-        name: String(form.name || '').trim() || ('无名' + (form.industry ? form.industry + '产物' : '物品')),
+        name: String(form.name || '').trim() || form.form || ('无名' + (form.industry ? form.industry + '产物' : '物品')),
         materials: mats,
+        formCategory: form.category || '',
+        form: form.form || '',
     };
 }
 
@@ -424,7 +469,14 @@ function onClick(e) {
         const field = pick.getAttribute('data-craft-pick');
         const v = pick.getAttribute('data-v') || '';
         if (field === 'industry' || field === 'type' || field === 'quality') {
-            if (field === 'industry' && v !== form.industry) clearIncompatibleMaterials(v);
+            if (field === 'industry' && v !== form.industry) {
+                clearIncompatibleMaterials(v);
+                form.category = '';
+                form.form = '';
+                const cat = Object.keys(tables().forms[v] || {})[0] || '';
+                form.category = cat;
+                form.form = (cat && tables().forms[v][cat][0]) || '';
+            }
             form[field] = v;
             pre = null; lastRes = null; paint();
         }
@@ -462,9 +514,16 @@ function onClick(e) {
             industry: spec.industry || r.industry || '锻造',
             quality: spec.quality || r.quality || '普通',
             name: spec.name || r.name || '',
+            category: spec.formCategory || spec.category || '',
+            form: spec.form || '',
             mats: (spec.materials || r.materials || []).map(m => ({ name: m.name, count: m.count || 1 })),
             skills: [],
         };
+        if (!form.category && form.industry) {
+            const cats = Object.keys(tables().forms[form.industry] || {});
+            form.category = cats[0] || '';
+            form.form = (form.category && tables().forms[form.industry][form.category][0]) || form.form;
+        }
         if (!form.mats.length) form.mats = [{ name: '', count: 1 }];
         pre = null; lastRes = null; paint(); return;
     }
@@ -479,6 +538,17 @@ function onClick(e) {
 function onChange(e) {
     const t = e.target;
     if (!t?.getAttribute) return;
+    const cat = t.getAttribute('data-craft-category');
+    if (cat != null) {
+        form.category = cat;
+        form.form = (tables().forms[form.industry]?.[cat] || [])[0] || '';
+        pre = null; lastRes = null; paint(); return;
+    }
+    const formName = t.getAttribute('data-craft-form');
+    if (formName != null) {
+        form.form = formName;
+        pre = null; lastRes = null; paint(); return;
+    }
     const mi = t.getAttribute('data-craft-mat');
     if (mi != null) {
         form.mats[Number(mi)].name = t.value;

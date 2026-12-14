@@ -18,6 +18,7 @@
 
 import Craft from '../src/craft-keeper.js';
 import ItemKeeper from '../src/item-keeper.js';
+import { professionSources, sceneContext } from '../src/craft-rules.js';
 import { queueSection } from './injector.js';
 
 let MvuRef = null;
@@ -265,16 +266,39 @@ function buildContext(statData, useSkills) {
     const pools = poolsOf(heroObj);
 
     const { sources: baseSources, skills } = buildSources(statData, items, useSkills);
-    const plan = Craft.planSkills(skills, useSkills, pools);
+    // 工坊只让带 [生产][行业] 双标签的技能进入检定计划；
+    // 未标生产但效果里写了“生产检定”的战斗技能不能在后台偷偷给工坊加值。
+    const craftSkills = {};
+    Object.keys(skills).forEach(n => {
+        if (isProductionSkill(skills[n])) craftSkills[n] = skills[n];
+    });
+    const plan = Craft.planSkills(craftSkills, useSkills, pools);
+    const profession = professionSources(hero);
+    const scene = sceneContext(statData);
 
-    const sources = baseSources.concat(plan.sources || []);
+    const sources = baseSources.concat(profession.sources || [], scene.sources || [], plan.sources || []);
     const mods = Craft.collectMods(sources, { attrs: Object.keys(attrs) });
 
     return {
         attrs, tier, level: hero.level || 1,
         hp: hero.hpMax || pools.hp, mp: hero.mpMax || pools.mp, sp: hero.spMax || pools.sp,
         pools, hero: heroObj, skills, plan, sources, mods, buckets, items,
+        profession, scene, sceneAdvantage: !!scene.advantage,
     };
+}
+
+/** 技能标签：生产技能必须同时带 [生产] 与行业标签，不能再靠描述猜。 */
+function skillTagText(item) {
+    const v = item && (item['标签'] || item.tags || item['tag']);
+    const parts = Array.isArray(v) ? v : [v];
+    return parts.filter(Boolean).map(x => String(x).replace(/[\[\]【】]/g, ' ')).join(' ');
+}
+function hasSkillTag(item, tag) {
+    const text = skillTagText(item);
+    return new RegExp('(^|\\s)' + tag + '(\\s|$)').test(text);
+}
+function isProductionSkill(item) {
+    return hasSkillTag(item, '生产') && ['锻造', '炼金', '烹饪', '裁缝'].some(x => hasSkillTag(item, x));
 }
 
 /** 技能清单：给 UI 勾选用。 */
@@ -287,22 +311,11 @@ export function listSkills() {
         const cost = Craft.parseCost(item['消耗']);
         const passive = Craft.isPassiveSkill(item);
         const mods = Craft.collectMods([{ name: n, bucket: 'skill', item, rec: item.__rec }], { attrs: Object.keys(ctx.attrs) });
-        // 生产类技能：卡面文本里带生产检定/生产DC/行业词，或引擎采集到了生产修正。
-        // 不能只看名字，否则「铁匠之魂」这种被动会被漏掉；也不能只看类型，
-        // 主动/被动都可能是生产技能。
-        const text = [
-            n,
-            item['类型'], item['标签'], item['效果'], item['描述'], item['消耗'],
-        ].filter(Boolean).join(' ');
-        const production = !!(
-            mods.craft || mods.dc || mods.refine || mods.costReduce ||
-            /生产|工匠|工坊|锻造|炼金|烹饪|裁缝|附魔/.test(text)
-        );
         return {
             name: n,
             type: passive ? '被动' : '主动',
             passive,
-            production,
+            production: isProductionSkill(item),
             cost,
             costText: String(item['消耗'] || '无'),
             quality: String(item['品质'] || ''),
@@ -346,7 +359,7 @@ export function precheck(spec, opts = {}) {
 
     const dc = Craft.computeDC(s, { dcReduce: ctx.mods.dc });
 
-    // 固定值 T = 核心属性 + 该属性检定 + 生产检定 + 身份
+    // 固定值 T = 核心属性 + 该属性检定 + 生产检定 + 身份/职业
     const attrVal = Number(ctx.attrs[s.coreAttr] || 0);
     const attrMod = Number(ctx.mods.attr[s.coreAttr] || 0);
     const craftMod = Number(ctx.mods.craft || 0);
@@ -367,11 +380,19 @@ export function precheck(spec, opts = {}) {
     if (need.hp > ctx.pools.hp) lack.push('HP');
     if (need.mp > ctx.pools.mp) lack.push('MP');
     if (need.sp > ctx.pools.sp) lack.push('SP');
+    const time = Craft.craftTime(s, 1, { timeReduce: ctx.mods.timeReduce });
 
     return {
-        ok: missing.length === 0 && short.length === 0 && lowQuality.length === 0,
+        // 品质不足只触发降级，不是禁止制作；缺料/缺资源由独立字段判断。
+        ok: missing.length === 0 && short.length === 0,
         spec: s, dc, missing, short, lowQuality,
         needDC: dc.total,
+        downgraded: !!dc.downgraded,
+        outputQuality: dc.quality,
+        time,
+        profession: (ctx.profession && ctx.profession.entries) || [],
+        scene: ctx.scene || { labels: [], advantage: false },
+        sceneAdvantage: ctx.sceneAdvantage,
         bonus: {
             attr: s.coreAttr, attrVal, attrMod, craftMod,
             fixed, max: fixed + 20,          // 满骰
@@ -383,6 +404,7 @@ export function precheck(spec, opts = {}) {
             detail: ctx.mods.detail,
             dcReduce: ctx.mods.dc,
             refineBonus: ctx.mods.refine,
+            timeReduce: ctx.mods.timeReduce,
         },
         // 满骰也够不到 → 提示「需要更强的装备/技能」，而不是「不可制作」
         reachable: fixed + 20 >= dc.total,
@@ -427,11 +449,16 @@ export async function craftNow(o = {}) {
     const known = allRecipes();
     const res = Craft.craft({
         spec,
-        ctx: { attrs: ctx.attrs, tier: ctx.tier, mods: ctx.mods },
+        ctx: {
+            attrs: ctx.attrs, tier: ctx.tier, mods: ctx.mods,
+            sceneAdvantage: ctx.sceneAdvantage,
+        },
         known, times, rng: o.rng, pack: o.pack,
     });
     res.spec = spec;
     res.skillPlan = ctx.plan;
+    res.profession = (ctx.profession && ctx.profession.entries) || [];
+    res.scene = ctx.scene || { labels: [], advantage: false };
 
     if (o.dryRun) {
         res.promptLine = Craft.promptLine(res);
@@ -473,13 +500,15 @@ export async function craftNow(o = {}) {
 
         if (res.needsForge) {
             const forged = keeper.forge(
-                { 名称: spec.name, 品质: res.quality, 类型: spec.slot || '' },
+                { 名称: spec.name, 品质: res.quality, 类型: spec.form || spec.slot || '' },
                 'bag', salt, o.pack,
                 // 生产只出「品质原型」：数值、词条与描述交给正文 AI 补全。
                 { ratio: res.ratio, slot: spec.slot || undefined, prototypeOnly: true }
             );
             outName = spec.name;
             forged.count = Number(forged.count || 1);
+            forged.form = spec.form || '';
+            forged.category = spec.category || '';
             res.output = forged;
             res.needsForge = false;
             // 把「这一件」定型，之后背包→装备、重开存档都不再重掷
@@ -542,8 +571,8 @@ export async function craftNow(o = {}) {
 function cleanSpec(s) {
     return {
         type: s.type, name: s.name, industry: s.industry, quality: s.quality,
-        coreAttr: s.coreAttr, slot: s.slot,
-        materials: (s.materials || []).map(m => ({ name: m.name, quality: m.quality, count: m.count })),
+        coreAttr: s.coreAttr, slot: s.slot, formCategory: s.category, form: s.form,
+        materials: (s.materials || []).map(m => ({ name: m.name, quality: m.quality, count: m.count, traits: m.traits || [] })),
         tools: (s.tools || []).map(t => ({ name: t.name, dc: t.dc })),
     };
 }
@@ -593,5 +622,7 @@ export function craftTables() {
         qualities: Craft.QUALITY_ORDER,
         refineGap: Craft.REFINE_GAP,
         slotLabel: Craft.SLOT_LABEL,
+        forms: Craft.CRAFT_FORMS || {},
+        exp: Craft.CRAFT_EXP || {},
     };
 }

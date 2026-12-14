@@ -21,6 +21,13 @@
  *
  * 不依赖酒馆，纯函数，可直接 node 跑测试。
  */
+import {
+    CRAFT_EXP as CRAFT_EXP_TABLE,
+    CRAFT_TIME_BASE, CRAFT_TIME_QUALITY,
+    CRAFT_FORMS as CRAFT_FORMS_TABLE,
+    FORM_SLOT as FORM_SLOT_TABLE,
+} from './craft-rules.js';
+
 const Craft = (function () {
     'use strict';
 
@@ -168,6 +175,10 @@ const Craft = (function () {
             return { name: String(t && t.name || '').trim(), dc: Math.abs(Number(t && t.dc) || 0) };
         }).filter(function (t) { return !!t.name && t.dc > 0; });
 
+        var category = String(spec.formCategory || spec.category || '').trim();
+        var form = String(spec.form || '').trim();
+        var slot = spec.slot || (category && FORM_SLOT_TABLE[category]) || (meta ? meta.slot : '');
+
         return {
             type: type,
             name: String(spec.name || '').trim(),
@@ -176,7 +187,9 @@ const Craft = (function () {
             coreAttr: spec.coreAttr || (meta ? meta.attr : '力量'),
             materials: mats,
             tools: tools,
-            slot: spec.slot || (meta ? meta.slot : '')
+            category: category,
+            form: form,
+            slot: slot
         };
     }
 
@@ -189,7 +202,7 @@ const Craft = (function () {
         var mats = s.materials.map(function (m) {
             return [m.name, m.quality, m.count].join('x');
         }).sort();
-        return [s.type, s.industry, s.quality, s.coreAttr, mats.join('+')].join('#');
+        return [s.type, s.industry, s.quality, s.coreAttr, s.category || '', s.form || '', mats.join('+')].join('#');
     }
 
     /* ============================ 四、修正值 ============================ */
@@ -205,7 +218,7 @@ const Craft = (function () {
      */
 
     function emptyMods() {
-        return { attr: {}, craft: 0, dc: 0, refine: 0, lossCap: -1, critSafe: false, costReduce: 0, detail: [] };
+        return { attr: {}, craft: 0, dc: 0, refine: 0, lossCap: -1, critSafe: false, costReduce: 0, timeReduce: 0, detail: [] };
     }
 
     function signed(n) { return (n >= 0 ? '+' : '') + n; }
@@ -244,7 +257,7 @@ const Craft = (function () {
      * 只认「明确带符号或带『检定』」的写法，避免把「精神伤害提升25%」当成属性。
      */
     function parseText(t, attrs) {
-        var out = { attr: {}, craft: 0, dc: 0, refine: 0, lossCap: -1, critSafe: false, costReduce: 0, labels: [] };
+        var out = { attr: {}, craft: 0, dc: 0, refine: 0, lossCap: -1, critSafe: false, costReduce: 0, timeReduce: 0, labels: [] };
         if (!t) return out;
         var m;
 
@@ -301,6 +314,10 @@ const Craft = (function () {
         var reCost = /资源消耗\s*[-－—]\s*\[?\s*(\d+)/g;
         while ((m = reCost.exec(t))) out.costReduce = Math.max(out.costReduce || 0, (Number(m[1]) || 0) / 100);
 
+        // 制作时间 -20~25%
+        var reTime = /制作时间\s*[-－—]\s*\[?\s*(\d+)/g;
+        while ((m = reTime.exec(t))) out.timeReduce = Math.max(out.timeReduce || 0, (Number(m[1]) || 0) / 100);
+
         return out;
     }
 
@@ -318,7 +335,7 @@ const Craft = (function () {
             if (!src) return;
             var rec = src.rec || null;
             var name = src.name || (rec && rec.name) || '';
-            var local = { attr: {}, craft: 0, dc: 0, refine: 0, lossCap: -1, critSafe: false, costReduce: 0, labels: [] };
+            var local = { attr: {}, craft: 0, dc: 0, refine: 0, lossCap: -1, critSafe: false, costReduce: 0, timeReduce: 0, labels: [] };
             var fromPlugin = false;
 
             // a) 插件侧数据优先
@@ -363,6 +380,7 @@ const Craft = (function () {
             local.refine = Math.max(local.refine, txt.refine);
             local.critSafe = local.critSafe || txt.critSafe;
             local.costReduce = Math.max(local.costReduce, txt.costReduce);
+            local.timeReduce = Math.max(local.timeReduce, txt.timeReduce);
             if (txt.lossCap >= 0) local.lossCap = (local.lossCap < 0 ? txt.lossCap : Math.min(local.lossCap, txt.lossCap));
 
             // 汇总到全局
@@ -373,6 +391,7 @@ const Craft = (function () {
             out.dc += local.dc;
             out.refine = Math.max(out.refine, local.refine);
             out.costReduce = Math.max(out.costReduce, local.costReduce);
+            out.timeReduce = Math.max(out.timeReduce, local.timeReduce);
             if (local.lossCap >= 0) out.lossCap = (out.lossCap < 0 ? local.lossCap : Math.min(out.lossCap, local.lossCap));
             out.critSafe = out.critSafe || local.critSafe;
             if (local.labels.length) {
@@ -528,11 +547,14 @@ const Craft = (function () {
             total -= reduce;
         }
 
-        // 品质要求（仅半成品/成品）：需至少两种同品质投入物，否则产物降一档
+        // 品质要求（仅半成品/成品）：需至少两种不同名称的同品质投入物，否则产物降一档。
         var downgraded = false, quality = s.quality;
         if (s.type !== TYPES.BASIC) {
-            var same = s.materials.filter(function (m) { return m.quality === s.quality; }).length;
-            if (same < 2) { downgraded = true; quality = downGrade(s.quality); }
+            var names = {};
+            s.materials.forEach(function (m) {
+                if (m.quality === s.quality) names[m.name] = true;
+            });
+            if (Object.keys(names).length < 2) { downgraded = true; quality = downGrade(s.quality); }
         }
 
         return {
@@ -555,6 +577,13 @@ const Craft = (function () {
         if (ht > qt) return 'adv';
         if (ht < qt) return 'dis';
         return 'normal';
+    }
+
+    /** 场景优势只推一档：普通→优势、劣势→普通、已是优势→仍优势。 */
+    function sceneMode(mode, advantage) {
+        if (!advantage) return mode;
+        if (mode === 'dis') return 'normal';
+        return 'adv';
     }
 
     function rollD20(rng, mode) {
@@ -597,7 +626,7 @@ const Craft = (function () {
         var identity = Number((o.ctx && o.ctx.identity) || 0);
         var bonus = attrVal + attrMod + craftMod + identity;
 
-        var mode = poolMode(o.ctx && o.ctx.tier, dcInfo.quality);
+        var mode = sceneMode(poolMode(o.ctx && o.ctx.tier, dcInfo.quality), !!(o.ctx && o.ctx.sceneAdvantage));
         var die = rollD20(rng, mode);
         var rerolled = false;
         if (die.value === 1 && mods.critSafe) {
@@ -676,6 +705,19 @@ const Craft = (function () {
         return out;
     }
 
+    /** 制作时间：插件默认值；只受明确的「制作时间 -N%」影响。 */
+    function craftTime(spec, times, opts) {
+        var s = normalizeSpec(spec);
+        var base = CRAFT_TIME_BASE[s.type] || CRAFT_TIME_BASE[TYPES.FINAL];
+        var q = CRAFT_TIME_QUALITY[s.quality] || 1;
+        var n = Math.max(1, Math.round(Number(times) || 1));
+        var cut = clamp(Number(opts && opts.timeReduce) || 0, 0, 0.9);
+        var minutes = Math.max(1, Math.round(base * q * n * (1 - cut)));
+        var text = minutes < 60 ? minutes + '分钟'
+            : (Math.floor(minutes / 60) + '小时' + (minutes % 60 ? (minutes % 60) + '分钟' : ''));
+        return { minutes: minutes, text: text, reduce: cut };
+    }
+
     /**
      * 一次完整生产（纯函数，不改任何外部状态）。
      * @param {object} o
@@ -686,9 +728,9 @@ const Craft = (function () {
      *   o.pack    { refineBonus }
      *   o.rng     随机源
      */
-    /** 制作经验：pack.craftExp 可以是数字，也可以按品质分档；卡里没有就不写（不凭空发经验）。 */
+    /** 制作经验：优先用 pack.craftExp；没有时使用卡内固定生产 EXP 表。 */
     function craftExpOf(pack, quality) {
-        var ce = pack && pack.craftExp;
+        var ce = (pack && pack.craftExp) || CRAFT_EXP_TABLE;
         if (typeof ce === 'number') return ce > 0 ? Math.round(ce) : 0;
         if (ce && typeof ce === 'object') {
             var v = Number(ce[quality]);
@@ -725,6 +767,8 @@ const Craft = (function () {
             times: times,
             consume: consumePlan(s, j.grade, times, { lossCap: mods.lossCap }),
             resources: resourceCost(s, times, { costReduce: mods.costReduce }),
+            time: craftTime(s, times, { timeReduce: mods.timeReduce }),
+            sceneAdvantage: !!(o.ctx && o.ctx.sceneAdvantage),
             needsForge: false,
             output: null,
             ratio: null,
@@ -755,6 +799,8 @@ const Craft = (function () {
                 name: matName,
                 quality: s.quality,
                 slot: 'material',
+                category: s.category,
+                form: s.form,
                 // 材料只有品质 / DC 修正 / 材料特性 —— 没有词条
                 dc: matDcOf({ name: matName, quality: s.quality }),
                 traits: traitsOf(s.materials),
@@ -783,6 +829,8 @@ const Craft = (function () {
             name: s.name,
             quality: s.quality,
             slot: s.slot,
+            category: s.category,
+            form: s.form,
             dc: s.type === TYPES.SEMI ? matDcOf({ name: s.name, quality: s.quality }) : undefined,
             traits: traitsOf(s.materials),
         };
@@ -891,16 +939,19 @@ const Craft = (function () {
             }
             var parts = (j.bonusDetail || []).map(function (d) { return d.label + ' ' + d.value; });
             var detail = parts.length ? parts.join(' + ') : String(j.bonus || 0);
+            var gradeText = res.grade === GRADES.REFINE ? '精益求精' :
+                (res.grade === GRADES.OK ? '成功' : (res.grade === GRADES.FAIL ? '失败' : '大失败'));
             return '（制作检定：' + detail + ' + d20 ' + (j.d20 || 0) + ' = ' + (j.total || 0) +
-                ' ／ DC ' + (res.dc && res.dc.total) +
-                (res.grade === GRADES.REFINE ? '；精益求精；' : '；成功；') + '）';
+                ' ／ DC ' + (res.dc && res.dc.total) + '；' + gradeText + '；）';
         })();
 
         if (res.grade === GRADES.CRIT_FAIL) {
-            return '{{user}}将' + mats + '投入制作，火候失控——整炉尽毁。\n' + checkLine;
+            return '{{user}}将' + mats + '投入制作，火候失控——整炉尽毁。\n' + checkLine
+                + '\n材料消耗：' + mats + '\n经验：0 EXP\n制作时间：' + (res.time && res.time.text || '未记录');
         }
         if (res.grade === GRADES.FAIL) {
-            return '{{user}}将' + mats + '投入制作，终究差了半分火候，只余一半残料。\n' + checkLine;
+            return '{{user}}将' + mats + '投入制作，终究差了半分火候，只余一半残料。\n' + checkLine
+                + '\n材料消耗：' + mats + '\n经验：0 EXP\n制作时间：' + (res.time && res.time.text || '未记录');
         }
 
         var name = res.output ? res.output.name : s.name;
@@ -913,10 +964,19 @@ const Craft = (function () {
         // 产物只给「原型」：类型与品质用方括号标签，详细描述交给正文 AI 补全
         //   {{user}}消耗霜铁锭×2、冰髓×1，以锻造之法成功制作[武器][优秀]【霜铁长剑】，成色极佳，几无瑕疵，获得经验: 320。
         var slot = (res.output && res.output.slot) || s.slot || '';
-        var tag = '[' + (SLOT_LABEL[slot] || '物品') + '][' + (res.quality || '') + ']';
+        var form = s.form || (res.output && res.output.form) || '';
+        var tag = '[' + (SLOT_LABEL[slot] || '物品') + (form ? '·' + form : '') + '][' + (res.quality || '') + ']';
         var expTail = res.exp > 0 ? '，获得经验: ' + res.exp : '';
         var line1 = '{{user}}消耗' + mats + how + '成功制作' + tag + '【' + name + '】' + extra + expTail + '。';
-        return [line1, checkLine, itemDigest(res.output)].filter(Boolean).join('\n');
+        var traitText = (s.materials || []).filter(function (m) { return m.traits && m.traits.length; })
+            .map(function (m) { return m.name + '：' + m.traits.join('/'); }).join('；');
+        var facts = [
+            '材料消耗：' + mats,
+            '经验：' + (res.exp > 0 ? '+' + res.exp + ' EXP' : '0 EXP'),
+            '制作时间：' + (res.time && res.time.text || '未记录'),
+        ];
+        if (traitText) facts.push('材料特性：' + traitText);
+        return [line1, checkLine, facts.join('\n'), itemDigest(res.output)].filter(Boolean).join('\n');
     }
 
     return {
@@ -929,6 +989,9 @@ const Craft = (function () {
         QUALITY_ORDER: QUALITY_ORDER,
         REFINE_GAP: REFINE_GAP,
         SLOT_LABEL: SLOT_LABEL,
+        CRAFT_EXP: CRAFT_EXP_TABLE,
+        CRAFT_FORMS: CRAFT_FORMS_TABLE,
+        FORM_SLOT: FORM_SLOT_TABLE,
         normalizeSpec: normalizeSpec,
         recipeKey: recipeKey,
         matDcOf: matDcOf,
@@ -944,6 +1007,7 @@ const Craft = (function () {
         craft: craft,
         consumePlan: consumePlan,
         resourceCost: resourceCost,
+        craftTime: craftTime,
         ratioFor: ratioFor,
         itemDigest: itemDigest,
         describe: describe,
@@ -959,10 +1023,15 @@ export const BASE_DC = Craft.BASE_DC;
 export const INDUSTRY = Craft.INDUSTRY;
 export const TYPES = Craft.TYPES;
 export const GRADES = Craft.GRADES;
+export const QUALITY_ORDER = Craft.QUALITY_ORDER;
+export const CRAFT_FORMS = Craft.CRAFT_FORMS;
+export const FORM_SLOT = Craft.FORM_SLOT;
+export const CRAFT_EXP = Craft.CRAFT_EXP;
 export const traitsOf = Craft.traitsOf;
 export const normalizeSpec = Craft.normalizeSpec;
 export const recipeKey = Craft.recipeKey;
 export const computeDC = Craft.computeDC;
+export const craftTime = Craft.craftTime;
 export const collectMods = Craft.collectMods;
 export const planSkills = Craft.planSkills;
 export const parseCost = Craft.parseCost;
