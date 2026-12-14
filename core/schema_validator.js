@@ -200,16 +200,40 @@ export function normDirection(v) {
     return '附近';
 }
 
+/** open_state 里附近地点的多个历史/自然写法；统一收成 nearby_places。 */
+export function nearbyList(raw) {
+    const os = isObj(raw?.open_state) ? raw.open_state
+        : (isObj(raw?.open_scene) ? raw.open_scene : (isObj(raw) ? raw : {}));
+    const val = os.nearby_places ?? os.nearby ?? os.places ?? os.landmarks
+        ?? os.open_road_signs ?? os.signs ?? os.road_signs;
+    if (Array.isArray(val)) return val;
+    // 少数模型把地点写成 { 地名: {direction, summary} } 的 map；不丢数据，转回数组。
+    if (isObj(val)) {
+        return Object.keys(val).map(name => {
+            const v = val[name];
+            if (isObj(v)) return { ...v, name: v.name ?? name };
+            return { name, summary: typeof v === 'string' ? v : '' };
+        });
+    }
+    return [];
+}
+
 /** open_state.nearby_places：[{name, direction, summary}]，按名称去重。 */
 export function normalizeNearby(list, facilityNames = []) {
     const out = [];
     const seen = {};
     for (const p of arr(list)) {
-        if (!isObj(p)) continue;
-        const name = matchFacilityName(plain(p.name), facilityNames);
+        if (!isObj(p) && typeof p !== 'string') continue;
+        const rawName = typeof p === 'string' ? p : (p.name ?? p.label);
+        const name = matchFacilityName(plain(rawName), facilityNames);
         if (!name || seen[name]) continue;
         seen[name] = true;
-        out.push({ name, direction: normDirection(p.direction), summary: plain(p.summary) });
+        const rawDir = typeof p === 'string' ? '附近' : (p.direction ?? p.dir);
+        out.push({
+            name,
+            direction: normDirection(rawDir),
+            summary: plain(typeof p === 'string' ? '' : (p.summary ?? p.desc ?? p.description)),
+        });
     }
     return out;
 }
@@ -256,6 +280,11 @@ export function validateDailyResult(data, opts = {}) {
     }
     if (!isObj(raw)) return result(value, ['map_explore 不是对象'], warnings);
 
+    // 坐标兼容：标准位置在 raw.full_coordinate；少数模型塞进 open_state 或写成 coordinate。
+    const rawOs = isObj(raw.open_state) ? raw.open_state : (isObj(raw.open_scene) ? raw.open_scene : null);
+    const reportedCoordinate = sanitizeCoordinate(plain(
+        raw.full_coordinate ?? raw.coordinate ?? rawOs?.full_coordinate ?? rawOs?.coordinate
+    ));
     const sl = isObj(raw.scene_lifecycle) ? raw.scene_lifecycle : {};
     const transition = enumOr(str(sl.transition), ENUMS.transition, 'NONE');
     const persist = bool(sl.persist_closed_map, false);
@@ -301,7 +330,8 @@ export function validateDailyResult(data, opts = {}) {
 
     const me = {
         scene_mode: sceneMode,
-        full_coordinate: localCoordinate,
+        // 封闭场景坐标以本地地图为准；开放场景才接受模型上报（含少数模型的嵌套写法）。
+        full_coordinate: sceneMode === 'CLOSED' ? localCoordinate : (reportedCoordinate || localCoordinate),
         scene_lifecycle: {
             transition: leaving ? 'LEAVE_CLOSED' : 'NONE',
             persist_closed_map: leaving,
@@ -317,22 +347,22 @@ export function validateDailyResult(data, opts = {}) {
         // 离开：回到代码持有的父坐标；模型若回报了别处（玩家这一轮已经走远），用它的。
         if (leaving) {
             const parent = sanitizeCoordinate(plain(full.parent_open_coordinate || ms.parent_open_coordinate)) || localCoordinate;
-            const reported = sanitizeCoordinate(plain(raw.full_coordinate));
+            const reported = reportedCoordinate;
             me.full_coordinate = (reported && reported !== localCoordinate) ? reported : parent;
             if (!reported) warnings.push('离开时未回报坐标，已回到进入前的位置');
         } else {
-            const reported = sanitizeCoordinate(plain(raw.full_coordinate));
+            const reported = reportedCoordinate;
             if (reported && reported !== localCoordinate) {
                 me.full_coordinate = reported;       // 开放场景：玩家去了别的宏观地点
                 warnings.push(`位置更新：${localCoordinate} → ${reported}`);
             }
         }
-        const os = isObj(raw.open_state) ? raw.open_state : null;
+        const os = isObj(raw.open_state) ? raw.open_state : (isObj(raw.open_scene) ? raw.open_scene : null);
         if (os) {
             me.open_state = {
                 atmosphere: plain(os.atmosphere),
                 weather_and_temp: plain(os.weather_and_temp),
-                nearby_places: normalizeNearby(os.nearby_places, facilityNames),
+                nearby_places: normalizeNearby(nearbyList({ open_state: os }), facilityNames),
                 region_name: plain(os.region_name),
                 region_kind: normalizeRegionKind(plain(os.region_kind)),
             };
@@ -824,6 +854,7 @@ export default {
     validateDailyResult,
     validateMapResult,
     normalizeNearby,
+    nearbyList,
     normDirection,
     renderGuide,
     resolveContentMarks,

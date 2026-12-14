@@ -25,7 +25,7 @@
  */
 
 import {
-    MUTABLE_PATCH_FIELDS, normalizeNearby,
+    MUTABLE_PATCH_FIELDS, normalizeNearby, nearbyList,
     sanitizeCoordinate, normalizeRegionKind, guessRegionKind, REGION_KINDS, REGION_KIND_LABEL,
 } from './schema_validator.js';
 
@@ -69,7 +69,7 @@ export function normalizeState(raw) {
     // v6.0 开放场景 = 氛围 + 天气气温 + 附近地点；旧版的「摘要 / 路牌」自动迁移
     let near;
     if (Array.isArray(os.nearby_places)) near = normalizeNearby(os.nearby_places);
-    else near = arr(os.open_road_signs).map(name => ({ name: str(name), direction: '附近', summary: '' }));
+    else near = normalizeNearby(nearbyList({ open_state: os }));
     s.open_state = {
         atmosphere: str(os.atmosphere, str(os.tail_summary)),
         weather_and_temp: str(os.weather_and_temp),
@@ -129,8 +129,17 @@ export function placeNameOf(coord) {
 const DIR_ORDER = ['北', '东北', '东', '东南', '南', '西南', '西', '西北', '附近'];
 export function nearbyOf(state, coordinate) {
     const s = normalizeState(state);
-    const entry = s.place_archive?.[str(coordinate)];
-    if (!isObj(entry)) return [];
+    const key = str(coordinate);
+    const entry = s.place_archive?.[key];
+    if (!isObj(entry) || !arr(entry.nearby).length) {
+        // 兼容：AI 已回报附近地点，但本轮档案还没来得及落盘 / 存档是旧结构。
+        // 只在当前坐标上使用这份「本轮视图」，查上级区域时仍只认档案。
+        if (key && key === s.full_coordinate) {
+            const live = normalizeNearby(nearbyList(s.open_state));
+            if (live.length) return live;
+        }
+        return [];
+    }
     const fac = {};
     for (const f of facilityEntries(s)) fac[f.name] = f;
     return arr(entry.nearby).map(n => {
@@ -401,7 +410,7 @@ export function applyDailyResult(state, validated, currentMap) {
         if (isObj(me.open_state)) {
             const os = me.open_state;
             const moved = next.full_coordinate !== s.full_coordinate;
-            const reported = arr(os.nearby_places);
+            const reported = normalizeNearby(nearbyList({ open_state: os }));
             // 这轮没报附近地点：原地不动就沿用上一轮；到了新地点则调出那里的档案
             const near = reported.length ? reported : (moved ? nearbyOf(s, next.full_coordinate) : arr(s.open_state.nearby_places));
             next.open_state = {
