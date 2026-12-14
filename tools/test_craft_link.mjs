@@ -134,6 +134,7 @@ const craftBody = blocks[0].blocks[0];
 ok(craftBody.indexOf('{{user}}消耗') === 0, '第三人称陈述，{{user}} 指代玩家', craftBody);
 ok(craftBody.indexOf('制作检定') > 0, '带检定明细');
 ok(craftBody.indexOf('材料消耗：') > 0, '注入附带消耗材料');
+ok(craftBody.indexOf('资源消耗：') > 0, '注入附带 SP/MP 资源消耗');
 ok(craftBody.indexOf('经验：') > 0, '注入附带经验');
 ok(craftBody.indexOf('制作时间：') > 0, '注入附带制作时间');
 eq(r1.exp, 400, '稀有成品按卡内生产经验表给 400 EXP');

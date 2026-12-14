@@ -135,9 +135,9 @@ export function deleteRecipe(key) {
 /* ------------------------------------------------------------ 资源与修正 */
 
 const RES_KEYS = {
-    hp: ['生命值', '生命', 'HP', 'hp'],
-    mp: ['法力值', '法力', 'MP', 'mp'],
-    sp: ['体力值', '体力', 'SP', 'sp'],
+    hp: ['生命值', '生命', 'HP', 'hp', '血量', '生命值当前'],
+    mp: ['法力值', '法力', 'MP', 'mp', '魔力值', '魔力', '法力值当前'],
+    sp: ['体力值', '体力', 'SP', 'sp', '耐力', '体力值当前'],
 };
 
 function heroOf(statData) {
@@ -148,15 +148,30 @@ function heroOf(statData) {
     return statData['主角'] || {};
 }
 
-/** 当前 HP/MP/SP。找不到就当 0（预检会报资源不足，不静默放行）。 */
+/** 当前 HP/MP/SP：与角色页状态栏同一套字段，优先读当前值，缺当前时退上限。 */
 function poolsOf(hero) {
+    const keys = {
+        hp: ['生命值', '生命', '血量', 'HP', 'hp'],
+        mp: ['法力值', '法力', '魔力', '魔力值', 'MP', 'mp'],
+        sp: ['体力值', '体力', '精力', '耐力', 'SP', 'sp'],
+    };
     const out = { hp: 0, mp: 0, sp: 0 };
     ['hp', 'mp', 'sp'].forEach(k => {
-        for (const key of RES_KEYS[k]) {
-            const v = hero[key];
-            if (v && typeof v === 'object') { out[k] = Number(v['当前'] ?? v['当前值'] ?? v['现值'] ?? 0) || 0; return; }
+        let o = null;
+        for (const key of keys[k]) {
+            const v = hero && hero[key];
+            if (v && typeof v === 'object') { o = v; break; }
             if (typeof v === 'number') { out[k] = v; return; }
         }
+        if (!o) {
+            const direct = hero && (hero['当前' + k.toUpperCase()] ?? hero[k.toUpperCase()]);
+            if (direct != null) out[k] = Number(direct) || 0;
+            return;
+        }
+        const up = o['上限'] || {};
+        const max = Number(up['_基础'] || 0) + Number(up['额外'] || 0);
+        const cur = o['当前'] ?? o['当前值'] ?? o['现值'];
+        out[k] = Number(cur != null ? cur : max) || 0;
     });
     return out;
 }
@@ -371,10 +386,15 @@ export function precheck(spec, opts = {}) {
     const blockedCost = blocked.reduce((a, b) => ({
         hp: a.hp + (b.cost.hp || 0), mp: a.mp + (b.cost.mp || 0), sp: a.sp + (b.cost.sp || 0),
     }), { hp: 0, mp: 0, sp: 0 });
+    const skillCost = {
+        hp: (ctx.plan && ctx.plan.cost && ctx.plan.cost.hp) || 0,
+        mp: (ctx.plan && ctx.plan.cost && ctx.plan.cost.mp) || 0,
+        sp: (ctx.plan && ctx.plan.cost && ctx.plan.cost.sp) || 0,
+    };
     const need = {
-        hp: base.hp + (ctx.plan.cost.hp || 0) + blockedCost.hp,
-        mp: base.mp + (ctx.plan.cost.mp || 0) + blockedCost.mp,
-        sp: base.sp + (ctx.plan.cost.sp || 0) + blockedCost.sp,
+        hp: base.hp + skillCost.hp + blockedCost.hp,
+        mp: base.mp + skillCost.mp + blockedCost.mp,
+        sp: base.sp + skillCost.sp + blockedCost.sp,
     };
     const lack = [];
     if (need.hp > ctx.pools.hp) lack.push('HP');
@@ -412,6 +432,9 @@ export function precheck(spec, opts = {}) {
         skillPlan: ctx.plan,
         resources: {
             need, have: ctx.pools,
+            base: { hp: base.hp, mp: base.mp, sp: base.sp },
+            skill: skillCost,
+            blockedCost,
             ok: lack.length === 0 && blocked.length === 0,
             lack,
             blocked,

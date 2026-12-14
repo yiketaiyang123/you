@@ -311,12 +311,16 @@ function preHtml() {
     if (p.resources?.lack?.length) lacks.push('资源不足：' + p.resources.lack.join(' / '));
     if (p.resources?.blocked?.length) lacks.push('技能被拦下：' + p.resources.blocked.map(b => b.name).join('、'));
     const parts = Array.isArray(p.bonus?.parts) ? p.bonus.parts.map(x => x.label + ' ' + x.value).join(' + ') : '';
+    const r = p.resources || {};
+    const resourceNote = `制作 HP ${num(r.base?.hp)} / MP ${num(r.base?.mp)} / SP ${num(r.base?.sp)}`
+        + `；技能 MP ${num(r.skill?.mp)} / SP ${num(r.skill?.sp)}`;
     return `<div class="craft-pre">
-        <div class="craft-pre-top"><b>${p.ok && p.resources?.ok !== false ? (p.downgraded ? '可制作 · 品质降级' : '可开工') : '需要处理'}</b><span>${rate}% 成功</span></div>
+        <div class="craft-pre-top"><b>${p.ok && r.ok !== false ? (p.downgraded ? '可制作 · 品质降级' : '可开工') : '需要处理'}</b><span>${rate}% 成功</span></div>
         <div class="craft-pre-line"><span>固定值</span><b>${esc(fixed)}</b><em>${esc(parts || '核心属性 + 检定 + 生产加成')}</em></div>
         <div class="craft-pre-line"><span>目标 DC</span><b>${esc(dc)}</b><em>${esc((p.dc?.parts || []).map(x => x.label + ' ' + x.value).join(' · '))}</em></div>
         <div class="craft-pre-line"><span>产出</span><b>${esc(p.outputQuality || form.quality || '')}</b><em>${esc(p.downgraded ? '两种不同材料不足，按品质降级结算' : '按投入品质结算')} · ${esc(p.time?.text || '时间待估')}</em></div>
-        <div class="craft-pre-line"><span>资源</span><b>HP ${esc(num(p.resources?.need?.hp))} · MP ${esc(num(p.resources?.need?.mp))} · SP ${esc(num(p.resources?.need?.sp))}</b><em>${esc(p.resources?.ok ? '充足' : '不足')}</em></div>
+        <div class="craft-pre-line"><span>资源</span><b>HP ${esc(num(r.need?.hp))} · MP ${esc(num(r.need?.mp))} · SP ${esc(num(r.need?.sp))}</b><em>有 HP ${esc(num(r.have?.hp))} / MP ${esc(num(r.have?.mp))} / SP ${esc(num(r.have?.sp))} · ${esc(r.ok ? '充足' : '不足')}</em></div>
+        <div class="wx-hintline">${esc(resourceNote)}</div>
         ${lacks.length ? `<div class="wx-pre-warn">${esc(lacks.join('；'))}</div>` : ''}
     </div>`;
 }

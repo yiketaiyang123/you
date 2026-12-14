@@ -929,6 +929,8 @@ const Craft = (function () {
         var mats = (res.consume || []).map(function (m) {
             return m.name + '×' + m.count + (m.lost ? '（损毁' + m.lost + '）' : '');
         }).join('、') || '材料';
+        var rc = res.resources || { hp: 0, mp: 0, sp: 0 };
+        var resourceLine = '资源消耗：HP ' + (rc.hp || 0) + ' / MP ' + (rc.mp || 0) + ' / SP ' + (rc.sp || 0);
 
         // 检定行：基础加工不掷骰，不写「d20 0」
         var checkLine = (function () {
@@ -947,11 +949,11 @@ const Craft = (function () {
 
         if (res.grade === GRADES.CRIT_FAIL) {
             return '{{user}}将' + mats + '投入制作，火候失控——整炉尽毁。\n' + checkLine
-                + '\n材料消耗：' + mats + '\n经验：0 EXP\n制作时间：' + (res.time && res.time.text || '未记录');
+                + '\n材料消耗：' + mats + '\n' + resourceLine + '\n经验：0 EXP\n制作时间：' + (res.time && res.time.text || '未记录');
         }
         if (res.grade === GRADES.FAIL) {
             return '{{user}}将' + mats + '投入制作，终究差了半分火候，只余一半残料。\n' + checkLine
-                + '\n材料消耗：' + mats + '\n经验：0 EXP\n制作时间：' + (res.time && res.time.text || '未记录');
+                + '\n材料消耗：' + mats + '\n' + resourceLine + '\n经验：0 EXP\n制作时间：' + (res.time && res.time.text || '未记录');
         }
 
         var name = res.output ? res.output.name : s.name;
@@ -972,6 +974,7 @@ const Craft = (function () {
             .map(function (m) { return m.name + '：' + m.traits.join('/'); }).join('；');
         var facts = [
             '材料消耗：' + mats,
+            resourceLine,
             '经验：' + (res.exp > 0 ? '+' + res.exp + ' EXP' : '0 EXP'),
             '制作时间：' + (res.time && res.time.text || '未记录'),
         ];
