@@ -257,8 +257,10 @@ function row(it, src, badge) {
     const br = brief(it);
     // 卡里标签本身就写着「攻击: 160」时，别再拼一遍「攻击 160」。
     // 归一化掉冒号/空格再比，否则“攻击: 160”和“攻击 160”永远对不上。
-    const norm = (x) => String(x || '').replace(/[\s:：]/g, '');
-    const dup = br && (it.tags || []).some(t => norm(t).indexOf(norm(br)) >= 0);
+    const norm = (x) => String(x || '').replace(/[\s:：［］\[\]]/g, '');
+    const protoCore = (it.proto && it.proto.core) || [];
+    const dupCore = !!br && protoCore.some(x => norm(x).indexOf(norm(br)) >= 0);
+    const dup = dupCore || (!!br && (it.tags || []).some(t => norm(t).indexOf(norm(br)) >= 0));
     const line2 = [tags, dup ? '' : br].filter(Boolean).join(' · ');
     const cnt = src === 'bag' && num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
     return `<div class="wv-row" data-wv-open="${esc(it.name)}" data-wv-src="${src}" style="--qc:${qColor(it.quality)}">

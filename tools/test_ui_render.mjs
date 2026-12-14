@@ -42,7 +42,7 @@ const ctx = { esc, toast: () => {}, items: { snapshot: () => snap }, craft: { re
 
 const html = renderToHTML(ctx, 'character', {});
 ok(html.indexOf('月光剑') >= 0 || html.indexOf('霜铁长剑') >= 0, '列表应出现物品名');
-ok(html.indexOf('攻击 850') >= 0, '行内应有一句基础摘要');
+ok(html.indexOf('攻击 850') < 0, '有协议基础条目时，行内不再重复「攻击 850」');
 ok(html.indexOf('已装备') >= 0, '已装备的要标出来');
 ok(html.indexOf('稀有') >= 0 || html.indexOf('传说') >= 0, '行内应显示品质');
 ok(html.indexOf('wv-equip') >= 0 && html.indexOf('wv-doll') >= 0, '装备区是左右槽+中立绘布局');

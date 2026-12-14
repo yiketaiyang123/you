@@ -938,6 +938,31 @@ const ItemKeeper = (function () {
     }
 
     /**
+     * 装备替换按“可占用槽”而不是精确位置字符串比较。
+     * 卡里常见「左腰系挂」「右手」「主手」混用；只比字符串会让两把剑
+     * 永久同时挂在身上。武器分主/副手，防具按躯干细分，饰品按戒指/项圈。
+     */
+    function equipSlotKey(slot, position) {
+        var s = String(slot || '');
+        var p = String(position || '');
+        if (s === 'weapon') return /左手|副手|盾|双持|off/i.test(p) ? 'off' : 'main';
+        if (s === 'armor') {
+            if (/头|盔|帽/.test(p)) return 'head';
+            if (/手|腕|臂|护腕/.test(p)) return 'hands';
+            if (/腿|裤|裙/.test(p)) return 'legs';
+            if (/鞋|靴|足/.test(p)) return 'feet';
+            if (/腰|带|束/.test(p)) return 'waist';
+            return 'body';
+        }
+        if (s === 'trinket' || s === 'accessory') {
+            if (/戒/.test(p)) return 'ring';
+            if (/项链|吊坠|护符|颈/.test(p)) return 'neck';
+            return 'other';
+        }
+        return 'other';
+    }
+
+    /**
      * 读角色的当前刻度。不做任何重算——等级/层级/上限._基础 由角色卡自己的
      * automation 脚本在 update_ended 里算好，插件后注册，读到的就是最终值。
      */
@@ -1180,11 +1205,18 @@ const ItemKeeper = (function () {
         }
         var item = bag[name];
         var pos = position || fld(item, POS_KEYS, '') || slotDefaultPos(rec && rec.slot);
+        var targetKey = equipSlotKey(rec && rec.slot, pos);
 
         var displaced = null;
         Object.keys(equip).forEach(function (k) {
-            var kpos = fld(equip[k], POS_KEYS, '') || '随身';
-            if (kpos === pos) { addToBucket(bag, k, equip[k]); removeFromBucket(equip, k); displaced = k; }
+            var oldPos = fld(equip[k], POS_KEYS, '') || '随身';
+            var oldRec = items && (items['equip:' + k] || items['bag:' + k]);
+            var oldSlot = (oldRec && oldRec.slot) || slotOf(equip[k], 'equip', packNow());
+            if (equipSlotKey(oldSlot, oldPos) === targetKey) {
+                addToBucket(bag, k, equip[k]);
+                removeFromBucket(equip, k);
+                displaced = k;
+            }
         });
 
         addToBucket(equip, name, Object.assign({}, item, { 位置: pos }));

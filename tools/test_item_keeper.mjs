@@ -1,4 +1,4 @@
-﻿/**
+/**
  * item-keeper 单元测试（Node 18+）
  *   node tools/test_item_keeper.mjs
  *
@@ -147,6 +147,16 @@ s.主角.背包['新剑'] = { 品质: '史诗', 类型: '单手剑', 数量: 1 }
 items = K.reconcile(s).items;
 let e3 = equipItem(s, items, '新剑', '右手');
 ok(e3.ok && e3.displaced === '旧剑' && s.主角.背包['旧剑'], '旧件自动回背包', e3);
+
+console.log('\n[14b] 武器按主手槽替换，不按位置字符串');
+s = sd();
+s.主角.装备['旧剑'] = { 品质: '优良', 类型: '单手剑', 位置: '左腰系挂' };
+s.主角.背包['新剑'] = { 品质: '史诗', 类型: '单手剑', 数量: 1 };
+items = K.reconcile(s).items;
+let e4 = equipItem(s, items, '新剑');
+ok(e4.ok && e4.displaced === '旧剑', '左腰系挂的旧剑也被主手新剑替换', e4);
+ok(!s.主角.装备['旧剑'] && s.主角.背包['旧剑'], '旧剑回背包');
+ok(s.主角.装备['新剑'], '新剑进入装备栏');
 
 console.log('\n[15] 派生');
 s = sd();
