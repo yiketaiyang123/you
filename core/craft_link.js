@@ -287,10 +287,22 @@ export function listSkills() {
         const cost = Craft.parseCost(item['消耗']);
         const passive = Craft.isPassiveSkill(item);
         const mods = Craft.collectMods([{ name: n, bucket: 'skill', item, rec: item.__rec }], { attrs: Object.keys(ctx.attrs) });
+        // 生产类技能：卡面文本里带生产检定/生产DC/行业词，或引擎采集到了生产修正。
+        // 不能只看名字，否则「铁匠之魂」这种被动会被漏掉；也不能只看类型，
+        // 主动/被动都可能是生产技能。
+        const text = [
+            n,
+            item['类型'], item['标签'], item['效果'], item['描述'], item['消耗'],
+        ].filter(Boolean).join(' ');
+        const production = !!(
+            mods.craft || mods.dc || mods.refine || mods.costReduce ||
+            /生产|工匠|工坊|锻造|炼金|烹饪|裁缝|附魔|制作/.test(text)
+        );
         return {
             name: n,
             type: passive ? '被动' : '主动',
             passive,
+            production,
             cost,
             costText: String(item['消耗'] || '无'),
             quality: String(item['品质'] || ''),

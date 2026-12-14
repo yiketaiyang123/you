@@ -77,6 +77,9 @@ const skills = listSkills();
 const fire = skills.find(s => s.name === '烈焰锤');
 ok(!!fire && fire.type === '主动', '烈焰锤识别为主动技能');
 eq(fire.cost, { hp: 0, mp: 300, sp: 0 }, '消耗 300 MP');
+ok(fire.production === false, '战斗主动技能不标记为生产技能');
+const smithSoul = skills.find(s => s.name === '铁匠之魂');
+ok(!!smithSoul && smithSoul.production === true, '生产被动技能进入生产标记');
 
 const before = precheck(spec);
 eq(before.bonus.attrMod, 0, '不勾选时力量检定 0');

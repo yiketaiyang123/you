@@ -1149,6 +1149,58 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 
 /* ---------- 生产台 ---------- */
 .wx-craft { display: flex; flex-direction: column; gap: 9px; }
+.wx-craft.wv-craft { padding: 12px 14px 18px; gap: 12px; min-width: 0; }
+.craft-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.craft-head h3 { margin: 0; font-size: 16px; letter-spacing: -.2px; color: var(--wx-text); }
+.craft-head p { margin: 3px 0 0; font-size: 9.5px; line-height: 1.55; color: var(--wx-sub); }
+.craft-badge { flex: none; max-width: 42%; padding: 4px 7px; border: 1px solid var(--wx-line); border-radius: 6px;
+    color: var(--wx-accent); background: var(--wx-surface2); font-size: 9px; line-height: 1.4; text-align: right; }
+.craft-sec { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.craft-sec-h { display: flex; align-items: baseline; gap: 7px; }
+.craft-sec-h b { font-size: 11.5px; color: var(--wx-text); }
+.craft-sec-h span { font-size: 9px; color: var(--wx-sub); }
+.craft-sec-sub { margin-top: 2px; font-size: 9px; color: var(--wx-sub); }
+.craft-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 5px; }
+.wx-craft-skill { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
+    padding: 7px 8px; border: 1px solid var(--wx-line); border-radius: 8px; background: var(--wx-surface2);
+    color: var(--wx-text); text-align: left; cursor: pointer; font: inherit; }
+.wx-craft-skill:hover { border-color: var(--wx-accent2); }
+.wx-craft-skill.on { border-color: var(--wx-accent); background: var(--wx-accent-soft); }
+.wx-craft-skill.passive { cursor: default; border-style: dashed; opacity: .82; }
+.wx-craft-skill.short { opacity: .58; }
+.craft-sk-name { font-size: 10.5px; font-weight: 700; overflow-wrap: anywhere; }
+.craft-sk-meta { font-size: 8.5px; color: var(--wx-sub); }
+.craft-sk-bonus { font-size: 8.5px; color: var(--wx-accent); line-height: 1.35; }
+.craft-actions { display: flex; gap: 7px; }
+.craft-actions .wx-btn { flex: 1; }
+.craft-pre { display: flex; flex-direction: column; gap: 5px; padding: 8px 9px; border: 1px solid var(--wx-line);
+    border-radius: 9px; background: var(--wx-surface2); }
+.craft-pre.hint { display: block; font-size: 9.5px; line-height: 1.55; color: var(--wx-sub); }
+.craft-pre-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.craft-pre-top b { font-size: 11px; }
+.craft-pre-top span { font-size: 9.5px; color: var(--wx-accent); }
+.craft-pre-line { display: grid; grid-template-columns: 46px auto 1fr; gap: 6px; align-items: baseline; font-size: 9.5px; }
+.craft-pre-line > span { color: var(--wx-sub); }
+.craft-pre-line > b { color: var(--wx-text); font-weight: 600; }
+.craft-pre-line > em { color: var(--wx-sub); font-style: normal; line-height: 1.45; overflow-wrap: anywhere; }
+.craft-result { display: flex; flex-direction: column; gap: 5px; padding: 8px 9px; border: 1px solid var(--wx-line);
+    border-radius: 9px; background: var(--wx-surface2); }
+.craft-result.ok { border-color: var(--wx-ok); }
+.craft-result.bad { border-color: var(--wx-accent); }
+.craft-result-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.craft-result-h b { font-size: 11px; color: var(--wx-text); }
+.craft-result-h span { font-size: 9px; color: var(--wx-sub); }
+.craft-result p { margin: 0; font-size: 9.5px; line-height: 1.55; color: var(--wx-sub); overflow-wrap: anywhere; }
+.craft-result-out { font-size: 10px; color: var(--wx-accent); font-weight: 600; }
+.craft-recipes { display: flex; flex-direction: column; gap: 5px; }
+.craft-recipe { display: flex; gap: 7px; align-items: center; min-width: 0; padding: 7px 8px;
+    border: 1px solid var(--wx-line); border-radius: 8px; background: var(--wx-surface2); }
+.craft-recipe-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.craft-recipe-main b { font-size: 10px; overflow-wrap: anywhere; }
+.craft-recipe-main span { font-size: 8.5px; color: var(--wx-accent); }
+.craft-recipe-main small { font-size: 8.5px; color: var(--wx-sub); overflow-wrap: anywhere; }
+.craft-recipe-acts { display: flex; gap: 3px; flex: none; }
+.craft-recipe-acts .wx-mini { padding: 4px 6px; }
 .wx-craft .wx-field { align-items: flex-start; }
 .wx-craft .wx-field > label { padding-top: 5px; }
 .wx-mats { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }

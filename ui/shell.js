@@ -13,6 +13,7 @@
 import { renderSettings, refreshSettings, focusGroup } from './settings_view.js';
 import { renderMap, refreshMap } from './map_page.js';
 import { renderCharacter, refreshCharacter, showCharacterTab, teardownCharacter } from './character_v2.js';
+import { renderCraft, refreshCraft, showCraft, teardownCraft } from './craft_page.js';
 import { renderCombat, bindCombat, refreshCombat, teardownCombat } from './combat_page.js';
 import { mountGuide, maybeShowGuide, forceShowGuide, teardownGuide } from './onboarding.js';
 
@@ -26,10 +27,11 @@ let entryTimer = null;
 let mapHost = null;
 let setHost = null;
 let charHost = null;
+let craftHost = null;
 let combatHost = null;
 let unbindCombat = null;
 let currentTab = 'character';
-const TABS = ['character', 'combat', 'map', 'settings'];
+const TABS = ['character', 'combat', 'map', 'craft', 'settings'];
 let guideApi = null;
 let booted = false;
 
@@ -216,12 +218,14 @@ function buildPanel() {
           '<button type="button" class="wx-tab on" data-wx-tab="character">角色</button>' +
           '<button type="button" class="wx-tab" data-wx-tab="combat">战斗</button>' +
           '<button type="button" class="wx-tab" data-wx-tab="map">地图</button>' +
+          '<button type="button" class="wx-tab" data-wx-tab="craft">工坊</button>' +
           '<button type="button" class="wx-tab" data-wx-tab="settings">设置<span class="wx-tabdot"></span></button>' +
         '</div>' +
         '<div class="wx-scroll" id="wx-scroll">' +
           '<div class="wx-view" id="wx-view-character"></div>' +
           '<div class="wx-view" id="wx-view-combat" hidden></div>' +
           '<div class="wx-view" id="wx-view-map" hidden></div>' +
+          '<div class="wx-view" id="wx-view-craft" hidden></div>' +
           '<div class="wx-view" id="wx-view-settings" hidden></div>' +
         '</div>';
     document.body.appendChild(rootEl);
@@ -229,6 +233,7 @@ function buildPanel() {
     charHost = rootEl.querySelector('#wx-view-character');
     combatHost = rootEl.querySelector('#wx-view-combat');
     mapHost = rootEl.querySelector('#wx-view-map');
+    craftHost = rootEl.querySelector('#wx-view-craft');
     setHost = rootEl.querySelector('#wx-view-settings');
 
     // 事件委托：tab / 关闭 / 页面内的 data-wx-act 交给各页面自己处理
@@ -251,12 +256,14 @@ export function switchTab(tab) {
     if (charHost) charHost.hidden = currentTab !== 'character';
     if (combatHost) combatHost.hidden = currentTab !== 'combat';
     if (mapHost) mapHost.hidden = currentTab !== 'map';
+    if (craftHost) craftHost.hidden = currentTab !== 'craft';
     if (setHost) setHost.hidden = currentTab !== 'settings';
     const sc = rootEl.querySelector('#wx-scroll');
     if (sc) sc.scrollTop = 0;
     if (currentTab === 'character') refreshCharacter(ctx);
     else if (currentTab === 'combat') showCombat();
     else if (currentTab === 'map') refreshMap(ctx);
+    else if (currentTab === 'craft') showCraft();
     else refreshSettings(ctx);
 }
 
@@ -291,6 +298,7 @@ export function refreshAll() {
     if (currentTab === 'character') { try { refreshCharacter(ctx); } catch (_) { /* noop */ } return; }
     if (currentTab === 'combat') { try { if (combatHost) renderCombat(ctx, combatHost); } catch (_) { /* noop */ } return; }
     if (currentTab === 'map') { try { refreshMap(ctx); } catch (_) { /* noop */ } return; }
+    if (currentTab === 'craft') { try { refreshCraft(ctx); } catch (_) { /* noop */ } return; }
     try { refreshSettings(ctx); } catch (_) { /* noop */ }
 }
 
@@ -324,6 +332,7 @@ export async function mountShell(d) {
     try { renderSettings(ctx, setHost); } catch (e) { console.error('[WOA][ui] 设置页渲染失败', e); }
     try { renderMap(ctx, mapHost); } catch (e) { console.error('[WOA][ui] 地图页渲染失败', e); }
     try { renderCharacter(ctx, charHost); } catch (e) { console.error('[WOA][ui] 角色页渲染失败', e); }
+    try { renderCraft(ctx, craftHost); } catch (e) { console.error('[WOA][ui] 工坊页渲染失败', e); }
     if (combatHost) {
         try {
             if (unbindCombat) unbindCombat();
@@ -344,6 +353,7 @@ export function teardownShell() {
     if (entryTimer) { clearTimeout(entryTimer); entryTimer = null; }
     try { teardownGuide(); } catch (_) { /* noop */ }
     try { teardownCharacter(); } catch (_) { /* noop */ }
+    try { teardownCraft(); } catch (_) { /* noop */ }
     for (const el of [entryEl, rootEl, backdropEl]) {
         try { if (el?.parentNode) el.parentNode.removeChild(el); } catch (_) { /* noop */ }
     }
@@ -354,7 +364,7 @@ export function teardownShell() {
     } catch (_) { /* noop */ }
     entryEl = rootEl = backdropEl = null;
     deps = ctx = guideApi = null;
-    mapHost = setHost = charHost = combatHost = null;
+    mapHost = setHost = charHost = craftHost = combatHost = null;
     if (unbindCombat) { try { unbindCombat(); } catch (_) { /* noop */ } unbindCombat = null; }
     try { teardownCombat(); } catch (_) { /* noop */ }
     booted = false;
