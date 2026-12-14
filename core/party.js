@@ -215,36 +215,31 @@ function readPartyItems(member) {
 function readSkills(member) {
     var raw = pick(member, ['技能', '技能栏', '功法', '法术', 'skills', 'abilities']);
     if (!raw) return [];
-    var out = [];
-    if (Array.isArray(raw)) {
-        raw.forEach(function (s, i) {
-            if (typeof s === 'string') { out.push({ name: s }); return; }
-            if (!s || typeof s !== 'object') return;
-            var nm = String(pick(s, NAME_KEYS) || '').trim();
-            if (!nm) return;
-            var o = { name: nm };
-            var pw = pick(s, ['威力', '伤害', 'power', 'atk']);
-            if (Number.isFinite(Number(pw))) o.power = Math.max(0, Math.round(Number(pw)));
-            var cost = pick(s, ['消耗', '消耗值', 'cost']);
-            if (cost && typeof cost === 'object') o.cost = cost;
-            var kind = pick(s, ['类型', 'kind']);
-            if (kind === 'act' || kind === '动作') o.kind = 'act';
-            out.push(o);
-        });
-        return out.slice(0, 8);
+    const out = [];
+    for (const [key, s] of Object.entries(raw)) {
+        const named = Array.isArray(raw);
+        if (!s || typeof s !== 'object') {
+            const name = named ? (typeof s === 'string' ? s : '') : key;
+            if (name) out.push({ name });
+            continue;
+        }
+        const name = String(named ? pick(s, NAME_KEYS) || '' : key).trim();
+        if (!name) continue;
+        const skill = { name, quality: pick(s, ['品质', 'quality']) || '' };
+        const power = pick(s, ['威力', '伤害', 'power', 'atk']);
+        if (Number.isFinite(Number(power))) skill.power = Math.max(0, Math.round(Number(power)));
+        const cost = pick(s, ['消耗', '消耗值', 'cost']);
+        if (cost && typeof cost === 'object') skill.cost = cost;
+        const kind = pick(s, ['类型', 'kind']);
+        if (kind === 'act' || kind === '动作') skill.kind = 'act';
+        skill.lex = s.lex?.length ? s.lex : parseItemProtocol(s, null).lex;
+        skill.tags = s.tags || s['标签'] || [];
+        skill.target = s.target || s['目标'];
+        skill.domain = s.domain;
+        skill.effectText = s.effectText || (typeof s['效果'] === 'string' ? s['效果'] : '');
+        out.push(skill);
     }
-    if (typeof raw === 'object') {
-        Object.keys(raw).forEach(function (nm) {
-            var s = raw[nm];
-            if (!s || typeof s !== 'object') { out.push({ name: nm }); return; }
-            var o = { name: nm };
-            var pw = pick(s, ['威力', '伤害', 'power', 'atk']);
-            if (Number.isFinite(Number(pw))) o.power = Math.max(0, Math.round(Number(pw)));
-            out.push(o);
-        });
-        return out.slice(0, 8);
-    }
-    return [];
+    return out.slice(0, 8);
 }
 
 /**

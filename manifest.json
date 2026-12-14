@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "2.21.0",
-  "description": "v2.21.0：生产工坊规则补齐（生产技能双标签、职业/场景加成、两种不同材料、产物形态选择、经验与制作时间；注入附带消耗材料/经验/时间）。v2.20.0：工坊 UI 上线。v2.19.1：角色页从当前 MVU 快照重算，修复装备栏、五维/检定、药品误装备、玩家名字与行内简介。v2.19.0：静态协议 + 固定命定西幻规则；四条独立常驻协议；协议效果行新增时机/持续/目标/同名结构校验。",
+  "version": "2.22.0",
+  "description": "v2.22.0：交战卡背、词条组合特效、常驻领域牌与移动端布局；统一词条识别，修复桥接注入、切换聊天与停用清理。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",

@@ -29,6 +29,7 @@ let lastEffective = 'off';
 let lastWrittenName = null;
 let lastError = '';
 let failUntil = 0;
+let failedBook = '';
 
 /** 这条名字（世界书条目 comment / name）是不是我们写的战斗协议。 */
 export function isCombatBridgeName(name) {
@@ -52,7 +53,7 @@ function enabled(settings) {
 
 async function ownEntry() {
     let name = '';
-    try { name = getActiveWorldbookName() || ''; } catch (_) { name = ''; }
+    try { name = getActiveWorldbookName(true) || ''; } catch (_) { name = ''; }
     if (!name) return { name: '', key: null, entry: null, box: null };
     let raw = null;
     try { raw = await worldInfoGet(name); } catch (_) { raw = null; }
@@ -105,7 +106,7 @@ export async function injectCombatBridge() {
         try {
             const back = await worldInfoGet(name);
             const b2 = (back && (back.entries || back)) || {};
-            ok = Object.keys(b2).some(k => isOwn(b2[k]) && sameText(b2[k].content, text));
+            ok = Object.keys(b2).some(k => isOwn(b2[k]) && !b2[k].disable && b2[k].constant && sameText(b2[k].content, text));
         } catch (_) { ok = false; }
         await clearPrompt(PROMPT_KEY);
         lastWrittenName = name;
@@ -165,7 +166,7 @@ export async function keepCombatBridge(settings, opts = {}) {
     const preferPrompt = opts.preferPrompt === true;
     let bound = '';
     if (!preferPrompt) {
-        try { bound = getActiveWorldbookName() || ''; } catch (_) { bound = ''; }
+        try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
     }
     if (!bound) {
         // 进提示位之前先把世界书里我们自己那条摘掉：两处都注入 = 上下文里两份同样的话
@@ -176,12 +177,13 @@ export async function keepCombatBridge(settings, opts = {}) {
     }
 
     const { entry } = await ownEntry();
-    const missing = !entry || entry.disable === true;
+    const missing = !entry || entry.disable === true || !entry.constant;
     const stale = !missing && !sameText(entry.content, text);
-    if ((missing || stale) && Date.now() > failUntil) {
+    if ((missing || stale) && (bound !== failedBook || Date.now() > failUntil)) {
         const r = await injectCombatBridge();
         if (!(r.ok && r.mode === 'worldbook' && r.verified)) {
             const off = await disableOwn();
+            failedBook = bound;
             failUntil = Date.now() + 5 * 60 * 1000;
             console.warn('[WOA] 战斗协议' + (stale ? '升级' : '补写') + '失败（' + (r.reason || lastError || '未知') + '）'
                 + (off ? '，已关闭旧条目并改走扩展提示位' : '，回落扩展提示位'));
@@ -192,7 +194,7 @@ export async function keepCombatBridge(settings, opts = {}) {
     }
 
     const after = await ownEntry();
-    if (after.entry && after.entry.disable !== true) {
+    if (after.name === bound && after.entry?.constant && !after.entry.disable && sameText(after.entry.content, text)) {
         try { await clearPrompt(PROMPT_KEY); } catch (_) { /* noop */ }
         lastEffective = 'worldbook';
         lastWrittenName = after.name;

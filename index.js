@@ -119,7 +119,7 @@ import {
     finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
 } from './core/combat_link.js';
 import {
-    installInjector, getInjectorDiag, flush as flushInjections,
+    installInjector, teardownInjector, getInjectorDiag, flush as flushInjections,
     queueSection, peekPending, pendingCount, compose as composeInjection,
 } from './core/injector.js';
 import { autoSendReport, getAutoReportDiag, decideAutoReport } from './core/auto_report.js';
@@ -137,7 +137,7 @@ import {
     installBattleLog, loadBattleRecords, listBattleRecords, clearBattleRecords,
 } from './core/battle_log.js';
 
-const VERSION = '2.21.0';
+const VERSION = '2.22.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -246,7 +246,11 @@ function onChatChanged() {
     // 以前只在 !itemMounted 时补挂，第一次挂上后切聊天仍读写上一个聊天的 scope。
     let sc = '';
     try { sc = storage.chatScope(getCtx()); } catch (_) { /* noop */ }
+    if (settings?.enabled && settings.initialized) {
+        keepBridge(settings).catch(e => console.warn('[WOA] 切换聊天后同步协议失败', e));
+    }
     if (sc && sc !== itemScope) {
+        teardownBattleStage();
         try { resetItemLink(); } catch (_) { /* noop */ }
         try { resetCraftLink(); } catch (_) { /* noop */ }
         try { resetCombatLink(); } catch (_) { /* noop */ }
@@ -262,9 +266,6 @@ function onChatChanged() {
     }
     // 先把旧版误关的变量规则恢复；MVU 有数据后 remount/refresh 才能读到。
     try { repairMvuIfNeeded(sc); } catch (_) { /* noop */ }
-    // 世界规则包【不】在这里自动解析。
-    // 它是战斗 / 物品 / 生产的前置任务，地图探索用不到；进聊天就调一次纯属浪费 token。
-    // 正确时机是玩家在设置里激活战斗或物品模块时，由插件询问、玩家同意后才调一次。
     // 战牌与待战按聊天隔离：切过来要重新读，否则会沿用上一个聊天的战斗状态。
     try {
         const sc2 = storage.chatScope(getCtx());
@@ -517,7 +518,11 @@ const deps = {
 };
 
 /** 停用插件时清理所有监听 / 观察器 / UI / 提示，避免残留（可从控制台执行 WOA.teardown()）。 */
+let detachFlee = null;
 function teardown() {
+    try { detachFlee?.(); } catch (_) { /* noop */ }
+    detachFlee = null;
+    teardownInjector();
     try { teardownPipeline(); } catch (e) { console.warn('[WOA] 停用清理失败', e); }
     try { teardownBattleStage(); } catch (e) { console.warn('[WOA] 对战层清理失败', e); }
     try { teardownCombatLab(); } catch (e) { console.warn('[WOA] 战斗测试页清理失败', e); }
@@ -804,7 +809,7 @@ async function boot() {
         try {
             const ET = host.eventTypes ?? EVENT_TYPES;
             if (host.bus && typeof host.bus.on === 'function') {
-                host.bus.on(ET.MESSAGE_SENT || 'message_sent', () => {
+                detachFlee = host.bus.on(ET.MESSAGE_SENT || 'message_sent', () => {
                     try { maybeAutoFlee(); } catch (e) { /* noop */ }
                 });
             }

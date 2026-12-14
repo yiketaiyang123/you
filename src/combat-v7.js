@@ -16,21 +16,29 @@
  * 边界：纯计算，不碰 DOM / MVU / AI。结果通过 events + lines 返回。
  */
 
-import { LEXICON, LEXICON_BY_ID, valueAt, usableAt } from './lexicon_data.js';
+import { LEXICON, LEXICON_BY_ID, resolveLexRef, valueAt, usableAt } from './lexicon_data.js';
+import {
+    TIER_COEF as CORE_TIER_COEF, poolsFor, attrReduceRate, armorReduceRate,
+} from './core_numbers.js';
 
 export const V7_VERSION = '1.0';
 export const BEATS_PER_ROUND = 1;       // v7：一个单位一回合只行动一次
 export const FRONT_LIMIT = 3;            // 单体技能只够得到前 3 名存活
 export const DEF_K = 2000;
 
-/** v7 原型定稿的评级表。 */
+/**
+ * 评级表 —— 照卡内《战斗协议》「评级(按总值)」逐档对齐：
+ *   ≥30 超暴击 2.0 ｜ ≥25 强暴击 1.6 ｜ ≥20 暴击 1.3 ｜ 11-19 有效 1.0
+ *   ｜ 8-10 勉强 0.8 ｜ 4-7 擦伤 0.3 ｜ ≤3 失手 0
+ * （2026-12-14 修正：原表 ≥25 是 1.5「重击」、8-10 是 0.6「擦伤」、4-7 是 0.4，与协议不符。）
+ */
 export const GRADES = [
-    { min: 30, rate: 2.0, word: '暴击' },
-    { min: 25, rate: 1.5, word: '重击' },
-    { min: 20, rate: 1.3, word: '命中' },
-    { min: 11, rate: 1.0, word: '命中' },
-    { min: 8, rate: 0.6, word: '擦伤' },
-    { min: 4, rate: 0.4, word: '擦伤' },
+    { min: 30, rate: 2.0, word: '超暴击' },
+    { min: 25, rate: 1.6, word: '强暴击' },
+    { min: 20, rate: 1.3, word: '暴击' },
+    { min: 11, rate: 1.0, word: '有效' },
+    { min: 8, rate: 0.8, word: '勉强' },
+    { min: 4, rate: 0.3, word: '擦伤' },
 ];
 
 const ATTRS = ['str', 'agi', 'con', 'int', 'spi'];
@@ -94,24 +102,15 @@ function pool(v, fallback) {
     return Number.isFinite(n) && n >= 0 ? Math.floor(n) : Math.floor(fallback);
 }
 function normalizeLex(list) {
-    return (Array.isArray(list) ? list : []).map(x => {
-        if (typeof x === 'string') return { id: x, lv: 1, used: 0 };
-        const turns = Number(x && x.turns);
-        return {
-            id: String(x && (x.id || x.name) || ''),
-            lv: clamp(Math.round(num(x && x.lv, 1)), 1, 6),
-            used: Math.max(0, Math.round(num(x && x.used))),
-            // 卡上写明的持续（测试台组装用）；不写就按词条内置 / 默认 2 回合
-            turns: Number.isFinite(turns) && turns >= 1 ? Math.round(turns) : undefined,
-        };
-    }).filter(x => {
-        const e = x.id && LEXICON_BY_ID.get(x.id);
-        // 等级不在词条区间内 = 这条词条在该等级不可用：直接不认，绝不按 0 结算
-        return !!e && usableAt(e, x.lv);
+    return (Array.isArray(list) ? list : []).flatMap(x => {
+        const ref = resolveLexRef(x);
+        if (!ref) return [];
+        const turns = Number(x?.turns);
+        return [{ ...ref, used: Math.max(0, Math.round(num(x?.used))),
+            turns: Number.isFinite(turns) && turns >= 1 ? Math.round(turns) : undefined }];
     });
 }
 
-/** 领域 / 法则 / 权柄 的光环词条等级（§7.1）。 */
 export const DOMAIN_LV = { '领域': 4, '法则': 5, '权柄': 6 };
 /** 装备光环等级按武器品质取（§7.5）：史诗 1 / 传说 2 / 神话 3。 */
 export const EQUIP_AURA_LV = { '史诗': 1, '传说': 2, '神话': 3 };
@@ -138,13 +137,30 @@ function normalizeAuraLex(list) {
 function tierIndex(level) {
     return clamp(Math.ceil(num(level, 1) / 4) - 1, 0, 6);
 }
-function tierCoef(level) { return [2, 2.8, 4, 8, 15, 35, 80][tierIndex(level)] || 2; }
+/** 战斗层级系数：与 core_numbers.TIER_COEF 同一张表（单源）。 */
+function tierCoef(level) { return CORE_TIER_COEF[tierIndex(level)] || CORE_TIER_COEF[0]; }
+
+// MVU 的原始技能只有标签，测试台技能则已经带有结构化 domain。
+function prepareSkill(skill) {
+    if (!skill || typeof skill !== 'object') return skill;
+    const tags = (Array.isArray(skill.tags) ? skill.tags : [skill.tags]).join(' ');
+    const kind = tags.match(/(?:特性\s*[:：]\s*|^|[［\[\s])(领域|法则|权柄)(?=$|[］\]\s])/u)?.[1];
+    if (skill.domain || !kind || /被动/.test(skill.type || '')) return skill;
+    const entries = normalizeLex(skill.lex).map(({id,lv})=>({id,lv}));
+    if (!entries.length) return skill;
+    return { ...skill, kind: skill.kind || 'act', target: skill.target || '全体友方',
+        domain: { kind, name: skill.name, lv: DOMAIN_LV[kind], entries } };
+}
 
 export function createFighter(spec = {}) {
     const level = clamp(Math.round(num(spec.level, 1)), 1, 99);
-    const hpMax = pool(spec.hp && spec.hp.max, 100 * tierCoef(level));
-    const mpMax = pool(spec.mp && spec.mp.max, 0);
-    const spMax = pool(spec.sp && spec.sp.max, 0);
+    // HP / MP / SP 上限：调用方给了就用给的；没给才照《角色生成》换算
+    // （HP = 体质×100×HP乘数 + 五维总和；MP = (智+精)×50×MP/SP乘数；SP = (力+敏)×50×MP/SP乘数）。
+    // 旧兜底是 100×层级系数 —— 那是伤害缩放系数，不是资源乘数，且漏了五维总和。
+    const auto = poolsFor(normAttrs(spec.attrs), level);
+    const hpMax = pool(spec.hp && spec.hp.max, auto.hp);
+    const mpMax = pool(spec.mp && spec.mp.max, auto.mp);
+    const spMax = pool(spec.sp && spec.sp.max, auto.sp);
     const f = {
         id: String(spec.id || spec.name || ('u' + Math.random().toString(36).slice(2, 7))),
         name: String(spec.name || '无名者'),
@@ -166,7 +182,7 @@ export function createFighter(spec = {}) {
         // 每条记 src（装备实例名），auraId = 持有者 + 装备实例 + 词条位。
         auraLex: normalizeAuraLex(spec.auraLex),
         status: [],
-        skills: Array.isArray(spec.skills) ? spec.skills.slice() : [],
+        skills: Array.isArray(spec.skills) ? spec.skills.map(prepareSkill) : [],
         items: Array.isArray(spec.items) ? spec.items.slice() : [],
         // 单位来源标记（v2.17）：卡内队友 / AI 临时友方。
         // 收战只写主角一个人，UI 也要靠它区分「卡里的人」和「AI 现编的人」。
@@ -632,7 +648,7 @@ export function applyAura(st, opts = {}) {
     if (!st) return null;
     const owner = findFighter(st, opts.ownerId);
     if (!owner) return null;
-    const entries = (opts.entries || []).map(x => {
+    const entries = normalizeLex(opts.entries).map(x => {
         const e = LEXICON_BY_ID.get(x && x.id);
         return e ? { entry: e, lv: clamp(Math.round(num(x.lv, 1)), 1, 6) } : null;
     }).filter(Boolean);
@@ -683,6 +699,21 @@ export function removeAura(st, auraId, silent) {
         f.status = (f.status || []).filter(s => s.auraId !== auraId);
     });
     st.auras = (st.auras || []).filter(a => a.auraId !== auraId);
+    // 同名光环只显示最高级。原载体消失时，从仍在场的载体恢复被覆盖的词条。
+    if (aura) {
+        const affected = new Set(aura.entries.map(x => x.id));
+        for (const other of st.auras) {
+            if (other.side !== aura.side || !findFighter(st, other.ownerId)?.alive) continue;
+            for (const { id, lv } of other.entries) {
+                if (!affected.has(id)) continue;
+                for (const unit of sideOf(st, other.side, true)) {
+                    if (unit.status.some(s => s.aura && s.lexId === id && s.lv >= lv)) continue;
+                    const status = statusFromEntry(LEXICON_BY_ID.get(id), lv, 1);
+                    if (status) addStatus(unit, { ...status, aura: true, auraId: other.auraId });
+                }
+            }
+        }
+    }
     if (aura && !silent) {
         const reason = aura.kind === 'equip' ? '装备已卸下' : '施法者倒下';
         pushLine(st, `${aura.name} 消散 —— ${reason}`);
@@ -873,6 +904,11 @@ function attrOf(f, card) {
         : card.dmgType === '精神' ? 'spi' : 'str'));
     return num(f.attrs[key]) + attrBonus(f, key) + statusAttrBonus(f, key);
 }
+/** 最终属性（基础 + 词条检定加成 + 状态加成）。减伤口径里的「最终体质 / 最终精神」用它。 */
+function finalAttr(f, key) {
+    const k = attrKey(key);
+    return num(f && f.attrs && f.attrs[k]) + attrBonus(f, k) + statusAttrBonus(f, k);
+}
 function hitValue(st, f, target, card) {
     const am = statMods(f);
     const dm = statMods(target);
@@ -889,21 +925,37 @@ function cardLexSum(card, hook) {
 function damageBase(actor, target, card, grade, targetCount) {
     const attr = attrOf(actor, card);
     const coef = tierCoef(actor.level);
+    // ③ 基础伤害 = 属性 × 属性乘数(10) × 层级系数 + 威力 + 武器攻击
     let base = attr * 10 * coef + card.power + actor.atk;
     base *= Math.max(0.01, card.pct || 1);
     base *= grade.rate;
-    // 攻方/守方的增伤和减伤
+    // ④ 攻方/守方的增伤和减伤
     base *= (1 - clamp(statMods(target).dmgIn, 0, 95) / 100);
     base += lexSum(actor, 'flat_dmg') + cardLexSum(card, 'flat_dmg');
-    // 破甲：只影响这一次
+    // ⑤ 破甲 → 护甲减免（防御 / (防御 + 2000)，协议没有上限夹）
     const pen = clamp(lexSum(actor, 'armor_pen') + cardLexSum(card, 'armor_pen'), 0, 100);
     const def = Math.max(0, target.def * (1 - pen / 100));
-    const armorRate = clamp(def / (def + DEF_K), 0, 0.6);
+    const armorRate = armorReduceRate(def);
     base *= (1 - armorRate);
+    // ⑥ 抗性减免（属性减免）：物理 = 最终体质×0.25%，能量 = 最终精神×0.4%，
+    //    精神 = 最终精神×0.8%，真实伤害不在这里（它独立追加）。
+    const resistRate = resistReduceRate(target, card);
+    base *= (1 - resistRate);
     // 范围倍率：最终伤害 ×N（只在多目标集群时；单目标不生效）
     const range = card.range > 0 && targetCount > 1 ? card.range : 0;
     if (range) base *= range;
-    return { base, range, armorRate, pen };
+    return { base, range, armorRate, pen, resistRate };
+}
+/**
+ * 属性减免率。读目标的「最终体质 / 最终精神」（含词条与状态加成）。
+ * 真实伤害与没写伤害类型的招式返回 0。
+ */
+function resistReduceRate(target, card) {
+    const type = card && card.dmgType;
+    if (!type) return 0;
+    const probe = { attrs: {} };
+    ATTRS.forEach(k => { probe.attrs[k] = finalAttr(target, k); });
+    return attrReduceRate(type, probe);
 }
 function reduceByStatus(target, base) {
     // 格挡 / 偏斜：按次；优先状态，其次被动词条。
@@ -1080,7 +1132,7 @@ function attackOne(st, actor, target, card, targetCount) {
         pushLine(st, `${actor.name}对${target.name}使用${card.name}［d20 ${hv.d20} + 命中 ${hv.atkHit} − 闪避 ${hv.defEva} = ${hv.total}，${hv.grade.word}］${target.name}受到−${Math.abs(real)}点伤害，剩余生命值${target.hp.cur}${shieldNote}`);
         pushEvent(st, {
             kind: 'hit', actorId: actor.id, actor: actor.name, targetId: target.id, target: target.name,
-            skill: card.name, word: hv.grade.word, value: -Math.abs(real), crit: hv.grade.rate >= 2,
+            skill: card.name, word: hv.grade.word, value: -Math.abs(real), crit: hv.grade.rate >= 1.3,
             d20: hv.d20, hitVal: hv.total, hitBase: hv.atkHit, eva: hv.defEva,
             grade: hv.grade, parts: { base: last.base, absorbed, trueDmg, covered, range: d.range }, shieldHit: absorbed,
         });

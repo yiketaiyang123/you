@@ -55,7 +55,7 @@ function protocolText() {
 
 async function ownEntry() {
     let name = '';
-    try { name = getActiveWorldbookName() || ''; } catch (_) { name = ''; }
+    try { name = getActiveWorldbookName(true) || ''; } catch (_) { name = ''; }
     if (!name) return { name: '', key: null, entry: null, box: null };
     let raw = null;
     try { raw = await worldInfoGet(name); } catch (_) { raw = null; }
@@ -84,6 +84,13 @@ export async function injectItemBridge() {
     try {
         const { name, key, entry, box } = await ownEntry();
         if (!name || !box) throw new Error('当前角色没有绑定世界书');
+        if (entry?.constant && !entry.disable && sameText(entry.content, text)) {
+            await clearPrompt(PROMPT_KEY);
+            lastWrittenName = name;
+            lastEffective = 'worldbook';
+            lastError = '';
+            return { ok: true, mode: 'worldbook', name, verified: true };
+        }
         const obj = {};
         for (const k of Object.keys(box)) obj[k] = box[k];
         const useKey = key != null ? key : String(Math.max(-1, ...Object.keys(box).filter(k => /^\d+$/.test(k)).map(Number)) + 1);
@@ -108,7 +115,7 @@ export async function injectItemBridge() {
         try {
             const back = await worldInfoGet(name);
             const b2 = (back && (back.entries || back)) || {};
-            ok = Object.keys(b2).some(k => isOwn(b2[k]) && sameText(b2[k].content, text));
+            ok = Object.keys(b2).some(k => isOwn(b2[k]) && !b2[k].disable && b2[k].constant && sameText(b2[k].content, text));
         } catch (_) { ok = false; }
         await clearPrompt(PROMPT_KEY);
         lastWrittenName = name;
@@ -154,7 +161,7 @@ export async function keepItemBridge(settings, opts) {
     const preferPrompt = opts.preferPrompt === true;
     let bound = '';
     if (!preferPrompt) {
-        try { bound = getActiveWorldbookName() || ''; } catch (_) { bound = ''; }
+        try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
     }
     if (!bound) {
         await removeOwnEntry();
@@ -163,7 +170,7 @@ export async function keepItemBridge(settings, opts) {
         return 'prompt';
     }
     const r = await injectItemBridge();
-    if (r.ok) return 'worldbook';
+    if (r.ok && r.verified) return 'worldbook';
     // 写不进去：摘掉旧条目 + 改走提示位，绝不留下过期协议
     await removeOwnEntry();
     try { await setPrompt(PROMPT_KEY, text); } catch (_) { /* noop */ }

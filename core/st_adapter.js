@@ -350,13 +350,22 @@ function woaEntryUid(key) {
  * 只增改带 [WOA] 标记的条目，绝不修改任何原条目的 disable，符合「无损接管」决策。
  */
 async function worldbookFallbackSet(key, value) {
-    const name = getActiveWorldbookName();
+    const name = getActiveWorldbookName(true);
+    if (!name && !value) return;
     if (!name) throw new Error('未找到当前角色绑定的世界书，无法使用降级注入通道');
     const data = await worldInfoGet(name);
     const entries = (data && typeof data === 'object') ? (data.entries ?? data) : {};
-    const uid = woaEntryUid(key);
+    const label = WOA_WI_TAG + ' ' + key;
+    const existing = Object.keys(entries).find(k => entries[k]?.comment === label);
+    if (!value && existing == null) return;
+    let uid = existing == null ? woaEntryUid(key) : entries[existing].uid;
+    if (existing == null) {
+        const used = new Set(Object.values(entries).map(e => Number(e?.uid)));
+        while (entries[uid] || used.has(uid)) uid++;
+    }
+    const slot = existing ?? String(uid);
     if (value) {
-        entries[String(uid)] = {
+        entries[slot] = {
             uid,
             key: [],
             keysecondary: [],
@@ -372,13 +381,13 @@ async function worldbookFallbackSet(key, value) {
             depth: 0,
         };
     } else {
-        delete entries[String(uid)];
+        delete entries[slot];
     }
     await worldInfoSave(name, entries);
 }
 
 async function worldbookFallbackClearAll() {
-    const name = getActiveWorldbookName();
+    const name = getActiveWorldbookName(true);
     if (!name) return;
     try {
         const data = await worldInfoGet(name);
@@ -711,20 +720,23 @@ export function tryOpenWorldbookPanel() {
 }
 
 /** 当前角色绑定的世界书名（多候选，兼容不同 ST 版本的数据形状）。 */
-export function getActiveWorldbookName() {
+export function getActiveWorldbookName(boundOnly = false) {
     const ctx = hostCache?.getContext?.() ?? {};
     const ch = ctx.characters?.[ctx.characterId] ?? ctx.characters?.[String(ctx.characterId)] ?? null;
     const candidates = [
         ch?.data?.extensions?.world,
         ch?.data?.extensions?.world_info,
         ch?.data?.world,
-        ctx.selected_world_info,
-        globalThis.selected_world_info,
-        ctx.worldInfoName,
+        ...(boundOnly ? [] : [
+            ctx.selected_world_info,
+            globalThis.selected_world_info,
+            ctx.worldInfoName,
+        ]),
     ];
     for (const c of candidates) {
         if (typeof c === 'string' && c.trim()) return c.trim();
     }
+    if (boundOnly) return null;
     // 兜底：世界书面板顶部下拉里当前选中的那本（玩家刚打开过它，多半就是他想写入的）
     try {
         const el = document.querySelector('#world_info');

@@ -1074,7 +1074,15 @@ function onAfterCombinePrompts(eventData) {
     eventData.prompt = prompt + '\n\n' + lastInjection;
 }
 
+const subscriptions = [];
+function detachPipeline() {
+    for (const off of subscriptions.splice(0)) {
+        try { off(); } catch (_) { /* host already detached */ }
+    }
+}
+
 export function installPipeline(bus, eventTypes) {
+    detachPipeline();
     // 先挂拦截器 —— 与事件总线无关，哪怕下面全部失败，宿主也能在生成时找到它。
     globalThis.woaGenerateInterceptor = woaGenerateInterceptor;
     if (!bus) {
@@ -1085,7 +1093,10 @@ export function installPipeline(bus, eventTypes) {
     /** 单个事件订阅失败不得影响其它订阅（宿主版本差异是常态）。 */
     const on = (name, fn) => {
         if (!name || typeof fn !== 'function') return;
-        try { bus.on(name, fn); } catch (e) { console.warn('[WOA] 订阅失败：' + name, e); }
+        try {
+            const off = bus.on(name, fn);
+            subscriptions.push(typeof off === 'function' ? off : () => bus.off?.(name, fn));
+        } catch (e) { console.warn('[WOA] 订阅失败：' + name, e); }
     };
     on(ET.MESSAGE_RECEIVED, onMessageReceived);
     // 快速模式主触发：正文落楼即维护（比 GENERATION_ENDED 可靠）
@@ -1098,6 +1109,10 @@ export function installPipeline(bus, eventTypes) {
     on(ET.CHAT_CHANGED, () => {
         deps?.invalidateStateCache?.();
         // 切聊天后上一轮的触发凭据作废，避免加载新聊天时误维护
+        lastInjection = '';
+        lastRun = null;
+        pendingTurn = null;
+        claimedKey = null;
         lastUserTurn = null;
         lastMaintKey = '';
         scheduleRender();
@@ -1113,13 +1128,14 @@ export function installPipeline(bus, eventTypes) {
     on(ET.GENERATE_AFTER_COMBINE_PROMPTS, onAfterCombinePrompts);
     installDomObserver();
     // §15 世界书实发集：订阅宿主本轮激活条目；缺失时自动降级。
-    try { installWorldbookActivation(bus, ET); } catch (e) { console.warn('[WOA] 世界书激活集订阅失败', e); }
+    try { installWorldbookActivation({ on }, ET); } catch (e) { console.warn('[WOA] 世界书激活集订阅失败', e); }
     // 楼层删除 / 编辑 / swipe 数据回滚（事件 + MutationObserver 双保险）。
     try { installRollback(bus, ET, deps); } catch (e) { console.warn('[WOA] 回滚监听安装失败', e); }
     console.info('[WOA] 管线已安装（v1.5.1 · 快速维护 + 慢速前置 双模式）');
 }
 
 export function teardownPipeline() {
+    detachPipeline();
     if (observer) { observer.disconnect(); observer = null; }
     if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
     teardownRollback();     // 撤销删楼层回滚的事件监听 / MutationObserver / 计时器

@@ -16,7 +16,7 @@
  * 写完再从磁盘读回核对一次，宿主不支持或核对不到时如实说明走了哪条通道。
  */
 import {
-    getActiveWorldbookName, worldInfoGet, worldInfoSave, worldInfoList,
+    getActiveWorldbookName, worldInfoGet, worldInfoSave,
     setPrompt, clearPrompt, tryOpenWorldbookPanel,
     WOA_BRIDGE_NAME, WOA_BRIDGE_UID,
 } from './st_adapter.js';
@@ -48,15 +48,14 @@ function nextUid(obj) {
     return Math.floor(max) + 1;
 }
 
-/** 从磁盘读回，核对桥接条目是否真的落盘（内容前缀一致才算，避免读到旧缓存）。 */
+/** 从磁盘读回，核对桥接条目是否真的落盘（正文一致才算，避免读到旧缓存）。 */
 async function verifyWritten(name, expectText) {
-    const head = String(expectText ?? '').slice(0, 80);
     try {
         const raw = await worldInfoGet(name);
         for (const k of Object.keys(raw ?? {})) {
             const e = raw[k];
             if (!isBridge(e, k)) continue;
-            if (!head || String(e.content ?? '').slice(0, 80) === head) return true;
+            if (!e.disable && e.constant && sameBridgeText(e.content, expectText)) return true;
         }
     } catch (_) { /* noop */ }
     return false;
@@ -72,7 +71,6 @@ async function verifyWritten(name, expectText) {
 let bridgeMode = 'worldbook';
 let lastEffective = null;   // 最近一次 keepBridge 的实际生效模式（UI 展示用）
 let lastWrittenName = null; // 最近一次成功写入的世界书名（诊断展示用）
-const hasBridgeCache = {}; // { 世界书名: true|false }，避免每轮生成都查一次世界书
 
 /** 最近一次实际生效的注入模式（设置页展示用）。 */
 export function getBridgeMode() { return lastEffective ?? bridgeMode; }
@@ -92,28 +90,9 @@ export function setBridgeMode(m) {
 
 /** 切换聊天 / 角色后调用：清掉「某世界书是否含桥接条目」的缓存。 */
 export function invalidateBridgeCache() {
-    for (const k of Object.keys(hasBridgeCache)) delete hasBridgeCache[k];
-}
-
-/** 当前角色绑定的世界书里是否已经有【生效中】的桥接条目。读取失败时沿用配置偏好（不误判）。 */
-async function activeWorldbookHasBridge() {
-    const name = await resolveName();
-    if (!name) return false;
-    if (hasBridgeCache[name] !== undefined) return hasBridgeCache[name];
-    let found = false;
-    try {
-        const raw = await worldInfoGet(name);
-        for (const k of Object.keys(raw ?? {})) {
-            const e = raw[k];
-            // 被我们自己标记 disable 的条目不算数：那是「写不进去时改走提示位」的降级态
-            if (isBridge(e, k) && !(e && e.disable === true)) { found = true; break; }
-        }
-        hasBridgeCache[name] = found;
-        if (found) lastWrittenName = name;   // 刷新页面后诊断仍能显示条目在哪本世界书
-        return found;
-    } catch (_) {
-        return bridgeMode === 'worldbook';
-    }
+    lastWrittenName = null;
+    lastEffective = null;
+    ensureFailUntil = 0;
 }
 
 /**
@@ -139,7 +118,7 @@ async function disableOwnBridgeEntry() {
         }
         if (!hit) return false;
         await worldInfoSave(name, obj);
-        delete hasBridgeCache[name];
+
         return true;
     } catch (_) { return false; }
 }
@@ -149,8 +128,7 @@ async function disableOwnBridgeEntry() {
  * 只用来判断「协议是否过期」——v6.3 加了战斗段，旧条目不会自己变。
  */
 async function activeWorldbookBridgeContent() {
-    let name = lastWrittenName || getActiveWorldbookName();
-    if (!name) { try { name = await resolveName(); } catch (_) { name = null; } }
+    const name = getActiveWorldbookName(true);
     if (!name) return null;
     try {
         const raw = await worldInfoGet(name);
@@ -158,7 +136,7 @@ async function activeWorldbookBridgeContent() {
             const e = raw[k];
             if (!isBridge(e, k)) continue;
             // 被关掉的条目视同「没有」：这样下一轮会重新尝试写入，而不是判定为一致
-            if (e && e.disable === true) return null;
+            if (e.disable === true || !e.constant) return null;
             return String(e.content ?? '');
         }
     } catch (_) { /* noop */ }
@@ -179,7 +157,19 @@ export function sameBridgeText(a, b) {
  */
 let ensureFailUntil = 0;
 
-export async function keepBridge(settings) {
+// 四条协议共享一份世界书，串行读改写，避免快速切换时相互覆盖。
+let maintenance = Promise.resolve();
+export function keepBridge(settings) {
+    const bound = getActiveWorldbookName(true);
+    const task = maintenance.then(() => {
+        if (bound !== getActiveWorldbookName(true)) return;
+        return maintainBridges(settings);
+    });
+    maintenance = task.catch(() => {});
+    return task;
+}
+
+async function maintainBridges(settings) {
     // 战斗协议是独立条目：跟着同一个入口统一维护，避免 8 个调用点各写一遍。
     // 模块关掉时它会被移除，这就是「可插拔」的落点。
     try {
@@ -191,13 +181,17 @@ export async function keepBridge(settings) {
         await keepCraftBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
     } catch (e) { console.warn('[WOA] 常驻协议维护失败', e); }
 
+    if (settings?.modules?.MAP_EXPLORE === false) {
+        await disableOwnBridgeEntry();
+        await clearPrompt('WOA_BRIDGE');
+        lastEffective = 'off';
+        return 'off';
+    }
     let effective = 'prompt';
     if (bridgeMode === 'worldbook') {
         // 没进角色会话 / 这张卡没绑世界书时，绝不写盘。
-        // resolveName() 会退到「世界书列表第一个」，那可能是一本完全不相干的书——
-        // 写进去就是污染别人的世界书（用户口径：只绑角色卡的原生世界书）。
         let bound = '';
-        try { bound = getActiveWorldbookName() || ''; } catch (_) { bound = ''; }
+        try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
         if (!bound) {
             try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
             lastEffective = 'prompt';
@@ -207,6 +201,7 @@ export async function keepBridge(settings) {
         const cur = await activeWorldbookBridgeContent();
         const missing = cur == null;
         const stale = !missing && !sameBridgeText(cur, want);
+        let verified = !missing && !stale;
         if ((missing || stale) && Date.now() > ensureFailUntil) {
             const pref = bridgeMode;
             let r = null;
@@ -214,6 +209,7 @@ export async function keepBridge(settings) {
             bridgeMode = pref;                       // 自动补写不改变玩家选的偏好
             const wrote = !!(r && r.ok && r.mode === 'worldbook' && r.verified !== false);
             if (wrote) {
+                verified = r.name === bound;
                 console.info('[WOA] 桥接条目已' + (stale ? '升级（内容与当前版本不一致，已覆盖）' : '自动补写')
                     + '到世界书「' + r.name + '」');
             } else {
@@ -225,28 +221,22 @@ export async function keepBridge(settings) {
                     + (off ? '，已关闭旧条目并改走扩展提示位' : '，5 分钟内回落扩展提示位'));
             }
         }
-        if (await activeWorldbookHasBridge()) {
+        if (verified && getActiveWorldbookName(true) === bound) {
+            lastWrittenName = bound;
             effective = 'worldbook';
             try { await clearPrompt('WOA_BRIDGE'); } catch (_) { /* noop */ }
         } else {
             try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
         }
     } else {
+        await disableOwnBridgeEntry();
         try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
     }
     lastEffective = effective;
     return effective;
 }
 
-async function resolveName() {
-    let name = getActiveWorldbookName();
-    if (name) return name;
-    try {
-        const list = await worldInfoList();
-        if (list.length) return list[0];
-    } catch (_) { /* noop */ }
-    return null;
-}
+function resolveName() { return getActiveWorldbookName(true); }
 
 function nextKey(obj) {
     let max = -1;
@@ -300,8 +290,12 @@ export async function injectBridge(settings) {
         };
         const channel = await worldInfoSave(name, obj);
         const verified = await verifyWritten(name, text);
+        if (!verified) {
+            await disableOwnBridgeEntry();
+            throw new Error('地图协议写入后未能核对现用正文');
+        }
         await clearPrompt('WOA_BRIDGE');
-        hasBridgeCache[name] = true;
+
         lastWrittenName = name;
         bridgeMode = 'worldbook';
         lastEffective = 'worldbook';
@@ -347,7 +341,7 @@ export async function removeBridge() {
                 obj[k] = raw[k];
             }
             if (hit) { await worldInfoSave(name, obj); removed = true; }
-            hasBridgeCache[name] = false;
+
         }
     } catch (_) { /* noop */ }
     try { await clearPrompt('WOA_BRIDGE'); } catch (_) { /* noop */ }

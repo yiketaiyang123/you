@@ -416,6 +416,16 @@ function safeCtx() {
  *   deps.ET      事件名表（缺省用字符串常量）
  *   deps.getCtx  () => context
  */
+const unsubscribers = [];
+export function teardownInjector() {
+    for (const off of unsubscribers.splice(0)) {
+        try { off(); } catch (_) { /* host already detached */ }
+    }
+    clearPending();
+    getCtxRef = null;
+    installed = false;
+}
+
 export function installInjector(deps = {}) {
     if (installed) return { ok: true, already: true };
     getCtxRef = typeof deps.getCtx === 'function' ? deps.getCtx : null;
@@ -425,7 +435,10 @@ export function installInjector(deps = {}) {
         return { ok: false, reason: 'no-bus' };
     }
     const ET = deps.ET || {};
-    const on = (n, fn) => { if (!n) return; try { bus.on(n, fn); } catch (e) { /* 版本差异 */ } };
+    const on = (n, fn) => { if (!n) return; try {
+        const off = bus.on(n, fn);
+        unsubscribers.push(typeof off === 'function' ? off : () => bus.off?.(n, fn));
+    } catch (e) { /* 版本差异 */ } };
 
     // 玩家点发送：此刻消息刚进 chat，直接贴（同步，生成流程还没开始读 chat）
     on(ET.MESSAGE_SENT || 'message_sent', () => {

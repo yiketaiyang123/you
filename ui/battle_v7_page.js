@@ -1,3 +1,4 @@
+import { realmKind, regalia, renderRealms, realmCSS } from './battle_realms.js';
 /**
  * ui/battle_v7_page.js — 真实战斗页（v7）
  * ============================================================================
@@ -15,6 +16,9 @@
  */
 
 import { BATTLE_V7_CSS } from './battle_v7_style.js';
+import { cardBack, backCSS } from './battle_card_back.js';
+import { runes, crest, strip, inscription, mandala, burst, runeCSS } from './battle_runes.js';
+import { battlePolish, impact } from './battle_polish.js';
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
 
 const FRONT_LIMIT = 3;
@@ -22,7 +26,7 @@ const LOG_MAX = 160;
 const INSTANT_EVENTS = { round: 1, aura: 1, 'aura-end': 1, over: 1, none: 1 };
 
 const V7_EXTRA_CSS = `
-  :host{display:flex;flex-direction:column;height:100%;min-height:620px;color:#e8dfcc;background:#0f0d0a;
+  :host{display:flex;flex-direction:column;height:100%;min-height:0;color:#e8dfcc;background:#0f0d0a;
     --bg:#0f0d0a;--panel:#1b1712;--panel2:#241e17;--line:#332a20;--line2:#42382a;
     --ink:#e8dfcc;--sub:#9a8e78;--dim:#6f6555;--gold:#c9a227;--gold2:#e6c65c;--golddim:#8a6a24;
     --hp:#8fbf77;--mp:#7ba7d4;--sp:#c9a227;--bad:#c0503f;
@@ -503,38 +507,8 @@ function renderStatusBar(st) {
     bar.innerHTML = html;
 }
 function renderDomain(st) {
-    const box = q('#field'), layer = q('#domainLayer'), bar = q('#domainBar'), card = q('#domainCard');
-    if (!box || !layer || !bar) return;
-    const auras = (st && st.auras) || [];
-    const skill = auras.filter(a => a.kind === 'skill').slice(-1)[0] || null;
-    if (!skill) {
-        layer.classList.remove('on');
-        bar.classList.remove('on');
-        if (card) { card.classList.remove('on'); card.innerHTML = ''; }
-        const fc = q('#foeChips'); if (fc) fc.classList.remove('in-domain');
-        return;
-    }
-    const dec = skill.side === 'enemy' ? '212,88,72' : '201,162,39';
-    const d = Math.round(Math.min(box.clientWidth || 420, box.clientHeight || 320) * 0.94);
-    layer.style.setProperty('--dm-size', d + 'px');
-    layer.style.setProperty('--dec', dec);
-    bar.style.setProperty('--dec', dec);
-    layer.classList.add('on');
-    bar.classList.add('on');
-    setText('#dmGlyph', '域');
-    setText('#dmName', `${skill.name} · ${skill.ownerName || ''}`);
-    setText('#dmTurn', '载体失效才解除');
-    setText('#dmTag', (skill.entries || []).map(x => {
-        const e = LEXICON_BY_ID.get(x.id);
-        return e ? `${e.name}${roman(x.lv)}` : x.id;
-    }).join(' · ') || '光环');
-    if (card) {
-        card.classList.add('on');
-        card.innerHTML = `<div class="dc" style="--dec:${dec}" data-aura="${esc(skill.auraId)}">`
-            + '<i>域</i>' + `<b>${esc(skill.name)}</b><span>${esc(skill.ownerName || '')} 展开</span><em>常驻</em></div>`;
-    }
-    const fc = q('#foeChips');
-    if (fc) fc.classList.toggle('in-domain', skill.side === 'ally');
+    renderRealms(st, q('#domainLayer'), q('#domainCard'));
+    q('#foeChips')?.classList.toggle('in-domain', !!st?.auras?.some(a=>a.kind==='skill' && a.side==='ally'));
 }
 function renderTurnFlag(st) {
     const cur = activeOf(st);
@@ -589,13 +563,14 @@ function cardHTML(card, i, blocked, kind) {
     const mp = num(card.cost && card.cost.mp), sp = num(card.cost && card.cost.sp);
     const cost = mp ? `<b>${mp}</b>MP` : (sp ? `<b>${sp}</b>SP` : (card.item ? '<b>×1</b>次' : '<b>—</b>'));
     const cd = card.cd > 0 ? `CD ${card.cd}` : (card.uses > 0 ? `限 ${card.uses}` : '');
+    const rs = runes(card);
     const sig = card.attr ? String(card.attr).slice(0, 1) : (isAtk ? '攻' : '动');
     const ft = card.power > 0 ? '威力 ' + card.power : (card.heal > 0 ? '回复 ' + card.heal : (card.targetMode === 'self' ? '自身' : '即时'));
-    return `<button type="button" class="v7c${on ? ' on' : ''}${blocked ? ' off' : ''}" ${attr} style="--qc:${qcOf(card)}"${blocked ? ` title="${esc(blocked)}"` : ''}>`
+    return `<button type="button" class="v7c${on ? ' on' : ''}${blocked ? ' off' : ''}" ${attr} style="--qc:${qcOf(card)};--rune:${rs[0]?.color || "gold"}" title="${esc([blocked, inscription(rs)].filter(Boolean).join(" · "))}">`
         + `<span class="v7c-cost">${cost}</span>`
         + `<span class="v7c-type ${isAtk ? 'atk' : 'act'}">${isAtk ? '攻击' : '动作'}</span>`
         + (cd ? `<span class="v7c-cd">${esc(cd)}</span>` : '')
-        + `<span class="v7c-sig">${esc(sig)}</span>`
+        + `<span class="v7c-sig${rs.length ? " vr-small" : ""}">${crest(rs) || esc(sig)}</span>`
         + `<b class="v7c-nm">${esc(card.name)}</b>`
         + `<span class="v7c-desc">${esc(cardDesc(card)).slice(0, 88)}</span>`
         + `<span class="v7c-ft"><em>${esc(card.quality || '')}</em><i>${esc(ft)}</i></span>`
@@ -748,18 +723,18 @@ function btlHTML(st) {
         + '<div class="axis-vp" id="axisVp"><div class="axl" id="axisList"></div></div></aside>'
         + '<div class="field" id="field"><div class="scene snow" id="scene"></div><div class="place-mark" id="placeMark">战场</div>'
         + '<div class="beam"></div><div class="glowfloor"></div><div class="horizon"></div><div class="grd"></div>'
-        + '<div class="domain" id="domainLayer"><div class="dm-tint"></div><div class="dm-ring r1"></div><div class="dm-ring r2"></div><div class="dm-core"></div><div class="dm-edge"></div></div>'
+        + '<div class="domain" id="domainLayer"></div>'
         + '<canvas id="fx"></canvas>'
-        + '<div class="arena"><div class="lane" id="lane"><div class="halo"></div>'
+        + '<div class="arena"><div class="lane" id="lane"><div class="halo"></div><div class="vr-altar"></div>'
         + '<div class="cardwrap" id="cardwrap"><div class="flipcard" id="flipcard"><div class="inner">'
-        + '<div class="face back"><em>技</em></div>'
-        + '<div class="face front" id="frontFace"><span class="f-sig"></span><span class="f-glyph" id="fGlyph">技</span>'
+        + '<div class="face back"></div>'
+        + '<div class="face front" id="frontFace"><span class="f-sig"></span><div class="vr-strip"></div><span class="f-glyph" id="fGlyph">技</span>'
         + '<span class="f-cost" id="fCost">攻 1</span><span class="f-cd" id="fCd"></span>'
         + '<span class="f-nm" id="fName"></span><span class="f-desc" id="fDesc"></span></div>'
         + '</div></div></div>'
         + '<div class="cast" id="cast"><b id="castName"></b><span id="castBy"></span></div>'
         + '</div></div>'
-        + '<div class="dm-bar" id="domainBar"><i id="dmGlyph">域</i><b id="dmName"></b><span id="dmTurn"></span><em id="dmTag"></em></div>'
+        + '<div id="domainBar" hidden></div>'
         + '<div class="turn-flag"><b id="tfRound">第 1 回合</b><span id="tfBeat">先攻判定中</span></div>'
         + '<div class="place-tag" id="placeTag">战 场</div><div class="vig"></div>'
         + '<div class="domaincard" id="domainCard"></div>'
@@ -953,7 +928,7 @@ function toolsHTML(st) {
         + `<span class="tool-btn">${st ? '第 ' + num(st.round, 1) + ' 回合' : '待战'}</span></header>`;
 }
 function fullHTML(st, sig) {
-    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}</style><div id="v7-root"><div id="app">`
+    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}${battlePolish}${runeCSS}${backCSS}${realmCSS}</style><div id="v7-root"><div id="app">`
         + toolsHTML(st)
         + `<div class="stage">${prepHTML(st, sig)}${btlHTML(st)}${charHTML(st)}</div>`
         + resultHTML()
@@ -986,8 +961,7 @@ function paint() {
     // 首次（或测试用的假 Shadow）直接整份写进去
     if (!q('#v7-root')) {
         shadow.innerHTML = fullHTML(st, sig);
-        if (st && st.over) scheduleFinish();
-        return;
+        if (!q('#v7-root')) return;
     }
 
     // 增量：切屏只切 class，动态内容逐块刷新
@@ -1036,6 +1010,9 @@ function paint() {
 }
 
 function resetForNewBattle() {
+    hideCard();
+    stopTimers();
+    U.paused = false;
     U.battleSeed = '';
     U.sel = null;
     U.result = null;
@@ -1092,7 +1069,7 @@ function wait(ms, tk) {
         let left = Math.max(16, Math.round(ms / (U.speed || 1)));
         const t = setInterval(() => {
             if (tk !== undefined && U.token !== tk) { clearInterval(t); res(false); return; }
-            if (U.paused) return;
+            if (U.paused || U.suspended) return;
             left -= 30;
             if (left <= 0) { clearInterval(t); res(true); }
         }, 30);
@@ -1147,12 +1124,23 @@ function clearArrow() {
 function showCard(info, full) {
     const wrap = q('#cardwrap'), flip = q('#flipcard'), front = q('#frontFace');
     if (!wrap || !flip || !front) return;
+    q('.mid')?.classList.add('v7-casting');
     wrap.style.setProperty('--fromY', info.fromAlly ? '96px' : '-96px');
     wrap.classList.remove('in', 'out');
     wrap.classList.add('pre');
     flip.classList.remove('flip');
     flip.classList.toggle('slim', !full);
+    flip.style.setProperty('--ec', info.ec);
+    setHTML('#flipcard .back', cardBack(info.rs, info.quality, info.attack));
     front.style.setProperty('--ec', info.ec);
+    front.style.setProperty('--rune', info.rs[0]?.color || 'gold');
+    setHTML('#frontFace .f-sig', crest(info.rs));
+    setHTML('#frontFace .vr-strip', strip(info.rs));
+    const altar=q('.vr-altar');
+    if (altar) {
+        altar.style.setProperty('--vr-rate', String((U.speed || 1)*(full ? 1 : 1.6)));
+        altar.innerHTML = regalia(info.realm) + mandala(info.rs);
+    }
     setText('#fGlyph', info.glyph);
     setText('#fCost', info.cost);
     const cd = q('#fCd');
@@ -1171,6 +1159,7 @@ function showCard(info, full) {
 }
 function flipCard() { const f = q('#flipcard'); if (f) f.classList.add('flip'); }
 function hideCard() {
+    q('.mid')?.classList.remove('v7-casting');
     const wrap = q('#cardwrap');
     if (wrap) { wrap.classList.remove('in'); wrap.classList.add('out'); }
     const cast = q('#cast'); if (cast) cast.classList.remove('on');
@@ -1187,17 +1176,19 @@ function resizeFX() {
     cvs.width = Math.max(1, Math.round(r.width * dpr));
     cvs.height = Math.max(1, Math.round(r.height * dpr));
 }
-function playFX(ec, small) {
+function playFX(ec, small, palette, level) {
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const cvs = q('#fx');
     if (!cvs || !cvs.getContext) return;
     resizeFX();
     const W = cvs.width, H = cvs.height;
     const rgb = String(ec || '201,162,39').split(',').map(Number);
     const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
-    const n = small ? 26 : 46;
+    const n = (small ? 20 : 36) + level * (small ? 3 : 9);
     for (let i = 0; i < n; i++) {
         const a = Math.random() * 6.2832, sp = (40 + Math.random() * 240) * dpr;
         U.fx.parts.push({
+            color: palette[i % palette.length] || rgb,
             x: W / 2 + Math.cos(a) * 20, y: H * 0.5 + Math.sin(a) * 20,
             vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30,
             life: 0, max: 0.5 + Math.random() * 0.6,
@@ -1206,14 +1197,16 @@ function playFX(ec, small) {
     }
     U.fx.tint = { life: 0, max: 0.7, ec: rgb };
     U.fx.flash = { life: 0, max: 0.28 };
-    if (!U.fx.running) { U.fx.running = true; requestAnimationFrame(loopFX); }
+    if (!U.fx.running) { U.fx.running = true; U.fx.frame = requestAnimationFrame(loopFX); }
 }
-function loopFX() {
+function loopFX(now) {
+    if (U.paused || U.suspended) { U.fx.running = false; return; }
     const cvs = q('#fx');
     if (!cvs || !cvs.getContext) { U.fx.running = false; return; }
     const g = cvs.getContext('2d');
     const W = cvs.width, H = cvs.height;
-    const dt = 0.016;
+    const dt = Math.min(.05, (now - (U.fx.last || now)) / 1000);
+    U.fx.last = now;
     g.clearRect(0, 0, W, H);
     const fx = U.fx;
     if (fx.tint) {
@@ -1238,14 +1231,15 @@ function loopFX() {
         p.life += dt;
         if (p.life >= p.max) { fx.parts.splice(i, 1); continue; }
         p.x += p.vx * dt; p.y += p.vy * dt;
-        p.vy += 40 * dt; p.vx *= 0.985; p.vy *= 0.985;
+        const drag = 0.985 ** (dt * 60);
+        p.vy += 40 * dt; p.vx *= drag; p.vy *= drag;
         const k = 1 - p.life / p.max;
         g.beginPath();
         g.arc(p.x, p.y, p.r * (0.4 + k), 0, 6.2832);
-        g.fillStyle = `rgba(${fx.tint ? fx.tint.ec.join(',') : '201,162,39'},${0.75 * k})`;
+        g.fillStyle = `rgba(${p.color.join(',')},${0.75 * k})`;
         g.fill();
     }
-    if (fx.parts.length || fx.tint || fx.flash) requestAnimationFrame(loopFX);
+    if (fx.parts.length || fx.tint || fx.flash) fx.frame = requestAnimationFrame(loopFX);
     else { fx.running = false; g.clearRect(0, 0, W, H); }
 }
 
@@ -1295,8 +1289,10 @@ function rawCardOf(f, name) {
 async function perform(evs, pre, post, tk, opts) {
     opts = opts || {};
     const actor = findIn(pre, pre.activeId);
-    const first = evs.find(e => e.skill);
-    const name = first ? first.skill : '';
+    const first = evs.find(e => e.skill && e.actorId === actor?.id && !['assist','counter','thorns'].includes(e.kind)) || evs.find(e => e.skill);
+    const opened = evs.find(e=>e.kind==='aura' && e.auraKind==='skill' && e.ownerId===actor?.id);
+    const source = opened && post?.auras?.find(a=>a.auraId===opened.auraId)?.source;
+    const name = opts.card?.name || source || first?.skill || opened?.name || '';
     const tgtIds = [];
     evs.forEach(e => {
         if ((e.kind === 'hit' || e.kind === 'miss' || e.kind === 'effect') && e.targetId && !tgtIds.includes(e.targetId)) tgtIds.push(e.targetId);
@@ -1333,18 +1329,21 @@ async function perform(evs, pre, post, tk, opts) {
     if (!await wait(full ? 460 : 300, tk)) return false;
 
     // ③ 卡背
-    const raw = rawCardOf(actor, name);
+    const raw = opts.card || rawCardOf(actor, name);
+    const rs = runes(raw);
+    const palette = rs.map(r=>r.color.slice(1).match(/../g).map(h=>parseInt(h,16)));
     showCard({
+        rs, realm: realmKind(raw), quality: raw?.quality || raw?.q, attack: isAtk,
         fromAlly: !!(actor && actor.side === 'ally'),
         ec: raw ? qcOf(raw) : ecOf(actor ? actor.id : ''),
         glyph: (name || '技').slice(0, 1),
-        cost: isAtk ? '攻 1' : '动 1',
+        cost: realmKind(raw) || (isAtk ? '攻 1' : '动 1'),
         cd: raw && raw.cd > 0 ? 'CD ' + raw.cd : '',
         name,
-        desc: raw ? cardDesc(raw) : '',
+        desc: inscription(rs) || (raw ? cardDesc(raw) : ''),
         by: actor ? actor.name + ' · Lv' + num(actor.level, 1) : '',
     }, full);
-    if (!await wait(full ? 420 : 280, tk)) return false;
+    if (!await wait(full ? 600 : 280, tk)) return false;
 
     // ④ 翻面
     flipCard();
@@ -1352,7 +1351,7 @@ async function perform(evs, pre, post, tk, opts) {
 
     // ⑤ 特效
     const cast = q('#cast'); if (cast) cast.classList.add('on');
-    playFX(raw ? qcOf(raw) : ecOf(actor ? actor.id : ''), !full);
+    playFX(raw ? qcOf(raw) : ecOf(actor ? actor.id : ''), !full, palette, rs[0]?.lv || 1);
     if (!await wait(full ? 320 : 220, tk)) return false;
 
     // ⑥ 结算：逐事件推进血量、落战报、飘字
@@ -1372,6 +1371,19 @@ async function perform(evs, pre, post, tk, opts) {
         } else if (ev.kind === 'thorns' || ev.kind === 'counter' || ev.kind === 'assist' || ev.kind === 'interrupt') {
             if (ev.value) floatAt(ev.targetId, Math.round(num(ev.value)), 'small');
         }
+        const id = ev.kind === 'cover' || ev.kind === 'guard' ? ev.actorId : ev.targetId;
+        if (id) {
+            const av = avatarEl(id);
+            impact(av, ev);
+            if (ev.kind === 'hit' || ev.kind === 'effect') {
+                burst(q('#floatLayer'), av, rs, U.speed);
+            } else if (['guard','interrupt','counter','assist','thorns','cover'].includes(ev.kind)) {
+                const owner = findIn(pre, ev.actorId);
+                const refs = [...(owner?.lex || []), ...(owner?.status || []).map(s=>({id:s.lexId,lv:s.lv}))];
+                const actual = runes({lex:refs}).filter(r=>r.name===ev.skill || r.hook===ev.kind);
+                burst(q('#floatLayer'), av, actual, U.speed);
+            }
+        }
         renderChips(pre);
         paintLog();
         if (!INSTANT_EVENTS[ev.kind]) { if (!await wait(full ? 240 : 150, tk)) return false; }
@@ -1390,7 +1402,7 @@ async function perform(evs, pre, post, tk, opts) {
 
 /** 包住一次引擎调用：先拍快照，再回放新增事件。 */
 async function runAction(fn, opts) {
-    if (U.busy) return;
+    if (U.busy || U.paused || U.suspended) return;
     const st = stNow();
     if (!st || st.over) return;
     const pre = snapState(st);
@@ -1418,7 +1430,7 @@ async function runAction(fn, opts) {
     // AI 连续行动时自动走精简档，不拖沓
     if (U.auto || (aiNow && U.lastActorWasAI)) opts2.slim = true;
     let done = false;
-    try { done = await perform(evs, pre, post, tk, opts2); } catch (_) { done = false; }
+    try { done = await perform(evs, pre, post, tk, opts2); } catch (_) { hideCard(); clearArrow(); clearTargetsAll(); done = false; }
     if (U.token !== tk) return;
     U.view = null;
     U.busy = false;
@@ -1574,6 +1586,7 @@ function allyMenu(f, anchor) {
 /* ============================ 行动调度 ============================ */
 
 function scheduleAI() {
+    if (U.paused || U.suspended) return;
     const st = stNow();
     if (!st || st.over || U.screen !== 'btl' || U.busy) return;
     const hero = heroOf(st);
@@ -1592,7 +1605,7 @@ function scheduleAI() {
     }, 300);
 }
 function scheduleFinish() {
-    if (U.finished || U.finishTimer) return;
+    if (U.finished || U.finishTimer || U.busy || U.paused || U.suspended) return;
     U.finishTimer = setTimeout(() => { U.finishTimer = null; doFinish(); }, 650);
 }
 function doFinish() {
@@ -1658,7 +1671,7 @@ function playSelected(targetId) {
     const mode = card.targetMode;
     const need = mode === 'enemy' || mode === 'ally';
     if (need && !targetId) { toast('请选择目标'); return; }
-    runAction(() => ctx.combatV7.play(card, need ? [targetId] : []));
+    runAction(() => ctx.combatV7.play(card, need ? [targetId] : []), {card});
 }
 function reorder(u, dir) {
     if (!ctx.combatV7 || !ctx.combatV7.reorder) { toast('当前接线不支持调整站位', 'warn'); return; }
@@ -1715,12 +1728,12 @@ function onClick(ev) {
         if (a) {
             modal(`<div class="sd-hd"><b>${esc(a.name)}</b><button class="sd-x">✕</button></div><div class="sd-body">`
                 + `<div class="sd-kv"><span>载体</span><b>${esc(a.ownerName || '')}</b></div>`
-                + `<div class="sd-kv"><span>类型</span><b>${a.kind === 'equip' ? '装备光环（持有即生效）' : '技能光环（需释放）'}</b></div>`
+                + `<div class="sd-kv"><span>类型</span><b>${a.kind === 'equip' ? '装备光环（持有即生效）' : realmKind(rawCardOf(findIn(v, a.ownerId), a.source), a.entries)}</b></div>`
                 + `<div class="sd-kv"><span>计时</span><b>不按回合，载体失效才解除</b></div>`
                 + '<div class="sd-sec"><i>词条</i><div class="sd-eff">'
                 + (a.entries || []).map(x => {
                     const e = LEXICON_BY_ID.get(x.id);
-                    return `<div class="e"><b>${esc(e ? e.name : x.id)}${roman(x.lv)}</b><span>${esc(e && e.desc ? e.desc : '')}</span></div>`;
+                    return `<div class="e"><b>${esc(e ? e.name : x.id)}${roman(x.lv)}</b><span>${esc(e?.note || e?.desc || '')}</span></div>`;
                 }).join('') + '</div></div></div>', a.side === 'enemy' ? '212,88,72' : '201,162,39');
         }
         return;
@@ -1746,7 +1759,14 @@ function onClick(ev) {
             paint();
             return;
         }
-        if (k === 'pause') { U.paused = !U.paused; toast(U.paused ? '已暂停' : '继续'); renderCtrl(); return; }
+        if (k === 'pause') {
+            U.paused = !U.paused;
+            syncPause();
+            toast(U.paused ? '已暂停' : '继续');
+            renderCtrl();
+            if (!U.paused && !U.busy) paint();
+            return;
+        }
         if (k === 'fast') return fastForward();
         if (k === 'finish') return doFinish();
         if (k === 'again') { U.result = null; U.finished = false; U.screen = 'prep'; paint(); return; }
@@ -1838,8 +1858,6 @@ export function renderCombat(c, hostEl) {
     ctx = c;
     if (!ensureShadow(hostEl)) return '';
     if (!U.screen) U.screen = 'prep';
-    const st = stNow();
-    if (st) drainEvents(st, true);
     paint();
     return shadow ? shadow.innerHTML : '';
 }
@@ -1851,16 +1869,15 @@ export function bindCombat(c, hostEl) {
 export function refreshCombat(c, hostEl) {
     ctx = c;
     if (hostEl && host !== hostEl) ensureShadow(hostEl);
-    const st = stNow();
-    if (st) drainEvents(st, true);
     paint();
     return shadow ? shadow.innerHTML : '';
 }
 export function teardownCombat() {
     stopTimers();
+    if (U.fx.frame) cancelAnimationFrame(U.fx.frame);
     U.token += 1;
     if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; }
-    shadow = null; host = null; ctx = null; U = fresh();
+    shadow = null; host = null; ctx = null; U = { ...fresh(), token: U.token };
 }
 
 /**
@@ -1869,8 +1886,17 @@ export function teardownCombat() {
  */
 export function setCombatSuspended(v) {
     U.suspended = !!v;
-    if (U.suspended) { U.paused = true; stopTimers(); }
-    else { U.paused = false; }
+    syncPause();
+}
+function syncPause() {
+    const paused = U.paused || U.suspended;
+    q('#v7-root')?.classList.toggle('v7-frozen', paused);
+    if (paused) stopTimers();
+    else if (!U.fx.running && (U.fx.parts.length || U.fx.tint || U.fx.flash)) {
+        U.fx.last = 0;
+        U.fx.running = true;
+        U.fx.frame = requestAnimationFrame(loopFX);
+    }
 }
 export function isCombatSuspended() { return !!U.suspended; }
 

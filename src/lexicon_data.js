@@ -334,6 +334,14 @@ export const LEXICON = [...counterEntries, ...checkEntries, ...otherEntries];
 export const LEXICON_BY_ID = new Map(LEXICON.map(e => [e.id, e]));
 export const LEXICON_BY_NAME = new Map(LEXICON.map(e => [e.name, e]));
 
+/** 引擎和卡面共用同一份名称、ID 与等级判定。 */
+export function resolveLexRef(input) {
+    const key = String(typeof input === 'string' ? input : input?.id || input?.name || '').trim();
+    const entry = LEXICON_BY_ID.get(key) || LEXICON_BY_NAME.get(key);
+    const lv = Number(input?.lv ?? 1);
+    return entry && Number.isInteger(lv) && usableAt(entry, lv) ? { id: entry.id, lv } : null;
+}
+
 /** 按组取词条。 */
 export function byGroup(group) {
     return LEXICON.filter(e => e.group === group);

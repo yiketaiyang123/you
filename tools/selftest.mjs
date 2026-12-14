@@ -515,7 +515,7 @@ test('桥接条目升级失败时不得继续用旧条目', () => {
     assert.ok(src.includes('disableOwnBridgeEntry'), '写不进去时要能关掉我们自己那条旧条目');
     assert.ok(src.includes('r.verified !== false'), '读回核对不到不算写入成功');
     // 关键：失败之后不能只退避了事——旧实现会继续 clearPrompt，把新正文主动扔掉
-    const call = src.indexOf('await disableOwnBridgeEntry()');
+    const call = src.indexOf('const off = await disableOwnBridgeEntry()');
     assert.ok(call > 0, '失败分支里必须真的调用它');
     assert.ok(src.slice(call, call + 400).includes('ensureFailUntil'), '关旧条目后仍要退避，别每轮都重试写盘');
 });
@@ -1586,7 +1586,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.21.0');
+    assert.equal(mf.version, '2.22.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页顶部版本号曾写死 v1.2.0，截图核对时才发现。这里锁住，别再漂。
@@ -1662,7 +1662,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.21.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.1)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.1)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.21.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.1)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.1)`);
