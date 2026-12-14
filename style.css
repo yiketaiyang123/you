@@ -1201,6 +1201,69 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
 .craft-recipe-main small { font-size: 8.5px; color: var(--wx-sub); overflow-wrap: anywhere; }
 .craft-recipe-acts { display: flex; gap: 3px; flex: none; }
 .craft-recipe-acts .wx-mini { padding: 4px 6px; }
+
+/* 工坊：按 item_skill_card_v2 的结构（方式 → 身份 → 投料台 → 技能/材料库） */
+.craft-methods { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 1px; }
+.craft-methods::-webkit-scrollbar { display: none; }
+.craft-methods button { flex: 1 0 58px; height: 29px; border-radius: 6px; border: 1px solid var(--wx-line);
+    background: transparent; color: var(--wx-sub); font: inherit; font-size: 10.5px; cursor: pointer; }
+.craft-methods button.on { color: var(--wx-accent); border-color: var(--wx-accent2); background: var(--wx-accent-soft); font-weight: 600; }
+.craft-prof { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 9.5px; color: var(--wx-sub); }
+.craft-prof-k { opacity: .7; }
+.craft-prof b { color: var(--wx-text); font-size: 11px; font-weight: 600; }
+.craft-prof-chip { border: 1px solid var(--wx-line); border-radius: 5px; padding: 2px 6px; color: var(--wx-accent); font-size: 8.5px; }
+.craft-hint { margin: 0; font-size: 9px; line-height: 1.5; color: var(--wx-sub); }
+.craft-stage { display: flex; align-items: center; gap: 7px; padding: 9px; border: 1px solid var(--wx-line);
+    border-radius: 10px; background: var(--wx-surface2); min-width: 0; }
+.craft-slots { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.craft-slot { width: 43px; height: 52px; flex: 0 0 43px; border-radius: 7px; border: 1px dashed var(--wx-line);
+    background: var(--wx-surface); color: var(--wx-sub); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; padding: 2px; font: inherit; min-width: 0; }
+.craft-slot.has { border-style: solid; cursor: pointer; color: var(--wx-text); }
+.craft-slot.has:hover { border-color: var(--wx-accent2); }
+.craft-slot.empty { opacity: .65; }
+.craft-slot-g { font-size: 12px; color: var(--wx-accent); }
+.craft-slot-q { width: 5px; height: 5px; border-radius: 50%; background: var(--wx-accent); }
+.craft-slot small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7.5px; }
+.craft-arrow { flex: none; color: var(--wx-sub); font-size: 18px; }
+.craft-output { width: 64px; flex: 0 0 64px; min-height: 58px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; border-radius: 8px; border: 1px solid var(--wx-line); background: var(--wx-surface); }
+.craft-output-big { font-size: 17px; color: var(--wx-accent); }
+.craft-output b { max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; color: var(--wx-text); }
+.craft-output small { font-size: 7px; color: var(--wx-sub); }
+.craft-target { display: flex; flex-direction: column; gap: 5px; }
+.craft-target-row { display: flex; align-items: center; gap: 7px; }
+.craft-target-row > span { width: 30px; flex: none; font-size: 9px; color: var(--wx-sub); }
+.craft-target .wx-input { height: 29px; font-size: 10px; }
+.craft-skillbars { display: flex; flex-direction: column; gap: 5px; }
+.craft-skillbar { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 42px; padding: 6px 8px;
+    text-align: left; border: 1px solid var(--wx-line); border-radius: 8px; background: var(--wx-surface2);
+    color: var(--wx-text); font: inherit; cursor: pointer; }
+.craft-skillbar:hover { border-color: var(--wx-accent2); }
+.craft-skillbar.on { border-color: var(--wx-accent); background: var(--wx-accent-soft); }
+.craft-skillbar.short { opacity: .58; }
+.craft-skill-ico { flex: 0 0 27px; width: 27px; height: 27px; border-radius: 7px; display: grid; place-items: center;
+    border: 1px solid var(--wx-accent2); color: var(--wx-accent); background: var(--wx-surface); font-size: 12px; }
+.craft-skill-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.craft-skill-main b { font-size: 10.5px; overflow-wrap: anywhere; }
+.craft-skill-main small { font-size: 8.5px; color: var(--wx-sub); overflow-wrap: anywhere; }
+.craft-skill-state { flex: none; font-size: 8.5px; color: var(--wx-accent); }
+.craft-passive-list { display: flex; flex-direction: column; gap: 3px; }
+.craft-passive-row { display: flex; gap: 5px; flex-wrap: wrap; font-size: 8.5px; color: var(--wx-sub); line-height: 1.5; }
+.craft-passive-row b { color: var(--wx-text); font-weight: 600; }
+.craft-materials { display: flex; flex-direction: column; gap: 5px; }
+.craft-material { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border: 1px solid var(--wx-line);
+    border-radius: 8px; background: var(--wx-surface2); min-width: 0; }
+.craft-mat-ico { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px; display: grid; place-items: center;
+    border: 1px solid var(--wx-line); color: var(--wx-accent); font-size: 10px; }
+.craft-mat-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.craft-mat-main b { font-size: 9.5px; overflow-wrap: anywhere; }
+.craft-mat-main small { font-size: 8px; color: var(--wx-sub); overflow-wrap: anywhere; }
+.craft-mat-count { flex: none; font-size: 8.5px; color: var(--wx-sub); }
+.craft-mat-add { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--wx-line);
+    background: var(--wx-surface); color: var(--wx-accent); font-size: 15px; line-height: 1; cursor: pointer; }
+.craft-mat-add:hover { border-color: var(--wx-accent2); }
+.craft-note { font-size: 8.5px; color: var(--wx-sub); line-height: 1.55; display: flex; flex-direction: column; gap: 2px; }
 .wx-craft .wx-field { align-items: flex-start; }
 .wx-craft .wx-field > label { padding-top: 5px; }
 .wx-mats { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }

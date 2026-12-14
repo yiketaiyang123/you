@@ -296,7 +296,7 @@ export function listSkills() {
         ].filter(Boolean).join(' ');
         const production = !!(
             mods.craft || mods.dc || mods.refine || mods.costReduce ||
-            /生产|工匠|工坊|锻造|炼金|烹饪|裁缝|附魔|制作/.test(text)
+            /生产|工匠|工坊|锻造|炼金|烹饪|裁缝|附魔/.test(text)
         );
         return {
             name: n,

@@ -1105,8 +1105,14 @@ const ItemKeeper = (function () {
         // 清理内部去重标记，避免它们出现在 UI 的战斗修正对象里
         ['hit', 'eva', 'init', 'resist'].forEach(function (k) { delete combat['_seen_' + k]; });
 
+        var identityRaw = hero['身份'] || hero['职业'] || hero['身份职业'] || hero['profession'] || '';
+        var identityText = Array.isArray(identityRaw)
+            ? identityRaw.filter(Boolean).join(' · ')
+            : String(identityRaw || '');
         return {
             name: String(hero['姓名'] || hero['名字'] || hero['角色名'] || hero['玩家名'] || hero['name'] || ''),
+            identity: identityText,
+            profession: identityText,
             level: lv,
             tier: tierName,
             tierIndex: tierIndexByLevel(lv),

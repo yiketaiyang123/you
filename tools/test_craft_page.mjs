@@ -15,11 +15,14 @@ const ok = (c, m, x) => {
 
 const SNAP = {
     bag: [
-        { name: '霜铁锭', slot: 'material', quality: '稀有', count: 4 },
-        { name: '冰髓', slot: 'material', quality: '稀有', count: 1 },
+        { name: '霜铁锭', slot: 'material', type: '材料', quality: '稀有', count: 4, tags: ['锻造'] },
+        { name: '冰髓', slot: 'material', type: '材料', quality: '稀有', count: 1, tags: ['锻造'] },
+        { name: '火绒草', slot: 'material', type: '材料', quality: '优良', count: 3, tags: ['炼金'] },
+        { name: '灰铁剑', slot: 'weapon', type: '武器', quality: '普通', count: 1, tags: ['锻造'] },
     ],
     equip: [],
     skills: [],
+    hero: { identity: '锻造师' },
 };
 const SKILLS = [
     { name: '铁匠之魂', type: '被动', passive: true, costText: '无', quality: '稀有', production: true, affordable: true, bonus: { labels: ['生产检定 +4'] } },
@@ -57,14 +60,17 @@ const ctx = {
 };
 
 const html = renderToHTML(ctx);
-ok(html.includes('工坊'), '工坊标题');
+ok(html.includes('锻造') && html.includes('炼金') && html.includes('裁缝'), '工艺方式按钮齐全');
+ok(html.includes('身份') && html.includes('锻造师'), '身份职业条读取快照');
 ok(html.includes('生产技能'), '生产技能栏');
 ok(html.includes('铁匠之魂'), '生产被动进入技能栏');
 ok(html.includes('精炼淬火'), '生产主动进入技能栏');
 ok(!html.includes('烈焰锤'), '普通战斗技能不混入生产栏');
 ok(/data-craft-skill="精炼淬火"/.test(html), '生产主动可点选');
 ok(/data-craft-skill="铁匠之魂"/.test(html) === false, '被动不能当主动点选');
-ok(html.includes('霜铁锭'), '材料出现在下拉/页面');
+ok(html.includes('霜铁锭') && html.includes('冰髓'), '当前锻造材料出现在材料库');
+ok(!html.includes('火绒草'), '炼金材料不进入锻造材料库');
+ok(!html.includes('灰铁剑'), '装备不进入材料库');
 ok(html.includes('预检'), '有预检按钮');
 ok(html.includes('开始制作'), '有制作按钮');
 ok(html.includes('霜铁长剑'), '配方显示');
@@ -74,8 +80,8 @@ const fallbackCtx = {
     craft: { ...ctx.craft, skills: () => [{ name: '普通剑技', type: '主动', passive: false, production: false, bonus: { labels: [] } }] },
 };
 const fallback = renderToHTML(fallbackCtx);
-ok(fallback.includes('没有识别到明确的生产类技能'), '无生产标记时显示回退说明');
-ok(fallback.includes('普通剑技'), '回退时仍显示已学技能');
+ok(!fallback.includes('普通剑技'), '没有生产标记时战斗技能也不进工坊');
+ok(fallback.includes('没有生产类技能'), '空生产技能有说明');
 
 console.log(`\n工坊页：${pass} 通过 / ${fail} 失败`);
 if (fail) process.exit(1);

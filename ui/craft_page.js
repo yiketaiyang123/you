@@ -1,7 +1,8 @@
 /**
  * ui/craft_page.js — 工坊页
  * ============================================================================
- * 设计参考：.tmp/proto_v3.html 的「工坊」页。
+ * 设计参考：定稿归档_2026-12-13/04_UI原型/item_skill_card_v2.html 的「工坊」页。
+ * （battle_v7.html 是战斗页原型，不是工坊页；两者不要混用。）
  * 数据与结算仍全部走 ctx.craft（precheck / make / recipes），UI 只负责：
  *   1) 收集制作参数；
  *   2) 把生产类技能放进生产技能栏（主动可蓄势，被动常驻）；
@@ -75,18 +76,54 @@ function skillList() {
     let list = [];
     try { list = ctx?.craft?.skills?.() || []; } catch (_) { list = []; }
     if (Array.isArray(list) && list.length) return list;
-    // 旧数据/测试宿主没有 craft.skills 时，至少让角色页的技能能进生产技能栏。
+    // 测试宿主/旧接线没有 craft.skills 时，仍从快照技能里做一次保守识别。
     const s = snapshot();
-    return (Array.isArray(s?.skills) ? s.skills : []).map(x => ({
-        name: x.name, type: x.type || '主动', passive: /被动|passive/i.test(String(x.type || '')),
-        costText: x.costText || '无', quality: x.quality || '', affordable: true, production: false,
-        bonus: { labels: [] },
-    }));
+    return (Array.isArray(s?.skills) ? s.skills : []).map(x => {
+        const text = [x.name, x.type, x.tags, x.desc].flat().filter(Boolean).join(' ');
+        return {
+            name: x.name, type: x.type || '主动', passive: /被动|passive/i.test(String(x.type || '')),
+            costText: x.costText || '无', quality: x.quality || '', affordable: true,
+            production: /生产检定|生产DC|工匠|工坊|锻造|炼金|烹饪|裁缝/.test(text),
+            bonus: { labels: [] },
+        };
+    });
+}
+/**
+ * 工坊材料库只收「材料」且只收带当前行业标签的材料。
+ * 标签可能在 tags、fields.用途/适用/行业 里；战斗/消耗/装备即使误放进背包也不进材料库。
+ */
+function materialText(it) {
+    const parts = [];
+    if (Array.isArray(it?.tags)) parts.push(it.tags.join(' '));
+    else if (it?.tags != null) parts.push(String(it.tags));
+    if (it?.type) parts.push(String(it.type));
+    const f = it?.fields;
+    if (f && typeof f === 'object') {
+        Object.keys(f).forEach(k => {
+            if (/用途|适用|行业|标签|材料|类型/.test(k)) {
+                const v = f[k];
+                if (v == null) return;
+                parts.push(typeof v === 'object' ? JSON.stringify(v) : String(v));
+            }
+        });
+    }
+    return parts.join(' ');
+}
+function materialIndustries(it) {
+    const text = materialText(it);
+    return INDUSTRIES.filter(x => text.indexOf(x) >= 0);
+}
+function isMaterial(it) {
+    return !!it && (it.slot === 'material' || /材料/.test(String(it.type || '')));
+}
+function materialItems() {
+    return bagItems().filter(it => isMaterial(it) && materialIndustries(it).indexOf(form.industry) >= 0);
 }
 function productionState() {
     const all = skillList();
-    const prod = all.filter(s => s.production === true);
-    return { all, list: prod.length ? prod : all, fallback: !prod.length && all.length > 0 };
+    // 绝不把战斗技能兜底塞进工坊。没有生产技能就如实空着，由页面提示原因。
+    const list = all.filter(s => s.production === true);
+    return { all, list, fallback: false };
 }
 function skillLabels(s) {
     const labels = Array.isArray(s?.bonus?.labels) ? s.bonus.labels.slice() : [];
@@ -99,48 +136,107 @@ function chipRow(field, values, current) {
     return values.map(v => `<button type="button" class="wx-chip ${current === v ? 'on' : ''}" data-craft-pick="${esc(field)}" data-v="${esc(v)}" aria-pressed="${current === v ? 'true' : 'false'}">${esc(v)}</button>`).join('');
 }
 
-function skillHtml(s) {
+function methodBar() {
+    const t = tables();
+    return `<div class="craft-methods">${t.industries.map(v =>
+        `<button type="button" class="${form.industry === v ? 'on' : ''}" data-craft-pick="industry" data-v="${esc(v)}" aria-pressed="${form.industry === v ? 'true' : 'false'}">${esc(v)}</button>`
+    ).join('')}</div>`;
+}
+
+function identityText() {
+    const hero = snapshot()?.hero || {};
+    const raw = hero.identity ?? hero.profession ?? hero['身份'] ?? hero['职业'];
+    if (Array.isArray(raw)) return raw.filter(Boolean).join(' · ');
+    return String(raw || '').trim();
+}
+
+function productionBonus() {
+    return skillList()
+        .filter(s => s.production === true && s.passive)
+        .reduce((a, s) => a + num(s.bonus?.craft), 0);
+}
+
+function profBar() {
+    const id = identityText() || '未登记身份';
+    const bonus = pre?.bonus?.craftMod != null ? pre.bonus.craftMod : productionBonus();
+    const dc = skillList().filter(s => s.production === true).reduce((a, s) => a + num(s.bonus?.dc), 0);
+    return `<div class="craft-prof">
+        <span class="craft-prof-k">身份</span><b>${esc(id)}</b>
+        <span class="craft-prof-chip">生产检定 +${esc(num(bonus))}</span>
+        ${dc > 0 ? `<span class="craft-prof-chip">生产DC -${esc(num(dc))}</span>` : ''}
+    </div>`;
+}
+
+function stagingHtml() {
+    const slots = [];
+    for (let i = 0; i < 4; i++) {
+        const m = (form.mats || [])[i];
+        if (m && m.name) {
+            slots.push(`<button type="button" class="craft-slot has" data-craft-act="unslot" data-i="${i}" title="取回材料">
+                <span class="craft-slot-q"></span>
+                <span class="craft-slot-g">${esc(String(m.name).slice(0, 1))}</span>
+                <small>${esc(m.name)}${m.count > 1 ? ' ×' + esc(num(m.count, 1)) : ''}</small>
+            </button>`);
+        } else {
+            slots.push('<div class="craft-slot empty" aria-hidden="true"><span>+</span></div>');
+        }
+    }
+    return `<div class="craft-stage">
+        <div class="craft-slots">${slots.join('')}</div>
+        <div class="craft-arrow">→</div>
+        <div class="craft-output">
+            <span class="craft-output-big">${esc(form.name ? String(form.name).slice(0, 1) : '?')}</span>
+            <b>${esc(form.name || '投入材料')}</b>
+            <small>${esc(form.quality || '普通')} · ${esc(form.type || '成品')}</small>
+        </div>
+    </div>`;
+}
+
+function skillBar(s) {
     const active = !s.passive;
     const selected = active && form.skills.indexOf(s.name) >= 0;
     const labels = skillLabels(s);
-    const meta = active ? (selected ? '已蓄势 · ' : '') + (s.type || '主动') + ' · ' + (s.costText || '无') : '被动 · 常驻';
-    const cls = 'wx-craft-skill' + (selected ? ' on' : '') + (active ? '' : ' passive') + (s.affordable === false ? ' short' : '');
-    const attrs = active
-        ? `type="button" data-craft-skill="${esc(s.name)}" aria-pressed="${selected ? 'true' : 'false'}"`
-        : 'aria-disabled="true"';
-    const tag = active ? 'button' : 'div';
-    return `<${tag} class="${cls}" ${attrs}>
-        <span class="craft-sk-name">${esc(s.name)}</span>
-        <span class="craft-sk-meta">${esc(meta)}${s.quality ? ' · ' + esc(s.quality) : ''}</span>
-        ${labels.length ? `<span class="craft-sk-bonus">${esc(labels.join(' · '))}</span>` : ''}
-    </${tag}>`;
+    return active
+        ? `<button type="button" class="craft-skillbar ${selected ? 'on' : ''} ${s.affordable === false ? 'short' : ''}" data-craft-skill="${esc(s.name)}" aria-pressed="${selected ? 'true' : 'false'}">
+            <span class="craft-skill-ico">${esc(String(s.name || '?').slice(0, 1))}</span>
+            <span class="craft-skill-main"><b>${esc(s.name)}</b><small>${esc(s.type || '主动')} · ${esc(s.costText || '无')}${labels.length ? ' · ' + esc(labels.join(' · ')) : ''}</small></span>
+            <span class="craft-skill-state">${selected ? '已蓄势' : '点击使用'}</span>
+        </button>`
+        : `<div class="craft-passive-row"><b>被动 · ${esc(s.name)}</b><span>${esc(labels.length ? labels.join(' · ') : '常驻生效')}</span></div>`;
 }
 
 function skillSection() {
     const st = productionState();
     const active = st.list.filter(s => !s.passive);
     const passive = st.list.filter(s => s.passive);
-    const empty = !active.length && !passive.length;
+    if (!active.length && !passive.length) {
+        return `<div class="craft-sec"><div class="craft-sec-h"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
+            <div class="wx-char-empty">技能栏里没有生产类技能。战斗技能不会放进工坊；生产技能的标签/效果里需要写「生产检定」或行业名。</div></div>`;
+    }
     return `<div class="craft-sec">
         <div class="craft-sec-h"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
-        ${st.fallback ? '<p class="wx-hintline">没有识别到明确的生产类技能，先列出全部已学技能；卡面写上「生产检定」或行业名后会自动归类。</p>' : ''}
-        ${empty ? '<div class="wx-char-empty">还没有生产技能。角色卡技能栏里写「生产检定」或行业名后，会出现在这里。</div>' : ''}
-        ${active.length ? `<div class="craft-skills">${active.map(skillHtml).join('')}</div>` : ''}
-        ${passive.length ? `<div class="craft-sec-sub">被动常驻</div><div class="craft-skills">${passive.map(skillHtml).join('')}</div>` : ''}
+        ${active.length ? `<div class="craft-skillbars">${active.map(skillBar).join('')}</div>` : ''}
+        ${passive.length ? `<div class="craft-passive-list">${passive.map(skillBar).join('')}</div>` : ''}
     </div>`;
 }
 
-function materialRow(m, i) {
-    const bag = bagItems();
-    const options = ['<option value="">— 选材料 —</option>'].concat(bag.map(it => {
-        const q = it.quality ? '（' + it.quality + '）' : '';
-        const n = num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
-        return `<option value="${esc(it.name)}"${m.name === it.name ? ' selected' : ''}>${esc(it.name + q + n)}</option>`;
-    })).join('');
-    return `<div class="wx-matrow">
-        <select data-craft-mat="${i}" aria-label="材料 ${i + 1}">${options}</select>
-        <input type="number" min="1" step="1" value="${esc(m.count || 1)}" data-craft-matcount="${i}" aria-label="数量 ${i + 1}">
-        <button type="button" class="wx-mini" data-craft-act="delmat" data-i="${i}" title="移除材料">×</button>
+function materialShelf() {
+    const list = materialItems();
+    const hint = `材料需要有「${form.industry}」标签；只列背包里的材料，不列装备/消耗品。`;
+    if (!list.length) return `<div class="craft-sec"><div class="craft-sec-h"><b>材料库</b><span>仅 ${esc(form.industry)}</span></div><div class="wx-char-empty">没有带「${esc(form.industry)}」标签的材料。${esc(hint)}</div></div>`;
+    return `<div class="craft-sec">
+        <div class="craft-sec-h"><b>材料库</b><span>· ${list.length} 种可用 · 仅${esc(form.industry)}</span></div>
+        <div class="craft-materials">${list.map(it => {
+            const q = it.quality ? '（' + it.quality + '）' : '';
+            const inds = materialIndustries(it).join(' / ');
+            return `<div class="craft-material">
+                <span class="craft-mat-ico">${esc(String(it.name || '?').slice(0, 1))}</span>
+                <span class="craft-mat-main"><b>${esc(it.name)}${esc(q)}</b><small>${esc(it.type || '材料')} · 适用于 ${esc(inds || form.industry)}</small></span>
+                <span class="craft-mat-count">×${esc(num(it.count, 1))}</span>
+                <button type="button" class="craft-mat-add" data-craft-act="addmat" data-name="${esc(it.name)}" title="投入${esc(it.name)}">+</button>
+            </div>`;
+        }).join('')}</div>
+        <p class="wx-hintline">切换工艺时，不适用于新工艺的材料会自动从投料台移除。</p>
     </div>`;
 }
 
@@ -203,22 +299,26 @@ function html() {
     ensureScope();
     const t = tables();
     const s = snapshot();
-    const bag = bagItems();
-    const mats = (form.mats || []).map(materialRow).join('');
-    const pick = (field) => chipRow(field, field === 'industry' ? t.industries : field === 'type' ? t.types : t.qualities, form[field]);
+    const hasMats = materialItems().length > 0;
+    const pick = (field) => chipRow(field, field === 'type' ? t.types : t.qualities, form[field]);
     return `<div class="wx-craft wv-craft">
-        <div class="craft-head">
-            <div><h3>工坊</h3><p>选工艺、投材料、看预检，再落锤。生产和战斗分开结算。</p></div>
-            <span class="craft-badge">${esc((form.industry || '锻造') + ' · ' + (form.quality || '普通'))}</span>
+        ${methodBar()}
+        ${profBar()}
+        ${stagingHtml()}
+        <p class="craft-hint">投入材料开始 · 结果未知${pre ? ' · 预检已更新' : ''}</p>
+        <div class="craft-target">
+            <div class="craft-target-row"><span>产出</span><div class="wx-chips">${pick('type')}</div></div>
+            <div class="craft-target-row"><span>品质</span><div class="wx-chips">${pick('quality')}</div></div>
+            <input class="wx-input" data-craft-name value="${esc(form.name || '')}" placeholder="产出名称（留空自动命名）" aria-label="产出名称">
         </div>
         ${s ? '' : '<div class="wx-char-empty">未检测到 MVU 变量，工坊暂时不可用。</div>'}
-        <div class="wx-field"><label>工艺</label><div class="wx-chips">${pick('industry')}</div></div>
-        <div class="wx-field"><label>类型</label><div class="wx-chips">${pick('type')}</div></div>
-        <div class="wx-field"><label>品质</label><div class="wx-chips">${pick('quality')}</div></div>
-        <div class="wx-field"><label>名称</label><input class="wx-input" data-craft-name value="${esc(form.name || '')}" placeholder="例如：霜铁长剑"></div>
-        <div class="wx-field"><label>材料</label><div class="wx-mats">${mats || '<div class="wx-hintline">背包空着。</div>'}<button type="button" class="wx-mini add" data-craft-act="addmat">+ 加一种材料</button></div></div>
-        ${bag.length ? '' : '<p class="wx-hintline">背包里没有可投入的材料。先去获取材料，或检查 MVU 背包字段。</p>'}
         ${skillSection()}
+        ${materialShelf()}
+        ${hasMats ? '' : '<p class="wx-hintline">材料库为空：只收背包里带当前工艺标签的材料。</p>'}
+        <div class="craft-note">
+            <div>材料在开始制作时消耗；失败也扣材料，失败不记配方。</div>
+            <div>主动技能点击蓄势，每次制作消耗一次；被动常驻。</div>
+        </div>
         <div class="craft-actions">
             <button type="button" class="wx-btn ghost" data-craft-act="precheck">预检</button>
             <button type="button" class="wx-btn primary" data-craft-act="make" ${busy ? 'disabled' : ''}>${busy ? '结算中…' : '开始制作'}</button>
@@ -247,11 +347,38 @@ function collectSpec() {
     };
 }
 
+function addMaterial(name) {
+    if (!name) return;
+    let row = (form.mats || []).find(m => m.name === name);
+    if (row) { row.count = num(row.count, 1) + 1; return; }
+    const empty = (form.mats || []).find(m => !m.name);
+    if (empty) { empty.name = name; empty.count = 1; return; }
+    if ((form.mats || []).length < 4) form.mats.push({ name, count: 1 });
+    else toast('投料台最多 4 种材料', 'warn');
+}
+
+function clearIncompatibleMaterials(nextIndustry) {
+    const all = bagItems();
+    let removed = 0;
+    form.mats = (form.mats || []).map(m => {
+        if (!m.name) return m;
+        const it = all.find(x => x.name === m.name);
+        if (it && materialIndustries(it).indexOf(nextIndustry) >= 0) return m;
+        removed++;
+        return { name: '', count: 1 };
+    });
+    // 折叠空位，保留一个空槽
+    const named = form.mats.filter(m => m.name);
+    form.mats = named.concat(named.length < 4 ? [{ name: '', count: 1 }] : []).slice(0, 4);
+    if (!form.mats.length) form.mats = [{ name: '', count: 1 }];
+    if (removed) toast('有 ' + removed + ' 份材料不适用于' + nextIndustry + '，已移出投料台', 'warn');
+}
+
 function doPrecheck() {
     if (!ctx?.craft?.precheck) { toast('生产系统未启用', 'err'); return; }
     try {
         const spec = collectSpec();
-        if (!spec.materials.length) { toast('先选材料', 'warn'); return; }
+        if (!spec.materials.length) { toast('先投材料', 'warn'); return; }
         pre = ctx.craft.precheck(spec, { useSkills: form.skills.slice() });
         lastRes = null;
         paint();
@@ -263,7 +390,7 @@ function doPrecheck() {
 async function doMake() {
     if (busy || !ctx?.craft?.make) return;
     const spec = collectSpec();
-    if (!spec.materials.length) { toast('先选材料', 'warn'); return; }
+    if (!spec.materials.length) { toast('先投材料', 'warn'); return; }
     busy = true;
     paint();
     try {
@@ -296,6 +423,7 @@ function onClick(e) {
         const field = pick.getAttribute('data-craft-pick');
         const v = pick.getAttribute('data-v') || '';
         if (field === 'industry' || field === 'type' || field === 'quality') {
+            if (field === 'industry' && v !== form.industry) clearIncompatibleMaterials(v);
             form[field] = v;
             pre = null; lastRes = null; paint();
         }
@@ -312,12 +440,13 @@ function onClick(e) {
     const btn = t.closest('[data-craft-act]');
     if (!btn) return;
     const act = btn.getAttribute('data-craft-act');
-    if (act === 'addmat') { form.mats.push({ name: '', count: 1 }); pre = null; paint(); return; }
-    if (act === 'delmat') {
+    if (act === 'addmat') { addMaterial(btn.getAttribute('data-name')); pre = null; lastRes = null; paint(); return; }
+    if (act === 'unslot' || act === 'delmat') {
         const i = Number(btn.getAttribute('data-i'));
-        if (form.mats.length <= 1) form.mats = [{ name: '', count: 1 }];
-        else form.mats.splice(i, 1);
-        pre = null; paint(); return;
+        if (form.mats[i]) form.mats[i] = { name: '', count: 1 };
+        form.mats = form.mats.filter(m => m.name).concat(form.mats.filter(m => m.name).length < 4 ? [{ name: '', count: 1 }] : []).slice(0, 4);
+        if (!form.mats.length) form.mats = [{ name: '', count: 1 }];
+        pre = null; lastRes = null; paint(); return;
     }
     if (act === 'precheck') { doPrecheck(); return; }
     if (act === 'make') { doMake(); return; }
