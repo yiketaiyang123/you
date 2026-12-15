@@ -1027,7 +1027,7 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
     const s = statusFromEntry(entry, ref.lv, turns || ref.turns || (entry.turns || {})[ref.lv] || 2);
     if (!s) return null;
     addStatus(target, s);
-    pushLine(st, `${target.name}获得【${entry.name}】${s.turns}回合`);
+    pushLine(st, `${target.name}${neg ? '被施加' : '获得'}【${entry.name}】${s.turns}回合`);
     // 蚀海：除持续伤害外，附带一条随机的弱化负面，等级跟随蚀海。
     if (entry.hook === 'dot_pct') {
         const pool = LEXICON.filter(e => e.sign === 'neg'
