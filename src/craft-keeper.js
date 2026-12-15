@@ -64,12 +64,6 @@ const Craft = (function () {
     // 品质 → 层级序号（普通=1 ... 神话=6），与《核心数值总表》层级/品质对照一致
     var QUALITY_ORDER = ['普通', '优良', '稀有', '史诗', '传说', '神话'];
 
-    // 产出数值区间：《生产制作协议》第三阶段·2「成功取40%-60% 精益求精取90%以上」
-    var RATIO = {
-        '成功': [0.40, 0.60],
-        '精益求精': [0.90, 1.00]
-    };
-
     // 精益求精阈值：《生产制作协议》第二阶段·1「总值≥DC+20-精益求精修正」
     var REFINE_GAP = 20;
 
@@ -661,14 +655,6 @@ const Craft = (function () {
 
     /* ============================ 七、结算 ============================ */
 
-    /** 产出数值在品质区间内的比例：成功 40-60%，精益求精 90-100% */
-    function ratioFor(grade, rng) {
-        var band = RATIO[grade];
-        if (!band) return null;
-        var r = rng();
-        return band[0] + (band[1] - band[0]) * r;
-    }
-
     /**
      * 投入物损耗：《生产制作协议》第三阶段
      *   大失败（仅成品）100% / 失败 50% / 成功或精益求精 正常
@@ -771,7 +757,6 @@ const Craft = (function () {
             sceneAdvantage: !!(o.ctx && o.ctx.sceneAdvantage),
             needsForge: false,
             output: null,
-            ratio: null,
             recipe: null
         };
 
@@ -814,16 +799,13 @@ const Craft = (function () {
         if (known && known.output && (s.type === TYPES.FINAL || s.type === TYPES.SEMI)) {
             res.output = JSON.parse(JSON.stringify(known.output));
             res.reused = true;
-            // 精益求精时允许在快照上追加一条额外词条（由上层决定要不要）
-            if (j.grade === GRADES.REFINE) res.refineOnReuse = true;
             res.recipe = { key: key, spec: s, output: res.output, grade: j.grade, type: s.type };
             return res;
         }
 
         // 新配方：交给 item-keeper 生成原型
         res.needsForge = true;
-        res.ratio = ratioFor(j.grade, rng);
-        // 产出物 DC 修正：半成品要写（协议：材料/半成品 DC>0 时按品质随机）；
+        // 产出物 DC 修正：半成品要写（协议：按材料名/半成品名 + 品质确定性取值）；
         // 成品不写 DC 修正，词条由 item-keeper 从特性延伸。
         res.output = {
             name: s.name,
@@ -842,8 +824,6 @@ const Craft = (function () {
                 res.output.count = Math.max(times, Math.round(times * 1.1));
             } else if (s.type === TYPES.SEMI) {
                 res.refine = { dcDowngrade: 1, note: '单件 DC 修正降一档' };
-            } else {
-                res.refine = { extraLex: 1, note: '单件额外词条 +1' };
             }
         }
 
@@ -853,7 +833,6 @@ const Craft = (function () {
             type: s.slot,
             slot: s.slot,
             traits: traitsOf(s.materials),
-            extraLex: res.refine && res.refine.extraLex ? res.refine.extraLex : 0,
         };
         res.recipe = { key: key, spec: s, grade: j.grade, type: s.type };
         return res;
@@ -1011,7 +990,6 @@ const Craft = (function () {
         consumePlan: consumePlan,
         resourceCost: resourceCost,
         craftTime: craftTime,
-        ratioFor: ratioFor,
         itemDigest: itemDigest,
         describe: describe,
         promptLine: promptLine,

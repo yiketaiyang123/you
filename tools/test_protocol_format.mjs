@@ -74,6 +74,16 @@ function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefin
     ok(effectLines({ slot: 'weapon', lex: [{ id: 'NOPE', lv: 1 }] }).length === 0, '未知 id 不产出行');
 }
 
+/* 7.1 必中归附加，坚固归限时状态，绝对属性值优先 */
+{
+    const sure = formatItem({ slot: 'weapon', lex: [{ id: 'SURE_HIT', lv: 6 }] });
+    ok(sure.lines[0] === '［自身］［常驻］［附加6级绝对命中］', '绝对命中写附加 + 常驻', sure.lines);
+    const fort = formatItem({ slot: 'skill', lex: [{ id: 'FORTIFY', lv: 4 }] });
+    ok(/［自身］［行动时］［获得4级坚固］［持续\d回合］/.test(fort.lines[0]), '坚固写限时状态', fort.lines);
+    const exact = formatItem({ slot: 'weapon', lex: [{ id: 'CHECKUP_STR', lv: 3, value: 6 }] });
+    ok(exact.lines[0] === '［自身］［常驻］［力量检定+6］', '绝对属性值优先于等级查表', exact.lines);
+}
+
 /* 8. 每行最多 2 条词条 */
 {
     const it = { slot: 'skill', lex: [{ id: 'HEAL', lv: 3 }, { id: 'SHIELD', lv: 3 }, { id: 'BLOCK', lv: 2 }, { id: 'REFLECT', lv: 3 }] };

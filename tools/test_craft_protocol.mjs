@@ -84,7 +84,7 @@ const ctx = (over) => Object.assign({
   ok(res.exp === 100, '成品全额经验（不乘件数）', res.exp);
 }
 
-/* 5. 精益求精：批量 +10% / 单件额外词条（成品） */
+/* 5. 精益求精：批量 +10% / 单件不再追加额外词条（成品） */
 {
   const strong = ctx({ attrs: { 力量: 400, 敏捷: 400, 智力: 400, 精神: 400, 体质: 400 }, tier: 6 });
   const batch = Craft.craft({
@@ -109,8 +109,8 @@ const ctx = (over) => Object.assign({
     ctx: strong, rng, times: 1, pack: { craftExp: { 普通: 10 } },
   });
   if (single.grade === '精益求精') {
-    ok(single.refine && single.refine.extraLex === 1, '成品单件精益求精 → 额外词条 +1', single.refine);
-    ok(single.forgeSpec && single.forgeSpec.extraLex === 1, '额外词条数传给生成器');
+    ok(!(single.refine && single.refine.extraLex), '成品单件精益求精不再追加额外词条', single.refine);
+    ok(single.forgeSpec && !single.forgeSpec.extraLex, '不向生成器传额外词条数', single.forgeSpec);
   } else {
     ok(single.grade === '精益求精', '单件也应精益求精，实际 ' + single.grade);
   }

@@ -173,7 +173,7 @@ const newRun = Craft.craft({
 });
 ok(newRun.ok, '成功');
 eq(newRun.needsForge, true, '无配方时要求 item-keeper 生成原型');
-ok(newRun.ratio >= 0.40 && newRun.ratio <= 0.60, `成功产出比例落在 40-60%（得到 ${newRun.ratio.toFixed(3)}）`);
+ok(newRun.ratio === undefined, '生产不再输出 40-60% 数值比例（只给原型）');
 
 group('14. 全流程：已有配方直接复用快照');
 const snapshot = { name: '霜铁长剑', quality: '稀有', slot: 'weapon', base: { atk: 165 }, mods: [], effects: [] };
@@ -244,7 +244,7 @@ const refineRun = Craft.craft({
     rng: seq([0.95, 0.95, 0.95]),
 });
 eq(refineRun.grade, '精益求精', '20+20=40 ≥ 6+20=26 → 精益求精');
-ok(refineRun.ratio >= 0.90 && refineRun.ratio <= 1.0, `精益求精比例 ≥90%（得到 ${refineRun.ratio}）`);
+ok(refineRun.ratio === undefined, '精益求精不再输出 90% 数值比例（数值由正文 AI 按物品协议写）');
 
 group('20. 神话档：不是不可达，而是「没装备没技能时不可达」');
 const mythSpec = {

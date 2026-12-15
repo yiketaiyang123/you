@@ -122,8 +122,8 @@ function verbsOf(line) {
 export function lineTarget(spec, line) {
     const verbs = verbsOf(line);
     const raw = String(spec.target || '单体敌方');
-    if (verbs.has('施加') || verbs.has('附加')) return ENEMY_TARGETS.has(raw) ? raw : '单体敌方';
     if (spec.kind === 'passive') return '自身';
+    if (verbs.has('施加') || verbs.has('附加')) return ENEMY_TARGETS.has(raw) ? raw : '单体敌方';
     if (spec.kind === 'atk') return '自身';
     return ALLY_TARGETS.has(raw) ? raw : '自身';
 }
@@ -148,17 +148,35 @@ function durationText(spec, line, entry, lv) {
 export function effectLinesOf(spec) {
     const lines = (spec.lines || []).map(line => {
         const segs = [];
+        const verbs = verbsOf(line);
+        const attachOnly = verbs.size > 0 && Array.from(verbs).every(v => v === '附加');
+        const hasStatus = (line.lex || []).some(x => {
+            const e = entryOf(x);
+            return e && !ATTACH_HOOKS.has(e.hook) && e.type !== 'attr';
+        });
+        const needsTiming = !attachOnly && (spec.kind !== 'passive' || hasStatus);
         segs.push('［' + lineTarget(spec, line) + '］');
         if (spec.kind === 'atk' && !line.noDamage) {
             const pct = Math.round(num(spec.pct, 1) * 100);
             segs.push('［' + pct + '%' + (spec.dmgType || '物理') + '伤害］');
         }
-        segs.push('［' + timingOf(spec, line) + '］');
+        if (needsTiming) segs.push('［' + timingOf(spec, line) + '］');
+        if (attachOnly) segs.push('［常驻］');
         (line.lex || []).forEach(x => {
             const e = entryOf(x);
             if (!e) return;
-            segs.push('［' + verbOf(e) + num(x.lv, e.lvMin) + '级' + e.name + '］');
-            const d = durationText(spec, line, e, num(x.lv, e.lvMin));
+            const lv = num(x.lv, e.lvMin);
+            const passiveAttr = spec.kind === 'passive' && e.type === 'attr' && !ATTACH_HOOKS.has(e.hook);
+            if (passiveAttr) {
+                const v = Math.abs(num(valueAt(e, lv)));
+                const sign = e.sign === 'neg' ? '-' : '+';
+                segs.push('［' + e.name.replace(/[+-]$/, '') + sign + v + '］');
+            } else {
+                segs.push('［' + verbOf(e) + lv + '级' + e.name + '］');
+            }
+            if (attachOnly) return;
+            if (verbOf(e) === '附加') { segs.push('［常驻］'); return; }
+            const d = durationText(spec, line, e, lv);
             if (d) segs.push('［' + d + '］');
         });
         return segs.join('');
@@ -293,6 +311,10 @@ export function buildSkill(spec = {}) {
         (line.lex || []).forEach(x => {
             const e = entryOf(x);
             const item = { id: x.id, lv: Math.round(num(x.lv, e ? e.lvMin : 1)) };
+            if (kind === 'passive' && e && e.type === 'attr' && !ATTACH_HOOKS.has(e.hook)) {
+                const v = Number(valueAt(e, item.lv));
+                if (Number.isFinite(v)) item.value = v;
+            }
             const t = Number(line.turns);
             if (Number.isFinite(t) && t >= 1) item.turns = Math.round(t);
             acc.push(item);

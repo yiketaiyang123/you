@@ -90,7 +90,7 @@ ok(LEXICON.every(e => html.includes('data-lex="' + e.id + '"')), '61 条词条�
 ok(LEXICON.every(e => html.includes(e.name)), '61 条词条名全部写出');
 ok(html.includes('总则（怎么组词条）'), '有组装总则');
 ok(html.includes('词条数 = 品质等级'), '总则写明词条数 = 品质等级');
-ok(html.includes('⌈词条数 ÷ 2⌉'), '总则写明句数 = ⌈词条数 ÷ 2⌉');
+ok(html.includes('总词缀数必须等于品质等级'), '总则写明总词缀数 = 品质等级');
 ok(html.includes('结算：'), '逐条写明引擎结算口径');
 ok(/不与.*断江.*乱星/.test(html), '镇天写明不与断江 / 乱星并存');
 ok(html.includes('拒潮与汲川二选一'), '拒潮 / 汲川二选一写出来了');

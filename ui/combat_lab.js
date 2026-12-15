@@ -370,7 +370,7 @@ function renderBody() {
         : '';
     return `<div class="cl-root">
       <p class="cl-note">本地测试台：这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
-        技能按《物品技能生成协议》用词条拼：词条数 = 品质等级（普通 1 … 神话 6），一句效果最多 2 条词条，句数 = ⌈词条数 ÷ 2⌉。</p>
+        技能按《物品技能生成协议》用词条拼：总词缀数 = 品质等级（普通 1 … 神话 6），一句效果最多 2 条词缀；生成器会紧凑排版。</p>
       ${msg}
       <div class="cl-sec">
         <h4>我方（${LAB.allies.length} / ${MAX_ALLIES}）
@@ -428,7 +428,7 @@ function randomAssemble() {
     const b = LAB.builder;
     if (!b) return;
     const lex = randomLex(b.spec.quality, 'skill');
-    if (!lex.length) { setMsg('err', '这个品质抽不到合规组合（同名/冲突/凑不出句数），手选吧'); paint(); return; }
+    if (!lex.length) { setMsg('err', '这个品质抽不到合规组合（同名/冲突/排不出合规效果行），手选吧'); paint(); return; }
     b.spec.lines = toLines(lex);
     if (!String(b.spec.name || '').trim()) b.spec.name = b.spec.quality + '试招';
     setMsg('ok', '已随机组装 ' + lex.length + ' 条词条');

@@ -85,6 +85,53 @@ ok(attrNoPersistent.issues.some(x => x.code === 'missing_persistent_or_duration'
 const unknownWord = validateItemProtocol({ 效果: '［自身］［常驻］［不存在的词条］' }, null);
 ok(unknownWord.issues.some(x => x.code === 'unknown'), '未知词条要报错', unknownWord.issues);
 
+console.log('\n[4.2.1] 数值段 / 附加类 / 道具限时 / 绝对属性值');
+{
+  const numeric = validateItemProtocol({
+    类型: '主动',
+    效果: '对［单体敌方］造成［100%物理伤害］，［自身］［命中时］［获得3级格挡］［持续2次受击］',
+  }, null);
+  ok(numeric.ok, '百分比伤害数值段不被记成未知词条', numeric.issues);
+  const absNumeric = validateItemProtocol({
+    类型: '消耗品',
+    效果: '对［2名敌方］［使用后］造成［180点冰冷伤害］，［自身］［使用后］［获得1级回复］［持续3回合］',
+  }, null);
+  ok(!absNumeric.issues.some(x => x.code === 'unknown'), '绝对值伤害数值段不被记成未知词条', absNumeric.issues);
+
+  const attach = validateItemProtocol({ 效果: '［自身］［常驻］［附加4级破甲］' }, null);
+  ok(attach.ok, '附加类写常驻，不再要求时机与持续', attach.issues);
+  const sure = validateItemProtocol({ 效果: '［自身］［常驻］［附加6级绝对命中］' }, null);
+  ok(sure.ok, '绝对命中按附加类处理', sure.issues);
+
+  const itemOk = validateItemProtocol({
+    类型: '消耗品',
+    效果: '［自身］［使用后］［获得3级护盾］［持续3回合］',
+  }, null);
+  ok(itemOk.ok, '道具效果：使用后 + 持续', itemOk.issues);
+  const itemPersistent = validateItemProtocol({
+    类型: '消耗品',
+    效果: '［自身］［获得3级护盾］［常驻］',
+  }, null);
+  ok(itemPersistent.issues.some(x => x.code === 'item_persistent'), '道具写常驻要报错', itemPersistent.issues);
+  ok(itemPersistent.issues.some(x => x.code === 'item_missing_timing'), '道具缺时机要报错', itemPersistent.issues);
+  const itemUnknownTiming = validateItemProtocol({
+    类型: '消耗品',
+    效果: '［自身］［行动时］［获得3级护盾］［持续3回合］',
+  }, null);
+  ok(itemUnknownTiming.issues.some(x => x.code === 'item_use_timing'), '道具必须写使用后', itemUnknownTiming.issues);
+
+  const tooMany = validateItemProtocol({
+    效果: '［自身］［常驻］［附加3级额外固定伤害］［附加4级破甲］［力量检定+5］',
+  }, null);
+  ok(tooMany.issues.some(x => x.code === 'too_many_words'), '一行超过 2 个词缀要报错', tooMany.issues);
+
+  const parsed = parseItemProtocol({
+    名称: '测试剑', 品质: '神话', 类型: '单手剑', 标签: '［攻击：2000］',
+    效果: '［自身］［常驻］［力量检定+6］',
+  }, null);
+  ok(parsed.lex.length === 1 && parsed.lex[0].value === 6, '装备绝对属性值不被等级查表覆盖', parsed.lex);
+}
+
 console.log('\n[4.3] 业务校验：品质条数 / 基础值 / 被动目标');
 const bizOk = validateItemBusiness({
     品质: '稀有', 类型: '武器', 标签: '攻击: 160',

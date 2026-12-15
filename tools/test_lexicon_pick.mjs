@@ -7,16 +7,20 @@ function ok(c, m) { if (c) pass++; else { fail++; bad.push(m); } }
 
 /* 1. 各品质 × 各部位都能抽出东西，且等级合法（普通/优良池子本来就小，不强求 5 条） */
 const MOD_LIKE = new Set(['check_up', 'hit_up', 'eva_up', 'init_up', 'resist_up',
-  'fortify', 'flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield']);
+  'flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield', 'sure_hit']);
 const EFF_LIKE = new Set(['heal', 'shield', 'dot_pct', 'block', 'deflect', 'thorns', 'cover',
-  'counter', 'assist', 'sure_hit', 'guard_shield', 'guard_heal',
+  'counter', 'assist', 'fortify', 'guard_shield', 'guard_heal',
   'interrupt_action', 'disrupt_attack', 'suppress_both',
   'check_down', 'hit_down', 'eva_down', 'resist_down']);
 
 for (const q of Object.keys(QUALITY_LEVEL)) {
   for (const slot of ['weapon', 'armor', 'accessory', 'skill']) {
     const got = pickLexicon({ quality: q, slot, count: 5, rng: () => 0.5 });
-    ok(got.length > 0, `${q}/${slot} 一条都没抽出来`);
+    if (q === '普通' && slot === 'armor') {
+      ok(got.length === 0, '普通防具没有词缀名额，应为空');
+    } else {
+      ok(got.length > 0, `${q}/${slot} 一条都没抽出来`);
+    }
     ok(got.length <= 5, `${q}/${slot} 抽多了：${got.length}`);
     got.forEach(g => {
       const e = LEXICON_BY_ID.get(g.id);

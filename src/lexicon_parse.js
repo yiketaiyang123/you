@@ -23,6 +23,15 @@ const VALUE_RE = /^(.*?)([+-])(\d+(?:\.\d+)?)$/;
 const TARGET_RE = /^(自身|单体敌方|敌方|友方|全体敌方|全体友方|全体|2名敌方|3名敌方|环境)$/;
 const TIMING_RE = /^(使用后|命中时|受击时|行动时|回合开始时|致死时|友方攻击时|友方受击时|下次受击时)$/;
 const DURATION_RE = /^(常驻|持续.+)$/;
+/** 附加类：跟本次攻击走，不是限时状态。 */
+const ATTACH_HOOKS = new Set(['flat_dmg', 'true_dmg', 'ignore_shield', 'armor_pen', 'sure_hit']);
+/** 数值段不是词条，不能记成 unknown。 */
+const NUMERIC_RES = [
+    /^\d+(?:\.\d+)?\s*%\s*(?:物理|灼热|冰冷|锐风|磐岩|幽冥|精神)?\s*伤害$/,
+    /^\d+(?:\.\d+)?\s*点\s*(?:物理|灼热|冰冷|锐风|磐岩|幽冥|精神)\s*伤害$/,
+    /^恢复\s*\d+\s*点\s*生命$/,
+    /^范围\s*[:：]\s*\d+$/,
+];
 
 export function classifySegment(raw) {
     const s = normalize(raw).replace(/^［|］$/g, '').trim();
@@ -30,6 +39,7 @@ export function classifySegment(raw) {
     if (TARGET_RE.test(s)) return { kind: 'target', raw: s };
     if (TIMING_RE.test(s)) return { kind: 'timing', raw: s };
     if (DURATION_RE.test(s)) return { kind: 'duration', raw: s };
+    if (NUMERIC_RES.some(re => re.test(s))) return { kind: 'numeric', raw: s };
     return { kind: 'other', raw: s };
 }
 
@@ -197,20 +207,21 @@ function effectLinesOf(item) {
 
 function detailLine(line, index) {
     const segs = segmentsOf(line);
-    const words = [], targets = [], timings = [], durations = [], unknown = [];
+    const words = [], targets = [], timings = [], durations = [], numeric = [], unknown = [];
     segs.forEach(seg => {
         const c = classifySegment(seg);
         if (!c) return;
         if (c.kind === 'target') targets.push(seg);
         else if (c.kind === 'timing') timings.push(seg);
         else if (c.kind === 'duration') durations.push(seg);
+        else if (c.kind === 'numeric') numeric.push(seg);
         else {
             const p = parseSegment(seg, index);
             if (p) words.push(p);
             else unknown.push(seg);
         }
     });
-    return { line, segs, words, targets, timings, durations, unknown };
+    return { line, segs, words, targets, timings, durations, numeric, unknown };
 }
 
 /**
@@ -225,6 +236,8 @@ function detailLine(line, index) {
 export function validateItemProtocol(item, lexicon) {
     const index = buildNameIndex(lexicon);
     const lines = effectLinesOf(item);
+    const slot = inferSlot(item);
+    const isConsumable = slot === 'consumable';
     const issues = [];
     const seen = {};
     const details = [];
@@ -238,6 +251,9 @@ export function validateItemProtocol(item, lexicon) {
             }
             return;
         }
+        if (d.words.length > 2) {
+            issues.push({ code: 'too_many_words', line: i, count: d.words.length });
+        }
         const persistent = d.durations.indexOf('常驻') >= 0;
         const timed = d.timings.length > 0;
         const lasted = d.durations.some(x => x !== '常驻');
@@ -247,9 +263,21 @@ export function validateItemProtocol(item, lexicon) {
             }
             seen[p.id] = true;
 
+            if (isConsumable) {
+                if (persistent) issues.push({ code: 'item_persistent', line: i, raw: p.raw, id: p.id });
+                if (!timed) issues.push({ code: 'item_missing_timing', line: i, raw: p.raw, id: p.id });
+                if (!lasted) issues.push({ code: 'item_missing_duration', line: i, raw: p.raw, id: p.id });
+                if (!d.targets.length) issues.push({ code: 'item_missing_target', line: i, raw: p.raw, id: p.id });
+                if (timed && d.timings.indexOf('使用后') < 0) {
+                    issues.push({ code: 'item_use_timing', line: i, raw: p.raw, id: p.id });
+                }
+                return;
+            }
+
             const e = p.entry || {};
-            const isStatus = e.type === 'status' || e.hook === 'dot_pct'
-                || e.hook === 'guard_shield' || e.hook === 'guard_heal';
+            const isAttach = ATTACH_HOOKS.has(e.hook);
+            const isStatus = !isAttach && (e.type === 'status' || e.hook === 'dot_pct'
+                || e.hook === 'guard_shield' || e.hook === 'guard_heal');
             if (isStatus) {
                 if (!timed) issues.push({ code: 'missing_timing', line: i, raw: p.raw, id: p.id });
                 if (!lasted) issues.push({ code: 'missing_duration', line: i, raw: p.raw, id: p.id });
@@ -288,7 +316,7 @@ export function inferSlot(item) {
     const type = String(item['类型'] || item.type || '');
     const tags = rawText(item, ['标签', 'tags']);
     const s = type + ' ' + tags;
-    if (/技能/.test(type) || item['技能'] === true) return 'skill';
+    if (/技能/.test(type) || /主动|被动/.test(type) || item['技能'] === true) return 'skill';
     if (/材料/.test(type)) return 'material';
     if (/消耗|药|丹|剂|卷轴|炸弹/.test(type)) return 'consumable';
     if (/武器|剑|刀|斧|锤|枪|矛|戟|弓|弩|杖|棍|鞭|匕|刃|拳套|法器/.test(s)) return 'weapon';
@@ -394,7 +422,7 @@ export function parseItemProtocol(item, lexicon) {
     const validation = validateItemProtocol(item, lexicon);
     const business = validateItemBusiness(item, lexicon);
     return {
-        lex: lex.map(x => ({ id: x.id, lv: x.lv })),
+        lex: lex.map(x => ({ id: x.id, lv: x.lv, value: x.value })),
         mods, effects, unknown,
         issues: validation.issues,
         validation,

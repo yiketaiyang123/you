@@ -17,12 +17,12 @@
 import { LEXICON_BY_ID, valueAt } from './lexicon_data.js';
 
 /** 附加类（动词「附加」，装备可常驻）。 */
-const STACK_HOOKS = new Set(['flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield']);
+const STACK_HOOKS = new Set(['flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield', 'sure_hit']);
 /** 属性类（面板显示，装备/被动常驻）。 */
 const ATTR_HOOKS = new Set(['check_up', 'hit_up', 'eva_up', 'init_up', 'resist_up']);
 /** 状态类（必须时机 + 持续）。 */
 const STATE_HOOKS = new Set([
-    'heal', 'shield', 'block', 'deflect', 'thorns', 'cover', 'counter', 'assist', 'sure_hit',
+    'heal', 'shield', 'block', 'deflect', 'thorns', 'cover', 'counter', 'assist',
     'guard_shield', 'guard_heal', 'interrupt_action', 'disrupt_attack', 'suppress_both', 'dot_pct',
 ]);
 
@@ -88,7 +88,10 @@ export function lexSegment(it, lx) {
 
     // 装备/被动上的属性：写数值、不带等级（方案 B），段仍要方括号
     if (isAttrValue && (kind === 'weapon' || kind === 'armor' || kind === 'trinket' || isPassiveItem(it))) {
-        const v = Number(valueAt(e, lv)) || 0;
+        const explicit = Number(lx && lx.value);
+        const v = Number.isFinite(explicit) && lx && lx.value !== null && lx.value !== ''
+            ? explicit
+            : Number(valueAt(e, lv)) || 0;
         const sign = e.sign === 'neg' ? '-' : '+';
         return '［' + e.name.replace(/[+-]$/, '') + sign + Math.abs(v) + '］';
     }

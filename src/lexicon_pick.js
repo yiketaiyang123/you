@@ -19,13 +19,13 @@ export const QUALITY_LEVEL = { 普通: 1, 优良: 2, 稀有: 3, 史诗: 4, 传�
 /** 加值/属性型（占 mods 位）。负面检定（××检定-）是状态，归 effects。 */
 const MOD_HOOKS = new Set([
     'check_up', 'hit_up', 'eva_up', 'init_up', 'resist_up',
-    'fortify', 'flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield',
+    'flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield', 'sure_hit',
 ]);
 
 /** 状态/触发型（占 effects 位）。 */
 const EFF_HOOKS = new Set([
     'heal', 'shield', 'dot_pct', 'block', 'deflect', 'thorns', 'cover',
-    'counter', 'assist', 'sure_hit',
+    'counter', 'assist', 'fortify',
     'guard_shield', 'guard_heal',
     'interrupt_action', 'disrupt_attack', 'suppress_both',
     'check_down', 'hit_down', 'eva_down', 'resist_down',

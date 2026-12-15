@@ -7,7 +7,7 @@
  *   2) 校验材料（在不在背包、品质够不够、数量够不够）与资源（HP/MP/SP）
  *   3) Craft.craft() 掷骰判定 → 成功/精益求精/失败/大失败
  *   4) 扣材料 + 扣资源（含技能消耗）
- *   5) 新配方 → keeper.forge() 按 ratio 生成原型 → 写入背包
+ *   5) 新配方 → keeper.forge() 生成品质原型 → 写入背包
  *      老配方 → 直接复用配方快照（一模一样，不重掷）
  *   6) 落盘配方 → 写回当前楼 → 状态栏立刻刷新
  *   7) 把「发生了什么」交给 core/injector.js，等玩家发送后贴在他那句话后面
@@ -526,7 +526,7 @@ export async function craftNow(o = {}) {
                 { 名称: spec.name, 品质: res.quality, 类型: spec.form || spec.slot || '' },
                 'bag', salt, o.pack,
                 // 生产只出「品质原型」：数值、词条与描述交给正文 AI 补全。
-                { ratio: res.ratio, slot: spec.slot || undefined, prototypeOnly: true }
+                { slot: spec.slot || undefined, prototypeOnly: true }
             );
             outName = spec.name;
             forged.count = Number(forged.count || 1);

@@ -224,18 +224,26 @@ export function lexRefs(unit) {
     });
     return out;
 }
+/** 词条数值：优先用正文里写出的绝对值，缺省才按等级查表。 */
+function refValue(ref) {
+    if (!ref) return 0;
+    const raw = ref.value != null ? ref.value : (ref.item && ref.item.value);
+    const explicit = Number(raw);
+    if (raw != null && raw !== '' && Number.isFinite(explicit)) return explicit;
+    return num(valueAt(ref.entry, ref.lv));
+}
 function lexValues(unit, hook) {
     return lexRefs(unit).filter(x => x.entry.hook === hook);
 }
 function lexSum(unit, hook) {
-    return lexValues(unit, hook).reduce((a, x) => a + num(valueAt(x.entry, x.lv)), 0);
+    return lexValues(unit, hook).reduce((a, x) => a + refValue(x), 0);
 }
 function attrBonus(unit, attr) {
     const key = attrKey(attr);
     return lexRefs(unit).reduce((a, x) => {
         if (x.entry.hook !== 'check_up' && x.entry.hook !== 'check_down') return a;
         if (attrKey(x.entry.attr) !== key) return a;
-        const v = num(valueAt(x.entry, x.lv));
+        const v = refValue(x);
         return a + (x.entry.hook === 'check_down' ? -v : v);
     }, 0);
 }
@@ -249,8 +257,9 @@ function statusAttrBonus(unit, attr) {
 }
 function statMods(unit) {
     const out = { hit: 0, eva: 0, init: 0, resist: 0, dmgIn: 0 };
-    lexRefs(unit).forEach(({ entry, lv }) => {
-        const v = num(valueAt(entry, lv));
+    lexRefs(unit).forEach(ref => {
+        const entry = ref.entry;
+        const v = refValue(ref);
         switch (entry.hook) {
             case 'hit_up': out.hit += v; break;
             case 'hit_down': out.hit -= v; break;
@@ -920,7 +929,7 @@ function hitValue(st, f, target, card) {
 function cardLexSum(card, hook) {
     return (card && card.lex || []).reduce((a, x) => {
         if (!x || !x.entry || x.entry.hook !== hook) return a;
-        return a + num(valueAt(x.entry, x.lv));
+        return a + refValue(x);
     }, 0);
 }
 function damageBase(actor, target, card, grade, targetCount) {

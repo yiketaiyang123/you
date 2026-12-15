@@ -36,7 +36,7 @@ export const ATTR_ELEM = {
 
 /* ---------------- 词条类型 / 符号 ---------------- */
 
-/** attr = 属性类（常驻）· status = 状态类（必须写时机+持续）· stack = 攻击附加 */
+/** attr = 属性类（常驻）· status = 状态类（必须写时机+持续）· stack = 攻击附加（常驻） */
 export const TYPES = ['attr', 'status', 'stack'];
 
 /* ============================================================================
@@ -177,21 +177,21 @@ const otherEntries = [
     },
     {
         id: 'TRUE_DMG', name: '真实伤害', cat: 'other', group: 'dmg',
-        type: 'status', sign: 'pos', hook: 'true_dmg',
+        type: 'stack', sign: 'pos', hook: 'true_dmg',
         slots: ['skill'], lvMin: 4, lvMax: 6, unit: 'pt',
         values: { 4: 80, 5: 190, 6: 450 },
         note: '无视减免与抗性的真实伤害。', doc: '§6.1',
     },
     {
         id: 'IGNORE_SHIELD', name: '忽盾', cat: 'other', group: 'dmg',
-        type: 'status', sign: 'pos', hook: 'ignore_shield',
+        type: 'stack', sign: 'pos', hook: 'ignore_shield',
         slots: ['weapon', 'skill'], lvMin: 4, lvMax: 6, unit: 'pct',
         values: { 4: 40, 5: 70, 6: 100 },
         note: '按百分比无视目标护盾。', doc: '§6.1',
     },
     {
         id: 'ARMOR_PEN', name: '破甲', cat: 'other', group: 'dmg',
-        type: 'status', sign: 'pos', hook: 'armor_pen',
+        type: 'stack', sign: 'pos', hook: 'armor_pen',
         slots: ['weapon', 'skill'], lvMin: 3, lvMax: 6, unit: 'pct',
         values: { 3: 15, 4: 25, 5: 35, 6: 50 },
         note: '按百分比削减目标防御。', doc: '§6.1',
@@ -265,10 +265,10 @@ const otherEntries = [
     },
     {
         id: 'FORTIFY', name: '坚固', cat: 'other', group: 'survive',
-        type: 'attr', sign: 'pos', hook: 'fortify',
-        slots: ['skill', 'armor'], lvMin: 1, lvMax: 6, unit: 'pct',
+        type: 'status', sign: 'pos', hook: 'fortify',
+        slots: ['skill'], lvMin: 1, lvMax: 6, unit: 'pct',
         values: { 1: 3, 2: 5, 3: 8, 4: 12, 5: 17, 6: 24 },
-        note: '减伤百分比。', doc: '§6.3',
+        note: '限时状态，减伤百分比；装备不得携带。', doc: '§6.3',
     },
     {
         id: 'BLOCK', name: '格挡', cat: 'other', group: 'survive',
@@ -318,7 +318,7 @@ const otherEntries = [
     /* §6.5 必中（1） */
     {
         id: 'SURE_HIT', name: '绝对命中', cat: 'other', group: 'sure',
-        type: 'status', sign: 'pos', hook: 'sure_hit',
+        type: 'stack', sign: 'pos', hook: 'sure_hit',
         slots: ['skill'], lvMin: 6, lvMax: 6, unit: 'flag',
         values: { 6: 1 },
         note: '该次攻击必定命中，跳过命中检定（等级只有 6）。', doc: '§6.5',
@@ -339,7 +339,12 @@ export function resolveLexRef(input) {
     const key = String(typeof input === 'string' ? input : input?.id || input?.name || '').trim();
     const entry = LEXICON_BY_ID.get(key) || LEXICON_BY_NAME.get(key);
     const lv = Number(input?.lv ?? 1);
-    return entry && Number.isInteger(lv) && usableAt(entry, lv) ? { id: entry.id, lv } : null;
+    if (!entry || !Number.isInteger(lv) || !usableAt(entry, lv)) return null;
+    const out = { id: entry.id, lv };
+    const raw = input && typeof input === 'object' ? input.value : undefined;
+    const explicit = Number(raw);
+    if (raw != null && raw !== '' && Number.isFinite(explicit)) out.value = explicit;
+    return out;
 }
 
 /** 按组取词条。 */

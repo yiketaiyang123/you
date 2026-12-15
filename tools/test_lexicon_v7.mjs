@@ -395,6 +395,10 @@ for (const entry of LEXICON) {
     eq(C.attrBonus(down, 'str'), -7, '力量检定− Lv4 = −7');
     const init = C.createFighter({ id: 'i', name: 'i', side: 'ally', attrs: flat(10), lex: [{ id: 'INIT_UP', lv: 6 }] });
     eq(C.statMods(init).init, 14, '先攻+ Lv6 = +14');
+    const exact = C.createFighter({ id: 'e', name: 'e', side: 'ally', attrs: flat(10),
+        lex: [{ id: 'CHECKUP_STR', lv: 3, value: 6 }, { id: 'INIT_UP', lv: 3, value: 4 }] });
+    eq(C.attrBonus(exact, 'str'), 6, '绝对属性值按写出的 6 结算，不按 3 级查表成 5');
+    eq(C.statMods(exact).init, 4, '绝对先攻值按写出的 4 结算');
 }
 
 /* ---------------------------------------------------------------- 5 */
