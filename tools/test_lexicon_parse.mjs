@@ -130,6 +130,15 @@ console.log('\n[4.2.1] 数值段 / 附加类 / 道具限时 / 绝对属性值');
     效果: '［自身］［常驻］［力量检定+6］',
   }, null);
   ok(parsed.lex.length === 1 && parsed.lex[0].value === 6, '装备绝对属性值不被等级查表覆盖', parsed.lex);
+  ok(parsed.lex[0].target === '自身', '词条保留所在行的目标（自身）', parsed.lex);
+
+  const twoTargets = parseItemProtocol({
+    效果: '［单体敌方］［命中时］［施加5级命中-］［持续2回合］\n［自身］［行动时］［获得2级坚固］［持续2回合］',
+  }, null);
+  const hitDown = twoTargets.lex.find(x => x.id === 'HIT_DOWN');
+  const fortify = twoTargets.lex.find(x => x.id === 'FORTIFY');
+  ok(hitDown && hitDown.target === '单体敌方' && fortify && fortify.target === '自身',
+    '多行效果的目标分别带到对应词条', twoTargets.lex);
 }
 
 console.log('\n[4.3] 业务校验：品质条数 / 基础值 / 被动目标');

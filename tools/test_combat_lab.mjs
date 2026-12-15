@@ -120,6 +120,20 @@ ok(units.hero.skills[0].lex.length === 6, '神话技能带 6 条词条', units.h
 ok(units.enemies[0].skills.length === 1 && units.enemies[0].skills[0].lex.length === 2,
     '敌人的优良技能带 2 条词条', units.enemies[0].skills.map(s => s.lex.length));
 
+// 默认角色必须按卡内角色生成 + 同品质中位武器/防具，不再手填超人属性。
+ok(units.hero.attrs.str === 5 && units.hero.attrs.agi === 5 && units.hero.attrs.con === 5
+    && units.hero.attrs.int === 4 && units.hero.attrs.spi === 4,
+    '默认主角五维 = Lv6 正常天赋 5/5/5/4/4', units.hero.attrs);
+ok(units.hero.hp.max === 1373 && units.hero.mp.max === 1000 && units.hero.sp.max === 1250,
+    '默认主角 HP/MP/SP = 资源公式 + 中位防具 HP', units.hero);
+ok(units.hero.atk === 65 && units.hero.def === 65 && units.hero.hit === 0 && units.hero.eva === 0,
+    '默认主角攻击/防御 = 中位装备，命中/闪避按优良装备表为 0', units.hero);
+ok(units.enemies[0].attrs.str === 5 && units.enemies[0].attrs.agi === 5 && units.enemies[0].attrs.con === 5
+    && units.enemies[0].attrs.int === 4 && units.enemies[0].attrs.spi === 3,
+    '默认敌人五维 = Lv5 正常天赋 5/5/5/4/3', units.enemies[0].attrs);
+ok(units.enemies[0].hp.max === 1372 && units.enemies[0].mp.max === 875 && units.enemies[0].sp.max === 1250,
+    '默认敌人资源按 Lv5 公式', units.enemies[0]);
+
 /* ---------- 7. 引擎能直接吃这批测试数据 ---------- */
 const f = createFighter({ ...units.hero, side: 'ally', pos: 1 });
 const cards = cardsOf(f);

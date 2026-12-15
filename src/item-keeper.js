@@ -1331,53 +1331,82 @@ const ItemKeeper = (function () {
      * 抠不到数值的纯叙事道具不进卡池——
      * 放进去也只能占一个动作槽空放，反而更差。
      */
+    function consumableCardOf(name, it, rec) {
+        if (!it || typeof it !== 'object') return null;
+        var slot = rec ? rec.slot : slotOf(it, 'bag', null);
+        if (slot !== 'consumable') return null;
+        var effTxt = (rec && rec.effectText) ? rec.effectText : effectTextOf(it);
+        var descTxt = String(fld(it, DESC_KEYS, '') || '');
+        var blob = effTxt + ' ' + descTxt;
+        var heal = Number((healthMatch(blob) || [])[1]) || 0;
+        var mm = blob.match(MANA_RE) || [];
+        var mp = Number(mm[1] || mm[2]) || 0;
+        var lex = Array.isArray(rec && rec.lex) ? rec.lex.slice() : [];
+        var dmg = 0, dmgType = '';
+        var dm;
+        ITEM_DMG_RE.lastIndex = 0;
+        while ((dm = ITEM_DMG_RE.exec(blob))) {
+            dmg += Number(dm[1]) || 0;
+            if (!dmgType) dmgType = dm[2];
+        }
+        if (dmg > 0) {
+            var tm = blob.match(ITEM_TARGET_RE);
+            var rm = blob.match(ITEM_RANGE_RE);
+            return {
+                name: name, kind: 'atk', item: true,
+                absoluteDamage: dmg, dmgType: dmgType || '物理',
+                target: tm ? tm[1] : '单体敌方',
+                range: rm ? Number(rm[1]) || 0 : 0,
+                lex: lex,
+                uses: countOf(it),
+                desc: descTxt,
+                effectText: effTxt,
+            };
+        }
+        if (!heal && !mp) return null;
+        return {
+            name: name, kind: 'heal', item: true,
+            heal: heal, mp: mp, sp: 0,
+            lex: lex,
+            uses: countOf(it),
+            desc: descTxt,
+            effectText: effTxt,
+        };
+    }
+
     function consumableCards(statData, items) {
         var buckets = readBuckets(statData);
         var out = [];
         Object.keys(buckets.bag).forEach(function (n) {
             var it = buckets.bag[n];
-            if (!it || typeof it !== 'object') return;
             var rec = items && items['bag:' + n];
-            var slot = rec ? rec.slot : slotOf(it, 'bag', null);
+            var card = consumableCardOf(n, it, rec);
+            if (card) out.push(card);
+        });
+        return out;
+    }
+
+    /**
+     * 正文 AI 现场生成的道具列表 → 战斗卡。
+     * 与背包消耗品共用同一套数值识别；只把能结算的物品放进卡池。
+     * 不补技能、不补装备：道具里没有能算出的效果就不生成卡。
+     */
+    function consumableCardsFromItems(list) {
+        if (!Array.isArray(list)) return [];
+        var out = [];
+        list.forEach(function (it) {
+            if (!it || typeof it !== 'object') return;
+            var name = String(fld(it, NAME_KEYS, '') || it.name || '').trim();
+            if (!name) return;
+            var slot = slotOf(it, 'bag', null);
             if (slot !== 'consumable') return;
-            var effTxt = (rec && rec.effectText) ? rec.effectText : effectTextOf(it);
-            var descTxt = String(fld(it, DESC_KEYS, '') || '');
-            var blob = effTxt + ' ' + descTxt;
-            var heal = Number((healthMatch(blob) || [])[1]) || 0;
-            var mm = blob.match(MANA_RE) || [];
-            var mp = Number(mm[1] || mm[2]) || 0;
-            var lex = Array.isArray(rec && rec.lex) ? rec.lex.slice() : [];
-            var dmg = 0, dmgType = '';
-            var dm;
-            ITEM_DMG_RE.lastIndex = 0;
-            while ((dm = ITEM_DMG_RE.exec(blob))) {
-                dmg += Number(dm[1]) || 0;
-                if (!dmgType) dmgType = dm[2];
-            }
-            if (dmg > 0) {
-                var tm = blob.match(ITEM_TARGET_RE);
-                var rm = blob.match(ITEM_RANGE_RE);
-                out.push({
-                    name: n, kind: 'atk', item: true,
-                    absoluteDamage: dmg, dmgType: dmgType || '物理',
-                    target: tm ? tm[1] : '单体敌方',
-                    range: rm ? Number(rm[1]) || 0 : 0,
-                    lex: lex,
-                    uses: countOf(it),
-                    desc: descTxt,
-                    effectText: effTxt,
-                });
-                return;
-            }
-            if (!heal && !mp) return;
-            out.push({
-                name: n, kind: 'heal', item: true,
-                heal: heal, mp: mp, sp: 0,
-                lex: lex,
-                uses: countOf(it),
-                desc: descTxt,
-                effectText: effTxt,
-            });
+            var rec = {
+                slot: 'consumable',
+                effectText: effectTextOf(it),
+                lex: parseItemProtocol(it, null).lex,
+            };
+            var card = consumableCardOf(name, it, rec);
+            if (card) out.push(card);
         });
         return out;
     }
@@ -2018,6 +2047,7 @@ const ItemKeeper = (function () {
         healthMatch: healthMatch,
         manaMatch: text => text.match(MANA_RE),
         consumableCards: consumableCards,
+        consumableCardsFromItems: consumableCardsFromItems,
         consumeFromBag: consumeFromBag,
         addToBag: addToBag,
         countOf: countOf,
@@ -2044,6 +2074,7 @@ export const equipItem = ItemKeeper.equipItem;
 export const unequipItem = ItemKeeper.unequipItem;
 export const useItem = ItemKeeper.useItem;
 export const consumableCards = ItemKeeper.consumableCards;
+export const consumableCardsFromItems = ItemKeeper.consumableCardsFromItems;
 export const consumeFromBag = ItemKeeper.consumeFromBag;
 export const addToBag = ItemKeeper.addToBag;
 export const countOf = ItemKeeper.countOf;

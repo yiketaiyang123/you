@@ -260,7 +260,7 @@ export function relationRoster(sd, choices={}) {
     });
 }
 
-function readSkills(member) {
+export function readSkills(member) {
     var raw = pick(member, ['技能', '技能栏', '功法', '法术', 'skills', 'abilities']);
     if (!raw) return [];
     const out = [];
@@ -286,7 +286,8 @@ function readSkills(member) {
         skill.domain = s.domain;
         skill.effectText = s.effectText || (typeof s['效果'] === 'string' ? s['效果'] : '');
         skill.desc = s.描述 || s.desc || '';
-        if (s.效果 && typeof s.效果==='object') skill.effectText = Object.entries(s.效果).map(([k,v])=>k+'：'+v).join('；');
+        if (Array.isArray(s.效果)) skill.effectText = s.效果.map(String).join('\n');
+        else if (s.效果 && typeof s.效果==='object') skill.effectText = Object.entries(s.效果).map(([k,v])=>k+'：'+v).join('；');
         out.push(Object.assign(skill,skillFields(s)));
     }
     return out.slice(0, 8);

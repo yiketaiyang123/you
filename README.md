@@ -1,6 +1,6 @@
 # 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.22.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.1**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.22.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.2**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
 >
 > **当前阶段口径（2026-12-13，先读）**
 > - 只服务**命定西幻**这张卡；五维固定为 **力量 / 敏捷 / 体质 / 智力 / 精神**，不再使用“本世界原词/任意属性”。

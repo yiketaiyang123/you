@@ -393,19 +393,27 @@ export function parseItemProtocol(item, lexicon) {
     const unknown = [];
     const seen = {};
     stringsOf(item).forEach(text => {
-        const segs = segmentsOf(text);
-        segs.forEach(seg => {
-            const p = parseSegment(seg, index);
-            if (!p) {
-                // 只把「像词条但没认出来」的段记进 unknown，纯对象/时机段不记
-                const cls = classifySegment(seg);
-                if (!cls || cls.kind === 'other') unknown.push(seg);
-                return;
-            }
-            const key = p.id + ':' + p.lv;
-            if (seen[key]) return;
-            seen[key] = true;
-            lex.push({ id: p.id, lv: p.lv, value: p.value, raw: p.raw, entry: p.entry });
+        // 每行单独处理，才能把这一行的对象段带到词条上。
+        // 引擎用 target 判断自身增益与敌方减益；丢了这个字段，
+        // 同一个技能的「［自身］获得」会被当成给敌人的效果。
+        String(text).split(/\r?\n/).forEach(line => {
+            const segs = segmentsOf(line);
+            const targetSeg = segs.find(seg => TARGET_RE.test(seg));
+            segs.forEach(seg => {
+                const p = parseSegment(seg, index);
+                if (!p) {
+                    // 只把「像词条但没认出来」的段记进 unknown，纯对象/时机段不记
+                    const cls = classifySegment(seg);
+                    if (!cls || cls.kind === 'other') unknown.push(seg);
+                    return;
+                }
+                const key = p.id + ':' + p.lv;
+                if (seen[key]) return;
+                seen[key] = true;
+                const item = { id: p.id, lv: p.lv, value: p.value, raw: p.raw, entry: p.entry };
+                if (targetSeg) item.target = targetSeg;
+                lex.push(item);
+            });
         });
     });
     const mods = [], effects = [];
@@ -414,15 +422,19 @@ export function parseItemProtocol(item, lexicon) {
         if (!e) return;
         const text = e.name + ' ' + (x.value == null ? '' : x.value);
         if (e.type === 'status' || e.hook === 'dot_pct' || e.hook === 'guard_shield' || e.hook === 'guard_heal') {
-            effects.push({ id: e.id, lexId: e.id, lv: x.lv, name: e.name, text, value: x.value });
+            effects.push({ id: e.id, lexId: e.id, lv: x.lv, name: e.name, text, value: x.value, target: x.target });
         } else {
-            mods.push({ id: 'lex.' + e.id, lexId: e.id, lv: x.lv, text, value: x.value, scope: 'lex' });
+            mods.push({ id: 'lex.' + e.id, lexId: e.id, lv: x.lv, text, value: x.value, target: x.target, scope: 'lex' });
         }
     });
     const validation = validateItemProtocol(item, lexicon);
     const business = validateItemBusiness(item, lexicon);
     return {
-        lex: lex.map(x => ({ id: x.id, lv: x.lv, value: x.value })),
+        lex: lex.map(x => {
+            const out = { id: x.id, lv: x.lv, value: x.value };
+            if (x.target) out.target = x.target;
+            return out;
+        }),
         mods, effects, unknown,
         issues: validation.issues,
         validation,

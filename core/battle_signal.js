@@ -1,21 +1,27 @@
 /**
- * core/battle_signal.js — BATTLE_SIGNAL 解析与敌人数值夹紧（P1-4）
+ * core/battle_signal.js — BATTLE_SIGNAL 解析与完整敌人面板（P1-4）
  * ============================================================================
- * 协议（见 docs/战斗桥接协议_v1.0.md）约定：正文 AI 在「交手前」停笔，并在最后一行
- * 输出机器可读信号：
+ * 协议（见 prompts/source/bridge_combat.txt）约定：正文 AI 在「交手前」停笔，并在最后一行
+ * 输出机器可读信号。v1.2 起，敌人/临时友方带完整角色面板（属性、资源、技能、装备、
+ * 道具），因为这些本来就在角色卡的 <char_info> 生成规则里：
  *
- *   <!-- BATTLE_SIGNAL: {"foes":[{"name":"灰骨守卫","level":3,"count":2}]} -->
+ *   <!-- BATTLE_SIGNAL: {"foes":[{"name":"灰骨守卫","level":3,"属性":{...},"资源":{...},"技能":[...],"装备":[...],"道具":[...]}]} -->
  *
- * 这个模块只做三件事，纯函数、不碰宿主、不调 AI：
+ * 这个模块只做五件事，纯函数、不碰宿主、不调 AI：
  *   1) 从一段正文里把信号抠出来（只认最后一个，与 MAP_SIGNAL 同规矩）
- *   2) 校验字段（名字/等级/数量/技能），坏字段给可读原因而不是抛异常
- *   3) 按层级把数值夹进基准区间 —— AI 给多少写多少会让战斗失衡
+ *   2) 校验字段（名字/等级/数量），坏字段给可读原因而不是抛异常
+ *   3) 识别角色生成面板的中英文键（属性/资源/技能/装备/道具）
+ *   4) 把技能、装备、道具接进引擎能直接吃的数据；不替 AI 造武器/技能/道具
+ *   5) 只有缺少五维的旧信号才按层级基准兜底
  *
- * 为什么必须夹紧：协议允许 AI 按世界背景生成敌人，模型很容易把「精英怪」写成
- * 9999 攻。夹紧之后既尊重它的设定（名字/技能/大致强度），又不会一回合秒人。
- * 数值区间是《核心数值总表》的层级刻度；换卡后层级系数由世界规则包决定，
- * 这里只管「同一层级内的合理范围」。
+ * 带完整面板的敌人按面板结算（不再按旧 BANDS 夹紧）；这样角色的装备、技能和资源
+ * 不会和角色生成结果打架。缺五维的旧信号仍保留旧的层级兜底，避免兼容路径突然失效。
  */
+
+import ItemKeeper from '../src/item-keeper.js';
+import { parseItemProtocol } from '../src/lexicon_parse.js';
+import { readSkills } from './party.js';
+import { ATTRS, attrsForLevel, poolsFor } from '../src/core_numbers.js';
 
 /** 文档里信号的起始标记。改字必须同步 ui/hide 与 st_adapter 的剥离正则。 */
 export const MARK = 'BATTLE_SIGNAL';
@@ -40,7 +46,6 @@ export const BANDS = {
 };
 
 function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
-function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
 function toInt(v, dflt) {
     const n = Number(v);
     return Number.isFinite(n) ? Math.round(n) : dflt;
@@ -78,21 +83,182 @@ function clampStat(value, base, label, name, warnings) {
     return out;
 }
 
-/** 属性名归一：语义键（str/agi…）与中文五维/任意词都收，值夹进 1..(base×3)。 */
-function clampAttrs(raw, base, name, warnings) {
-    if (!isObj(raw)) return null;
-    const out = {};
-    const cap = Math.max(6, Math.round(base * 3));
-    Object.keys(raw).forEach(k => {
-        const v = Number(raw[k]);
-        if (!Number.isFinite(v)) return;
-        const c = clamp(Math.round(v), 1, cap);
-        if (c !== Math.round(v)) {
-            warnings.push(name + ' 的属性「' + k + '」' + v + ' 超出 [' + 1 + ',' + cap + ']，已夹紧为 ' + c);
+/* ------------------------------------------------------------------ 完整角色面板 */
+
+const ATTR_ALIASES = {
+    str: ['str', '力量', 'strength'],
+    agi: ['agi', '敏捷', 'agility'],
+    con: ['con', '体质', 'constitution'],
+    int: ['int', '智力', 'intelligence'],
+    spi: ['spi', 'per', '精神', 'spirit'],
+};
+const POOL_ALIASES = {
+    hp: ['hp', 'HP', '生命', '生命值'],
+    mp: ['mp', 'MP', '法力', '法力值', '魔力', '灵力'],
+    sp: ['sp', 'SP', '体力', '体力值', '耐力', '精力'],
+};
+const KNOWN_TARGETS = new Set(['自身', '单体敌方', '2名敌方', '3名敌方', '全体敌方', '单体友方', '全体友方', '环境']);
+
+/** 面板里的数值可能写成「基础3+层级1+分配1=5」，也可能直接是 5。 */
+function panelNumber(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (v == null) return null;
+    if (typeof v === 'object') {
+        for (const k of ['total', 'value', 'max', 'cur', '合计', '总计', '总', '最终', '结果']) {
+            if (v[k] != null) {
+                const n = panelNumber(v[k]);
+                if (n != null) return n;
+            }
         }
-        out[k] = c;
+        return null;
+    }
+    let s = String(v).trim();
+    if (!s) return null;
+    const eq = s.lastIndexOf('=');
+    if (eq >= 0) s = s.slice(eq + 1);
+    const m = s.match(/-?\d+(?:\.\d+)?/g);
+    if (!m) return null;
+    const n = Number(m[m.length - 1]);
+    return Number.isFinite(n) ? n : null;
+}
+
+function readSignalAttrs(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const out = {};
+    let any = false;
+    ATTRS.forEach(k => {
+        const key = Object.keys(raw).find(x => ATTR_ALIASES[k].includes(x));
+        if (!key) return;
+        const n = panelNumber(raw[key]);
+        if (n == null) return;
+        out[k] = Math.max(0, n);
+        any = true;
     });
-    return Object.keys(out).length ? out : null;
+    if (!any) return null;
+    ATTRS.forEach(k => { if (out[k] == null) out[k] = 0; });
+    return out;
+}
+
+function readPoolValue(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (v && typeof v === 'object') {
+        const n = panelNumber(v.max != null ? v.max : (v.cur != null ? v.cur : v['上限'] != null ? v['上限'] : v['当前']));
+        return n;
+    }
+    return panelNumber(v);
+}
+
+function readSignalResources(f) {
+    const out = { hp: null, mp: null, sp: null };
+    const res = (f && (f.资源 || f.resources)) || null;
+    Object.keys(POOL_ALIASES).forEach(k => {
+        const keys = POOL_ALIASES[k];
+        let v;
+        if (res && typeof res === 'object') v = keys.find(x => res[x] !== undefined);
+        if (v !== undefined) out[k] = readPoolValue(res[v]);
+        if (out[k] == null) {
+            const top = keys.find(x => f && f[x] !== undefined);
+            if (top !== undefined) out[k] = readPoolValue(f[top]);
+        }
+    });
+    return out;
+}
+
+function readList(raw) {
+    if (Array.isArray(raw)) {
+        return raw.map(x => (typeof x === 'string' ? { 名称: x } : x)).filter(x => x && typeof x === 'object');
+    }
+    if (!raw || typeof raw !== 'object') return [];
+    return Object.keys(raw).map(k => {
+        const v = raw[k];
+        if (!v || typeof v !== 'object') return typeof v === 'string' ? { 名称: k, 类型: v } : null;
+        const o = Object.assign({}, v);
+        if (!o.name && !o.名称 && !o.姓名) o.名称 = k;
+        return o;
+    }).filter(Boolean);
+}
+
+function tagsOf(it) {
+    const t = it && (it.标签 !== undefined ? it.标签 : it.tags);
+    if (t == null) return [];
+    if (Array.isArray(t)) return t.map(String);
+    if (typeof t === 'object') return Object.keys(t).map(k => k + ':' + t[k]);
+    return [String(t)];
+}
+
+function readTaggedNumber(it, names) {
+    for (const n of names) {
+        if (it && it[n] !== undefined) {
+            const v = panelNumber(it[n]);
+            if (v != null) return v;
+        }
+    }
+    for (const tag of tagsOf(it)) {
+        for (const n of names) {
+            const m = String(tag).match(new RegExp(n + '\\s*[:：]?\\s*([+-]?\\d+(?:\\.\\d+)?)'));
+            if (m) return Number(m[1]) || 0;
+        }
+    }
+    return 0;
+}
+
+/** 装备：基础攻防从标签/字段读，词条从协议效果读；不替 AI 造任何装备。 */
+function readSignalEquipment(f) {
+    const list = readList(f && (f.equipment !== undefined ? f.equipment : (f.equip !== undefined ? f.equip : f.装备)));
+    let atk = 0, def = 0, hit = 0, eva = 0;
+    const lex = [];
+    list.forEach(it => {
+        const slot = ItemKeeper.slotOf(it, 'equip', null);
+        const base = ItemKeeper.cardBaseOf(it, slot) || {};
+        atk += Number(base.atk) || 0;
+        def += Number(base.def) || 0;
+        hit += readTaggedNumber(it, ['命中', 'hit']);
+        eva += readTaggedNumber(it, ['闪避', 'eva']);
+        parseItemProtocol(it, null).lex.forEach(x => lex.push(x));
+    });
+    return { list, atk, def, hit, eva, lex };
+}
+
+function effectTargets(text) {
+    return [...String(text || '').matchAll(/[［\[]\s*(自身|单体敌方|2名敌方|3名敌方|全体敌方|单体友方|全体友方|环境)\s*[］\]]/g)]
+        .map(m => m[1]);
+}
+
+function enrichSignalSkill(skill) {
+    if (!skill || typeof skill !== 'object') return skill;
+    const eff = String(skill.effectText || '');
+    const tags = tagsOf(skill).join(' ');
+    if (!skill.dmgType) {
+        const m = (eff + ' ' + tags).match(/(物理|灼热|冰冷|锐风|磐岩|幽冥|精神)\s*伤害?/);
+        if (m) skill.dmgType = m[1];
+    }
+    if (!KNOWN_TARGETS.has(String(skill.target || '').trim())) {
+        const ts = effectTargets(eff);
+        const pick = ts.find(t => t !== '自身') || ts[0];
+        if (pick) skill.target = pick;
+        else if (skill.passive) skill.target = '自身';
+        else if (skill.kind === 'atk') skill.target = '单体敌方';
+        else if (/治疗|增益/.test(tags)) skill.target = '单体友方';
+        else if (/伤害|减益|控制/.test(tags)) skill.target = '单体敌方';
+    }
+    if (!skill.kind && !skill.passive) {
+        skill.kind = (Number(skill.power) > 0 || /伤害/.test(tags) || /伤害/.test(eff)) ? 'atk' : 'act';
+    }
+    return skill;
+}
+
+function readSignalSkills(f) {
+    const raw = f && (f.skills !== undefined ? f.skills : f.技能);
+    if (!raw) return [];
+    const bag = (Array.isArray(raw) || typeof raw === 'object') ? raw : [raw];
+    const list = readSkills({ skills: bag });
+    list.forEach(enrichSignalSkill);
+    return list;
+}
+
+function readSignalItems(f) {
+    const raw = f && (f.items !== undefined ? f.items : (f.道具 !== undefined ? f.道具 : f.物品));
+    return ItemKeeper.consumableCardsFromItems(readList(raw));
 }
 
 /* ------------------------------------------------------------------ 抽取 */
@@ -121,57 +287,68 @@ export function lastSignalBody(text) {
 /* ------------------------------------------------------------------ 解析 */
 
 /**
- * 解析单个单位（敌人与临时友方共用同一套夹紧规则）。
+ * 解析单个单位（敌人与临时友方共用同一套规则）。
  *
- * 为什么友方也要夹紧：临时帮手同样是 AI 现场编的，模型很容易写出「精灵女王
- * 一击 9999」。夹紧之后既尊重它的设定，又不会让玩家看着队友秒杀全场。
+ * 带完整五维/资源面板时按 AI 给的角色面板结算；装备、技能、道具只从信号读，
+ * 缺了就为空，不在引擎里凭空生成。完全没有五维的旧信号才按旧层级基准兜底。
  *
  * @returns {{unit:object, count:number}|null}
  */
 function parseUnit(f, idx, label, side, warnings, errors) {
     if (!isObj(f)) { errors.push(label + '[' + idx + '] 不是对象'); return null; }
-    const name = String(f.name == null ? '' : f.name).trim().slice(0, 24);
+    const rawName = f.name !== undefined ? f.name : (f['名称'] !== undefined ? f['名称'] : f['姓名']);
+    const name = String(rawName == null ? '' : rawName).trim().slice(0, 24);
     if (!name) { errors.push(label + '[' + idx + '] 缺少 name'); return null; }
 
     // 等级：优先 level；只有 tier（境界体系）时按「一层 4 级」折算
-    let level = toInt(f.level, 0);
-    if (!level && isNum(Number(f.tier))) level = clamp(toInt(f.tier, 1), 1, 25) * 4 - 3;
+    let level = toInt(f.level !== undefined ? f.level : f['等级'], 0);
+    const tierRaw = f.tier !== undefined ? f.tier : f['生命层级'];
+    if (!level && tierRaw != null) {
+        const mt = String(tierRaw).match(/\d+/);
+        const t = toInt(mt ? mt[0] : tierRaw, 0);
+        if (t > 0) level = clamp(t, 1, 25) * 4 - 3;
+    }
     level = clamp(level || 1, 1, 99);
 
     const count = clamp(toInt(f.count, 1), 1, MAX_COUNT);
     const band = bandOf(level);
 
-    // 战斗数据：给什么用什么，但夹进基准区间
-    const hp = clampStat(f.hp, band.hp, 'HP', name, warnings);
-    const atk = clampStat(f.atk, band.atk, '攻击', name, warnings);
-    const def = clampStat(f.def, band.def, '防御', name, warnings);
-    let attrs = clampAttrs(f.attrs, Math.max(8, Math.round(atk / 3)), name, warnings);
+    const fullAttrs = readSignalAttrs(f.attrs !== undefined ? f.attrs : f['属性']);
+    const res = readSignalResources(f);
+    const equipment = readSignalEquipment(f);
+    const skills = readSignalSkills(f);
+    const items = readSignalItems(f);
+    const autoPools = poolsFor(fullAttrs || attrsForLevel(level, 'normal'), level);
 
-    // 必须给一份 attrs：startBattle 的规矩是「没有 attrs 就走 suggestEnemy 推」，
-    // 而 suggestEnemy 会把 hp 当数字用（我们这里是 {cur,max}），
-    // 结果就把夹紧过的数值全丢掉、重算一遍。给上 attrs 才能保住信号里的数。
-    if (!attrs) {
-        const b = Math.round(8 + Math.ceil(level / 4) * 4);
-        attrs = {
-            str: b, agi: Math.max(1, b - 2), con: Math.max(1, b - 1),
-            int: Math.max(4, b - 6), spi: Math.max(4, b - 5),
-        };
+    // 信号带了完整面板（至少带五维）时，以 AI/角色生成面板为准，不再按旧基准夹紧；
+    // 没带五维的旧信号保留原来的兜底，避免兼容路径突然失效。
+    let attrs, hp, mp, sp, atk, def, hit, eva;
+    if (fullAttrs) {
+        attrs = fullAttrs;
+        hp = res.hp != null ? res.hp : autoPools.hp;
+        mp = res.mp != null ? res.mp : autoPools.mp;
+        sp = res.sp != null ? res.sp : autoPools.sp;
+        atk = f.atk !== undefined ? panelNumber(f.atk) : (f['攻击'] !== undefined ? panelNumber(f['攻击']) : null);
+        def = f.def !== undefined ? panelNumber(f.def) : (f['防御'] !== undefined ? panelNumber(f['防御']) : null);
+        hit = f.hit !== undefined ? panelNumber(f.hit) : (f['命中'] !== undefined ? panelNumber(f['命中']) : null);
+        eva = f.eva !== undefined ? panelNumber(f.eva) : (f['闪避'] !== undefined ? panelNumber(f['闪避']) : null);
+        atk = atk != null ? atk : equipment.atk;
+        def = def != null ? def : equipment.def;
+        hit = hit != null ? hit : equipment.hit;
+        eva = eva != null ? eva : equipment.eva;
+        hp = Math.max(1, hp);
+        mp = Math.max(0, mp);
+        sp = Math.max(0, sp);
+        atk = Math.max(0, atk);
+        def = Math.max(0, def);
+        hit = Math.max(0, hit);
+        eva = Math.max(0, eva);
+    } else {
+        hp = clampStat(f.hp, band.hp, 'HP', name, warnings);
+        atk = clampStat(f.atk, band.atk, '攻击', name, warnings);
+        def = clampStat(f.def, band.def, '防御', name, warnings);
+        attrs = attrsForLevel(level, 'normal');
     }
-
-    const skills = Array.isArray(f.skills)
-        ? f.skills.slice(0, 8).map(s => {
-            if (typeof s === 'string') return { name: s };
-            if (!isObj(s)) return null;
-            const o = { name: String(s.name == null ? '' : s.name).trim().slice(0, 20) };
-            if (!o.name) return null;
-            if (Number.isFinite(Number(s.power))) o.power = Math.max(0, Math.round(Number(s.power)));
-            if (s.kind === 'act' || s.kind === '动作') o.kind = 'act';
-            // 只给演出传元素，保留信号原有的伤害计算规则。
-            const element = s.element || s.dmgType || s.attr;
-            if (typeof element === 'string') o.visualElement = element.slice(0, 12);
-            return o;
-        }).filter(Boolean)
-        : [];
 
     const unit = {
         name, level,
@@ -180,10 +357,18 @@ function parseUnit(f, idx, label, side, warnings, errors) {
         atk, def,
         attrs,
         hp: { cur: hp, max: hp },
+        lex: equipment.lex,
         skills,
+        items,
+        equipment: equipment.list,
     };
+    if (fullAttrs) {
+        unit.mp = { cur: mp, max: mp };
+        unit.sp = { cur: sp, max: sp };
+        unit.hit = hit;
+        unit.eva = eva;
+    }
     if (f.boss === true || f.isBoss === true) unit.boss = true;
-    if (isObj(f.items)) unit.items = f.items;
     return { unit, count };
 }
 
@@ -213,7 +398,7 @@ function expandUnits(list, label, side, sink, max, warnings, errors) {
 /* ------------------------------------------------------------------ 解析 */
 
 /**
- * 解析一段 BATTLE_SIGNAL JSON，并展开 count、夹紧数值。
+ * 解析一段 BATTLE_SIGNAL JSON，并展开 count、归一完整角色面板。
  *
  * v2.17 起支持 `friends`（剧情中临时帮玩家的角色，AI 现场生成）：
  *   <!-- BATTLE_SIGNAL: {"friends":[{"name":"游侠 凯","level":5}],"foes":[…]}
@@ -221,7 +406,7 @@ function expandUnits(list, label, side, sink, max, warnings, errors) {
  * 不走这里 —— 否则同一批人会算两遍。
  *
  * @param {string} body 信号 JSON 原文（不含 <!-- -->）
- * @param {object} [pack] 世界规则包（只用来判断「有没有层级刻度」，数值夹紧用内置基准）
+ * @param {object} [pack] 世界规则包（保留给旧调用；层级/夹紧仍走内置表）
  * @returns {{ok:boolean, enemies:Array, allies:Array, errors:string[], warnings:string[], raw:string}}
  */
 export function parseSignalBody(body, pack) {

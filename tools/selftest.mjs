@@ -420,12 +420,14 @@ test('战斗桥接协议已独立：地图协议不得再含战斗段', () => {
     assert.ok(combat.includes('BATTLE_SIGNAL'));
     assert.ok(combat.includes('<战斗数据与结果>'));
     assert.ok(combat.includes('<action_info>'), '必须明确「有战报就别再输出 action_info」');
-    assert.ok(combat.includes('夹紧'), '必须说明虚报数值无效');
+    assert.ok(combat.includes('属性') && combat.includes('技能') && combat.includes('装备') && combat.includes('道具'), '必须要求敌人信号带上完整战斗面板');
     const m = combat.match(/<!--\s*BATTLE_SIGNAL:\s*(\{[\s\S]*?\})\s*-->/);
     assert.ok(m, '协议里要有可复制的信号样例');
     const json = JSON.parse(m[1]);
     assert.ok(Array.isArray(json.foes) && json.foes.length, '样例含 foes 数组');
     assert.ok(json.foes[0].name, '样例敌人有 name');
+    assert.ok(json.foes[0]['属性'] && json.foes[0]['资源'] && json.foes[0]['技能'] && json.foes[0]['装备'] && json.foes[0]['道具'],
+        '样例敌人带属性/资源/技能/装备/道具');
 });
 
 test('战斗协议跟着模块开关走：关掉就不再维持', () => {
@@ -1599,7 +1601,7 @@ test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物',
     // 引导页曾把「战斗结算 / 生产制造」标成"规划中"，而它们 v2.0 就已开放。
     assert.ok(!readText('ui/onboarding.js').includes("planned('战斗结算'"), '引导页不应再把战斗标成规划中');
     assert.ok(!readText('ui/onboarding.js').includes("planned('生产制造'"), '引导页不应再把生产标成规划中');
-    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.1', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }
@@ -1667,7 +1669,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.1)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.1)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);

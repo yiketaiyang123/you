@@ -13,6 +13,7 @@ import {
     bandOf, tierIndex, setPendingEncounter, getPendingEncounter, clearPendingEncounter,
     BANDS, MAX_UNITS,
 } from '../core/battle_signal.js';
+import { createFighter, cardsOf } from '../src/combat-v7.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m, x) => {
@@ -153,6 +154,128 @@ group('[7] 技能字段');
     eq(sk[0].power, 120, '威力保留');
     eq(sk[1].kind, 'act', '动作技标记保留');
     eq(sk[2].name, '普通攻击', '字符串技能转成 {name}');
+}
+
+group('[7b] 完整角色面板：属性/资源/技能/装备/道具全部识别');
+{
+    const r = parseSignalBody(JSON.stringify({
+        foes: [{
+            name: '灰骨守卫', level: 6, count: 1,
+            属性: { 力量: 5, 敏捷: 5, 体质: 5, 智力: 4, 精神: 4 },
+            资源: { HP: 1373, MP: 1000, SP: 1250 },
+            技能: [
+                {
+                    名称: '断骨突刺', 品质: '普通', 类型: '主动', 消耗: '攻击: 20 MP',
+                    标签: ['力量', '单体敌方', '伤害', '威力: 160'],
+                    效果: ['［单体敌方］［命中时］［100%物理伤害］', '［自身］［行动时］［获得2级坚固］［持续2回合］'],
+                    描述: '骨刀直刺。',
+                },
+                {
+                    名称: '骨甲护体', 品质: '普通', 类型: '被动',
+                    效果: ['［自身］［常驻］［力量检定+5］'],
+                    描述: '骨架护体。',
+                },
+            ],
+            装备: [
+                {
+                    名称: '锈骨刀', 品质: '普通', 类型: '单手剑',
+                    标签: ['攻击: 65', '命中: 2'],
+                    效果: ['［自身］［常驻］［附加3级额外固定伤害］'],
+                    描述: '卷刃的骨刀。', 位置: '右手',
+                },
+                {
+                    名称: '骨甲', 品质: '普通', 类型: '重甲',
+                    标签: ['防御: 65', '闪避: 3'],
+                    效果: ['［自身］［常驻］［获得2级坚固］'],
+                    描述: '粗制骨甲。', 位置: '躯干',
+                },
+            ],
+            道具: [
+                {
+                    名称: '霜爆瓶', 品质: '稀有', 类型: '消耗品', 数量: 2, 标签: [],
+                    效果: ['对［2名敌方］［使用后］造成［900点冰冷伤害］'],
+                    描述: '一碰就炸的冰瓶。',
+                },
+            ],
+        }],
+    }));
+    ok(r.ok, '完整面板信号解析成功', r.errors);
+    const e = r.enemies[0];
+    eq(e.attrs.str, 5, '属性按角色面板读取');
+    eq(e.attrs.spi, 4, '中文字段属性也能读');
+    eq(e.hp.max, 1373, 'HP 用信号面板（不再夹到旧基准）');
+    eq(e.mp.max, 1000, 'MP 读入');
+    eq(e.sp.max, 1250, 'SP 读入');
+    eq(e.atk, 65, '攻击从武器标签读入');
+    eq(e.def, 65, '防御从防具标签读入');
+    eq(e.hit, 2, '命中标签读入');
+    eq(e.eva, 3, '闪避标签读入');
+    eq(e.equipment.length, 2, '装备保留');
+    eq(e.skills.length, 2, '技能保留主动/被动');
+    eq(e.skills[0].power, 160, '技能威力读入');
+    eq(e.skills[0].cost.mp, 20, '技能消耗读入');
+    eq(e.skills[0].target, '单体敌方', '技能主目标保留');
+    eq(e.skills[0].dmgType, '物理', '伤害类型识别');
+    ok(e.skills[0].lex.some(x => x.id === 'FORTIFY' && x.target === '自身'), '技能自身词条目标保留');
+    eq(e.skills[1].passive, true, '被动技能标记');
+    eq(e.lex.length, 2, '装备词条进入单位词条');
+    ok(e.lex.some(x => x.id === 'FLAT_DMG' && x.target === '自身'), '装备词条目标保留');
+    eq(e.items.length, 1, '道具转成战斗物品卡');
+    eq(e.items[0].name, '霜爆瓶', '攻击道具名称');
+    eq(e.items[0].absoluteDamage, 900, '攻击道具绝对伤害识别');
+    eq(e.items[0].uses, 2, '攻击道具数量');
+    const f = createFighter({ ...e, side: 'enemy' });
+    const cards = cardsOf(f);
+    ok(cards.some(c => c.name === '断骨突刺'), '技能进入卡池');
+    ok(cards.some(c => c.name === '霜爆瓶' && c.absoluteDamage === 900), '道具进入卡池');
+    ok(f.lex.some(x => x.id === 'CHECKUP_STR'), '被动技能词条进入单位');
+}
+
+group('[7c] 完整面板自己带能结算的内容，引擎不替敌人造技能装备');
+{
+    const r = parseSignalBody(JSON.stringify({
+        foes: [{
+            name: '空手木桩', level: 6,
+            属性: { str: 5, agi: 5, con: 5, int: 4, spi: 4 },
+            资源: { HP: 1023, MP: 1000, SP: 1250 },
+            技能: [], 装备: [], 道具: [],
+        }],
+    }));
+    ok(r.ok, '空数组面板能解析', r.errors);
+    const e = r.enemies[0];
+    eq(e.skills.length, 0, '没有技能');
+    eq(e.equipment.length, 0, '没有装备');
+    eq(e.items.length, 0, '没有道具');
+    eq(e.atk, 0, '没有装备不凭空给攻击');
+    eq(e.def, 0, '没有装备不凭空给防御');
+    eq(e.hit, 0, '没有装备不凭空给命中');
+    eq(e.eva, 0, '没有装备不凭空给闪避');
+}
+
+group('[7d] 角色生成面板的中文键与算式也能识别');
+{
+    const r = parseSignalBody(JSON.stringify({
+        foes: [{
+            姓名: '骨甲卫士', 等级: 6,
+            属性: {
+                力量: '基础3 + 层级1 + 分配1 = 5',
+                敏捷: '基础3 + 层级1 + 分配1 = 5',
+                体质: '基础3 + 层级1 + 分配1 = 5',
+                智力: '基础2 + 层级1 + 分配1 = 4',
+                精神: '基础2 + 层级1 + 分配1 = 4',
+            },
+            资源: { HP: '1373', MP: '1000', SP: '1250' },
+            技能: [], 装备: [], 道具: [],
+        }],
+    }));
+    ok(r.ok, '中文键/算式信号能解析', r.errors);
+    const e = r.enemies[0];
+    eq(e.name, '骨甲卫士', '姓名键当作 name');
+    eq(e.level, 6, '等级键');
+    eq(e.attrs.str, 5, '属性算式取最后结果');
+    eq(e.hp.max, 1373, '资源字符串转数字');
+    eq(e.mp.max, 1000, 'MP 字符串');
+    eq(e.sp.max, 1250, 'SP 字符串');
 }
 
 /* ---------------------------------------------------------------- 5 待战 */

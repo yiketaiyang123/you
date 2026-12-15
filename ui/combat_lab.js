@@ -19,6 +19,7 @@ import {
     describeValue, effectLinesOf, validateBuild, buildSkill, randomLex, toLines, optionsFor,
 } from '../src/lexicon_build.js';
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
+import { attrsForLevel, poolsFor, EQUIP_ATKDEF, EQUIP_HP, EQUIP_CHECK } from '../src/core_numbers.js';
 
 /** 与 core/combat_link.js 的 MAX_ALLIES 一致：超出会被接线层按顺序截断。 */
 const MAX_ALLIES = 5;
@@ -109,22 +110,30 @@ function ensureCss() {
 function makeUnit(side, i, isHero) {
     const ally = side === 'ally';
     LAB.uid += 1;
+    const level = ally ? 6 : 5;
+    const attrs = attrsForLevel(level, 'normal');
+    const pools = poolsFor(attrs, level);
+    const q = Math.min(6, Math.max(1, Math.ceil(level / 4)));
+    const mid = (r) => (r ? Math.round((r[0] + r[1]) / 2) : 0);
+    const atk = mid(EQUIP_ATKDEF[q - 1]);
+    const def = mid(EQUIP_ATKDEF[q - 1]);
+    const check = EQUIP_CHECK.hitEva[q - 1];
+    const hit = check ? mid(check) : 0;
     return {
         key: side + '-' + LAB.uid,
         side,
         isHero: !!isHero,
         name: isHero ? '测试者' : (ally ? '队友 ' + i : '敌人 ' + i),
-        level: ally ? 6 : 5,
-        attrs: ally
-            ? { str: 60, agi: 45, con: 45, int: 35, spi: 35 }
-            : { str: 30, agi: 20, con: 25, int: 12, spi: 12 },
-        hpMax: ally ? 2400 : 1800,
-        mpMax: ally ? 800 : 300,
-        spMax: ally ? 600 : 200,
-        atk: ally ? 180 : 120,
-        def: ally ? 160 : 180,
-        hit: ally ? 18 : 8,
-        eva: ally ? 6 : 2,
+        level,
+        attrs,
+        // 默认按卡内角色生成 + 同品质中位武器/防具；防具的第二条基础是 HP。
+        hpMax: pools.hp + mid(EQUIP_HP[q - 1]),
+        mpMax: pools.mp,
+        spMax: pools.sp,
+        atk,
+        def,
+        hit,
+        eva: hit,
         skills: [],
     };
 }
@@ -370,6 +379,7 @@ function renderBody() {
         : '';
     return `<div class="cl-root">
       <p class="cl-note">本地测试台：这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
+        默认角色按正常天赋、同品质中位武器/防具生成（含防具 HP）；技能和道具为空，由你添加。
         技能按《物品技能生成协议》用词条拼：总词缀数 = 品质等级（普通 1 … 神话 6），一句效果最多 2 条词缀；生成器会紧凑排版。</p>
       ${msg}
       <div class="cl-sec">
