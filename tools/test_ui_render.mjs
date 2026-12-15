@@ -71,7 +71,7 @@ const detail=sheetHTML(pendant,'equip');
 ok(detail.includes('［智力检定：+2］') && detail.includes('智力检定 -2') && detail.includes('智力检定 +20'),'保留基础条目、不同符号和不同数值');
 const armorSheet = sheetHTML(armor, 'equip');
 ok(armorSheet.indexOf('［防御：150］') >= 0 && armorSheet.indexOf('［HP：+800］') >= 0, '防具两条基础');
-ok(armorSheet.indexOf('［自身］［常驻］［抵抗+5］') >= 0, '防具词缀写数值');
+ok(armorSheet.indexOf('［自身］［常驻］［抵抗+2］') >= 0, '稀有防具抵抗按品质表写 +2');
 
 console.log(`UI 渲染测试：${pass} 通过 / ${fail} 失败`);
 if (fail) { bad.forEach(b => console.log('  [FAIL]', b)); process.exit(1); }

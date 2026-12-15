@@ -382,6 +382,7 @@ function normalizeCard(input, owner) {
         kind,
         speed: c.speed || c.costSlot || (kind === 'atk' ? 'attack' : 'action'),
         power: num(c.power || (c.base && c.base.power)),
+        absoluteDamage: Math.max(0, num(c.absoluteDamage)),
         pct: Math.max(0, pat.pct),
         hits: Math.max(1, c.hits != null ? num(c.hits, 1) : pat.hits),
         heal: num(c.heal || (c.base && c.base.heal)),
@@ -935,8 +936,11 @@ function cardLexSum(card, hook) {
 function damageBase(actor, target, card, grade, targetCount) {
     const attr = attrOf(actor, card);
     const coef = tierCoef(actor.level);
-    // ③ 基础伤害 = 属性 × 属性乘数(10) × 层级系数 + 威力 + 武器攻击
-    let base = attr * 10 * coef + card.power + actor.atk;
+    // ③ 技能：属性 × 属性乘数(10) × 层级系数 + 威力 + 武器攻击
+    //    消耗品：效果行里写出的绝对值是基础伤害，不再叠属性/威力/武器攻击。
+    let base = card.absoluteDamage > 0
+        ? card.absoluteDamage
+        : attr * 10 * coef + card.power + actor.atk;
     base *= Math.max(0.01, card.pct || 1);
     base *= grade.rate;
     // ④ 攻方/守方的增伤和减伤
@@ -1323,7 +1327,8 @@ export function playCard(st, actor, cardInput, targetIds) {
         pushEvent(st, { kind: 'flee', actorId: f.id, actor: f.name, targetId: targets[0] ? targets[0].id : '', target: targets[0] ? targets[0].name : '', skill: card.name, word: ok ? '脱离成功' : '脱离失败', value: 0 });
         if (ok) finish(st, '撤离');
     } else {
-        const isAttack = card.kind === 'atk' && (card.power > 0 || card.pct > 0 || card.basic);
+        const isAttack = card.kind === 'atk'
+            && (card.power > 0 || card.pct > 0 || card.basic || card.absoluteDamage > 0);
         const beforeEvents = st.events.length;
         targets.forEach(target => {
             if (st.over) return;

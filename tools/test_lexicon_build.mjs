@@ -199,7 +199,7 @@ console.log('[7] 被动 / 领域');
     eq(r.lex.length, 5, '被动挂 5 条常驻词条');
     ok(/［常驻］/.test(r.effectText), '属性类写常驻');
     ok(!r.effectText.includes('［单体敌方］'), '被动效果行只能作用于自身');
-    ok(/［体质检定\+\d+］/.test(r.effectText) && !/［获得5级体质检定\+］/.test(r.effectText),
+    ok(/［体质检定\+4］/.test(r.effectText) && !/［获得5级体质检定\+］/.test(r.effectText),
         '被动属性写绝对值、不带等级');
     ok(/［附加5级额外固定伤害］/.test(r.effectText) && /［附加5级破甲］/.test(r.effectText),
         '被动附加类仍按附加写');

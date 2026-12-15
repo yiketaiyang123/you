@@ -1,5 +1,7 @@
 import { pickLexicon, toLexList, levelFor, attrHint, QUALITY_LEVEL } from '../src/lexicon_pick.js';
-import { LEXICON_BY_ID, fitsSlot, usableAt } from '../src/lexicon_data.js';
+import {
+  LEXICON_BY_ID, fitsSlot, usableAt, equipAttrRange, equipAttrValue,
+} from '../src/lexicon_data.js';
 
 let pass = 0, fail = 0;
 const bad = [];
@@ -54,6 +56,20 @@ for (let i = 0; i < 60; i++) {
   ok(mods.every(m => MOD_LIKE.has(m.hook)), 'mod 位混进了状态类：' + mods.map(m => m.name + '/' + m.hook).join(' '));
   const effs = pickLexicon({ quality: '传说', slot: 'skill', count: 4, rng: () => 0.6, mode: 'effect' });
   ok(effs.every(e => EFF_LIKE.has(e.hook)), 'effect 位混进了属性类：' + effs.map(e => e.name + '/' + e.hook).join(' '));
+}
+
+/* 4.1 装备属性按品质表取值，而不是词条等级查表 */
+{
+  const check = LEXICON_BY_ID.get('CHECKUP_STR');
+  const resist = LEXICON_BY_ID.get('RESIST_UP');
+  ok(equipAttrRange(check, 1) === null, '普通没有装备检定加成');
+  ok(equipAttrRange(check, 3)[0] === 1 && equipAttrRange(check, 3)[1] === 2, '稀有五维检定 +1~2');
+  ok(equipAttrValue(check, 5) === 4, '传说五维检定取中位 +4');
+  ok(equipAttrValue(resist, 4) === 3, '史诗状态抵抗取中位 +3');
+  const got = pickLexicon({ quality: '神话', slot: 'weapon', count: 30, rng: () => 0.31 })
+    .filter(e => e.hook === 'check_up' || e.hook === 'hit_up' || e.hook === 'eva_up' || e.hook === 'init_up' || e.hook === 'resist_up');
+  ok(got.length > 0 && got.every(e => e.value === equipAttrValue(LEXICON_BY_ID.get(e.id), 6)),
+    '抽到的装备属性值使用品质表', got);
 }
 
 /* 5. 普通品质只能出 1 级词条（或抽不到 5/6 级专属词条） */

@@ -71,6 +71,69 @@ group('[2] 卡池里能看到消耗品');
     eq(c.desc, '淡红色的药液', '卡面描述保留');
 }
 
+/* ---------------------------------------------------------------- 1b */
+group('[1b] 攻击消耗品 → 卡：绝对伤害');
+{
+    const sd = {
+        主角: {
+            背包: {
+                霜爆瓶: {
+                    品质: '史诗', 类型: '消耗品', 数量: 1,
+                    效果: { 爆炸: '对［2名敌方］［使用后］造成［900点冰冷伤害］，［施加4级命中-］［施加4级闪避-］［持续2回合］' },
+                },
+                火焰瓶: { 品质: '普通', 类型: '消耗品', 数量: 2, 描述: '造成 120 点灼热伤害' },
+            },
+            装备: {}, 技能: {},
+        },
+    };
+    const cards = IK.consumableCards(sd, {});
+    const bomb = cards.find(c => c.name === '霜爆瓶');
+    ok(!!bomb, '攻击道具进入卡池');
+    eq(bomb && bomb.kind, 'atk', '攻击道具 kind = atk');
+    eq(bomb && bomb.absoluteDamage, 900, '绝对伤害从数值段读出');
+    eq(bomb && bomb.dmgType, '冰冷', '伤害类型读出');
+    eq(bomb && bomb.target, '2名敌方', '目标从效果行读出');
+    eq(bomb && bomb.uses, 1, '每场次数 = 数量');
+    const fire = cards.find(c => c.name === '火焰瓶');
+    eq(fire && fire.absoluteDamage, 120, '描述里的绝对值伤害也能读出');
+}
+
+group('[1c] 攻击消耗品在战斗里按绝对伤害结算');
+{
+    const sd = {
+        主角: {
+            背包: {
+                霜爆瓶: {
+                    品质: '史诗', 类型: '消耗品', 数量: 1,
+                    效果: { 爆炸: '对［2名敌方］［使用后］造成［900点冰冷伤害］，［施加4级命中-］［施加4级闪避-］［持续2回合］' },
+                },
+            },
+            装备: {}, 技能: {},
+        },
+    };
+    const card = IK.consumableCards(sd, {}).find(c => c.name === '霜爆瓶');
+    const f = V7.createFighter({
+        id: 'hero', name: '主角', level: 4, attrs: heroAttrs, hit: 80, atk: 9999,
+        hp: { cur: 1000, max: 1000 }, items: [card],
+    });
+    const st = V7.createBattle({
+        seed: 'item-atk',
+        allies: [f],
+        enemies: [{ name: '木桩', level: 1, attrs: { str: 0, agi: 0, con: 0, int: 0, spi: 0 }, def: 0, eva: 0, hp: { cur: 5000, max: 5000 } }],
+    });
+    const hero = st.allies[0];
+    const enemy = st.enemies[0];
+    let guard = 0;
+    while (!st.over && st.activeId !== hero.id && guard++ < 20) V7.autoAct(st);
+    ok(!st.over && st.activeId === hero.id, '能推进到主角行动', { activeId: st.activeId, over: st.over });
+    const before = enemy.hp.cur;
+    const c = V7.cardsOf(hero).find(x => x.name === '霜爆瓶');
+    const r = V7.playCard(st, hero.id, c, [enemy.id]);
+    ok(r.ok, '攻击道具出牌成功', r);
+    eq(enemy.hp.cur, 3200, '900 绝对伤害 × 暴击 2.0 = 1800（没有叠加 9999 攻击或属性）');
+    ok((st.itemUses || []).includes('霜爆瓶'), '记下一次消耗品使用');
+}
+
 /* ---------------------------------------------------------------- 3 */
 group('[3] 战斗里出牌：回血 + 记一次使用');
 {

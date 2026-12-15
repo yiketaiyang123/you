@@ -14,7 +14,7 @@
  *   · 坚固已移出属性，不再作为词条
  */
 
-import { LEXICON_BY_ID, valueAt } from './lexicon_data.js';
+import { LEXICON_BY_ID, valueAt, EQUIP_ATTR_HOOKS, equipAttrValue } from './lexicon_data.js';
 
 /** 附加类（动词「附加」，装备可常驻）。 */
 const STACK_HOOKS = new Set(['flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield', 'sure_hit']);
@@ -25,6 +25,7 @@ const STATE_HOOKS = new Set([
     'heal', 'shield', 'block', 'deflect', 'thorns', 'cover', 'counter', 'assist',
     'guard_shield', 'guard_heal', 'interrupt_action', 'disrupt_attack', 'suppress_both', 'dot_pct',
 ]);
+const QUALITY_LV = { 普通: 1, 优良: 2, 稀有: 3, 史诗: 4, 传说: 5, 神话: 6 };
 
 /** 状态类默认持续（协议：蚀海 2–4 回合；其余按等级给档）。 */
 function defaultTurns(e, lv) {
@@ -89,9 +90,11 @@ export function lexSegment(it, lx) {
     // 装备/被动上的属性：写数值、不带等级（方案 B），段仍要方括号
     if (isAttrValue && (kind === 'weapon' || kind === 'armor' || kind === 'trinket' || isPassiveItem(it))) {
         const explicit = Number(lx && lx.value);
+        const qLv = QUALITY_LV[String(it && it.quality || '')] || 0;
+        const byQuality = EQUIP_ATTR_HOOKS.has(e.hook) ? equipAttrValue(e, qLv) : null;
         const v = Number.isFinite(explicit) && lx && lx.value !== null && lx.value !== ''
             ? explicit
-            : Number(valueAt(e, lv)) || 0;
+            : (byQuality != null ? byQuality : Number(valueAt(e, lv)) || 0);
         const sign = e.sign === 'neg' ? '-' : '+';
         return '［' + e.name.replace(/[+-]$/, '') + sign + Math.abs(v) + '］';
     }

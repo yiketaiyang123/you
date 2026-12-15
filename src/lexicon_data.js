@@ -34,6 +34,35 @@ export const ATTR_ELEM = {
     per: { el: '幽冥', pre: '幽泉', cn: '精神' },
 };
 
+/**
+ * 装备/被动属性词条的品质档（《战斗词条表》§1.5.3）。
+ * 技能/道具上的同名效果仍按词条等级取 valueAt，不走这张表。
+ * 普通/优良没有任何装备检定加成。
+ */
+export const EQUIP_ATTR_HOOKS = new Set(['check_up', 'hit_up', 'eva_up', 'init_up', 'resist_up']);
+const EQUIP_ATTR_BANDS = {
+    3: { hit: [1, 2], eva: [1, 2], check: [1, 2], init: [1, 2], resist: [1, 2] },
+    4: { hit: [3, 5], eva: [3, 5], check: [1, 3], init: [1, 4], resist: [2, 3] },
+    5: { hit: [6, 8], eva: [6, 8], check: [3, 4], init: [3, 7], resist: [4, 5] },
+    6: { hit: [8, 10], eva: [8, 10], check: [5, 6], init: [5, 10], resist: [6, 8] },
+};
+const EQUIP_ATTR_KEYS = {
+    check_up: 'check', hit_up: 'hit', eva_up: 'eva', init_up: 'init', resist_up: 'resist',
+};
+
+/** 某属性词条在某品质下的装备/被动可用区间；不可用返回 null。 */
+export function equipAttrRange(entry, qualityLv) {
+    const key = EQUIP_ATTR_KEYS[entry && entry.hook];
+    const row = EQUIP_ATTR_BANDS[Number(qualityLv)];
+    return key && row && row[key] ? row[key].slice() : null;
+}
+
+/** 生成侧用的确定性取值：取区间中位。 */
+export function equipAttrValue(entry, qualityLv) {
+    const range = equipAttrRange(entry, qualityLv);
+    return range ? Math.round((range[0] + range[1]) / 2) : null;
+}
+
 /* ---------------- 词条类型 / 符号 ---------------- */
 
 /** attr = 属性类（常驻）· status = 状态类（必须写时机+持续）· stack = 攻击附加（常驻） */
@@ -412,6 +441,6 @@ export function assertLexicon() {
 
 export default {
     LEXICON_VERSION, LEXICON, LEXICON_BY_ID, LEXICON_BY_NAME, HOOKS,
-    TIER_COEF, DMG_POINTS, CHECK_POINTS, ATTR_ELEM,
+    TIER_COEF, DMG_POINTS, CHECK_POINTS, ATTR_ELEM, EQUIP_ATTR_HOOKS, equipAttrRange, equipAttrValue,
     byGroup, valueAt, usableAt, fitsSlot, conflicts, assertLexicon,
 };

@@ -15,7 +15,7 @@
  *
  * Node 下可直接 require 做单元测试（不依赖酒馆）。
  */
-import { pickLexicon, toLexList, attrHint, QUALITY_LEVEL } from './lexicon_pick.js';
+import { pickLexicon, attrHint, QUALITY_LEVEL } from './lexicon_pick.js';
 import { parseItemProtocol } from './lexicon_parse.js';
 
 const ItemKeeper = (function () {
@@ -755,7 +755,12 @@ const ItemKeeper = (function () {
             return { id: e.id, lexId: e.id, lv: e.lv, name: e.name, text: e.text, grade: tier.grade };
         });
         // 战斗唯一入口：引擎只读这一份
-        out.lex = toLexList(modsPicked.concat(effPicked));
+        // 装备属性词条的 value 可能是品质表绝对值（不是等级查表值），必须带进战斗。
+        out.lex = modsPicked.concat(effPicked).map(function (p) {
+            var x = { id: p.id, lv: p.lv };
+            if (p.value != null && isFinite(Number(p.value))) x.value = Number(p.value);
+            return x;
+        });
 
         return out;
     }
@@ -1246,6 +1251,9 @@ const ItemKeeper = (function () {
     // 语序两种都要认：「法力 80」和「80 点法力」。
     // 只认第一种的话，卡里写「恢复 80 点法力」会被当成没有数值。
     var MANA_RE = /(?:法力|魔力|灵力|MP|mp)[^0-9]{0,8}(\d+)|(\d+)\s*点?\s*(?:法力|魔力|灵力|MP)/i;
+    var ITEM_DMG_RE = /(\d+(?:\.\d+)?)\s*点\s*(物理|灼热|冰冷|锐风|磐岩|幽冥|精神)\s*伤害/g;
+    var ITEM_TARGET_RE = /[［\[]\s*(单体敌方|2名敌方|3名敌方|全体敌方)\s*[］\]]/;
+    var ITEM_RANGE_RE = /[［\[]\s*范围\s*[:：]\s*(\d+)\s*[］\]]/;
 
     function useItem(statData, items, name, times, opts) {
         opts = opts || {};
@@ -1319,7 +1327,8 @@ const ItemKeeper = (function () {
     /**
      * 背包里的消耗品 → 战斗卡（卡池用）。
      * 每场可用次数 = 当前数量；真正的数量扣减在收战时统一结算（避免战斗中途写 MVU）。
-     * 治疗/回蓝从「效果」与「描述」里抠，抠不到数值的纯叙事道具不进卡池——
+     * 治疗/回蓝/攻击道具都从「效果」与「描述」里抠；攻击道具的绝对伤害按数值段累加。
+     * 抠不到数值的纯叙事道具不进卡池——
      * 放进去也只能占一个动作槽空放，反而更差。
      */
     function consumableCards(statData, items) {
@@ -1337,10 +1346,34 @@ const ItemKeeper = (function () {
             var heal = Number((healthMatch(blob) || [])[1]) || 0;
             var mm = blob.match(MANA_RE) || [];
             var mp = Number(mm[1] || mm[2]) || 0;
+            var lex = Array.isArray(rec && rec.lex) ? rec.lex.slice() : [];
+            var dmg = 0, dmgType = '';
+            var dm;
+            ITEM_DMG_RE.lastIndex = 0;
+            while ((dm = ITEM_DMG_RE.exec(blob))) {
+                dmg += Number(dm[1]) || 0;
+                if (!dmgType) dmgType = dm[2];
+            }
+            if (dmg > 0) {
+                var tm = blob.match(ITEM_TARGET_RE);
+                var rm = blob.match(ITEM_RANGE_RE);
+                out.push({
+                    name: n, kind: 'atk', item: true,
+                    absoluteDamage: dmg, dmgType: dmgType || '物理',
+                    target: tm ? tm[1] : '单体敌方',
+                    range: rm ? Number(rm[1]) || 0 : 0,
+                    lex: lex,
+                    uses: countOf(it),
+                    desc: descTxt,
+                    effectText: effTxt,
+                });
+                return;
+            }
             if (!heal && !mp) return;
             out.push({
                 name: n, kind: 'heal', item: true,
                 heal: heal, mp: mp, sp: 0,
+                lex: lex,
                 uses: countOf(it),
                 desc: descTxt,
                 effectText: effTxt,

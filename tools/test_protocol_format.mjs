@@ -82,6 +82,12 @@ function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefin
     ok(/［自身］［行动时］［获得4级坚固］［持续\d回合］/.test(fort.lines[0]), '坚固写限时状态', fort.lines);
     const exact = formatItem({ slot: 'weapon', lex: [{ id: 'CHECKUP_STR', lv: 3, value: 6 }] });
     ok(exact.lines[0] === '［自身］［常驻］［力量检定+6］', '绝对属性值优先于等级查表', exact.lines);
+    const rareArmor = formatItem({ slot: 'armor', quality: '稀有', lex: [{ id: 'RESIST_UP', lv: 3 }] });
+    ok(rareArmor.lines[0] === '［自身］［常驻］［抵抗+2］', '稀有防具属性按品质表取值', rareArmor.lines);
+    const legendWeapon = formatItem({ slot: 'weapon', quality: '传说', lex: [{ id: 'CHECKUP_STR', lv: 4 }] });
+    ok(legendWeapon.lines[0] === '［自身］［常驻］［力量检定+4］', '传说武器属性按品质表取值', legendWeapon.lines);
+    const exactOverQuality = formatItem({ slot: 'weapon', quality: '稀有', lex: [{ id: 'CHECKUP_STR', lv: 3, value: 6 }] });
+    ok(exactOverQuality.lines[0] === '［自身］［常驻］［力量检定+6］', '显式绝对值优先于品质表', exactOverQuality.lines);
 }
 
 /* 8. 每行最多 2 条词条 */

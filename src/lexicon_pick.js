@@ -12,7 +12,10 @@
  *   · 「属性类/加值类」进 mods 位，「状态类/触发类」进 effects 位
  */
 
-import { LEXICON, LEXICON_BY_ID, valueAt, fitsSlot, usableAt } from './lexicon_data.js';
+import {
+    LEXICON, LEXICON_BY_ID, valueAt, fitsSlot, usableAt,
+    EQUIP_ATTR_HOOKS, equipAttrRange, equipAttrValue,
+} from './lexicon_data.js';
 
 export const QUALITY_LEVEL = { 普通: 1, 优良: 2, 稀有: 3, 史诗: 4, 传说: 5, 神话: 6 };
 
@@ -42,8 +45,8 @@ function isMod(entry) { return MOD_HOOKS.has(entry.hook) || (entry.type === 'att
 function isEff(entry) { return EFF_HOOKS.has(entry.hook) || entry.type === 'status'; }
 
 /** 展示文本：短名 + 该等级数值（给 UI / 注入用，不参与结算）。 */
-export function textOf(entry, lv) {
-    const v = valueAt(entry, lv);
+export function textOf(entry, lv, valueOverride) {
+    const v = valueOverride != null ? valueOverride : valueAt(entry, lv);
     if (v === null) return entry.name;
     const u = entry.unit === 'pct_hp' ? '% 最大生命'
         : entry.unit === 'pct' ? '%'
@@ -132,9 +135,11 @@ export function pickLexicon(o) {
     const mode = op.mode || 'any';
     const count = Math.max(0, Number(op.count) || 0);
     const rng = typeof op.rng === 'function' ? op.rng : Math.random;
+    const equipSlot = slot === 'weapon' || slot === 'armor' || slot === 'accessory' || slot === 'trinket';
 
     let pool = LEXICON.filter(e => {
         if (!fitsSlot(e, slot)) return false;
+        if (equipSlot && EQUIP_ATTR_HOOKS.has(e.hook) && !equipAttrRange(e, qLv)) return false;
         if (mode === 'mod' && !isMod(e)) return false;
         if (mode === 'effect' && !isEff(e)) return false;
         return levelFor(e, qLv) !== null;
@@ -160,13 +165,16 @@ export function pickLexicon(o) {
         if (idx >= weighted.length) idx = weighted.length - 1;
         const cand = weighted.splice(idx, 1)[0];
         if (conflictWith(picked, cand.e)) continue;
+        const value = equipSlot && EQUIP_ATTR_HOOKS.has(cand.e.hook)
+            ? equipAttrValue(cand.e, qLv)
+            : valueAt(cand.e, cand.lv);
         picked.push({
             id: cand.e.id,
             name: cand.e.name,
             lv: cand.lv,
-            text: textOf(cand.e, cand.lv),
+            text: textOf(cand.e, cand.lv, value),
             unit: cand.e.unit,
-            value: valueAt(cand.e, cand.lv),
+            value,
             type: cand.e.type,
             hook: cand.e.hook,
             __group: cand.e.group,

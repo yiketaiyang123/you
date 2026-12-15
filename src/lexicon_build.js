@@ -18,7 +18,10 @@
  * 规则不另写一份：等级区间、部位、冲突全部复用 lexicon_data / lexicon_pick。
  */
 
-import { LEXICON, LEXICON_BY_ID, valueAt, usableAt, fitsSlot } from './lexicon_data.js';
+import {
+    LEXICON, LEXICON_BY_ID, valueAt, usableAt, fitsSlot,
+    EQUIP_ATTR_HOOKS, equipAttrValue,
+} from './lexicon_data.js';
 import { lexiconConflicts, QUALITY_LEVEL } from './lexicon_pick.js';
 
 export const QUALITIES = ['普通', '优良', '稀有', '史诗', '传说', '神话'];
@@ -146,6 +149,7 @@ function durationText(spec, line, entry, lv) {
 
 /** 生成协议格式的效果行文本（lexicon_parse 能读回去）。 */
 export function effectLinesOf(spec) {
+    const qLv = qualityLevel(spec.quality);
     const lines = (spec.lines || []).map(line => {
         const segs = [];
         const verbs = verbsOf(line);
@@ -168,7 +172,8 @@ export function effectLinesOf(spec) {
             const lv = num(x.lv, e.lvMin);
             const passiveAttr = spec.kind === 'passive' && e.type === 'attr' && !ATTACH_HOOKS.has(e.hook);
             if (passiveAttr) {
-                const v = Math.abs(num(valueAt(e, lv)));
+                const byQuality = equipAttrValue(e, qLv);
+                const v = byQuality != null ? byQuality : Math.abs(num(valueAt(e, lv)));
                 const sign = e.sign === 'neg' ? '-' : '+';
                 segs.push('［' + e.name.replace(/[+-]$/, '') + sign + v + '］');
             } else {
@@ -217,6 +222,9 @@ export function validateBuild(spec = {}) {
             const lv = Math.round(num(x.lv, e.lvMin));
             all.push({ id: e.id, lv });
             verbs.add(verbOf(e));
+            if (kind === 'passive' && EQUIP_ATTR_HOOKS.has(e.hook) && equipAttrValue(e, qLv) == null) {
+                errors.push(e.name + ' 在「' + (QUALITIES[qLv - 1] || qLv) + '」不能作为被动属性词条');
+            }
             if (!fitsSlot(e, slot)) errors.push(e.name + ' 不能出现在' + (slot === 'skill' ? '技能' : slot) + '上');
             const range = levelRange(e, qLv);
             if (!range) {
@@ -312,7 +320,8 @@ export function buildSkill(spec = {}) {
             const e = entryOf(x);
             const item = { id: x.id, lv: Math.round(num(x.lv, e ? e.lvMin : 1)) };
             if (kind === 'passive' && e && e.type === 'attr' && !ATTACH_HOOKS.has(e.hook)) {
-                const v = Number(valueAt(e, item.lv));
+                const byQuality = equipAttrValue(e, qLv);
+                const v = byQuality != null ? byQuality : Number(valueAt(e, item.lv));
                 if (Number.isFinite(v)) item.value = v;
             }
             const t = Number(line.turns);
