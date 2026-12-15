@@ -132,6 +132,61 @@ let lastMode = 'fast';            // 诊断用：最近一次实际生效的叙�
 let isMaintaining = false;
 let pendingMaintain = null;       // 队列里只保留最新一份
 let maintainPromise = null;
+
+// 同一聊天的建图、读档和快速维护共用串行队列。事件总线不必保证监听器执行顺序。
+let sceneQueue = Promise.resolve();
+let sceneEpoch = 0;
+let activeMap = null;
+let lastSignal = null;
+function sceneGuard() {
+    const epoch = sceneEpoch, chat = getChatId();
+    return () => epoch === sceneEpoch && chat === getChatId();
+}
+function resetSceneQueue() {
+    sceneEpoch++;
+    sceneQueue = Promise.resolve();
+    activeMap = lastSignal = pendingMaintain = maintainPromise = null;
+    isMaintaining = maintenance.running = false;
+}
+function enqueueScene(work) {
+    const current = sceneGuard();
+    const task = sceneQueue.then(() => current() ? work(current) : { ok:false, message:'聊天已切换' });
+    sceneQueue = task.catch(() => {});
+    return task;
+}
+function enqueueMap(work) {
+    const task = enqueueScene(work).catch(e => {
+        const message = describeError(e);
+        toast('地图任务失败：' + message, 'err');
+        return { ok:false, message };
+    });
+    activeMap = task;
+    task.then(() => { if (activeMap === task) activeMap = null; });
+    return task;
+}
+async function waitForMap() {
+    const current = sceneGuard();
+    while (activeMap && current()) {
+        const result = await activeMap;
+        if (!result?.ok) return false;
+    }
+    return current();
+}
+
+// readAssistantReply 会剥掉地图注释，必须从原始楼层取得信号。
+function mapForMessage(msg) {
+    if (!msg?.mes) return null;
+    const matches = [...msg.mes.matchAll(SIGNAL_RE)];
+    if (!matches.length) return null;
+    const last = matches[matches.length - 1];
+    const key = JSON.stringify([getChatId(),msg.id,msg.mes]);
+    if (lastSignal?.key === key) return lastSignal;
+    if (msg.mes.slice(last.index + last[0].length).trim()) toast('MAP_SIGNAL 之后仍有正文，已按容错处理','warn');
+    if (matches.length > 1) toast('检测到多个 MAP_SIGNAL，仅处理最后一个','warn');
+    const task = handleMapSignal(last[1].trim(), msg.mes);
+    lastSignal = {key, task, location:last[1].trim()};
+    return lastSignal;
+}
 const maintenance = {
     running: false, startedAt: 0, lastOk: null, lastError: '',
     lastDurationMs: 0, lastAt: 0, queued: 0, done: 0,
@@ -168,7 +223,7 @@ export function getPipelineDiag() {
         pendingTurn: pendingTurn ? { input: pendingTurn.input.slice(0, 40), at: pendingTurn.at } : null,
         lastUserTurn: lastUserTurn ? { input: String(lastUserTurn.input || '').slice(0, 40), at: lastUserTurn.at, chatId: lastUserTurn.chatId } : null,
         mode: lastMode,
-        maintenance: { ...maintenance },
+        maintenance: { ...maintenance, waitingForMap: !!activeMap },
         stage: {
             length: stageCache.text.length,
             updatedAt: stageCache.at,
@@ -229,13 +284,14 @@ async function degrade(reason) {
 // ---------------------------------------------------------------------------
 
 /** 落盘：离开先存档再切 OPEN；探索期写工作副本。runDaily 与维护任务共用。 */
-async function persistApplied(applied, currentMap, genKey = null) {
+async function persistApplied(applied, currentMap, genKey = null, current = () => true) {
     const stamp = genKey ? { last_generation_key: genKey } : {};
     if (applied.lifecycle?.leaving) {
         const finalMap = applied.map ?? currentMap;
         if (finalMap) {
             const archived = { ...finalMap, drafting: false, last_visited_timestamp: new Date().toISOString() };
             await saveMap(archived.location_key, archived);           // 先落盘
+            if (!current()) return;
             const regState = registerFacility(applied.state, archived);
             await deps.saveState({ ...regState, ...stamp });
             await captureSnapshot(regState);
@@ -247,8 +303,9 @@ async function persistApplied(applied, currentMap, genKey = null) {
     if (applied.map && applied.map !== currentMap && applied.map.location_key) {
         await saveMap(applied.map.location_key, { ...applied.map, drafting: true });
     }
+    if (!current()) return;
     await deps.saveState({ ...applied.state, ...stamp });
-    await captureSnapshot(applied.state, applied.map);
+    if (current()) await captureSnapshot(applied.state, applied.map);
     return { leaving: false };
 }
 
@@ -293,7 +350,7 @@ async function ensureStagePrompt(settings, { refresh = false } = {}) {
  * 断链时把固定提示写进状态块，下一轮正文 AI 会补发信号。
  * @param {object} opts.turn 手动维护时外部指定的「玩家上一句」（默认取 lastUserTurn）
  */
-async function runMaintenance(settings, reply, opts = {}) {
+async function runMaintenance(settings, reply, opts, current) {
     if (!deps || !settings?.enabled) return { skipped: 'disabled' };
     // 地图维护只看 MAP_EXPLORE：别的插槽开着，不该把地图任务拖起来
     const modulesEnabled = settings.modules ?? { MAP_EXPLORE: true };
@@ -304,6 +361,8 @@ async function runMaintenance(settings, reply, opts = {}) {
         ? await loadMap(state.current_map_key)
         : null;
 
+    if (!current()) return;
+    if (state.scene_mode === 'CLOSED' && !currentMap) throw new Error('封闭地图未读到，已跳过本轮维护');
     const wb = await getActiveWorldbookText('daily');
     const mapState = buildMapState(state, currentMap);
     const eff = resolveSettingsForTask(settings, 'daily');
@@ -324,7 +383,9 @@ async function runMaintenance(settings, reply, opts = {}) {
     });
     if (!messages) return { skipped: 'short-circuit' };
 
+    if (!current()) return;
     const r = await callWithTranscript('daily', messages, eff);
+    if (!current()) return;
     const v = validateDailyResult(r.data, { mapState, enabledModules: modulesEnabled });
     if (!v.ok) throw new Error('维护任务输出不合格：' + v.errors.join('；'));
     if (v.warnings.length) console.debug('[WOA][maintain]', summarizeWarnings(v.warnings));
@@ -341,8 +402,10 @@ async function runMaintenance(settings, reply, opts = {}) {
     }
 
     const applied = applyDailyResult(state, v.value, currentMap);
-    const res = await persistApplied(applied, currentMap, null);
+    const res = await persistApplied(applied, currentMap, null, current);
+    if (!current()) return;
     await keepBridge(settings);
+    if (!current()) return;
 
     // 状态块：常驻位，内容不截断
     await ensureStagePrompt(settings, { refresh: true });
@@ -363,36 +426,47 @@ async function runMaintenance(settings, reply, opts = {}) {
  * @returns {Promise<void>} 队列跑空的 promise（供等待用）
  */
 function scheduleMaintenance(settings, reply, opts = {}) {
-    pendingMaintain = { settings, reply, opts };
+    pendingMaintain = { settings, reply, opts, barrier: opts.mapTask || activeMap, current: sceneGuard() };
     maintenance.queued++;
     if (isMaintaining) return maintainPromise;
     isMaintaining = true;
+    const epoch = sceneEpoch;
     maintainPromise = (async () => {
         try {
-            while (pendingMaintain) {
+            while (epoch === sceneEpoch && pendingMaintain) {
                 const job = pendingMaintain;
                 pendingMaintain = null;
                 maintenance.running = true;
                 maintenance.startedAt = Date.now();
                 try {
-                    await runMaintenance(job.settings, job.reply, job.opts ?? {});
+                    await enqueueScene(async current => {
+                        const result = job.barrier ? await job.barrier : null;
+                        if (!current() || !job.current()) return;
+                        if (job.barrier && !result?.ok) throw new Error('建图未完成，本轮跳过维护：' + (result?.message || '未进入场所'));
+                        await runMaintenance(job.settings, job.reply, job.opts, current);
+                    });
+                    if (!job.current()) continue;
                     maintenance.lastOk = true;
                     maintenance.lastError = '';
                 } catch (e) {
+                    if (!job.current()) continue;
                     maintenance.lastOk = false;
                     maintenance.lastError = describeError(e);
                     console.warn('[WOA] 维护任务失败（地图保持旧版）', e);
                 } finally {
-                    maintenance.running = false;
-                    maintenance.lastDurationMs = Date.now() - maintenance.startedAt;
-                    maintenance.lastAt = Date.now();
-                    maintenance.done++;
+                    if (epoch === sceneEpoch) {
+                        maintenance.running = false;
+                        maintenance.lastDurationMs = Date.now() - maintenance.startedAt;
+                        maintenance.lastAt = Date.now();
+                        maintenance.done++;
+                    }
                 }
             }
         } finally {
-            isMaintaining = false;
-            pendingMaintain = null;
-            maintainPromise = null;
+            if (epoch === sceneEpoch) {
+                isMaintaining = false;
+                pendingMaintain = maintainPromise = null;
+            }
         }
     })();
     return maintainPromise;
@@ -414,7 +488,9 @@ async function waitForMaintenance(settings) {
 /** 同一条正文只维护一次；swipe / 重新生成会改文本，键随之变化。 */
 function maintainKey(reply) {
     const t = String(reply?.text ?? '');
-    return `${reply?.index ?? -1}:${t.length}:${t.slice(0, 32)}`;
+    let hash = 2166136261;
+    for (let i=0;i<t.length;i++) hash=Math.imul(hash^t.charCodeAt(i),16777619);
+    return [reply?.index ?? -1,t.length,hash].join(':');
 }
 
 /** 这次生成是否值得维护：快速 + 启用 + 玩家行动触发 + 同一聊天。 */
@@ -456,27 +532,24 @@ async function shouldMaintain() {
  */
 async function onAssistantMessage(messageId, type) {
     if (String(type ?? '') === 'impersonate') return;
-    const settings = await shouldMaintain();
-    if (!settings) return;
+    const current = sceneGuard();
     const id = Number(messageId);
     const reply = readAssistantReply(Number.isInteger(id) ? id : null);
-    if (!reply?.text) return;
-    const key = maintainKey(reply);
+    const msg = getLastCharacterMessage();
+    const settings = await shouldMaintain();
+    if (!current() || !settings) return;
+
+    if (msg && getLastCharacterMessage()?.mes!==msg.mes) return;
+    const signal = mapForMessage(msg);
+    if (!reply?.text || (msg && reply.index>=0 && msg.id!==reply.index)) return;
+    const key = maintainKey(reply) + (signal ? ':' + signal.location : '');
     if (key === lastMaintKey) return;
     lastMaintKey = key;
-    await scheduleMaintenance(settings, reply);
+    await scheduleMaintenance(settings, reply, {mapTask:signal?.task,turn:lastUserTurn?.input});
 }
 
-/** 兜底触发：宿主没发 MESSAGE_RECEIVED 时仍有机会（与主触发按正文去重）。 */
 async function onGenerationEnded() {
-    const settings = await shouldMaintain();
-    if (!settings) return;
-    const reply = readAssistantReply();
-    if (!reply?.text) return;
-    const key = maintainKey(reply);
-    if (key === lastMaintKey) return;
-    lastMaintKey = key;
-    await scheduleMaintenance(settings, reply);
+    return onAssistantMessage();
 }
 
 /** 从坐标链拆出「场所名 + 父级开放坐标」，坐标只到场所名、不含房间名。 */
@@ -517,7 +590,12 @@ async function onAfterCommands(type, options, dryRun) {
     if (isFastMode(settings)) {
         lastMode = 'fast';
         if (!settings?.enabled) return;
+        // 建图不受普通维护的超时放行影响。
+        const current = sceneGuard();
+        await waitForMap();
+        if (!current()) return;
         const done = await waitForMaintenance(settings);
+        if (!current()) return;
         if (!done) toast('地图维护超时，本轮沿用旧状态', 'warn');
         // 每轮必须重写：宿主可能已重建 extensionPrompts，跳过写入 = 本轮读不到状态块
         try { await ensureStagePrompt(settings, { refresh: true }); } catch (e) { console.warn('[WOA] 状态块刷新失败', e); }
@@ -725,31 +803,38 @@ async function runDaily({
 }
 
 /** 切换进封闭模式（工作台挂载）并刷新 UI。 */
-async function enterMode(map, restored) {
+async function enterMode(map, restored, current) {
     let state = normalizeState(await deps.getState());
     const { parentOpenCoordinate } = splitCoordinate(map.location_key);
+    if (!current()) return;
     const enriched = { ...map, parent_open_coordinate: map.parent_open_coordinate || parentOpenCoordinate };
     state = enterFacility(state, enriched);
     state.last_generation_key = null;
     await deps.saveState(state);
+    if (!current()) return;
     await clearPrompt('WOA_DIRECTOR');
     const settings = await deps.getSettings().catch(() => null);
     await keepBridge(settings);
+    if (!current()) return;
     // 快速模式：进入场所立即把状态块写进常驻位（下一轮正文 AI 就能读到）
     if (isFastMode(settings)) {
         try { await ensureStagePrompt(settings, { refresh: true }); } catch (e) { console.warn('[WOA] 状态块写入失败', e); }
     }
+    if (!current()) return;
     toast(restored ? '已命中本地存档，0 次 API 调用切换到封闭模式' : '新场所建图完成，已显示在地图工作台', 'ok');
     deps.renderTail?.();
     await deps.refreshMinimap?.(true);   // 立即把封闭地图呈现到工作台（v4.0 步骤③）
-    await captureSnapshot(state, enriched);
+    if (current()) await captureSnapshot(state, enriched);
 }
 
 /**
  * 捕获到 MAP_SIGNAL（步骤③）：本地精确检索优先，未命中才调用地图与空间探索任务。
  * locationKey = 注释里的坐标链（只到场所名）；插件不生成、不改写坐标。
  */
-export async function handleMapSignal(signalText, entryText) {
+export function handleMapSignal(signalText, entryText) {
+    return enqueueMap(current => generateMap(signalText, entryText, current));
+}
+async function generateMap(signalText, entryText, current) {
     if (!deps) return;
     const locationKey = String(signalText ?? '').trim();
     if (!locationKey) { toast('MAP_SIGNAL 内容为空，已忽略', 'err'); return; }
@@ -758,7 +843,7 @@ export async function handleMapSignal(signalText, entryText) {
 
     // 精确检索（E2 结案：去掉别名模糊兜底）：命中直接渲染，0 API。
     const hit = await findMap(locationKey);
-    if (hit) { await enterMode(hit.map, true); return; }
+    if (hit) { await enterMode(hit.map, true, current); return {ok:current(), restored:true}; }
 
     let thinkingShown = false;
     try {
@@ -777,24 +862,32 @@ export async function handleMapSignal(signalText, entryText) {
             settings: eff,
         });
         showThinking('map'); thinkingShown = true;
+        if (!current()) return { ok:false };
         const r = await callWithTranscript('map', messages, eff);
+        if (!current()) return { ok:false };
         const v = validateMapResult(r.data, { locationKey, parentOpenCoordinate });
         if (!v.ok) throw new Error('地图任务输出不合格：' + v.errors.join('；'));
         if (v.warnings.length) console.debug('[WOA][map]', summarizeWarnings(v.warnings));
         // 工作副本：立即渲染到工作台；离开时才由基础任务定稿进已收录清单。
         const draft = { ...v.value, drafting: true };
         await saveMap(locationKey, draft);
-        await enterMode(draft, false);
+        if (!current()) return {ok:false};
+        await enterMode(draft, false, current);
+        return {ok:current(), restored:false};
     } catch (e) {
-        toast('封闭场景建图失败，仍保持开放模式：' + describeError(e), 'err');
-        await deps.saveState(state0);
+        const message = describeError(e);
+        if (current()) toast('封闭场景建图失败，本轮不维护旧地图：' + message, 'err');
+        return {ok:false, message};
     } finally {
         if (thinkingShown) hideThinking();
     }
 }
 
 /** 冷启动建图：开场白直接处于封闭场所内、未经入口信号时的手动补偿。 */
-export async function coldStartGenerate(facilityName) {
+export function coldStartGenerate(facilityName) {
+    return enqueueMap(current => generateColdMap(facilityName, current));
+}
+async function generateColdMap(facilityName, current) {
     if (!deps) return { ok: false, message: '插件尚未初始化' };
     const state = normalizeState(await deps.getState());
     const name = String(facilityName ?? '').trim() || '未知封闭场所';
@@ -803,7 +896,7 @@ export async function coldStartGenerate(facilityName) {
     let thinkingShown = false;
     try {
         const hit = await findMap(locationKey);
-        if (hit) { await enterMode(hit.map, true); return { ok: true, restored: true }; }
+        if (hit) { await enterMode(hit.map, true, current); return { ok: current(), restored: true }; }
         const settings = await deps.getSettings();
         const eff = resolveSettingsForTask(settings, 'map');
         const mCfg = settings.taskConfig?.map ?? {};
@@ -818,11 +911,13 @@ export async function coldStartGenerate(facilityName) {
             settings: eff,
         });
         showThinking('map'); thinkingShown = true;
+        if (!current()) return { ok:false };
         const r = await callWithTranscript('map', messages, eff);
+        if (!current()) return { ok:false };
         const v = validateMapResult(r.data, { locationKey, parentOpenCoordinate });
         if (!v.ok) throw new Error('地图任务输出不合格：' + v.errors.join('；'));
         await saveMap(locationKey, { ...v.value, drafting: true });
-        await enterMode({ ...v.value, drafting: true }, false);
+        await enterMode({ ...v.value, drafting: true }, false, current);
         return { ok: true, restored: false };
     } catch (e) {
         const msg = describeError(e);
@@ -872,6 +967,7 @@ export async function manualCalibrate() {
     let settings;
     try { settings = await deps.getSettings(); } catch (e) { return { ok: false, message: describeError(e) }; }
     if (!settings?.enabled) return { ok: false, message: '插件已停用' };
+    if (isFastMode(settings) && !await waitForMap()) return {ok:false, message:'地图未就绪，已取消本次操作'};
     const state = normalizeState(await deps.getState());
     if (state.scene_mode === 'CLOSED') {
         return { ok: false, message: '当前在封闭场所内，请用「手动维护封闭地图」' };
@@ -906,6 +1002,7 @@ export async function manualMaintain() {
     let settings;
     try { settings = await deps.getSettings(); } catch (e) { return { ok: false, message: describeError(e) }; }
     if (!settings?.enabled) return { ok: false, message: '插件已停用' };
+    if (isFastMode(settings) && !await waitForMap()) return {ok:false, message:'地图未就绪，已取消本次操作'};
     const state = normalizeState(await deps.getState());
     if (state.scene_mode !== 'CLOSED') {
         return { ok: false, message: '当前不在封闭场所内，请用「手动校准区域位置」' };
@@ -916,7 +1013,8 @@ export async function manualMaintain() {
     const reply = readAssistantReply();
     if (!reply?.text) return { ok: false, message: '没有可用的正文：最后一条 AI 消息是空的' };
     const turn = getLastUserMessage()?.text ?? '';
-    const key = maintainKey(reply);
+    const msg = getLastCharacterMessage();
+    const key = maintainKey(reply) + (msg && lastSignal?.key===JSON.stringify([getChatId(),msg.id,msg.mes]) ? ':'+lastSignal.location : '');
     lastMaintKey = key;         // 手动跑过就不再让随后的事件重复跑同一段正文
     try {
         await scheduleMaintenance(settings, reply, { turn });
@@ -960,17 +1058,10 @@ export async function rewriteStagePrompt() {
 async function onMessageReceived() {
     const msg = getLastCharacterMessage();
     if (!msg) { deps?.renderTail?.(); return; }
-    const matches = [];
-    let m;
-    SIGNAL_RE.lastIndex = 0;
-    while ((m = SIGNAL_RE.exec(msg.mes)) !== null) matches.push(m);
-    if (matches.length) {
-        const last = matches[matches.length - 1];
-        const tail = msg.mes.slice(last.index + last[0].length).trim();
-        if (tail) toast('MAP_SIGNAL 之后仍有正文（协议要求它是最后一行），已按容错处理', 'warn');
-        if (matches.length > 1) toast('检测到多个 MAP_SIGNAL，仅处理最后一个', 'warn');
-        await handleMapSignal(last[1].trim(), msg.mes);
-    }
+    const current = sceneGuard();
+    const signal = mapForMessage(msg);
+    if (signal) await signal.task;
+    if (!current()) return;
 
     // 战斗信号（P1-4）：正文 AI 在交手前停笔时带的敌人数据。
     // 只解析与暂存，真正的入口（对战按钮 / 自动开战）由 P1-5 接。
@@ -1107,6 +1198,7 @@ export function installPipeline(bus, eventTypes) {
     // 快速模式兜底：宿主没发 MESSAGE_RECEIVED 时仍能维护（按正文去重）
     on(ET.GENERATION_ENDED, onGenerationEnded);
     on(ET.CHAT_CHANGED, () => {
+        resetSceneQueue();
         deps?.invalidateStateCache?.();
         // 切聊天后上一轮的触发凭据作废，避免加载新聊天时误维护
         lastInjection = '';
@@ -1135,6 +1227,7 @@ export function installPipeline(bus, eventTypes) {
 }
 
 export function teardownPipeline() {
+    resetSceneQueue();
     detachPipeline();
     if (observer) { observer.disconnect(); observer = null; }
     if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
