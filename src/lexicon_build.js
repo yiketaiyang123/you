@@ -319,6 +319,7 @@ export function buildSkill(spec = {}) {
         (line.lex || []).forEach(x => {
             const e = entryOf(x);
             const item = { id: x.id, lv: Math.round(num(x.lv, e ? e.lvMin : 1)) };
+            item.target = lineTarget(spec, line);
             if (kind === 'passive' && e && e.type === 'attr' && !ATTACH_HOOKS.has(e.hook)) {
                 const byQuality = equipAttrValue(e, qLv);
                 const v = byQuality != null ? byQuality : Number(valueAt(e, item.lv));

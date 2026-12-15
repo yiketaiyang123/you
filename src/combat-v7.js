@@ -106,7 +106,9 @@ function normalizeLex(list) {
         const ref = resolveLexRef(x);
         if (!ref) return [];
         const turns = Number(x?.turns);
+        const target = x && x.target ? String(x.target) : '';
         return [{ ...ref, used: Math.max(0, Math.round(num(x?.used))),
+            ...(target ? { target } : {}),
             turns: Number.isFinite(turns) && turns >= 1 ? Math.round(turns) : undefined }];
     });
 }
@@ -1044,7 +1046,7 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
     }
     return s;
 }
-function applyDirectEffect(st, actor, target, card, targets) {
+function applyDirectEffect(st, actor, target, card, targets, includeSelf = false) {
     let healed = 0, shielded = 0;
     if (card.item && card.kind==='heal' && card.mp>0) target.mp.cur = Math.min(target.mp.max, target.mp.cur + Number(card.mp));
     if (card.heal > 0) {
@@ -1054,6 +1056,7 @@ function applyDirectEffect(st, actor, target, card, targets) {
     }
     if (card.shield > 0) shielded += applyShield(target, Math.round(card.shield));
     card.lex.forEach(ref => {        if (!ref.entry) return;
+        if (ref.target === '自身' && !includeSelf) return;
         if (ref.entry.hook === 'heal') {
             const v = Math.round(target.hp.max * statusValue(ref.entry, ref.lv) / 100);
             healed += Math.max(0, applyHp(target, v));
@@ -1330,6 +1333,11 @@ export function playCard(st, actor, cardInput, targetIds) {
         const isAttack = card.kind === 'atk'
             && (card.power > 0 || card.pct > 0 || card.basic || card.absoluteDamage > 0);
         const beforeEvents = st.events.length;
+        // 自身效果只结算一次，不跟着每个敌方目标重复；敌方目标上的获得/施加才走 target。
+        const selfLex = (card.lex || []).filter(x => x.target === '自身');
+        if (selfLex.length) {
+            applyDirectEffect(st, f, f, { ...card, lex: selfLex, heal: 0, shield: 0, mp: 0 }, [f], true);
+        }
         targets.forEach(target => {
             if (st.over) return;
             // 防守方对抗（攻击/动作）

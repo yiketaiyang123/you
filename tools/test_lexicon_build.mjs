@@ -15,7 +15,7 @@ import {
 } from '../src/lexicon_build.js';
 import { LEXICON, LEXICON_BY_ID } from '../src/lexicon_data.js';
 import { buildNameIndex, parseLine } from '../src/lexicon_parse.js';
-import { createFighter, cardsOf } from '../src/combat-v7.js';
+import { createFighter, cardsOf, createBattle, playCard, autoAct } from '../src/combat-v7.js';
 
 let pass = 0, fail = 0;
 const bad = [];
@@ -77,6 +77,10 @@ const myth = {
     ok(/［附加6级额外固定伤害］/.test(r.effectText), '效果行写出「附加6级额外固定伤害」');
     ok(/［施加6级燎原断江］/.test(r.effectText), '效果行写出「施加6级燎原断江」');
     ok(/［持续4回合］/.test(r.effectText), '蚀海 6 级持续 4 回合');
+    const selfWords = r.card.lex.filter(x => x.target === '自身').map(x => x.id).sort();
+    const enemyWords = r.card.lex.filter(x => x.target === '单体敌方').map(x => x.id).sort();
+    ok(selfWords.includes('CHECKUP_STR') && selfWords.includes('FORTIFY'), '自身行的词条带自身目标', selfWords);
+    ok(enemyWords.includes('DUANJIANG_STR') && enemyWords.includes('SHIHAI_STR'), '敌方行的词条带敌方目标', enemyWords);
 }
 
 console.log('[3] 引擎能直接吃');
@@ -94,6 +98,32 @@ console.log('[3] 引擎能直接吃');
     eq(c.power, 6000, '引擎读到威力');
     eq(c.cost.mp, 8000, '引擎读到消耗');
     ok(c.lex.every(x => x.entry), '每条词条都解析出 entry');
+}
+
+console.log('[3b] 自身增益/敌方减益不串目标');
+{
+    const r = buildSkill(myth);
+    const st = createBattle({
+        seed: 'self-target',
+        allies: [{
+            id: 'h', name: '测试者', level: 6, attrs: { str: 60, agi: 40, con: 40, int: 30, spi: 30 },
+            hp: { max: 50000 }, mp: { max: 20000 }, sp: { max: 20000 }, skills: [r.card],
+        }],
+        enemies: [{ id: 'e', name: '木桩', level: 1, attrs: { str: 0, agi: 0, con: 0, int: 0, spi: 0 }, hp: { max: 1000000 } }],
+    });
+    const hero = st.allies[0], enemy = st.enemies[0];
+    let guard = 0;
+    while (!st.over && st.activeId !== hero.id && guard++ < 20) autoAct(st);
+    ok(!st.over && st.activeId === hero.id, '轮到测试者', { activeId: st.activeId, over: st.over });
+    const card = cardsOf(hero).find(c => c.name === '断江一击');
+    const played = playCard(st, hero.id, card, [enemy.id]);
+    ok(played.ok, '神话攻击技出牌成功', played);
+    const hIds = hero.status.map(x => x.lexId);
+    const eIds = enemy.status.map(x => x.lexId);
+    ok(hIds.includes('CHECKUP_STR') && hIds.includes('FORTIFY'), '自身增益落在测试者身上', hIds);
+    ok(eIds.includes('DUANJIANG_STR') && eIds.includes('SHIHAI_STR'), '敌方减益落在木桩身上', eIds);
+    ok(!eIds.includes('CHECKUP_STR') && !eIds.includes('FORTIFY'), '自身增益不会落到敌人身上', eIds);
+    ok(!hIds.includes('DUANJIANG_STR') && !hIds.includes('SHIHAI_STR'), '敌方减益不会落到自己身上', hIds);
 }
 
 console.log('[4] 效果行能被 lexicon_parse 读回去');
