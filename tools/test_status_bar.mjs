@@ -95,7 +95,7 @@ const snap = {
     hero: {
         level: 1, tier: '第一层级/普通', tierCoef: 2,
         attrs: { 力量: 5, 敏捷: 6, 体质: 6, 智力: 6, 精神: 5 },
-        equipAtk: 160, equipDef: 0, equipCheck: 5,
+        equipAtk: 160, equipDef: 0, equipCheck: 5, checks:{力量:5},
     },
     heroName: '主角',
     pools: {
@@ -123,12 +123,13 @@ ok(html.indexOf('628/628') >= 0, 'HP 628/628');
 ok(html.indexOf('550/550') >= 0, 'MP/SP 550/550');
 ok(html.indexOf('攻击 160') >= 0, '顶栏攻击 160');
 ok(html.indexOf('攻击 157') < 0, '不应出现 157');
-ok(html.indexOf('检定 +5') >= 0, '顶栏检定 +5');
+ok(!html.includes('检定 +5') && html.includes('力量检定 5'), '检定在对应属性展示');
 ok(html.indexOf('攻击: 160 · 攻击 160') < 0, '物品行不重复拼攻击');
 ok(html.indexOf('wv-hero') >= 0 && html.indexOf('wv-portrait') >= 0, '原型角色头（头像位）存在');
 ok(html.indexOf('wv-attr-panel') >= 0, '属性面板存在');
 ok(html.indexOf('五维检定') >= 0 && html.indexOf('战斗修正') >= 0 && html.indexOf('状态效果') >= 0, '属性面板三段齐全');
-ok(html.indexOf('主') >= 0 && html.indexOf('副') >= 0 && html.indexOf('项链') >= 0 && html.indexOf('戒指') >= 0, '11 细分槽标签存在');
+const gearHtml=renderToHTML(ctx,'character',{tab:'gear'});
+ok(gearHtml.includes('左腰系挂') && gearHtml.includes('月光剑'), '装备清单显示穿戴位置及全名');
 ok(html.indexOf('月光剑') >= 0, '装备名仍在');
 
 console.log(`\n状态栏取数：${pass} 通过 / ${fail} 失败`);

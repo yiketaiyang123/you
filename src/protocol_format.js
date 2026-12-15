@@ -65,8 +65,9 @@ export function coreLines(it) {
         else if (bonus.sp) out.push('［SP：+' + Math.round(bonus.sp) + '］');
     }
     if (kind === 'trinket' && b.check != null) {
-        const attr = String((it && it.attr) || '力量');
-        out.push('［' + attr + '检定：+' + Math.round(b.check) + '］');
+        const label = [it.tags, it.fields?.标签].flat().join(' ').match(/(力量|敏捷|体质|智力|精神)\s*检定/)?.[1];
+        const attr = String(label || it.attr || '');
+        out.push('［' + attr + '检定：' + (b.check >= 0 ? '+' : '') + Math.round(b.check) + '］');
     }
     if (kind === 'skill') {
         if (b.power != null) out.push('［威力：' + Math.round(b.power) + '］');

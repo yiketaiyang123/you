@@ -47,8 +47,10 @@ const ring=`<g stroke="currentColor" fill="none"><circle r="96"/><circle r="89" 
     <path d="M0-80L69 40H-69ZM0 80L69-40H-69Z"/></g>`;
 const tower=`<path d="M0 0V-105H6V-145L13-152 19-212 25-152 32-145V-107H40V0ZM39 0V-73L49-91V-135L55-168 61-135V-95L82-68V0Z"/>
     <path stroke="#e6c081" stroke-width="2" d="M15-120v13m8-13v13m-8 9v9m8-9v9m30-21v10m5-10v10M18-211v-12m-5 6h10"/>`;
-export function arenaArt(){
+import {horizon} from './atlas.js';
+export function arenaArt(location){
     return `<div class="vt-hall" aria-hidden="true">
+    ${location?.name?horizon(location.name,location.kind,location.weather,true):''}
     <svg class="vt-land" viewBox="0 0 840 320" preserveAspectRatio="none">
     <path fill="#303449" d="M0 120L101 66 194 142 224 124 310 175 380 150 452 171 583 106 619 121 716 56 840 136V320H0Z"/>
     <path fill="#181e31" d="M0 130L118 164 211 135 333 211 490 197 596 167 658 181 783 115 840 129V320H0Z"/>
@@ -190,6 +192,8 @@ export function recoil(chip,before,ev,speed,mode){
 export const theatreCSS=`
 #v7-root{--tempo:1;--spell:#e4bb73}
 .vt-hall,.vt-land,.vt-haze,.vt-motes,.vt-intro{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vt-hall>.at-scene{position:absolute;inset:0;width:100%;height:100%;opacity:.74}
+.vt-hall>.at-scene+.vt-land{opacity:.34}
 .vt-hall{z-index:2;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,#665264 0,#29334a 39%,#101323 79%)}
 .vt-land{opacity:.88}
 .vt-haze{background:radial-gradient(ellipse 70% 19% at 50% 65%,color-mix(in srgb,var(--spell) 24%,transparent),transparent),linear-gradient(0deg,#090b16a6,transparent 60%);transition:opacity .4s}

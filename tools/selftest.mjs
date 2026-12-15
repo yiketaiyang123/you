@@ -1355,9 +1355,14 @@ test('地图页：两个页面切换、始终只有一个；完整结构不在�
     for (const t of ['.wx-ptab', '.wx-rmap', '.wx-art', '.wx-marker', '.wx-plist', '.wx-place', '.wx-cap', '.wx-tiles']) assert.ok(css.includes(t), 'style.css 缺少 ' + t);
 });
 
-test('尾框：开放场景显示地名 + 天气 + 氛围，路牌来自地点档案；封闭场景显示戒备等级', () => {
+test('尾框：开放场景显示地名 + 天气 + 氛围，路牌来自地点档案；封闭场景显示戒备等级', async () => {
     const tail = readText('ui/tail_and_minimap.js');
-    for (const t of ['weather_and_temp', 'atmosphere', 'alert_level', 'woa-sign-map', 'deps.refreshWorkbench(', 'getViewModel(state, map)']) {
+    const {waypost}=await import('../ui/atlas.js');
+    const open=waypost({scene_mode:'OPEN',region:{here:'雾林'},full_coordinate:'北境-雾林',open_state:{weather_and_temp:'小雨',atmosphere:'晨光'},signs:[{target:'高塔',kind:'facility',text:'进入高塔'}],nodes:[]});
+    for(const t of ['雾林','小雨','晨光','data-woa-kind="facility"','进入高塔'])assert.ok(open.includes(t));
+    const closed=waypost({scene_mode:'CLOSED',facility_name:'古塔',alert_level:'局部骚动',nodes:[],signs:[]});
+    assert.ok(closed.includes('局部骚动')&&closed.includes('古塔'));
+    for (const t of ['waypost(vm,arrived)', 'deps.refreshWorkbench(', 'getViewModel(state, map)']) {
         assert.ok(tail.includes(t), 'tail_and_minimap.js 缺少 ' + t);
     }
     assert.ok(!tail.includes('export async function showMinimap'), '旧小地图弹窗应已退役');

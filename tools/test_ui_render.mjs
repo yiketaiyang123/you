@@ -45,8 +45,9 @@ ok(html.indexOf('月光剑') >= 0 || html.indexOf('霜铁长剑') >= 0, '列表�
 ok(html.indexOf('攻击 850') < 0, '有协议基础条目时，行内不再重复「攻击 850」');
 ok(html.indexOf('已装备') >= 0, '已装备的要标出来');
 ok(html.indexOf('稀有') >= 0 || html.indexOf('传说') >= 0, '行内应显示品质');
-ok(html.indexOf('wv-equip') >= 0 && html.indexOf('wv-doll') >= 0, '装备区是左右槽+中立绘布局');
-ok(html.indexOf('wv-seg') >= 0 && html.indexOf('持有物') >= 0, '物品栏有物品/技能页签与持有物');
+const gear = renderToHTML(ctx, 'character', {tab:'gear'});
+ok(gear.includes('wv-gearline') && gear.includes(weapon.name) && gear.includes(armor.name) && !gear.includes('wv-doll'), '穿戴清单显示全部装备且没有空槽');
+ok(html.indexOf('wv-seg') >= 0 && ['item','skill','gear','party'].every(key=>html.includes('data-wv-tab="'+key+'"')), '角色页提供物品、技能、装备及队友页签');
 
 const skillHtml = renderToHTML(ctx, 'character', { tab: 'skill' });
 ok(skillHtml.indexOf('wv-skillgrid') >= 0 && skillHtml.indexOf('wv-skcard') >= 0, '技能页是 v7c 风格牌面网格');
@@ -59,6 +60,15 @@ ok(sheet.indexOf('基础条目') >= 0, '详情应出现「基础条目」');
 ok(sheet.indexOf('效果行') >= 0, '详情应出现「效果行」');
 ok(sheet.indexOf('［攻击：850］') >= 0, '基础条目应为协议原句');
 ok(sheet.indexOf('［自身］［常驻］［附加5级额外固定伤害］［附加4级破甲］') >= 0, '效果行内容不对');
+const pendant = {name:'星辉吊坠',slot:'trinket',base:{check:2},tags:['智力 检定 +2','[智力检定：＋２]','精灵造物','智力检定 -2','智力检定 +20']};
+pendant.proto=formatItem(pendant);
+const pendantCtx={...ctx,items:{snapshot:()=>({...snap,equip:[pendant]})}};
+for (const [label,view] of [['详情',sheetHTML(pendant,'equip')],['装备',renderToHTML(pendantCtx,'character',{tab:'gear'})],['物品',renderToHTML(pendantCtx,'character',{tab:'item'})]]) {
+    const flat=view.normalize('NFKC').replace(/[\s:\[\]]/g,'');
+    ok((flat.match(/智力检定\+2(?!\d)/g)||[]).length===1 && flat.includes('精灵造物'), label+'去重并保留独立标签');
+}
+const detail=sheetHTML(pendant,'equip');
+ok(detail.includes('［智力检定：+2］') && detail.includes('智力检定 -2') && detail.includes('智力检定 +20'),'保留基础条目、不同符号和不同数值');
 const armorSheet = sheetHTML(armor, 'equip');
 ok(armorSheet.indexOf('［防御：150］') >= 0 && armorSheet.indexOf('［HP：+800］') >= 0, '防具两条基础');
 ok(armorSheet.indexOf('［自身］［常驻］［抵抗+5］') >= 0, '防具词缀写数值');

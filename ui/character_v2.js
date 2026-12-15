@@ -1,15 +1,7 @@
-/**
- * ui/character_v2.js — 角色页 v2（按原型重排：纵向分区，不再用子 tab）
- * ============================================================================
- * 为什么重做：原型里「角色头 → 装备 → 持有物 → 物品栏 → 技能」是一屏纵向流，
- * 玩家一眼能看到全身；旧版拆成「装备 / 背包 / 生产台 / 配方」四个子 tab，
- * 每次都要先切一次。生产台已独立成「工坊」tab，这里只留角色自身。
- *
- * 数据只读 ctx.items.snapshot()，动作只发 {kind:'equip'|'unequip'|'use'}，
- * 写 MVU 的活仍然全在 core/item_link.js。
- */
+import { runes, crest, inscription } from './battle_runes.js';
+/** 主角与关系角色共用档案，队友只读。 */
 
-import { importFromSnapshot, SLOT_DEFS, isEquippableSlot } from '../src/character-sheet.js';
+import { importFromSnapshot, isEquippableSlot } from '../src/character-sheet.js';
 
 /* 插件记录的槽位只有大类（weapon/armor/trinket/other），分成细分槽会出现
    一堆永远空的格子。这里按大类显示，槽名用中文。 */
@@ -27,13 +19,15 @@ let filter = '全部';
 let tab = 'item';
 let skillFilter = '全部';
 let sheetItem = null;
+let companion = null;
+let busy = false;
 
 function esc(x) { return ctx?.esc?.(x) ?? String(x ?? ''); }
 function toast(m, t) { ctx?.toast?.(m, t); }
 function num(v, d) { const n = Number(v); return isFinite(n) ? n : (d || 0); }
 
 function snapshot() {
-    try { return ctx?.items?.snapshot?.() || null; } catch (e) { return null; }
+    try { return companion ? ctx?.items?.companionSnapshot?.(companion) : ctx?.items?.snapshot?.() || null; } catch (e) { return null; }
 }
 function snap() {
     if (!snapCache) snapCache = snapshot();
@@ -48,7 +42,7 @@ function sheet() {
         try { cached = ctx?.characterSheet?.get?.() || null; } catch (_) { cached = null; }
         if (s) {
             const fresh = importFromSnapshot(s, { scope: ctx?.scope || '' });
-            if (cached) {
+            if (cached && !companion) {
                 fresh.temporary = Array.isArray(cached.temporary) ? cached.temporary : [];
                 fresh.craft = cached.craft || fresh.craft;
             }
@@ -62,6 +56,7 @@ function sheet() {
 
 /** 玩家在酒馆里的名字（name1），不是卡里角色层的键名「主角」。 */
 function playerName() {
+    if (companion) return companion;
     try {
         const c = ctx?.getCtx?.() || {};
         return String(c.name1 || c.user_name || c.persona?.name || c.playerName || '').trim();
@@ -89,6 +84,23 @@ function qChip(q) {
 
 /* ---------------------------------------------------------------- 协议块 */
 
+// 只比较完整条目。保留负号、数值、作用对象与时长，避免误合并不同效果。
+function entryKey(value) {
+    return String(value).normalize('NFKC').replace(/[\s:\[\]]/g,'').replace(/\+(?=\d)/g,'');
+}
+function distinctEntries(values, represented=[]) {
+    const seen=new Set(represented.map(entryKey));
+    return values.filter(value=>{
+        const key=entryKey(value);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+function extraTags(it) {
+    return distinctEntries(it.tags || [], [...(it.proto?.core || []), ...(it.proto?.lines || [])]);
+}
+
 function protoBlock(it) {
     const p = it && it.proto;
     if (!p || (!(p.core || []).length && !(p.lines || []).length)) return '';
@@ -111,20 +123,6 @@ function portraitHtml(id) {
     return `<div class="wv-portrait" aria-hidden="true"><span>${esc(initial)}</span></div>`;
 }
 
-/** 装备区中栏：有立绘就显示，没有就用主题色剪影（不是第二个头像）。 */
-function dollArtHtml(id) {
-    const src = String((id && id.portrait) || '');
-    if (/^data:image\//i.test(src)) {
-        return `<img class="wv-doll-img" src="${esc(src)}" alt="">`;
-    }
-    return `<svg class="wv-doll-svg" viewBox="0 0 100 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-        <ellipse cx="50" cy="20" rx="13" ry="15"></ellipse>
-        <path d="M50 36c-14 0-19 10-20 22l-4 44 3 22h13l5-38 3 16 3-16 5 38h13l3-22-4-44c-1-12-6-22-20-22z"></path>
-        <path d="M31 58c-6 10-9 26-8 44" fill="none"></path>
-        <path d="M69 58c6 10 9 26 8 44" fill="none"></path>
-    </svg>`;
-}
-
 function headHtml(s, sh) {
     if (!s) return `<div class="wv-empty">未检测到 MVU 变量，角色数据不可用。</div>`;
     const id = (sh && sh.identity) || {};
@@ -142,7 +140,6 @@ function headHtml(s, sh) {
     const meta = [
         d.atk ? '攻击 ' + d.atk : '',
         d.def ? '防御 ' + d.def : '',
-        d.check ? '检定 +' + d.check : '',
     ].filter(Boolean).join(' · ');
     const generic = /^(你|主角|玩家|冒险者)$/.test(String(id.name || ''));
     const shownName = playerName() || (!generic && id.name) || '旅者';
@@ -187,57 +184,29 @@ function attrPanelHtml(sh) {
     return `<div class="wv-sec wv-attr-panel">
         <div class="wv-sh"><b>属性面板</b><span>${esc(num(d.attrPoints))} 点可用</span></div>
         ${five ? `<div class="wv-five">${five}</div>` : ''}
-        <div class="wv-ckhd">五维检定</div><div class="wv-checkgrid">${checkChips || '<span class="wv-chk empty">无</span>'}</div>
+        <details class="wv-more" ${host?.querySelector?.('.wv-more[open]')?'open':''}><summary>战斗修正与检定</summary><div class="wv-ckhd">五维检定</div><div class="wv-checkgrid">${checkChips || '<span class="wv-chk empty">无</span>'}</div>
         <div class="wv-ckhd">战斗修正</div><div class="wv-cells">${combatCells}</div>
         <div class="wv-ckhd">攻防</div><div class="wv-cells">${adCells}</div>
         <div class="wv-ckhd">生产检定</div><div class="wv-checkgrid"><span class="wv-chk">生产检定 ${esc(num(d.craftChecks))}</span></div>
-        <div class="wv-ckhd">状态效果 <span class="wv-ckcount">${effects.length}</span></div>
-        <div class="wv-checkgrid">${effectChips}</div>
+        </details><div class="wv-ckhd" ${effects.length?'':'hidden'}>状态效果 <span class="wv-ckcount">${effects.length}</span></div>
+        <div class="wv-checkgrid" ${effects.length?'':'hidden'}>${effectChips}</div>
     </div>`;
 }
 
 /* ---------------------------------------------------------------- 装备槽 */
 
-function eqSlotHtml(def, it, extra) {
-    const cls = 'wv-eq' + (it ? ' has' : ' empty') + (extra ? ' ' + extra : '');
-    if (!it) {
-        return `<div class="${cls}"><span class="wv-eq-l">${esc(def.label)}</span><span class="wv-eq-g">+</span></div>`;
-    }
-    return `<div class="${cls}" data-wv-open="${esc(it.name)}" data-wv-src="equip"
-        title="${esc(it.name)}" style="--qc:${qColor(it.quality)}">
-        <span class="wv-eq-l">${esc(def.label)}</span>
-        <span class="wv-eq-g">${esc(String(it.name || '?').slice(0, 1))}</span>
-    </div>`;
+function equipmentHtml(s) {
+    const worn=(s.equip||[]).filter(canEquip);
+    if (!worn.length) return '<div class="wv-empty">尚未穿戴装备</div>';
+    return `<div class="wv-gearlist">${worn.map(it=>{
+        const pos=it.position || SLOT_LABEL[it.slot] || it.type || '装备';
+        const line=distinctEntries([...(it.proto?.core || []), ...(it.tags || [])]).join(' · ') || it.effectText || it.desc || it.type;
+        return `<button type="button" class="wv-gearline" style="--qc:${qColor(it.quality)}" data-wv-open="${esc(it.name)}" data-wv-src="equip">
+            <span>${esc(pos)}</span><strong>${esc(it.name)}</strong>${qChip(it.quality)}
+            ${line?`<small>${esc(line)}</small>`:''}</button>`;
+    }).join('')}</div>`;
 }
 
-function slotsHtml(s, sh) {
-    const eq = (sh && sh.equipment) || { slots: {}, list: [] };
-    const slots = eq.slots || {};
-    const id = (sh && sh.identity) || {};
-    const defs = SLOT_DEFS.reduce((m, x) => (m[x.key] = x, m), {});
-    const col = (keys) => keys.map(k => eqSlotHtml(defs[k] || { key: k, label: k }, (slots[k] || [])[0])).join('');
-    const left = col(['head', 'hands', 'body', 'legs', 'feet']);
-    const right = col(['neck', 'ring', 'waist', 'other']);
-    const total = (eq.list || []).length;
-    return `<div class="wv-sec"><div class="wv-sh"><b>装备</b><span>${total} 件</span></div>
-        <div class="wv-equip">
-            <div class="wv-eqcol">${left}</div>
-            <div class="wv-doll">
-                <span class="wv-doll-tag">立绘</span>
-                <div class="wv-doll-art">${dollArtHtml(id)}</div>
-                <div class="wv-doll-wep">
-                    ${eqSlotHtml(defs.main, (slots.main || [])[0], 'wv-eq-main')}
-                    ${eqSlotHtml(defs.off, (slots.off || [])[0], 'wv-eq-off')}
-                </div>
-            </div>
-            <div class="wv-eqcol">${right}</div>
-        </div>
-    </div>`;
-}
-
-/* ---------------------------------------------------------------- 行（持有物/物品栏共用） */
-
-/** 行内一句话摘要：让玩家不点开也知道这玩意值多少 */
 function brief(it) {
     const b = it.base || {};
     const core = (it.proto && it.proto.core) || [];
@@ -259,15 +228,9 @@ function canUse(it) {
 }
 
 function row(it, src, badge) {
-    const tags = (it.tags || []).slice(0, 3).join(' · ');
-    const br = brief(it);
-    // 卡里标签本身就写着「攻击: 160」时，别再拼一遍「攻击 160」。
-    // 归一化掉冒号/空格再比，否则“攻击: 160”和“攻击 160”永远对不上。
-    const norm = (x) => String(x || '').replace(/[\s:：［］\[\]]/g, '');
-    const protoCore = (it.proto && it.proto.core) || [];
-    const dupCore = !!br && protoCore.some(x => norm(x).indexOf(norm(br)) >= 0);
-    const dup = dupCore || (!!br && (it.tags || []).some(t => norm(t).indexOf(norm(br)) >= 0));
-    const line2 = [tags, dup ? '' : br].filter(Boolean).join(' · ');
+    const tags = distinctEntries(it.tags || []).slice(0,3);
+    const core = it.proto?.core || [];
+    const line2 = distinctEntries([...tags, ...(core.length ? core : [brief(it)])]).join(' · ');
     const cnt = src === 'bag' && num(it.count, 1) > 1 ? ' ×' + num(it.count, 1) : '';
     return `<div class="wv-row" data-wv-open="${esc(it.name)}" data-wv-src="${src}" style="--qc:${qColor(it.quality)}">
         <span class="wv-rdot"></span>
@@ -286,16 +249,8 @@ function row(it, src, badge) {
 
 function holdRows(sh) {
     const other = (sh && sh.equipment && sh.equipment.slots && sh.equipment.slots.other) || [];
-    const rows = other.length ? other.slice(0, 5).map(it => {
-        const tags = (it.tags || []).slice(0, 2).join(' · ');
-        return `<div class="wv-holdrow" data-wv-open="${esc(it.name)}" data-wv-src="equip" style="--qc:${qColor(it.quality)}">
-            <span class="wv-hdot"></span>
-            <span class="wv-hmain"><b>${esc(it.name)}</b><small>${esc(tags || it.type || '物品')}</small></span>
-            <span class="wv-hty">${esc(it.type || '物品')}</span>
-        </div>`;
-    }).join('') : '<div class="wv-empty">没有持有物</div>';
-    return `<div class="wv-ckhd">持有物 <span class="wv-ckcount">${other.length} / 5</span></div>
-        <div class="wv-holdlist">${rows}</div>`;
+    if (!other.length) return '';
+    return `<div class="wv-ckhd">持有物 <span class="wv-ckcount">${other.length} / 5</span></div>`;
 }
 
 function itemPaneHtml(s, sh) {
@@ -328,6 +283,10 @@ function schoolOf(it) {
 }
 
 function skillKind(it) {
+    if (it.craftOnly) return '生产';
+    if (it.passive) return '被动';
+    if (it.kind==='act') return '动作';
+    if (it.kind==='atk') return '攻击';
     const t = [(it.tags || []).join(' '), it.type || ''].join(' ');
     if (/被动/.test(t)) return '被动';
     if (/攻击|伤害|攻击技/.test(t)) return '攻击';
@@ -340,13 +299,18 @@ function skillKindKey(it) {
 }
 
 function skillCost(it) {
+    if (it.passive) return {value:'常驻',unit:''};
+    if (it.cost && typeof it.cost==='object') {
+        const values=Object.entries(it.cost).map(([k,v])=>v+k.toUpperCase());
+        if(values.length) return {value:values[0],unit:values[1]||''};
+    }
     const raw = [it.desc, it.effectText, (it.tags || []).join(' '), JSON.stringify(it.fields || {})].join(' ');
     let value = it.base && it.base.cost != null ? it.base.cost : null;
     if (value == null || !isFinite(Number(value))) {
         const m = raw.match(/(?:消耗|耗费|需要)\s*([0-9]+(?:\.[0-9]+)?)/);
         value = m ? m[1] : null;
     }
-    if (value == null) return { value: '∞', unit: '—' };
+    if (value == null) return { value: '—', unit: '' };
     const res = raw.match(/(MP|SP|法力|魔力|体力)/i);
     let unit = res ? res[1].toUpperCase() : '消耗';
     if (!res && /次.*(?:攻击|行动)/.test(raw)) unit = '行动';
@@ -360,6 +324,7 @@ function skillCd(it) {
 }
 
 function skillPower(it) {
+    if (it.power!=null) return it.power;
     if (it.base && it.base.power != null && isFinite(Number(it.base.power))) return Number(it.base.power);
     const raw = [it.desc, it.effectText, (it.tags || []).join(' ')].join(' ');
     const m = raw.match(/威力\s*[:：]?\s*(\d+)/);
@@ -390,15 +355,16 @@ function skillCardHtml(it) {
     const cost = skillCost(it);
     const power = skillPower(it);
     const cd = skillCd(it);
-    const foot = power != null ? '威力 ' + power : (cd ? 'CD ' + cd : '即时');
+    const marks = runes(it);
+    const foot = it.passive ? '常驻' : it.craftOnly ? '工坊' : power != null ? '威力 ' + power : (cd ? 'CD ' + cd : '即时');
     return `<button type="button" class="wv-skcard${it.quality === '神话' ? ' hi' : ''}"
         data-wv-open="${esc(it.name)}" data-wv-src="skill"
-        title="${esc(it.name)}" aria-label="${esc(it.name)}，${esc(kind)}，${esc(it.quality || '普通')}"
+        title="${esc(inscription(marks)||it.name)}" aria-label="${esc(it.name)}，${esc(kind)}，${esc(it.quality || '普通')}"
         style="--qc:${qColor(it.quality)};--qcrgb:${qRgb(it.quality)}">
         <span class="wv-sk-cost"><b>${esc(cost.value)}</b>${esc(cost.unit)}</span>
         <span class="wv-sk-type ${kindKey}">${esc(kind)}</span>
         ${cd ? `<span class="wv-sk-cd">CD ${esc(cd)}</span>` : ''}
-        <span class="wv-sk-sig">${esc(skillAttrChar(it))}</span>
+        <span class="wv-sk-sig">${crest(marks) || esc(skillAttrChar(it))}</span>
         <b class="wv-sk-nm">${esc(it.name)}</b>
         <span class="wv-sk-desc">${esc(skillDesc(it))}</span>
         <span class="wv-sk-ft"><em>${esc(it.quality || '普通')}</em><i>${esc(foot)}</i></span>
@@ -407,7 +373,7 @@ function skillCardHtml(it) {
 
 function skillPaneHtml(s) {
     const list = (s && s.skills) || [];
-    const cats = ['全部', '攻击', '动作', '被动'];
+    const cats = ['全部', '攻击', '动作', '被动', '生产'];
     const chips = cats.map(c => {
         const n = c === '全部' ? list.length : list.filter(x => skillKind(x) === c).length;
         return `<button type="button" class="wv-chip ${skillFilter === c ? 'on' : ''}" data-wv-skillfilter="${esc(c)}">${esc(c)} ${n}</button>`;
@@ -420,15 +386,26 @@ function skillPaneHtml(s) {
 
 function inventoryHtml(s, sh) {
     if (!s) return '';
-    const isItem = tab !== 'skill';
+    const roster=s.roster||[];
+    const tabs=[['item','物品',(s.bag||[]).length+(s.equip||[]).length],['skill','技能',(s.skills||[]).length],['gear','装备',sh?.equipment?.list?.length||0],['party','队友',roster.filter(r=>r.ready).length]];
+    if (companion) tabs.pop();
+    const body=tab==='party'?partyHtml(roster):tab==='gear'?equipmentHtml(s):tab==='skill'?skillPaneHtml(s):itemPaneHtml(s,sh);
     return `<div class="wv-sec wv-bagcard">
-        <div class="wv-sh"><b>物品栏</b><span>${isItem ? ((s.bag || []).length + (s.equip || []).length) + ' 件物品' : ((s.skills || []).length + ' 个技能')}</span></div>
-        <div class="wv-seg">
-            <button type="button" class="${isItem ? 'on' : ''}" data-wv-tab="item">物品</button>
-            <button type="button" class="${!isItem ? 'on' : ''}" data-wv-tab="skill">技能</button>
-        </div>
-        ${isItem ? itemPaneHtml(s, sh) : skillPaneHtml(s)}
+        <div class="wv-seg">${tabs.map(([key,label,count])=>`<button type="button" aria-pressed="${tab===key}" class="${tab===key?'on':''}" data-wv-tab="${key}">${label} <small>${count}${key==='gear'?' 件':''}</small></button>`).join('')}</div>
+        ${body}
     </div>`;
+}
+
+function partyHtml(roster) {
+    if (!roster.length) return '<div class="wv-empty">当前变量里没有关系角色。更新「关系列表」后再查看。</div>';
+    return `<div class="wv-note">已缔约者默认入队。只有在场且存活的成员才会参战，选择仅在本聊天生效。</div>`+
+        roster.map(r=>{
+            return `<article class="wv-mate">
+            <div><b>${esc(r.name)}</b><span class="${r.ready?'ready':''}">${r.ready?'可参战':esc(r.status)}</span>
+            <button type="button" aria-pressed="${r.selected}" data-mate="${esc(r.name)}">${r.selected?'✓ 已入队':'加入队伍'}</button></div>
+            <small>Lv.${esc(r.level??'—')} · ${r.bonded?'命定契约':'未缔约'} · 生命 ${r.hp?esc(r.hp.cur+'/'+r.hp.max):'未知'}</small>
+            <button type="button" class="wv-profile" data-profile="${esc(r.name)}">查看角色档案　›</button></article>`;
+        }).join('');
 }
 
 /* ---------------------------------------------------------------- 详情浮层 */
@@ -441,9 +418,9 @@ function findItem(name, src) {
 
 function sheetHtml(it, src) {
     if (!it) return '';
-    const tags = (it.tags || []).map(t => `<span class="wv-tag">${esc(t)}</span>`).join('');
+    const tags = extraTags(it).map(t => `<span class="wv-tag">${esc(t)}</span>`).join('');
     const desc = it.desc ? `<div class="wv-sheetdesc">${esc(it.desc)}</div>` : '';
-    const act = src === 'equip'
+    const act = companion ? '' : src === 'equip'
         ? `<button type="button" class="wv-btn" data-wv-act="unequip" data-name="${esc(it.name)}">卸下</button>`
         : src === 'skill'
             ? ''
@@ -470,7 +447,9 @@ function sheetHtml(it, src) {
 function bodyHtml() {
     const s = snap();
     const sh = sheet();
-    return headHtml(s, sh) + slotsHtml(s, sh) + attrPanelHtml(sh) + inventoryHtml(s, sh);
+    const back=companion ? `<div class="wv-back"><button type="button" data-roster>‹ 队友名册</button><span>${s ? s.presence+' · '+(s.bonded?'命定契约':'未缔约')+' · 只读':'角色已不在关系列表中'}</span></div>` : '';
+    if (companion && !s) return back;
+    return back + headHtml(s, sh) + attrPanelHtml(sh) + inventoryHtml(s, sh);
 }
 
 function paint() {
@@ -478,16 +457,20 @@ function paint() {
     host.innerHTML = `<div class="wv-root">${bodyHtml()}</div>${sheetItem ? sheetHtml(sheetItem.it, sheetItem.src) : ''}`;
 }
 
-function act(kind, name) {
+async function act(kind, name) {
+    if (busy || companion) return;
+    const origin=host;
+    busy=true;
     try {
-        const r = ctx?.items?.act?.({ kind, name, times: 1 });
-        if (r && r.ok === false) toast(r.summary || '操作失败', 'warn');
-        else if (r && r.summary) toast(r.summary, 'ok');
-    } catch (e) { toast('操作失败：' + (e && e.message || e), 'warn'); }
-    snapCache = null;
-    sheetCache = null;
-    sheetItem = null;
-    paint();
+        const r=await ctx?.items?.act?.({kind,name,times:1});
+        if (host!==origin) return;
+        if (!r?.ok) toast(r?.summary || '操作失败，请核对当前物品', 'warn');
+        else if (r.summary) toast(r.summary, 'ok');
+    } catch (e) { toast('操作失败：' + (e?.message || e), 'warn'); }
+    finally {
+        busy=false;
+        if (host===origin) { sheetItem=null; refreshCharacter(ctx); }
+    }
 }
 
 /* ---------------------------------------------------------------- 事件 */
@@ -498,8 +481,24 @@ function onClick(e) {
 
     if (t.closest('[data-wv-close]')) { sheetItem = null; paint(); return; }
 
+    const profile=t.closest('[data-profile]');
+    if (profile || t.closest('[data-roster]')) {
+        companion=profile?.dataset.profile || null;
+        tab=companion?'skill':'party';
+        filter=skillFilter='全部';
+        sheetItem=null;
+        refreshCharacter(ctx);
+        host.querySelector('.wv-root')?.scrollIntoView?.({block:'start'});
+        return;
+    }
+    const mate=t.closest('[data-mate]');
+    if(mate) {
+        if (!ctx.items.selectCompanion?.(mate.dataset.mate,mate.getAttribute('aria-pressed')!=='true')) toast('角色数据已变化，请重新查看','warning');
+        refreshCharacter(ctx);
+        return;
+    }
     const tabBtn = t.closest('[data-wv-tab]');
-    if (tabBtn) { tab = tabBtn.getAttribute('data-wv-tab') === 'skill' ? 'skill' : 'item'; sheetItem = null; paint(); return; }
+    if (tabBtn) { tab = tabBtn.dataset.wvTab; sheetItem = null; paint(); return; }
 
     const skf = t.closest('[data-wv-skillfilter]');
     if (skf) { skillFilter = skf.getAttribute('data-wv-skillfilter') || '全部'; paint(); return; }
@@ -548,7 +547,7 @@ export function teardownCharacter() {
         host.removeEventListener('click', onClick);
         host.__wvBound = false;
     }
-    host = ctx = null;
+    host = ctx = companion = null;
     snapCache = null;
     sheetCache = null;
     sheetItem = null;
@@ -559,14 +558,15 @@ export function teardownCharacter() {
 
 /** 给测试用：给定 ctx 直接产出 HTML。 */
 export function renderToHTML(c, view, opts) {
-    const saved = { ctx, host, snapCache, sheetCache, filter, tab, skillFilter };
+    const saved = { ctx, host, snapCache, sheetCache, filter, tab, skillFilter, companion };
+    companion=opts?.companion || null;
     ctx = c; host = null; snapCache = null; sheetCache = null;
-    tab = (opts && opts.tab === 'skill') ? 'skill' : 'item';
+    tab = opts?.tab || 'item';
     skillFilter = '全部';
     const html = `<div class="wv-root">${bodyHtml()}</div>`;
     ctx = saved.ctx; host = saved.host; snapCache = saved.snapCache;
     sheetCache = saved.sheetCache; filter = saved.filter;
-    tab = saved.tab; skillFilter = saved.skillFilter;
+    companion=saved.companion; tab = saved.tab; skillFilter = saved.skillFilter;
     return html;
 }
 

@@ -14,11 +14,12 @@ import { formatItem } from '../src/protocol_format.js';
  */
 
 import ItemKeeper from '../src/item-keeper.js';
-import { readPartyUnits } from './party.js';
+import { readPartyUnits, relationRoster, skillFields } from './party.js';
 let keeper = null;
 let MvuRef = null;
 let salt = '';
 let persist = null;
+let getCache = () => ({});
 let installed = false;
 let lastError = '';
 let mvuFrom = '';          // 命中的候选名（window.Mvu / parent.Mvu …），诊断用
@@ -273,6 +274,7 @@ export function resetItemLink() {
     keeper = null;
     MvuRef = null;
     persist = null;
+    getCache = () => ({});
     salt = '';
     packRef = null;
     lastError = '';
@@ -316,6 +318,7 @@ export function installItemLink(deps = {}) {
     }
 
     let cache = {};
+    getCache = () => cache;
     try { cache = (typeof deps.load === 'function' ? deps.load() : {}) || {}; } catch (e) { cache = {}; }
     persist = typeof deps.save === 'function' ? deps.save : null;
     salt = (typeof deps.getSalt === 'function' ? deps.getSalt() : '') || '';
@@ -397,9 +400,9 @@ export async function executeAction(act) {
 
     // 写回当前楼 → 状态栏（角色卡自带的那套）立刻重渲染
     try {
-        if (typeof MvuRef.replaceCurrentMvuData === 'function') MvuRef.replaceCurrentMvuData(data);
+        if (typeof MvuRef.replaceCurrentMvuData === 'function') await MvuRef.replaceCurrentMvuData(data);
     } catch (e) {
-        console.warn('[WOA] 写回 stat_data 失败（数据已在内存中生效，下一轮由 MVU 落盘）', e);
+        return { ok:false, reason:'write_failed', summary:'变量写回失败，请刷新后核对装备。' };
     }
 
     return { ok: true, summary: ItemKeeper.describeAction({ kind: act.kind, ...res }), detail: res };
@@ -434,12 +437,39 @@ export function consumeByName(names) {
  * 只读快照：给角色页 / 背包页。
  * 返回的都是「派生后的视图」，不含原始 stat_data 引用。
  */
+export function selectCompanion(name,enabled) {
+    if (!isReady() || !relationRoster(currentData()?.stat_data).some(r=>r.name===name)) return false;
+    const cache=getCache();
+    cache.companions={...cache.companions,[name]:!!enabled};
+    persist?.(cache);
+    return true;
+}
+
 export function getSnapshot() {
     if (!isReady()) return null;
     const data = currentData();
     if (!data || !data.stat_data) return null;
     let rec = { items: {} };
     try { rec = keeper.reconcile(data.stat_data); } catch (e) {}
+    return buildSnapshot(data, rec);
+}
+
+// 只在查看档案时派生。独立的物品记录不进入主角仓库，也不写回关系变量。
+export function companionSnapshot(name) {
+    if (!name || !isReady()) return null;
+    const rel = currentData()?.stat_data?.关系列表;
+    if (!rel || !Object.prototype.hasOwnProperty.call(rel,name) || !rel[name]) return null;
+    const member = JSON.parse(JSON.stringify(rel[name]));
+    const data = {stat_data:{主角:{...member,姓名:name}}};
+    const local = ItemKeeper.createKeeper({random:false, pack:packNow});
+    const view = buildSnapshot(data, local.reconcile(data.stat_data), true);
+    view.hero.name = name;
+    view.presence = member.在场===true?'在场':member.在场===false?'离场':'在场未知';
+    view.bonded = member.命定契约===true;
+    return view;
+}
+
+function buildSnapshot(data, rec, companion=false) {
     const items = rec.items || {};
     const d = ItemKeeper.derive(data.stat_data, items, packNow());
 
@@ -450,6 +480,8 @@ export function getSnapshot() {
             return {
                 name: n,
                 slot: it.slot,
+                position: it.fields?.位置 || it.fields?.position || it.position || '',
+                ...(bucket==='skill' ? skillFields(buckets.skill[n]) : {}),
                 quality: it.quality,
                 unique: !!it.unique,
                 count: it.count,
@@ -479,7 +511,12 @@ export function getSnapshot() {
     const _heroKey = _keys.find(k => /主角|玩家|用户|主控|hero|main/i.test(k))
         || _keys.find(k => { const v = data.stat_data[k]; return v && (v['背包'] || v['生命值'] || v['装备']); })
         || _keys[0] || '';
-    const heroName = _heroKey;
+    const heroName = ItemKeeper.discover(data.stat_data)?.heroKey || _heroKey;
+    const source = data.stat_data[heroName] || {};
+    const labels = v => [v].flat().filter(x=>typeof x==='string' && x);
+    d.race = String(source.种族 || '');
+    d.classes = labels(source.职业);
+    d.identities = labels(source.身份);
 
     return {
         hero: d,
@@ -494,14 +531,15 @@ export function getSnapshot() {
         discovered: ItemKeeper.discover(data.stat_data),
         // 队伍成员（v2.17）：战斗里这些人的数值必须与状态栏一致，所以从 MVU 读，
         // 不交给正文 AI 现编。读不到就是空数组。
-        party: readParty(data.stat_data, d),
+        roster: companion ? [] : relationRoster(data.stat_data,getCache().companions),
+        party: companion ? [] : readParty(data.stat_data, d),
     };
 }
 
 /** 队伍读取的兜底包装：任何异常都当「没有队伍」，绝不让角色页整页崩掉。 */
 function readParty(statData, hero) {
     try {
-        return readPartyUnits(statData, packNow(), { exclude: [(hero && hero.name) || ''] });
+        return readPartyUnits(statData, packNow(), { choices: getCache().companions, exclude: [(hero && hero.name) || ''] });
     } catch (_) { return []; }
 }
 

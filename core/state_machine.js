@@ -386,6 +386,13 @@ function enforceRoomFlags(node, isCurrent) {    if (!isObj(node)) return node;
  *   lifecycle = { leaving: boolean, persist: boolean, reason: string }
  *   —— leaving=true 时，管线须【先落盘当前地图进度】，再保存返回的 state（转 OPEN）。
  */
+// 本地旅行记录随聊天状态存档，不写入模型输入。
+function recordVisit(s,coord) {
+    if(!coord) return s.travel_log || {};
+    const old=s.travel_log?.[coord];
+    return {...s.travel_log,[coord]:{at:new Date().toISOString(),count:(old?.count||0)+1}};
+}
+
 export function applyDailyResult(state, validated, currentMap) {
     const s = normalizeState(state);
     const lifecycle = { leaving: false, persist: false, reason: '' };
@@ -406,6 +413,8 @@ export function applyDailyResult(state, validated, currentMap) {
 
     if (me.scene_mode === 'OPEN') {
         next.full_coordinate = sanitizeCoordinate(str(me.full_coordinate, s.full_coordinate)) || sanitizeCoordinate(s.full_coordinate);
+        if (next.full_coordinate !== s.full_coordinate || !s.travel_log?.[next.full_coordinate])
+            next.travel_log=recordVisit(s,next.full_coordinate);
         next.open_state = { ...s.open_state };
         if (isObj(me.open_state)) {
             const os = me.open_state;
@@ -506,6 +515,7 @@ export function enterFacility(state, map) {
     return {
         ...s,
         scene_mode: 'CLOSED',
+        travel_log:recordVisit(s,map?.location_key),
         current_map_key: str(map?.location_key),
         current_node_id: str(map?.current_node_id, 'node_1'),
         alert_level: str(map?.alert_level, '平静'),
@@ -526,6 +536,7 @@ export function leaveFacility(state) {
         current_map_key: null,
         current_node_id: null,
         alert_level: '平静',
+        travel_log:recordVisit(s,s.parent_open_coordinate || s.full_coordinate),
         full_coordinate: s.parent_open_coordinate || s.full_coordinate,
         last_visited_timestamp: new Date().toISOString(),
         previous_node_id: null,

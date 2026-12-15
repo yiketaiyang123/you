@@ -24,6 +24,82 @@ import { sendUserMessage } from '../core/st_adapter.js';
 import { normalizeUiSettings, UI_DEFAULTS } from '../core/task_settings.js';
 import { buildRegionArt, artStyleAttr } from './map_art.js';
 
+import {icon,terrain,signButton,detail} from './atlas.js';
+let atlasView=null;
+function toolsFor(id){
+    return `<div class="at-controls"><span>拖动查看</span>${[['−','缩小'],['◎','居中'],['+','放大']].map(([op,label])=>`<button type="button" data-zoom="${op}" data-plane="${id}" aria-label="${label}">${op}</button>`).join('')}</div>`;
+}
+function scalePlane(id,op){
+    const plane=$('#'+id), frame=plane.parentElement;
+    const old=Number(plane.dataset.scale||1);
+    const scale=op==='◎'?1:Math.max(1,Math.min(3,old+(op==='+'?.5:-.5)));
+    const pivot=(dim,scroll,client)=> (plane[dim] ? (frame[scroll]+frame[client]/2)/plane[dim] : .5);
+    const x=pivot('offsetWidth','scrollLeft','clientWidth'),y=pivot('offsetHeight','scrollTop','clientHeight');
+    plane.dataset.scale=scale;
+    plane.style.width=plane.style.height='100%';
+    if(scale>1){
+        const w=plane.offsetWidth,h=plane.offsetHeight;
+        plane.style.width=w*scale+'px';plane.style.height=h*scale+'px';
+    }
+    const center=plane.querySelector('.cur[data-wx-node],.cur[data-pin]')||plane.querySelector('.at-center');
+    const aim=(a,b,v)=>op==='◎' && center?center[a]:plane[b]*v;
+    frame.scrollLeft=aim('offsetLeft','offsetWidth',x)-frame.clientWidth/2;
+    frame.scrollTop=aim('offsetTop','offsetHeight',y)-frame.clientHeight/2;
+}
+function bindDrag(el){
+    let drag;
+    el.addEventListener('pointerdown',e=>{
+        if(e.pointerType!=='mouse'||e.button!==0)return;
+        drag=[e.clientX,e.clientY,el.scrollLeft,el.scrollTop];
+    });
+    el.addEventListener('pointermove',e=>{
+        if(!drag||!e.buttons)return;
+        const dx=drag[0]-e.clientX,dy=drag[1]-e.clientY;
+        if(Math.hypot(dx,dy)<5)return;
+        el.setPointerCapture(e.pointerId);
+        el.scrollLeft=drag[2]+dx;el.scrollTop=drag[3]+dy;
+    });
+    el.addEventListener('pointerup',()=>{drag=null});
+}
+function drawRegion(near,center,here,viewCoord,atCurrent){
+    const {state}=cache;
+    const archive=state.place_archive||{},log=state.travel_log||{};
+    const known=[...new Set([...Object.keys(archive),...Object.keys(log),state.full_coordinate].filter(Boolean))];
+    const coordOf=p=>p.full_coordinate||known.find(c=>c===viewCoord+'-'+p.name||c===viewCoord.split('-').slice(0,-1).concat(p.name).join('-'));
+    const pos=markerPositions(near);
+    const pins=near.map((p,i)=>{
+        const visit=coordOf(p);
+        const seen=visit && (log[visit]||archive[visit]);
+        return `<button type="button" data-pin="${i}" class="at-pin ${p.name===here?'cur':seen?'seen':'mist'}" style="left:${pos[i].x}%;top:${pos[i].y}%" title="${esc(p.name)}">${icon(terrain(p.name,p.facility?'出口':''))}<span>${esc(p.name)}</span></button>`;
+    }).join('');
+    $('#wx-markers').innerHTML=`<svg class="at-road" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+    <div class="at-pin at-center ${center===here?'cur':''}" style="left:50%;top:50%">${icon('罗盘')}<span>${esc(center)}</span></div>${pins}`;
+
+    $('#at-selection').hidden=true;
+    atlasView={near,pos,here,atCurrent,coordOf};
+    $('#at-book').innerHTML=`<summary>地点图鉴　·　${known.length} 处</summary>`+known.sort((a,b)=>String(log[b]?.at||'').localeCompare(String(log[a]?.at||''))).map(c=>{
+        const date=log[c]?.at;
+        const place=archive[c];
+        return `<details><summary>${esc(placeNameOf(c))}<small>${date?esc(new Date(date).toLocaleString('zh-CN')):c===state.full_coordinate?'当前位置':'旧档'}</small></summary>
+        <div>${esc(c)}${date?' · 记录到访 '+Number(log[c].count)+' 次':''}<br>${esc(place?.summary||'')}${place?.nearby?.length?'附近 · '+esc(place.nearby.map(p=>p.name).join('、')):''}</div></details>`;
+    }).join('');
+    scalePlane('at-land','◎');
+}
+function selectPin(i){
+    if(!atlasView)return;
+    const {near,pos,here,atCurrent,coordOf}=atlasView;
+    const p=near[i];if(!p)return;
+    const {x,y}=pos[i];
+    for(const el of $$('[data-pin]'))el.classList.toggle('chosen',+el.dataset.pin===i);
+    $('.at-road').innerHTML=`<path d="M50 50 Q${(x+50)/2+4} ${(y+50)/2-3} ${x} ${y}"/>`;
+    const box=$('#at-selection'),c=coordOf(p);
+    const info=cache.state.place_archive?.[c];
+    const visit=cache.state.travel_log?.[c];
+    const action=atCurrent&&p.name!==here&&!cache.vm.region.in_facility;
+    box.hidden=false;
+    box.innerHTML=`<div><b>${esc(p.name)}</b>　${esc(p.direction)} · ${p.name===here?'所在位置':visit||info?'已到访':'尚未到访'}<small>${esc(p.summary||info?.summary||'')}${visit?'  最近到访 '+esc(new Date(visit.at).toLocaleDateString('zh-CN')):''}</small></div>
+    ${action?`<button type="button" data-wx-move="${esc(movementText(p))}">${p.facility?'进入':'前往'}　›</button>`:''}`;
+}
 let ctx = null;
 let host = null;
 let tab = 'region';           // region | nav
@@ -44,7 +120,6 @@ function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
 const TIER_LABEL = { outer: '外层', middle: '中层', core: '核心' };
 function tierName(v) { const k = String(v ?? '').trim(); return TIER_LABEL[k] || k || '未分层'; }
 
-const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.3"/></svg>';
 
 // ---------------------------------------------------------------------------
 // 骨架
@@ -65,12 +140,13 @@ function skeleton() {
       /* 区域地图 */
       '<div id="wx-region-view">' +
         '<div class="wx-caps" id="wx-caps"></div>' +
-        '<div class="wx-rmap" id="wx-rmap">' +
+        '<div class="wx-rmap" id="wx-rmap"><span class="at-north">N<br>✧</span><div class="at-plane" id="at-land">' +
           '<div class="wx-art" id="wx-art"></div>' +
           '<div class="wx-tiles" id="wx-tiles"></div>' +
           '<div id="wx-markers"></div>' +
-          '<div class="wx-attr" id="wx-attr"></div>' +
+          '</div><div class="wx-attr" id="wx-attr"></div>' +
         '</div>' +
+        toolsFor('at-land')+'<aside id="at-selection" hidden></aside><details id="at-book"></details>'+
         '<div class="wx-sechead"><h3 id="wx-sec-title">附近地点</h3>' +
           '<span class="wx-secn" id="wx-place-count">0 处</span></div>' +
         '<div class="wx-plist" id="wx-places"></div>' +
@@ -85,11 +161,12 @@ function skeleton() {
           '<div class="cv" id="wx-coord">—</div>' +
           '<div class="cn">只到场所名，不含房间或节点名；由插件逐层维护</div></div>' +
         '<p class="wx-viewdesc" id="wx-view-desc">未踏足的房间只留下轮廓，未开启的物件不显内容；点房间看已探明部分的详情。</p>' +
-        '<div class="wx-starmap" id="wx-starmap">' +
+        '<div class="wx-starmap" id="wx-starmap"><div class="at-plane" id="at-rooms">' +
           '<svg class="lines" id="wx-lines" viewBox="0 0 340 218" preserveAspectRatio="none" aria-hidden="true"></svg>' +
-          '<div class="wx-compass"><span>N</span></div>' +
+          '</div><div class="wx-compass"><span>N</span></div>' +
           '<div class="wx-legend-map" id="wx-legend"></div>' +
         '</div>' +
+        toolsFor('at-rooms')+'<div class="at-signs" id="at-walk"></div>'+
         '<div class="wx-region" id="wx-region"></div>' +
         '<details class="wx-fold" id="wx-fold"><summary><span class="arw">›</span><span>结构一览</span></summary>' +
           '<div class="wx-fbody" id="wx-fold-body"></div></details>' +
@@ -214,26 +291,28 @@ function renderBase(seed, kind) {
 // 区域地图：点位与列表
 // ---------------------------------------------------------------------------
 
-const DIR_ANGLE = { '北': -90, '东北': -45, '东': 0, '东南': 45, '南': 90, '西南': 135, '西': 180, '西北': -135 };
-
-/** 点位只是关系示意：按方位摆在中心周围；同一方位有多个时依次错开一点。 */
-function markerPositions(list) {
-    const used = {};
-    const out = [];
-    list.forEach((p, i) => {
-        const d = p.direction;
-        let x, y;
-        if (DIR_ANGLE[d] === undefined) {
-            const a = (i * 72) * Math.PI / 180;
-            x = 50 + Math.cos(a) * 16; y = 50 + Math.sin(a) * 15;
-        } else {
-            used[d] = (used[d] ?? 0);
-            const a = (DIR_ANGLE[d] + used[d] * 26) * Math.PI / 180;
-            used[d] += 1;
-            x = 50 + Math.cos(a) * 36; y = 50 + Math.sin(a) * 34;
-        }
-        out.push({ x, y });
+// 同方向多处地点沿同一扇区分排，保留相对方位。
+const bearings=['北','东北','东','东南','南','西南','西','西北'];
+function markerPositions(list){
+    const slots=bearings.map(()=>[]);
+    const unknown=[];
+    list.forEach((p,i)=>{
+        const index=bearings.indexOf(p.direction);
+        if(index<0)unknown.push(i);else slots[index].push(i);
     });
+    for(const i of unknown){
+        const shortest=Math.min(...slots.map(x=>x.length));
+        slots.find(x=>x.length===shortest).push(i);
+    }
+    const count=Math.max(1,...slots.map(x=>x.length));
+    const out=[];
+    slots.forEach((group,i)=>group.forEach((idx,j)=>{
+        const t=i*Math.PI/4, radius=36*(count-j)/count;
+        out[idx]={x:50+radius*Math.sin(t),y:50-radius*Math.cos(t)};
+    }));
+    const plane=$('#at-land');
+    plane.style.minWidth=(count*300)+'px';
+    plane.style.minHeight=(count*252)+'px';
     return out;
 }
 
@@ -278,6 +357,7 @@ function renderRegionPage() {
     const hereName = atCurrent ? (r.focus || r.here) : childName;
 
     if (unlocated) {
+        $('#at-selection').hidden=true; $('#at-book').innerHTML=''; atlasView=null;
         $('#wx-mode-title').textContent = '区域地图 · 尚未定位';
         $('#wx-mode-sub').textContent = '还没有拿到你所在的位置';
         tag.textContent = '开放'; tag.classList.remove('closed');
@@ -310,31 +390,20 @@ function renderRegionPage() {
 
     renderBase(viewCoord || centerName, r.region?.kind);
 
-    // 点位
-    const marks = [];
-    const pos = markerPositions(near);
-    near.forEach((p, i) => {
-        marks.push('<div class="wx-marker' + (p.name === hereName ? ' cur' : '') + '" style="left:' +
-            pos[i].x.toFixed(2) + '%;top:' + pos[i].y.toFixed(2) + '%"><span class="dot"></span>' +
-            '<span class="lbl">' + esc(p.name) + '</span></div>');
-    });
-    $('#wx-markers').innerHTML =
-        '<div class="wx-marker cur" style="left:50%;top:50%"><span class="dot"></span>' +
-        '<span class="lbl">' + esc('当前所在 · ' + centerName) + '</span></div>' +
-        marks.join('');
+    drawRegion(near,centerName,hereName,viewCoord,atCurrent);
 
     // 地点列表
     $('#wx-sec-title').textContent = atCurrent ? '附近地点' : centerName + ' 的附近';
     $('#wx-place-count').textContent = near.length + ' 处';
     $('#wx-places').innerHTML = near.length
-        ? near.map(p => {
+        ? near.map((p,i) => {
             const here = p.name === hereName;
             const sub = [p.direction, p.summary].filter(Boolean).join(' · ');
             // 每个地点的类型标签：让「城 / 村 / 山 / 水」在同一张列表里也分得开
             const pk = guessRegionKind(p.name);
             const ptag = pk !== '其他' && !p.facility ? '<span class="ptag">' + esc(pk) + '</span>' : '';
-            return '<button type="button" class="wx-place' + (here ? ' here' : '') + '" data-wx-move="' + esc(movementText(p)) + '" title="' + esc(movementText(p)) + '">' +
-              '<span class="pico">' + PIN_SVG + '</span>' +
+            return '<button type="button" class="wx-place' + (here ? ' here' : '') + '" data-inspect="' + i + '" title="' + esc(movementText(p)) + '">' +
+              '<span class="pico">' + icon(terrain(p.name,pk)) + '</span>' +
               '<span class="ptx"><span class="pname">' + esc(p.name) + ptag + '</span><span class="psub">' + esc(here ? (r.in_facility && atCurrent ? '你在这里 · ' + sub : '你在这里') : sub) + '</span></span>' +
               (p.facility ? '<span class="pbadge">封闭场所</span>' : '') +
               '<span class="parr">›</span></button>';
@@ -349,29 +418,21 @@ function renderRegionPage() {
 // 导航地图：封闭场所（玩家所见）
 // ---------------------------------------------------------------------------
 
-function layout(nodes) {
-    let maxRow = 1, maxCol = 1;
-    for (const n of nodes) {
-        maxRow = Math.max(maxRow, Number(n.grid_pos?.row) || 1);
-        maxCol = Math.max(maxCol, Number(n.grid_pos?.col) || 1);
-    }
-    const pos = {};
-    for (const n of nodes) {
-        const r = Number(n.grid_pos?.row) || 1;
-        const c = Number(n.grid_pos?.col) || 1;
-        pos[n.node_id] = {
-            x: 12 + (c - 1) / Math.max(1, maxCol - 1 || 1) * 76,
-            y: 20 + (r - 1) / Math.max(1, maxRow - 1 || 1) * 62,
-        };
-    }
-    return pos;
-}
+// 用实际出现的行列排布，兼容零坐标和负坐标。
 
 function renderStarmap(nodes, edges) {
-    const map = $('#wx-starmap');
+    const map = $('#at-rooms');
+    const cols=Array.from(new Set(nodes.map(n=>Number(n.grid_pos?.col)||0))).sort((a,b)=>a-b);
+    const rows=Array.from(new Set(nodes.map(n=>Number(n.grid_pos?.row)||0))).sort((a,b)=>a-b);
+    map.style.minWidth=Math.max(256,cols.length*90)+'px';
+    map.style.minHeight=Math.max(250,rows.length*90)+'px';
     if (!map) return;
     for (const n of $$('#wx-starmap .wx-node')) { if (n.parentNode) n.parentNode.removeChild(n); }
-    const pos = layout(nodes);
+    const pos = Object.create(null);
+    for(const n of nodes) pos[n.node_id]={
+        x:100*(cols.indexOf(Number(n.grid_pos?.col)||0)+.5)/cols.length,
+        y:100*(rows.indexOf(Number(n.grid_pos?.row)||0)+.5)/rows.length
+    };
     const svg = $('#wx-lines');
     svg.innerHTML = '';
     for (const e of edges) {
@@ -382,7 +443,9 @@ function renderStarmap(nodes, edges) {
         line.setAttribute('y1', String(a.y * 2.18));
         line.setAttribute('x2', String(b.x * 3.4));
         line.setAttribute('y2', String(b.y * 2.18));
-        line.setAttribute('stroke', e.hidden ? '#E2BE7E' : '#5B4A38');
+        const active=[e.from,e.to].includes(cache.state.current_node_id);
+        line.setAttribute('stroke',e.hidden?'#bd8ef4':active?'#f1c27a':'#617591');
+        if(active)line.classList.add('at-active');
         line.setAttribute('stroke-width', '2');
         if (e.hidden) line.setAttribute('stroke-dasharray', '4 4');
         svg.appendChild(line);
@@ -397,14 +460,17 @@ function renderStarmap(nodes, edges) {
         else if (n.visited) cls += 'done';
         else cls += 'lock';
         if (n.node_id === selectedId) cls += ' sel';
-        const div = document.createElement('div');
+        const div = document.createElement('button');
+        div.type='button';
         div.className = cls;
         div.setAttribute('data-wx-node', n.node_id);
         div.style.left = p.x + '%';
         div.style.top = p.y + '%';
-        const mark = n.node_id === cur ? '所在' : (n.is_hidden ? '隐秘' : '');
-        div.innerHTML = '<span class="nd"></span><span class="nl">' + esc(n.name) + '</span>' +
+        const mark = n.node_id === cur ? '当前' : (n.is_hidden ? '隐秘' : '');
+        div.innerHTML = icon(!n.visited&&cur!==n.node_id?'未知':n.is_exit_node?'出口':terrain(n.name,'遗迹'))+'<span class="nl">' + esc(n.name) + '</span>' +
             (mark ? '<span class="nmark">' + mark + '</span>' : '');
+        if(n.visited && !n.cleared && n.rpg_elements.hostiles.length) div.classList.add('at-hostile');
+        if(n.is_exit_node && n.visited) div.classList.add('at-exit');
         map.appendChild(div);
     }
     $('#wx-legend').innerHTML =
@@ -426,8 +492,7 @@ function renderRoom(nodes) {
     if (!n) n = nodes[0];
     if (!n) { box.innerHTML = '<div class="wx-locked"><b>暂无房间</b>这张地图还没有节点。</div>'; return; }
     const cur = cache.state.current_node_id;
-    const state = n.node_id === cur ? '当前所在' :
-        (n.is_hidden ? '隐秘 · 未通' : (n.visited ? '已经过' : '尚未踏足'));
+    const state = n.node_id === cur ? '当前所在' : (n.is_hidden?'隐秘 · ':'')+(n.visited?'已经过':'尚未踏足');
 
     // 玩家视图：未踏足的明面房间不展开详情（防剧透）
     if (!n.visited && !n.is_hidden) {
@@ -488,6 +553,8 @@ function renderNavPage() {
     for (const sel of ['#wx-closed-head', '#wx-coord', '#wx-view-desc', '#wx-starmap', '#wx-region', '#wx-fold', '#wx-leave']) {
         const el = $(sel); if (el) el.hidden = !closed;
     }
+    $('#at-rooms').parentElement.nextElementSibling.hidden=!closed;
+    $('#at-walk').hidden=!closed;
     if (!closed) {
         $('#wx-mode-title').textContent = '导航地图';
         $('#wx-mode-sub').textContent = '当前不在封闭场所内';
@@ -504,15 +571,19 @@ function renderNavPage() {
     $('#wx-mode-sub').textContent = state.last_visited_timestamp ? '重游 · 已调出上次保存的地图' : '地图已呈现在工作台';
     tag.textContent = '封闭'; tag.classList.add('closed');
     $('#wx-closed-name').textContent = vm.facility_name || '封闭场所';
-    $('#wx-closed-meta').textContent = nodes.length + ' 处房间 · ' + (map.danger_rating || '未评级');
+    $('#wx-closed-meta').textContent = nodes.filter(n=>n.visited).length + ' / ' + nodes.length + ' 已探索 · ' + (map.danger_rating || '未评级');
     $('#wx-closed-alert').textContent = vm.alert_level || '平静';
     const seg = String(vm.full_coordinate || '').split('-');
     $('#wx-coord').innerHTML = esc(seg.slice(0, -1).join(' - ')) +
         (seg.length > 1 ? ' - ' : '') + '<em>' + esc(seg[seg.length - 1] || '') + '</em>';
-    if (!selectedId || !nodes.some(n => n.node_id === selectedId) || nodes.some(n => n.node_id === selectedId && n.is_hidden)) {
+    if (host.dataset.room!==state.current_node_id){selectedId=state.current_node_id;host.dataset.room=state.current_node_id;}
+    if (!selectedId || !nodes.some(n => n.node_id === selectedId)) {
         selectedId = state.current_node_id || nodes[0]?.node_id || null;
     }
+    $('#wx-nav-view').dataset.alert=vm.alert_level;
+    $('#at-walk').innerHTML=vm.signs.filter(s=>s.kind!=='exit').map(s=>signButton(vm,s)).join('');
     renderStarmap(nodes, edges);
+    scalePlane('at-rooms','◎');
     renderRoom(nodes);
     renderFold(nodes);
     $('#wx-map-foot').textContent = '地图页 · 导航地图 · 只显示你走过和看得到的部分';
@@ -530,7 +601,13 @@ export async function refreshMap(c) {
         return;
     }
     // 场景变了才改默认页：进入封闭场所 → 导航地图；离开 → 区域地图。否则尊重玩家的选择。
+    if(!host || !rendered)return;
     const mode = cache.state.scene_mode;
+    host.dataset.detail=detail();
+    if(cache.state.full_coordinate!==host.dataset.coordinate){
+        levelCoord=selectedId=null;
+        host.dataset.coordinate=cache.state.full_coordinate;
+    }
     if (mode !== lastMode) {
         tab = mode === 'CLOSED' ? 'nav' : 'region';
         levelCoord = null;
@@ -545,11 +622,21 @@ export async function refreshMap(c) {
 }
 
 function onClick(e) {
+    const zoom=e.target.closest('[data-zoom]');
+    if(zoom){scalePlane(zoom.dataset.plane,zoom.dataset.zoom);return}
+    const pin=e.target.closest('[data-pin],[data-inspect]');
+    if(pin){selectPin(Number(pin.dataset.pin??pin.dataset.inspect));if(pin.hasAttribute('data-inspect'))$('#at-selection').scrollIntoView({block:'nearest'});return}
     const page = e.target?.closest?.('[data-wx-page]');
     if (page) { tab = page.getAttribute('data-wx-page') === 'nav' ? 'nav' : 'region'; refreshMap(ctx); return; }
 
     const node = e.target?.closest?.('[data-wx-node]');
-    if (node) { selectedId = node.getAttribute('data-wx-node'); refreshMap(ctx); return; }
+    if (node) {
+        selectedId=node.dataset.wxNode;
+        for(const el of $$('.wx-node')) el.classList.toggle('sel',el===node);
+        renderRoom(cache.vm.nodes);
+        $('#wx-region').scrollIntoView({block:'nearest'});
+        return;
+    }
 
     const cap = e.target?.closest?.('[data-wx-level]');
     if (cap) {
@@ -575,7 +662,10 @@ export function renderMap(c, hostEl) {
     ctx = c;
     host = hostEl;
     if (!host) return;
+    host.classList.add('at-atlas');
+    host.dataset.detail=detail();
     host.innerHTML = skeleton();
+    bindDrag($('#wx-rmap')); bindDrag($('#wx-starmap'));
     rendered = true;
     host.addEventListener('click', onClick);
     refreshMap(ctx);
@@ -583,7 +673,7 @@ export function renderMap(c, hostEl) {
 
 export function teardownMap() {
     try { host?.removeEventListener('click', onClick); } catch (_) { /* noop */ }
-    host = null; ctx = null; cache = null; rendered = false; lastMode = ''; levelCoord = null; tab = 'region';
+    atlasView=selectedId=null;host = null; ctx = null; cache = null; rendered = false; lastMode = ''; levelCoord = null; tab = 'region';
 }
 
 export default { renderMap, refreshMap, teardownMap };

@@ -48,46 +48,8 @@ function onGlobalKeydown(e) {
 // 尾框
 // ---------------------------------------------------------------------------
 
-function buildTailHtml(vm) {
-    const signs = Array.isArray(vm.signs) ? vm.signs : [];
-    const signHtml = signs.length
-        ? signs.map(s => {
-            const cls = s.kind === 'exit' ? 'woa-sign-exit' : (s.kind === 'facility' ? 'woa-sign-map' : '');
-            return `<button type="button" class="woa-sign ${cls}" data-woa-kind="${esc(s.kind)}" data-woa-target="${esc(s.target ?? '')}" data-woa-text="${esc(s.text)}" title="${esc(s.text)}">${esc(s.label)}</button>`;
-        }).join('')
-        : '<span class="woa-tail-meta">暂无可前往的路牌</span>';
-
-    let head;
-    if (vm.scene_mode === 'OPEN') {
-        const os = vm.open_state ?? {};
-        const name = placeNameOf(vm.full_coordinate) || '尚未定位';
-        head =
-            `<span class="woa-tail-icon">📍</span>` +
-            `<span class="woa-tail-place">${esc(name)}</span>` +
-            `<span class="woa-badge woa-badge-mode">开放区域</span>` +
-            `<span class="woa-tail-meta">${esc(os.weather_and_temp ?? '')}</span>`;
-        return {
-            head,
-            summary: esc(os.atmosphere ?? ''),
-            signs: signHtml,
-            foot: '',
-        };
-    }
-    const cur = (vm.nodes ?? []).filter(n => n.node_id === vm.current_node_id)[0];
-    const alertCls = vm.alert_level === '全面戒备合围' ? 'woa-badge-danger'
-        : (vm.alert_level === '局部骚动' ? 'woa-badge-alert' : '');
-    head =
-        `<span class="woa-tail-icon">🗺</span>` +
-        `<span class="woa-tail-place">${esc(vm.facility_name || '封闭场所')}</span>` +
-        `<span class="woa-badge ${alertCls}">${esc(vm.alert_level)}</span>` +
-        `<span class="woa-tail-meta">当前：${esc(cur?.name ?? vm.current_node_id ?? '未知')}</span>`;
-    return {
-        head,
-        summary: '',
-        signs: signHtml,
-        foot: '<button type="button" class="woa-btn woa-btn-map" data-woa-action="minimap">查看小地图</button>',
-    };
-}
+import {waypost} from './atlas.js';
+let lastLocation='',lastChat='',lastTail;
 
 /**
  * 交战牌：挂在正文末尾、路牌之上（v2.3 / P1-5）。
@@ -176,15 +138,16 @@ export async function renderTail() {
             host.appendChild(card.firstElementChild);
         }
 
-        const parts = buildTailHtml(vm);
-        const el = document.createElement('div');
-        el.className = 'woa-root woa-tail';
-        el.innerHTML =
-            '<div class="woa-tail-head">' + parts.head + '</div>' +
-            (parts.summary ? '<div class="woa-tail-summary">' + parts.summary + '</div>' : '') +
-            '<div class="woa-signs">' + parts.signs + '</div>' +
-            (parts.foot ? '<div class="woa-tail-foot">' + parts.foot + '</div>' : '');
+        const chat=deps.getCtx?.()?.chatId;
+        const arrived=!!(lastLocation && lastChat===chat && state.full_coordinate && lastLocation!==state.full_coordinate);
+        lastLocation=state.full_coordinate;
+        lastChat=chat;
+        lastTail?.classList.add('at-still');
+        const el=document.createElement('div');
+        el.className='woa-root woa-tail at-tail';
+        el.innerHTML=waypost(vm,arrived);
         host.appendChild(el);
+        lastTail=el;
     } catch (e) {
         console.warn('[WOA][ui] 尾框渲染失败', e);
     }

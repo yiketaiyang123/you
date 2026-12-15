@@ -284,7 +284,7 @@ function parchment(seed, kind) {
     // 河：从中上偏左流向右下，细而淡，穿过中间但不抢眼
     const river = '<path d="M' + n1(r(96, 140)) + ' ' + n1(r(6, 18)) + ' Q' + n1(W * 0.42) + ' ' + n1(H * 0.36) +
         ' ' + n1(W * 0.56) + ' ' + n1(H * 0.56) + ' T' + n1(W + 8) + ' ' + n1(H * 0.74) +
-        '" stroke="#9BBAB6" stroke-width="1.8" fill="none" opacity=".5" stroke-linecap="round"/>';
+        '" stroke="#61999d" stroke-width="3.3" fill="none" opacity=".5" stroke-linecap="round"/>';
 
     // 左下角海岸 + 波纹
     const coast = '<path d="M-8 ' + n1(H * 0.70) + ' Q' + n1(W * 0.09) + ' ' + n1(H * 0.66) + ' ' +
@@ -295,23 +295,23 @@ function parchment(seed, kind) {
         '<g stroke="#8FA9A6" stroke-width="1" opacity=".45" stroke-linecap="round">' +
         '<path d="M16 ' + n1(H * 0.90) + ' q6 -3 12 0"/><path d="M46 ' + n1(H * 0.96) + ' q6 -3 12 0"/></g>';
 
-    // 罗盘玫瑰（右上角）
-    const cx = 316, cy = 44, cr = 14;
-    let rose = '<g opacity=".7">' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="' + cr + '" fill="none" stroke="#8A6A45" stroke-width=".9"/>' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (cr - 3.2) + '" fill="none" stroke="#8A6A45" stroke-width=".7" opacity=".6"/>';
-    for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        const long = i % 2 === 0 ? cr - 1 : cr - 5;
-        const x2 = cx + Math.sin(a) * long, y2 = cy - Math.cos(a) * long;
-        const px = cx + Math.cos(a) * 2.4, py = cy + Math.sin(a) * 2.4;
-        const qx = cx - Math.cos(a) * 2.4, qy = cy - Math.sin(a) * 2.4;
-        rose += '<path d="M' + n1(px) + ' ' + n1(py) + ' L' + n1(x2) + ' ' + n1(y2) + ' L' + n1(qx) + ' ' + n1(qy) +
-            ' Z" fill="' + (i % 2 === 0 ? '#8A6A45' : '#B58C5D') + '"/>';
+    // 低对比度的地形纹理。罗盘单独固定在视窗上，不跟随地形裁切。
+    let contours='';
+    for(let j=0;j<4;j++){
+        const x=r(65,295),y=r(24,192);
+        for(let h=1;h<=6;h++){
+            let d='';
+            for(let i=0;i<=64;i++){
+                const a=2*Math.PI*i/64,rad=(10+h*5)*(1+.19*Math.sin(3*a+j)+.09*Math.cos(5*a+j+h*.08));
+                d+=(i?'L':'M')+n1(x+rad*Math.cos(a))+' '+n1(y+.67*rad*Math.sin(a));
+            }
+            contours+='<path d="'+d+'Z" fill="none" stroke="#8c6339" stroke-width=".5" opacity=".22"/>';
+        }
     }
-    rose += '<text x="' + cx + '" y="' + (cy - cr - 2) + '" text-anchor="middle" ' +
-        'font-size="6.5" font-family="Georgia,serif" fill="#8A6A45">N</text></g>';
-
+    if(k==='野外'){
+        for(let i=0;i<32;i++)trees+=tree(r(53,142),r(71,107),r(3,6));
+        for(let i=0;i<7;i++)hills+=mt(118+i*21,r(35,48),r(29,41),r(16,33),i%3===0);
+    }
     return '<svg class="bg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
         '<defs>' +
           '<linearGradient id="wxpg" x1="0" y1="0" x2=".8" y2="1">' +
@@ -330,12 +330,12 @@ function parchment(seed, kind) {
           '<path d="M26 0V216M52 0V216M78 0V216M104 0V216M130 0V216M156 0V216M182 0V216M208 0V216M234 0V216M260 0V216M286 0V216M312 0V216M338 0V216"/>' +
           '<path d="M0 26H360M0 52H360M0 78H360M0 104H360M0 130H360M0 156H360M0 182H360"/>' +
         '</g>' +
-        coast + river +
+        contours + coast + river +
         // 一条沿边缘绕行的虚线小径，不去中间抢位置
         '<path d="M-6 ' + n1(r(120, 150)) + ' Q' + n1(W * 0.14) + ' ' + n1(r(96, 120)) + ' ' + n1(W * 0.26) + ' ' + n1(r(150, 176)) +
         ' T' + n1(W * 0.46) + ' ' + n1(r(190, 204)) + '" stroke="#A9805A" stroke-width="1.2" fill="none" ' +
         'opacity=".4" stroke-dasharray="4 4"/>' +
-        hills + trees + terrainExtra(k, r, rnd) + rose +
+        hills + trees + terrainExtra(k, r, rnd) +
         '<rect x="7" y="7" width="346" height="202" fill="none" stroke="#7C5C39" stroke-width="1" opacity=".3"/>' +
         '<rect x="10.5" y="10.5" width="339" height="195" fill="none" stroke="#7C5C39" stroke-width=".5" opacity=".2"/>' +
         '<rect width="' + W + '" height="' + H + '" fill="url(#wxvg)"/>' +

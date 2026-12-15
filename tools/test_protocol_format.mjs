@@ -33,6 +33,8 @@ function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefin
 {
     const it = { slot: 'trinket', base: { check: 6 }, attr: '力量', lex: [{ id: 'HIT_UP', lv: 5 }] };
     const f = formatItem(it);
+    ok(formatItem({...it,attr:null,tags:['敏捷检定 +6']}).core[0] === '［敏捷检定：+6］', '按饰品标签显示检定属性');
+    ok(formatItem({...it,attr:null}).core[0] === '［检定：+6］', '未标属性时不猜力量');
     ok(f.core[0] === '［力量检定：+6］', '饰品基础检定', f.core);
     ok(f.lines[0] === '［自身］［常驻］［命中+10］', '命中写数值（5 级 = 10）', f.lines[0]);
 }

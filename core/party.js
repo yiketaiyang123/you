@@ -116,7 +116,7 @@ function readAttrs(member, pack) {
     Object.keys(ATTR_KEYS).forEach(function (slot) {
         var aliases = ATTR_KEYS[slot].slice();
         if (roles && roles[slot]) aliases.unshift(roles[slot]);
-        var v = pick(member, aliases);
+        var v = pick(member.属性 || {}, aliases) ?? pick(member, aliases);
         if (v !== undefined && v !== null && Number.isFinite(Number(v))) out[slot] = Number(v);
     });
     // 五维一个都没读到 = 这个成员没有可用的属性，交给引擎按等级兜底
@@ -198,9 +198,9 @@ function readPartyItems(member) {
     });
     var out = [];
     list.forEach(function (it) {
-        var blob = [it['名称'], it['类型'], it['效果'], it['描述'], it.effectText, it.desc, JSON.stringify(it.effects || '')].join(' ');
-        var hm = blob.match(/(?:恢复|回复|治疗|愈合)[^0-9]{0,6}(\d+)/);
-        var mm = blob.match(/(?:法力|魔力|灵力|MP|mp)[^0-9]{0,8}(\d+)|(\d+)\s*点?\s*(?:法力|魔力|灵力)/i);
+        var blob = [it['名称'], it['类型'], JSON.stringify(it['效果']), it['描述'], it.effectText, it.desc, JSON.stringify(it.effects || '')].join(' ');
+        var hm = ItemKeeper.healthMatch(blob);
+        var mm = ItemKeeper.manaMatch(blob);
         var heal = Number(hm && hm[1]) || 0;
         var mp = Number((mm && (mm[1] || mm[2])) || 0);
         if (!heal && !mp) return;
@@ -208,10 +208,58 @@ function readPartyItems(member) {
         if (!name) return;
         out.push({ name: name, kind: 'heal', item: true, heal: heal, mp: mp, sp: 0, uses: Number(it['数量'] || it.count || 1) || 1, desc: String(it['描述'] || it.desc || ''), effectText: String(it['效果'] || it.effectText || '') });
     });
-    return out.slice(0, 8);
+    return out;
 }
 
 /** 读技能：数组 / map / 单字符串都收。 */
+export function skillFields(s) {
+    const tags = [s.标签 ?? s.tags ?? []].flat().map(String);
+    const type = String(s.类型 || s.type || '');
+    const text = [type,...tags].join(' ');
+    const raw = s.消耗 ?? s.cost ?? tags.find(t=>/消耗/.test(t));
+    const result = { tags, type };
+    const tagText = tags.join(' ');
+    const attr = tagText.match(/力量|敏捷|体质|智力|精神/)?.[0];
+    if (attr) result.attr = {力量:'str',敏捷:'agi',体质:'con',智力:'int',精神:'spi'}[attr];
+    const target = tagText.match(/单体敌方|[23]名敌方|全体敌方|单体友方|全体友方|自身|环境/)?.[0];
+    if (target) result.target=target;
+    if (/生产/.test(tagText) && /锻造|炼金|烹饪|裁缝/.test(tagText)) result.craftOnly=true;
+    const power = s.威力 ?? s.power ?? text.match(/威力\s*[:：+]?\s*(\d+)/)?.[1];
+    if (power != null && Number.isFinite(+power)) result.power = +power;
+    if (/被动/.test(text)) result.passive = true;
+    else if (/动作s*[:：]/.test(raw)) result.kind='act';
+    else if (/攻击s*[:：]/.test(raw)) result.kind='atk';
+    else if (/动作|领域|法则|权柄|辅助/.test(text)) result.kind = 'act';
+    else if (/攻击|伤害/.test(text) || result.power) result.kind = 'atk';
+    const cost = {};
+    const unit = u=>/体力|sp/i.test(u)?'sp':'mp';
+    if (raw && typeof raw === 'object') {
+        for (const [k,v] of Object.entries(raw)) if (/^(mp|sp|法力值?|魔力值?|体力值?)$/i.test(k) && +v>=0) cost[unit(k)]=+v;
+    } else if (raw != null && !/%|％/.test(raw)) {
+        const re=/(法力值?|魔力值?|体力值?|MP|SP)\s*[:：×x]?\s*(\d+)|(\d+)\s*点?\s*(法力值?|魔力值?|体力值?|MP|SP)/gi;
+        for (const m of String(raw).matchAll(re)) cost[unit(m[1]||m[4])] = +(m[2]||m[3]);
+        if (/^(无|免费|无需消耗)$/.test(raw)) cost.mp=0;
+    }
+    if (Object.keys(cost).length) result.cost=cost;
+    if (s.目标 || s.target) result.target=s.目标 || s.target;
+    return result;
+}
+
+export function relationRoster(sd, choices={}) {
+    const rel=sd?.关系列表;
+    if (!rel || typeof rel!=='object' || Array.isArray(rel)) return [];
+    return Object.entries(rel).filter(([k,m])=>k && !k.startsWith('_') && m && typeof m==='object').map(([name,m])=>{
+        const hp=readPool(m.生命值);
+        const bonded=m.命定契约===true;
+        const selected=Object.prototype.hasOwnProperty.call(choices,name)?choices[name]===true:bonded;
+        const present=m.在场===true;
+        const valid=hp && hp.max>0 && Number.isFinite(m.生命值?.当前) && hp.cur>0;
+        return {name,bonded,selected,present,hp,level:m.等级,attrs:readAttrs(m),skills:Object.keys(m.技能||{}),
+            ready:!!(selected && present && valid),
+            status:!present?(m.在场===false?'离场':'在场未知'):!valid?(m.生命值?.当前===0?'倒下':'生命未知'):'在场'};
+    });
+}
+
 function readSkills(member) {
     var raw = pick(member, ['技能', '技能栏', '功法', '法术', 'skills', 'abilities']);
     if (!raw) return [];
@@ -237,7 +285,9 @@ function readSkills(member) {
         skill.target = s.target || s['目标'];
         skill.domain = s.domain;
         skill.effectText = s.effectText || (typeof s['效果'] === 'string' ? s['效果'] : '');
-        out.push(skill);
+        skill.desc = s.描述 || s.desc || '';
+        if (s.效果 && typeof s.效果==='object') skill.effectText = Object.entries(s.效果).map(([k,v])=>k+'：'+v).join('；');
+        out.push(Object.assign(skill,skillFields(s)));
     }
     return out.slice(0, 8);
 }
@@ -284,9 +334,8 @@ export function readPartyUnits(statData, pack, opt) {
     }
 
     var found = findPartyContainer(statData, heroKey);
-    if (!found) return out;
-
-    var node = found.node;
+    var roster = relationRoster(statData,o.choices);
+    var node = found?.node || {};
     var excluded = {};
     (o.exclude || []).forEach(function (n) { if (n) excluded[String(n)] = 1; });
     // 主角自己不算队友（有的卡会把主角也放进队伍列表）
@@ -306,19 +355,22 @@ export function readPartyUnits(statData, pack, opt) {
         });
     }
 
+    const known = new Set(roster.map(r=>r.name));
+    entries = entries.filter(([key,m])=>!known.has(key) && !known.has(m && pick(m,NAME_KEYS)) && m?.在场!==false);
+    for (const r of roster) if (r.ready) entries.push([r.name,statData.关系列表[r.name]]);
     entries.forEach(function (pair) {
         var key = pair[0], m = pair[1];
         if (!m || typeof m !== 'object') return;
         if (!looksLikePerson(m)) return;
 
-        var name = String(pick(m, NAME_KEYS) || key || '').trim();
+        var name = String(known.has(key) ? key : pick(m, NAME_KEYS) || key || '').trim();
         if (!name || excluded[name]) return;
         // 同名只收一次（数组里可能重复）
         if (out.some(function (u) { return u.name === name; })) return;
 
         var hp = readPool(pick(m, HP_KEYS));
         // 没有血量的成员无法参战 —— 与其造一个「一击就倒」的假人，不如不要
-        if (!hp || hp.max <= 0) return;
+        if (!hp || hp.max <= 0 || hp.cur <= 0) return;
 
         var levelRaw = pick(m, LEVEL_KEYS);
         var level = Number(levelRaw);

@@ -728,7 +728,7 @@ function btlHTML(st) {
         + '<div class="axis-vp" id="axisVp"><div class="axl" id="axisList"></div></div></aside>'
         + '<div class="field" id="field"><div class="scene snow" id="scene"></div><div class="place-mark" id="placeMark">战场</div>'
         + '<div class="beam"></div><div class="glowfloor"></div><div class="horizon"></div><div class="grd"></div>'
-        + arenaArt()
+        + arenaArt(locationArt)
         + '<div class="domain" id="domainLayer"></div>'
         + '<canvas id="fx"></canvas>'
         + '<div class="arena"><div class="lane" id="lane"><div class="halo"></div><div class="vr-altar"></div>'
@@ -1923,7 +1923,23 @@ function stopTimers() {
     U.aiTimer = null; U.finishTimer = null;
 }
 
+let locationArt=null, artRequest=0;
 export function renderCombat(c, hostEl) {
+    const request=++artRequest;
+    locationArt=null;
+    if(c?.getState) Promise.resolve().then(()=>c.getState()).then(s=>{
+        if(request!==artRequest || !s?.full_coordinate)return;
+        const o=s.open_state||{};
+        locationArt={name:s.full_coordinate.split('-').pop(),kind:s.scene_mode==='CLOSED'?'地牢':o.region_kind,weather:[o.weather_and_temp,o.atmosphere].join(' ')};
+        const hall=q('.vt-hall');
+        if(hall && !hall.querySelector('.at-scene')){
+            const holder=document.createElement('div');
+            holder.innerHTML=arenaArt(locationArt);
+            const art=holder.querySelector('.at-scene');
+            if(art)hall.prepend(art);
+        }
+    }).catch(()=>{});
+
     ctx = c;
     if (!ensureShadow(hostEl)) return '';
     if (!U.screen) U.screen = 'prep';
@@ -1942,6 +1958,7 @@ export function refreshCombat(c, hostEl) {
     return shadow ? shadow.innerHTML : '';
 }
 export function teardownCombat() {
+    artRequest++; locationArt=null;
     stopTimers();
     if (U.fx.frame) cancelAnimationFrame(U.fx.frame);
     U.token += 1;

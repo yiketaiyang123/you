@@ -65,7 +65,7 @@ import {
 import {
     installItemLink,
     executeAction as executeItemAction,
-    getSnapshot as getItemSnapshot,
+    getSnapshot as getItemSnapshot, selectCompanion, companionSnapshot,
     resync as resyncItems,
     consumeByName,
     getItemLinkDiag,
@@ -453,7 +453,7 @@ const deps = {
     // 角色页（v1.8）：只读快照 + 写操作，与 API 完全同一条路
     items: {
         mounted: () => itemMounted,
-        snapshot: getItemSnapshot,
+        snapshot: getItemSnapshot, selectCompanion, companionSnapshot,
         act: performAction,
     },
     // 角色页的插件影子状态：UI 只读这里；MVU 只是导入来源与原生状态栏镜像。

@@ -496,7 +496,20 @@ export function startBattleV7(opts = {}) {
     if (!hero) { lastError = 'no-hero'; return { ok: false, reason: 'no-hero' }; }
     const enemies = (opts.enemies || []).map(e => (e && e.attrs ? e : suggestEnemy(e)));
     if (!enemies.length) { lastError = 'no-enemies'; return { ok: false, reason: 'no-enemies' }; }
-    const allies = buildAllies(hero, opts);
+    let allies = buildAllies(hero, opts);
+    if (!wantTest && snapFn) {
+        const live = snapFn();
+        const known = new Set((live?.roster || []).map(r=>r.name));
+        const current = new Map((live?.party || []).map(f=>[f.name,f]));
+        const foes = new Set(enemies.map(f=>f.name));
+        allies = allies.flatMap((f,i)=>{
+            if (!i || f.id==='hero') return [f];
+            if (foes.has(f.name)) return [];
+            if (!known.has(f.name) && !f.fromCard) return [f];
+            const fresh = current.get(f.name);
+            return fresh ? [{...normalizeAlly(fresh),pos:f.pos}] : [];
+        });
+    }
     battleV7 = CombatV7.createBattle({
         name: opts.name || '遭遇战',
         seed: opts.seed || (Date.now() + '#' + enemies.map(e => e.name).join(',')),

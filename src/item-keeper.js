@@ -1237,10 +1237,15 @@ const ItemKeeper = (function () {
     }
 
     /* 使用消耗品：扣数量；能从「效果」文本里读出的数值顺手结算，读不出就只扣数量 */
+    function healthMatch(blob) {
+        var hit = blob.match(HEAL_RE);
+        if (!hit || /法力|灵力|魔力|MP/i.test(hit[0]) || /^s*点?s*(法力|灵力|魔力|MP)/i.test(blob.slice(hit.index+hit[0].length))) return null;
+        return hit;
+    }
     var HEAL_RE = /(?:恢复|回复|治疗|愈合)[^0-9]{0,6}(\d+)/;
     // 语序两种都要认：「法力 80」和「80 点法力」。
     // 只认第一种的话，卡里写「恢复 80 点法力」会被当成没有数值。
-    var MANA_RE = /(?:法力|魔力|灵力|MP|mp)[^0-9]{0,8}(\d+)|(\d+)\s*点?\s*(?:法力|魔力|灵力)/i;
+    var MANA_RE = /(?:法力|魔力|灵力|MP|mp)[^0-9]{0,8}(\d+)|(\d+)\s*点?\s*(?:法力|魔力|灵力|MP)/i;
 
     function useItem(statData, items, name, times, opts) {
         opts = opts || {};
@@ -1277,7 +1282,7 @@ const ItemKeeper = (function () {
         if (descTxt) texts.push(String(descTxt));
         var blob = texts.join('；');
 
-        var heal = blob.match(HEAL_RE);
+        var heal = healthMatch(blob);
         // silent：只扣数量，不结算效果。战斗收尾用它 —— 数值已经在战斗里算过，
         // 这里再治一次就是双份。
         if (!opts.silent && heal && hero['生命值'] && hero['生命值']['上限']) {
@@ -1329,7 +1334,7 @@ const ItemKeeper = (function () {
             var effTxt = (rec && rec.effectText) ? rec.effectText : effectTextOf(it);
             var descTxt = String(fld(it, DESC_KEYS, '') || '');
             var blob = effTxt + ' ' + descTxt;
-            var heal = Number((blob.match(HEAL_RE) || [])[1]) || 0;
+            var heal = Number((healthMatch(blob) || [])[1]) || 0;
             var mm = blob.match(MANA_RE) || [];
             var mp = Number(mm[1] || mm[2]) || 0;
             if (!heal && !mp) return;
@@ -1977,6 +1982,8 @@ const ItemKeeper = (function () {
         unequipItem: unequipItem,
         recalcExtra: recalcExtra,
         useItem: useItem,
+        healthMatch: healthMatch,
+        manaMatch: text => text.match(MANA_RE),
         consumableCards: consumableCards,
         consumeFromBag: consumeFromBag,
         addToBag: addToBag,

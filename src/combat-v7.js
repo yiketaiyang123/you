@@ -177,12 +177,12 @@ export function createFighter(spec = {}) {
         mp: { cur: clamp(num(spec.mp && spec.mp.cur, mpMax), 0, mpMax), max: mpMax },
         sp: { cur: clamp(num(spec.sp && spec.sp.cur, spMax), 0, spMax), max: spMax },
         shield: Math.max(0, num(spec.shield)),
-        lex: normalizeLex(spec.lex),
+        lex: normalizeLex([...(Array.isArray(spec.lex)?spec.lex:[]), ...(Array.isArray(spec.skills)?spec.skills:[]).filter(s=>s?.passive && !s.craftOnly).flatMap(s=>s.lex || [])]),
         // 装备光环（§7.1）：只有武器能带，拿在身上就生效、无需释放。
         // 每条记 src（装备实例名），auraId = 持有者 + 装备实例 + 词条位。
         auraLex: normalizeAuraLex(spec.auraLex),
         status: [],
-        skills: Array.isArray(spec.skills) ? spec.skills.map(prepareSkill) : [],
+        skills: Array.isArray(spec.skills) ? spec.skills.filter(s=>!s?.passive && !s?.craftOnly).map(prepareSkill) : [],
         items: Array.isArray(spec.items) ? spec.items.slice() : [],
         // 单位来源标记（v2.17）：卡内队友 / AI 临时友方。
         // 收战只写主角一个人，UI 也要靠它区分「卡里的人」和「AI 现编的人」。
@@ -365,7 +365,7 @@ function normalizeCard(input, owner) {
     const q = String(c.quality || c.q || '').trim();
     const range = q && RANGE_CAP[q] ? Math.min(rawRange, RANGE_CAP[q]) : rawRange;
     const costRaw = c.cost != null ? c.cost : (c.base && c.base.cost);
-    const costMp = Number(c.mp != null ? c.mp : (costRaw && typeof costRaw === 'object' ? costRaw.mp : costRaw)) || 0;
+    const costMp = c.item && kind==='heal' ? 0 : Number(c.mp != null ? c.mp : (costRaw && typeof costRaw === 'object' ? costRaw.mp : costRaw)) || 0;
     const costSp = Number(c.sp != null ? c.sp : (costRaw && typeof costRaw === 'object' ? costRaw.sp : 0)) || 0;
     return {
         ...c,
@@ -1033,6 +1033,7 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
 }
 function applyDirectEffect(st, actor, target, card, targets) {
     let healed = 0, shielded = 0;
+    if (card.item && card.kind==='heal' && card.mp>0) target.mp.cur = Math.min(target.mp.max, target.mp.cur + Number(card.mp));
     if (card.heal > 0) {
         const amount = Math.round(card.heal * (card.item ? 1 : 1));
         const real = applyHp(target, amount);
@@ -1284,7 +1285,7 @@ export function playCard(st, actor, cardInput, targetIds) {
     f.sp.cur = Math.max(0, f.sp.cur - card.cost.sp);
     if (card.cd > 0) f.cd[card.name] = st.round + card.cd;
     f.uses[card.name] = num(f.uses[card.name]) + 1;
-    if (card.item) st.itemUses.push(card.name);
+    if (card.item && f === (st.allies.find(a=>a.id==='hero') || st.allies[0])) st.itemUses.push(card.name);
     f.slots[slot] = true;
     st.beat += 1;
     st.actions += 1;
