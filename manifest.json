@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "2.22.0",
-  "description": "v2.22.0：交战卡背、词条组合特效、常驻领域牌与移动端布局；统一词条识别，修复桥接注入、切换聊天与停用清理。",
+  "version": "2.23.0",
+  "description": "v2.23.0：快速模式改为「正文 → 变量更新 → 地图任务 → 基础任务」严格顺序，任务不再阻塞渲染与发送；新增右下角任务悬浮球。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",

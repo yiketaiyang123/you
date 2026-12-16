@@ -43,6 +43,7 @@ import { getFixedPack } from './src/rules.js';
 import { repairProtectedEntries } from './core/worldbook.js';
 import { setActiveSettings } from './prompts/index.js';
 import { clearThinking } from './ui/thinking.js';
+import { mountOrb, teardownOrb, getOrbDiag } from './ui/orb.js';
 import { normalizeUiSettings } from './core/task_settings.js';
 import { getTranscript } from './core/transcript.js';
 import { keepBridge, setBridgeMode, getBridgePref, getBridgeMode, getBridgeInfo } from './core/bridge_entry.js';
@@ -137,7 +138,7 @@ import {
     installBattleLog, loadBattleRecords, listBattleRecords, clearBattleRecords,
 } from './core/battle_log.js';
 
-const VERSION = '2.22.0';
+const VERSION = '2.23.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;
@@ -529,6 +530,7 @@ function teardown() {
     try { teardownBattleStage(); } catch (e) { console.warn('[WOA] 对战层清理失败', e); }
     try { teardownCombatLab(); } catch (e) { console.warn('[WOA] 战斗测试页清理失败', e); }
     try { teardownShell(); } catch (e) { console.warn('[WOA] UI 清理失败', e); }
+    try { teardownOrb(); } catch (e) { console.warn('[WOA] 悬浮球清理失败', e); }
     try { teardownMap(); } catch (e) { /* noop */ }
     shellCtx = null;
 }
@@ -849,6 +851,11 @@ async function boot() {
         // UI 主壳：聊天框旁入口 + 地图页工作台 + 设置页 + 首次引导页（只弹一次）
         shellCtx = await mountSettingsPanel(deps);
 
+        // 悬浮球（v2.23）：任务运行期间转圈，完成后停；点一下直接打开插件页面
+        try {
+            mountOrb({ onOpen: () => { try { openPanel(); } catch (e) { console.warn('[WOA][orb] 打开面板失败', e); } } });
+        } catch (e) { console.warn('[WOA] 悬浮球挂载失败', e); }
+
         // 桥接协议由「启用」总开关驱动（引导页已移除，不再用 initialized 卡这一道）：
         // 启动即常驻一次（世界书模式下会先校验条目仍在）
         if (settings.enabled) {
@@ -878,6 +885,7 @@ async function boot() {
                 storage: storage.getBackendInfo(),
                 worldbookFilter: getWorldbookFilterMode(),
                 pipeline: getPipelineDiag(),
+                orb: getOrbDiag(),
                 bridge: {
                     pref: getBridgePref(),
                     effective: getBridgeMode(),

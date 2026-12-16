@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.23.0（2026-12-16）
+
+- **快速模式轮次链重排**（用户定序）：正文叙事 → MVU 变量更新 → 地图与空间探索任务（无 `MAP_SIGNAL` 跳过）→ 世界助手基础任务。
+- 新增 `core/var_gate.js` 变量门闸：依据 MVU 的 `mag_variable_update_started` / `mag_variable_update_ended` 事件 + 本层 `stat_data` 是否落盘判定放行；正文含 `<UpdateVariable>` 却没等到更新时一直等到超时；MVU「额外模型解析」进行中继续等；没有 MVU 时 0.12 秒直接放行；卡死或总超时（`fastMode.varGateTimeoutMs`，默认 45 秒）放行并记入诊断。
+- `onAssistantMessage` 改为同步返回、`onMessageReceived` 去掉建图 await：插件任务不再把 MVU 的变量写入和楼层渲染堵在后面。
+- 快速模式下玩家发送（`GENERATION_AFTER_COMMANDS`）不再等待上一轮任务，只重写常驻状态块。
+- 基础任务在快速模式下补回「思考中」提示（原先只有慢速有）。
+- 新增 `ui/orb.js` 右下角任务悬浮球：任务期间外圈转圈、完成后停；可拖动（位置存 localStorage）；点击直接打开插件页面；与顶部提示共用同一套引用计数。
+- `st_adapter.js` 新增 `getRawMessage()` / `hasMvuVariables()`；`tools/test_var_gate.mjs` 新增 7 项门闸时序断言。
+
 ## 未发布
 
 - 移除首次引导页：打开面板时只弹一条上手提示（到「设置 › 连接与模型」配 API），不再有整页引导、勾选模块与初始化方式选择。桥接协议改由「启用世界优化助手」总开关驱动，不再被 `initialized` 卡住。

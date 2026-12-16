@@ -1,6 +1,6 @@
 # 世界优化助手 · World Optimizer Assistant
 
-> 当前版本 **v2.22.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.2**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
+> 当前版本 **v2.23.0** · 提示词资产：`daily_maintenance_fast` / `slot_map_explore_fast` / `closed_map_gen` 为 **v6.1**，`worldbook_bridge` **v6.4**（只讲地图），战斗规则独立为 `bridge_combat` **v1.2**，慢速仍在用的 `daily_maintenance` / `slot_map_explore` 保持 **v6.0**，`filter_init` **v2.1** · 交付仓库 `yiketaiyang123/you`
 >
 > **当前阶段口径（2026-12-13，先读）**
 > - 只服务**命定西幻**这张卡；五维固定为 **力量 / 敏捷 / 体质 / 智力 / 精神**，不再使用“本世界原词/任意属性”。
@@ -10,6 +10,8 @@
 > - 物品与生产各有独立开关（`itemProtocolActive` / `craftProtocolActive`）；只开一个不会误注入另一个，关掉一个也不会动另一个。
 > - 接管会跳过卡内《变量输出规则 / 变量更新规则》；旧版误关的变量规则会按快照自动修复。换聊天会清空待战与战牌，不再残留「进入对战」。
 > - 修仙/其他模板是后续阶段：命定西幻完全跑通后再做模板替换，当前不假装兼容。
+>
+> **v2.23.0**：**快速模式轮次链重排**。正文叙事 → MVU 变量更新 → 地图与空间探索任务（无 `MAP_SIGNAL` 则跳过）→ 世界助手基础任务，全程后台串行；宿主监听器立即返回，**不卡楼层渲染、不卡变量写入、不卡玩家发送**。新增右下角任务悬浮球（任务期间转圈、完成后停、可拖动、点击直接打开插件页面）。等待超时的上限由「设置 › 玩法与交互」里的 `fastMode.varGateTimeoutMs` 控制（默认 45 秒）。
 >
 > **v2.22.0**：战斗牌、词条组合与领域常驻演出。词条请用标准协议，例如 ［施加4级凝霜断江］，或在 lex 数组里提供标准名称或 ID 以及合法的 lv。技能标题与描述不用于猜测词条。
 >

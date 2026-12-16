@@ -1598,7 +1598,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.22.0');
+    assert.equal(mf.version, '2.23.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页已移除，版本号只在 index.js 的 VERSION 与设置页页脚两处（上面两条已锁）。
@@ -1666,11 +1666,45 @@ test('接口一致性：combatV7 内外一致，且 v2.1 通道已彻底清空',
     }
 });
 
+// ===========================================================================
+// v2.23（用户 2026-12-16 定序）：正文 → 变量更新 → 地图任务 → 基础任务；
+// 宿主监听器立刻返回（不卡渲染 / 不卡变量写入），玩家发送不再等待上一轮任务。
+// ===========================================================================
+test('v2.23 轮次链：变量更新之后才跑地图与基础任务；不阻塞宿主、不阻塞发送', () => {
+    const pipe = readText('core/pipeline_interceptor.js');
+    for (const t of [
+        'waitForVariablesSettled', 'installVarGate', 'teardownVarGate',
+        'function runTurnChain', 'mapForMessage(msg)',
+        'scheduleMaintenance(settings, reply, { mapTask: signal?.task',
+    ]) assert.ok(pipe.includes(t), 'pipeline_interceptor.js 缺少 ' + t);
+    // 监听器一旦 await 插件 AI，MVU 的变量写入与楼层渲染就被堵在后面
+    assert.ok(!/async function onAssistantMessage/.test(pipe), 'onAssistantMessage 必须同步返回（后台跑链条）');
+    assert.ok(!pipe.includes('await waitForMaintenance(settings)'), '快速模式不得再阻塞玩家发送');
+    assert.ok(pipe.includes('on(ET.MESSAGE_RECEIVED, onAssistantMessage)'), '主触发仍挂在 MESSAGE_RECEIVED');
+    assert.ok(pipe.includes('ensureStagePrompt(settings, { refresh: true })'), '发送前仍要重写常驻状态块');
+
+    const gate = readText('core/var_gate.js');
+    for (const t of ['mag_variable_update_started', 'mag_variable_update_ended', 'extra_analysis', 'stat_data']) {
+        assert.ok(gate.includes(t), 'var_gate.js 缺少 ' + t);
+    }
+    const sa = readText('core/st_adapter.js');
+    assert.ok(sa.includes('export function getRawMessage') && sa.includes('export function hasMvuVariables'),
+        'st_adapter.js 缺少门闸要用的楼层读取');
+
+    // 悬浮球：任务期间转圈、点击打开插件页面
+    const orb = readText('ui/orb.js');
+    assert.ok(orb.includes('woa-orb') && orb.includes('export function orbBegin') && orb.includes('export function orbEnd'));
+    assert.ok(readText('ui/thinking.js').includes('orbBegin') && readText('ui/thinking.js').includes('orbEnd'),
+        '思考提示与悬浮球必须共用同一套引用计数');
+    const idx = readText('index.js');
+    assert.ok(idx.includes('mountOrb(') && idx.includes('teardownOrb()'), 'index.js 缺少悬浮球挂载 / 清理');
+});
+
 console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.22.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);

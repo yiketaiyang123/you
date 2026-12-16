@@ -7,13 +7,15 @@
  * 权威 5 步循环（第 9 轮定义 + 用户重构的 v6.0 提示词）：
  *  ① 主 AI 依桥接协议推进到封闭场景入口即停笔（提示词层约束，代码不校验）。
  *  ② 正文结尾输出 <!-- MAP_SIGNAL: 坐标链 -->，坐标只到场所名、由代码维护的细粒度链。
- *  ③ 插件收到信号（MESSAGE_RECEIVED，本轮主 AI 回复后、不等用户）：
+ *  ③ 插件收到信号后启动轮次链（v2.23，用户 2026-12-16 定序）：
+ *       正文叙事 → **等 MVU 变量更新完** → 地图与空间探索任务 → 世界助手基础任务。
+ *       · 链条在后台跑，宿主监听器立刻返回（不卡渲染、不卡变量写入、不卡玩家发送）；
  *       · 本地精确检索命中 -> 0 API，直接把存档渲染到工作台；
- *       · 未命中 -> 立刻调用地图与空间探索任务，输入 = 该轮 AI 回复正文（原始，含信号注释）
+ *       · 未命中 -> 调用地图与空间探索任务，输入 = 该轮 AI 回复正文（原始，含信号注释）
  *         + 角色卡世界书；生成完整地图 -> 渲染到工作台（工作副本，离开才定稿）。
  *       · 断链修复后补发的信号 / 手动冷启动：正文末尾补 BOOTSTRAP: MID_SESSION 标记，
  *         建图按「中途补建」处理（玩家所在的房间作 node_1，不倒退剧情）。
- *  ④ 两分支汇合：下一轮用户提交行动后（generate_interceptor）才执行基础任务。
+ *  ④ 基础任务（快速模式）紧跟地图任务之后跑；慢速模式仍是发送前的前置简报。
  *     插件 AI 看得到【完整地图】（随插槽发出去的 {{INPUT_MAP_STATE}}），是正文 AI 与
  *     地图数据之间的桥梁；它回一个 JSON，JSON 部分由代码结算回写，director_guide 是
  *     给正文 AI 的文本——代码补上 {方向}、包好标签，追加到【本轮用户消息之后】
@@ -52,6 +54,9 @@ import {
     NON_ADVANCING_TYPES,
     installWorldbookActivation,
 } from './st_adapter.js';
+import {
+    installVarGate, teardownVarGate, waitForVariablesSettled, getVarGateDiag,
+} from './var_gate.js';
 import {
     buildDailyMessages,
     buildMapMessages,
@@ -118,10 +123,12 @@ const TURN_TTL = 180000;    // 同一轮认定窗口（3 分钟；超过视为�
 const channels = { after_commands: 0, interceptor: 0, prompt_ready: 0, after_combine: 0 };
 
 // ---------------------------------------------------------------------------
-// 快速模式（v1.5.0）：正文 AI 先写，插件 AI 事后维护地图，状态块常驻注入。
-//   · 用户发送（AFTER_COMMANDS）不调插件 AI，只等待上一轮维护（阻塞下一轮）；
-//   · 正文落楼（MESSAGE_RECEIVED，v1.5.1 起为主触发）→ 串行队列跑维护 → 合并
-//     → 更新常驻状态块；GENERATION_ENDED 只作兜底（宿主可能不触发）；
+// 快速模式（v1.5.0 起；v2.23 按用户定序重排）：正文 AI 先写，插件 AI 事后维护地图。
+//   · 轮次链（v2.23）：正文落楼 → 等 MVU 变量更新完 → 地图与空间探索任务（无信号跳过）
+//     → 世界助手基础任务。全程后台串行，宿主监听器立刻返回（不卡渲染、不卡变量写入）。
+//   · 用户发送（AFTER_COMMANDS）**不再等待**上一轮任务（用户 2026-12-16 明确要求），
+//     只保证常驻状态块在。
+//   · 触发点仍是 MESSAGE_RECEIVED（v1.5.1 起为主触发），GENERATION_ENDED 只作兜底；
 //   · 常驻块每轮发送前都重写一次（v1.5.1）：宿主可能清空扩展提示位，
 //     「文本没变就跳过」会让第二轮起静默丢失。
 // ---------------------------------------------------------------------------
@@ -132,6 +139,7 @@ let lastMode = 'fast';            // 诊断用：最近一次实际生效的叙�
 let isMaintaining = false;
 let pendingMaintain = null;       // 队列里只保留最新一份
 let maintainPromise = null;
+let lastGate = null;              // 最近一次「等变量更新」的结果（诊断用）
 
 // 同一聊天的建图、读档和快速维护共用串行队列。事件总线不必保证监听器执行顺序。
 let sceneQueue = Promise.resolve();
@@ -233,6 +241,8 @@ export function getPipelineDiag() {
             hostSlot,
         },
         lastMaintKey,
+        gate: lastGate ? { ...lastGate } : null,
+        varGate: getVarGateDiag(),
     };
 }
 
@@ -384,7 +394,14 @@ async function runMaintenance(settings, reply, opts, current) {
     if (!messages) return { skipped: 'short-circuit' };
 
     if (!current()) return;
-    const r = await callWithTranscript('daily', messages, eff);
+    // 悬浮球 + 顶部提示：基础任务运行期间转圈（v2.23；纯 UI，不阻塞任何东西）
+    showThinking('daily');
+    let r;
+    try {
+        r = await callWithTranscript('daily', messages, eff);
+    } finally {
+        hideThinking();
+    }
     if (!current()) return;
     const v = validateDailyResult(r.data, { mapState, enabledModules: modulesEnabled });
     if (!v.ok) throw new Error('维护任务输出不合格：' + v.errors.join('；'));
@@ -472,7 +489,11 @@ function scheduleMaintenance(settings, reply, opts = {}) {
     return maintainPromise;
 }
 
-/** 阻塞下一轮：等维护跑完；超过 fastMode.timeoutMs 就放行（用旧状态）。 */
+/**
+ * 等维护跑完；超过 fastMode.timeoutMs 就放行（用旧状态）。
+ * v2.23 起**不再用于阻塞玩家发送**（用户要求「不用等待基础任务完成」），
+ * 只留给需要「确定跑完」的手动入口备用。
+ */
 async function waitForMaintenance(settings) {
     if (!isMaintaining || !maintainPromise) return true;
     const timeout = Math.max(1000, Number(settings?.fastMode?.timeoutMs ?? 20000));
@@ -526,29 +547,58 @@ async function shouldMaintain() {
 }
 
 /**
- * 主触发（v1.5.1）：MESSAGE_RECEIVED，正文此刻已写进 chat[id].mes。
- * GENERATION_ENDED 只在「停止按钮当时可见」时才 emit（ST hideStopButton 的条件分支），
- * TT / 非流式分支可能整轮不触发——这是 v1.5.0「地图维护：本轮尚无记录」的根因。
+ * 轮次链（v2.23，用户 2026-12-16 定序）：
+ *   正文叙事 → 变量更新 → 地图与空间探索任务（没有信号就跳过）→ 世界助手基础任务
+ *
+ * 关键约束：宿主的事件监听器是「按注册顺序逐个 await」的，而插件在扩展 boot 时就注册、
+ * MVU 是进会话后才注册 —— 插件的监听器排在 MVU 前面。所以这里**绝不能 await**：
+ * 监听器立刻返回，链条在后台跑，MVU 的变量写入与楼层渲染都不会被堵住。
+ * 玩家也可以随时发下一句（onAfterCommands 不再等待上一轮任务）。
  */
-async function onAssistantMessage(messageId, type) {
+function onAssistantMessage(messageId, type) {
     if (String(type ?? '') === 'impersonate') return;
     const current = sceneGuard();
-    const id = Number(messageId);
-    const reply = readAssistantReply(Number.isInteger(id) ? id : null);
-    const msg = getLastCharacterMessage();
+    Promise.resolve()
+        .then(() => runTurnChain(messageId, current))
+        .catch(e => console.warn('[WOA] 轮次链异常', e));
+}
+
+async function runTurnChain(messageId, current) {
     const settings = await shouldMaintain();
     if (!current() || !settings) return;
+    const raw = Number(messageId);
+    // GENERATION_ENDED 兜底通道不带楼层号：退回到「最后一条 AI 楼层」，
+    // 门闸必须知道是哪一层，否则「变量是否已落到本层」无从判断。
+    const id = Number.isInteger(raw) && raw >= 0
+        ? raw
+        : (() => { const m = getLastCharacterMessage(); return Number.isInteger(m?.id) ? m.id : null; })();
 
-    if (msg && getLastCharacterMessage()?.mes!==msg.mes) return;
+    // ① 等变量更新完（MVU 写完 stat_data）才动插件任务
+    const gate = await waitForVariablesSettled({
+        messageId: id,
+        timeoutMs: settings?.fastMode?.varGateTimeoutMs,
+    });
+    lastGate = { ...gate, messageId: id };
+    if (!current()) return;
+    if (!gate.ok) console.warn('[WOA] 变量更新未确认（' + gate.reason + '），按已落地继续');
+
+    // ② 变量落地后重读正文：此时拿到的是 MVU 处理过的版本
+    const reply = readAssistantReply(id);
+    const msg = getLastCharacterMessage();
+    if (!reply?.text) return;
+    // 等待期间又来了一楼 / swipe 换了文本：本轮作废，交给新一轮的链条
+    if (msg && reply.index >= 0 && msg.id !== reply.index) return;
+    if (msg && getLastCharacterMessage()?.mes !== msg.mes) return;
+
+    // ③ 地图与空间探索任务（没有 MAP_SIGNAL 就跳过）→ ④ 基础任务（排队等地图）
     const signal = mapForMessage(msg);
-    if (!reply?.text || (msg && reply.index>=0 && msg.id!==reply.index)) return;
     const key = maintainKey(reply) + (signal ? ':' + signal.location : '');
     if (key === lastMaintKey) return;
     lastMaintKey = key;
-    await scheduleMaintenance(settings, reply, {mapTask:signal?.task,turn:lastUserTurn?.input});
+    await scheduleMaintenance(settings, reply, { mapTask: signal?.task, turn: lastUserTurn?.input });
 }
 
-async function onGenerationEnded() {
+function onGenerationEnded() {
     return onAssistantMessage();
 }
 
@@ -586,18 +636,12 @@ async function onAfterCommands(type, options, dryRun) {
     let settings = null;
     try { settings = await deps.getSettings(); } catch (_) { /* 读不到按慢速兜底 */ }
 
-    // 快速模式：不调插件 AI，只等上一轮维护（阻塞下一轮），再保证常驻块在。
+    // 快速模式（v2.23）：不阻塞发送。上一轮的地图 / 基础任务在后台串行队列里跑，
+    // 玩家随时可以发下一句（用户明确要求「不用等待基础任务完成」）。
+    // 这里只保证常驻状态块在（本地读写，几毫秒；每轮必须重写，宿主可能已重建 extensionPrompts）。
     if (isFastMode(settings)) {
         lastMode = 'fast';
         if (!settings?.enabled) return;
-        // 建图不受普通维护的超时放行影响。
-        const current = sceneGuard();
-        await waitForMap();
-        if (!current()) return;
-        const done = await waitForMaintenance(settings);
-        if (!current()) return;
-        if (!done) toast('地图维护超时，本轮沿用旧状态', 'warn');
-        // 每轮必须重写：宿主可能已重建 extensionPrompts，跳过写入 = 本轮读不到状态块
         try { await ensureStagePrompt(settings, { refresh: true }); } catch (e) { console.warn('[WOA] 状态块刷新失败', e); }
         return;
     }
@@ -1058,10 +1102,9 @@ export async function rewriteStagePrompt() {
 async function onMessageReceived() {
     const msg = getLastCharacterMessage();
     if (!msg) { deps?.renderTail?.(); return; }
-    const current = sceneGuard();
-    const signal = mapForMessage(msg);
-    if (signal) await signal.task;
-    if (!current()) return;
+    // v2.23：地图与基础任务已改由轮次链在「变量更新之后」启动（见 onAssistantMessage）。
+    // 这里只做本地、轻量的战斗信号解析，绝不 await 任何插件 AI 调用 ——
+    // 监听器一旦 await，MVU 的变量写入与楼层渲染就会被堵在后面。
 
     // 战斗信号（P1-4）：正文 AI 在交手前停笔时带的敌人数据。
     // 只解析与暂存，真正的入口（对战按钮 / 自动开战）由 P1-5 接。
@@ -1190,13 +1233,15 @@ export function installPipeline(bus, eventTypes) {
         } catch (e) { console.warn('[WOA] 订阅失败：' + name, e); }
     };
     on(ET.MESSAGE_RECEIVED, onMessageReceived);
-    // 快速模式主触发：正文落楼即维护（比 GENERATION_ENDED 可靠）
+    // 快速模式主触发：正文落楼即起轮次链（链内先等变量更新，再跑地图 → 基础任务）
     on(ET.MESSAGE_RECEIVED, onAssistantMessage);
     on(ET.CHARACTER_MESSAGE_RENDERED, scheduleRender);
     on(ET.MESSAGE_UPDATED, scheduleRender);
     on(ET.GENERATION_ENDED, scheduleRender);
-    // 快速模式兜底：宿主没发 MESSAGE_RECEIVED 时仍能维护（按正文去重）
+    // 快速模式兜底：宿主没发 MESSAGE_RECEIVED 时仍能起链（按正文去重）
     on(ET.GENERATION_ENDED, onGenerationEnded);
+    // 变量门闸：订阅 MVU 的 mag_variable_update_started / _ended
+    try { installVarGate(bus); } catch (e) { console.warn('[WOA] 变量门闸安装失败', e); }
     on(ET.CHAT_CHANGED, () => {
         resetSceneQueue();
         deps?.invalidateStateCache?.();
@@ -1229,6 +1274,7 @@ export function installPipeline(bus, eventTypes) {
 export function teardownPipeline() {
     resetSceneQueue();
     detachPipeline();
+    try { teardownVarGate(); } catch (_) { /* noop */ }
     if (observer) { observer.disconnect(); observer = null; }
     if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
     teardownRollback();     // 撤销删楼层回滚的事件监听 / MutationObserver / 计时器

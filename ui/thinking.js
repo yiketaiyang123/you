@@ -10,6 +10,8 @@
  * 不使用私有/新 API，兼容 Android 旧 WebView。
  */
 
+import { orbBegin, orbEnd, orbReset } from './orb.js';
+
 let thinkingCount = 0;
 let el = null;
 
@@ -18,6 +20,14 @@ const TASK_LABEL = {
     map: '世界助手正在绘制地图…',
     filter: '世界助手正在分析世界书…',
     scan: '世界助手正在识别规则条目…',
+};
+
+/** 悬浮球上的短文案（v2.23）。 */
+const ORB_LABEL = {
+    daily: '基础任务进行中…',
+    map: '地图任务进行中…',
+    filter: '分析世界书…',
+    scan: '识别规则条目…',
 };
 
 function ensureEl() {
@@ -69,6 +79,8 @@ export function showThinking(task = 'daily') {
         node.querySelector('.woa-thinking-label').textContent =
             TASK_LABEL[task] || String(task);
         thinkingCount += 1;
+        // 悬浮球与顶部提示共用同一套引用计数：任务期间转圈，跑完停
+        orbBegin(ORB_LABEL[task] || String(task));
     } catch (e) {
         console.warn('[WOA][thinking] 显示失败', e);
     }
@@ -77,6 +89,7 @@ export function showThinking(task = 'daily') {
 /** 与 showThinking 成对调用（务必放在 finally）；计数归零才移除。 */
 export function hideThinking() {
     thinkingCount = Math.max(0, thinkingCount - 1);
+    orbEnd();
     if (thinkingCount === 0 && el) {
         try { if (el.parentNode) el.parentNode.removeChild(el); } catch (_) { /* noop */ }
         el = null;
@@ -86,6 +99,7 @@ export function hideThinking() {
 /** 插件卸载 / 停用兜底：强制清空。 */
 export function clearThinking() {
     thinkingCount = 0;
+    orbReset();
     if (el) {
         try { if (el.parentNode) el.parentNode.removeChild(el); } catch (_) { /* noop */ }
         el = null;

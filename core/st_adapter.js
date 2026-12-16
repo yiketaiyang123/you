@@ -961,6 +961,43 @@ export function getLastCharacterMessage() {
     return null;
 }
 
+/**
+ * 原始楼层（不剥任何东西）：变量门闸要读 MVU 写进楼层的 variables。
+ * MVU 的写入落点（MagVarUpdate bundle 核对）：chat[id].variables[swipe_id].stat_data。
+ * @param {number} messageId 楼层下标
+ * @returns {{id:number, mes:string, swipe_id:number, variables:object|null}|null}
+ */
+export function getRawMessage(messageId) {
+    const ctx = hostCache?.getContext?.() ?? {};
+    const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
+    if (!Number.isInteger(messageId) || messageId < 0 || messageId >= chat.length) return null;
+    const m = chat[messageId];
+    if (!m) return null;
+    const swipe = Number.isInteger(m.swipe_id) ? m.swipe_id : 0;
+    const vars = m.variables && typeof m.variables === 'object' ? m.variables : null;
+    return {
+        id: messageId,
+        mes: typeof m.mes === 'string' ? m.mes : '',
+        swipe_id: swipe,
+        variables: vars ? (vars[swipe] ?? null) : null,
+    };
+}
+
+/** 聊天里是否存在 MVU 变量（任意楼层的 variables[swipe].stat_data）。 */
+export function hasMvuVariables() {
+    const ctx = hostCache?.getContext?.() ?? {};
+    const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
+    for (let i = chat.length - 1; i >= 0; i--) {
+        const m = chat[i];
+        const vars = m?.variables;
+        if (!vars || typeof vars !== 'object') continue;
+        const swipe = Number.isInteger(m.swipe_id) ? m.swipe_id : 0;
+        const v = vars[swipe];
+        if (v && typeof v === 'object' && v.stat_data) return true;
+    }
+    return false;
+}
+
 /** 当前聊天 id（切聊天后用它作废上一轮的维护触发）。取不到时返回空串。 */
 export function getChatId() {
     const ctx = hostCache?.getContext?.() ?? {};

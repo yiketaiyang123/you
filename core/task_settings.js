@@ -124,9 +124,12 @@ export function normalizeUiSettings(raw) {
     const fm = isObj(raw?.fastMode) ? raw.fastMode : {};
     const tmo = Number(fm.timeoutMs);
     const dep = Number(fm.stageDepth);
+    const vg = Number(fm.varGateTimeoutMs);
     s.fastMode = {
         timeoutMs: Number.isFinite(tmo) ? Math.max(2000, Math.min(120000, tmo)) : 20000,
         stageDepth: Number.isFinite(dep) ? Math.max(0, Math.min(20, Math.floor(dep))) : 1,
+        // v2.23：轮次链等 MVU 变量更新完的上限（超时放行，绝不卡死）
+        varGateTimeoutMs: Number.isFinite(vg) ? Math.max(3000, Math.min(180000, vg)) : 45000,
     };
     const rm = isObj(raw?.regionMap) ? raw.regionMap : {};
     // 风格迁移：老配置只有 online 布尔。默认模板 = 用户没自己填过，说明只是吃了默认值，

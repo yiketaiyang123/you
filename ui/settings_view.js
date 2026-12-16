@@ -322,7 +322,7 @@ function skeleton() {
             '<p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p>' +
             '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div>')) +
 
-      '<div class="wx-foot">世界优化助手 v2.22.0 · 提示词 v6.4 · 设置改动即时保存</div>' +
+      '<div class="wx-foot">世界优化助手 v2.23.0 · 提示词 v6.4 · 设置改动即时保存</div>' +
       '</div>';
 }
 
