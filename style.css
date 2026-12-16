@@ -3388,3 +3388,64 @@ textarea.wx-input { height: auto; padding: 8px 9px; line-height: 1.6; resize: ve
  background:#fff;box-shadow:0 1px 3px #00000066;transition:left .2s;
 }
 .ws-root .wx-switch.on::after{left:20px}
+
+/* =====================================================================
+   面板外壳（顶栏 + tab）并入「暗金星盘」——2026-12-16
+   与角色档案 / 地图册 / 工坊 / 战报 / 设置同一套语言：
+   深蓝黑底 + 金线 + Georgia 标题。压缩高度：顶栏单行、去掉英文副标题。
+   作用域限定 .wx-panel，不动引导页与聊天框旁入口。
+   ===================================================================== */
+.wx-panel{background:#0d101a;border-left:1px solid #b99a5e45}
+.wx-panel .wx-topbar{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;gap:9px;padding:9px 12px;
+  background:linear-gradient(112deg,#302f43,#182236 65%,#101622);
+  border-bottom:1px solid #b99a5e45;flex:none;
+}
+/* 右上角星盘刻度装饰，与各页 hero 同款 */
+.wx-panel .wx-topbar:before{
+  content:"";position:absolute;right:-70px;top:-96px;width:190px;height:190px;z-index:-1;opacity:.32;border-radius:50%;
+  background:repeating-conic-gradient(#d6b477 0 1deg,transparent 1deg 6deg);
+  mask:radial-gradient(circle,transparent 46%,black 47% 48%,transparent 49% 60%,black 61% 67%,transparent 68%);
+  pointer-events:none;
+}
+.wx-panel .wx-logo{
+  width:26px;height:26px;border-radius:8px;background:#efcd8714;border:1px solid #b99a5e55;
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.wx-panel .wx-logo svg{width:16px;height:16px}
+.wx-panel .wx-topbar h1{
+  margin:0;font:700 15px/1.2 Georgia,"Songti SC",serif;letter-spacing:1.5px;color:#ffebbe;white-space:nowrap;
+}
+/* 版本号：右上角，关闭按钮左侧 */
+.wx-panel .wx-ver{
+  margin-left:auto;flex:none;padding:2px 8px;border-radius:999px;
+  border:1px solid #b99a5e66;background:#161a28;
+  font:600 10.5px/1.5 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.3px;color:#efcd87;
+  font-variant-numeric:tabular-nums;position:relative;z-index:1;
+}
+.wx-panel .wx-x{
+  margin-left:0;width:26px;height:26px;border-radius:50%;
+  border:1px solid #ffffff1c;background:#ffffff08;color:#c1bdba;
+  font-size:15px;line-height:1;cursor:pointer;flex:none;
+}
+.wx-panel .wx-x:hover{border-color:#dfbd76;color:#ffe2a1}
+
+/* tab 栏 */
+.wx-panel .wx-tabs{
+  display:flex;border-bottom:1px solid #b99a5e33;flex:none;background:#0d101a;
+}
+.wx-panel .wx-tab{
+  flex:1;background:none;border:none;padding:10px 4px 9px;font-size:13px;letter-spacing:1px;
+  color:#8d8a86;cursor:pointer;position:relative;font-weight:600;
+}
+.wx-panel .wx-tab:hover{color:#c1bdba}
+.wx-panel .wx-tab.on{color:#ffe2a1}
+.wx-panel .wx-tab.on::after{
+  content:"";position:absolute;left:24%;right:24%;bottom:-1px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,#efcd87 20%,#efcd87 80%,transparent);
+}
+.wx-panel .wx-tab .wx-tabdot{background:#e0705f}
+
+/* 内容区滚动条：深色面板下别再用浅色滚动条 */
+.wx-panel .wx-scroll{scrollbar-color:#ffffff26 transparent}

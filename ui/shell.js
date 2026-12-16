@@ -34,7 +34,7 @@ const TABS = ['character', 'report', 'map', 'craft', 'settings'];
 let guideApi = null;
 let booted = false;
 
-const SVG_LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#A6483F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+const SVG_LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#efcd87" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
 const SVG_ENTRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
 
 export function esc(s) {
@@ -207,10 +207,12 @@ function buildPanel() {
 
     rootEl = document.createElement('div');
     rootEl.className = 'wx-root wx-panel';
+    const ver = String(deps?.version || '').trim();
     rootEl.innerHTML =
         '<div class="wx-topbar">' +
           '<div class="wx-logo">' + SVG_LOGO + '</div>' +
-          '<div><h1>世界优化助手<small>World Optimizer Assistant</small></h1></div>' +
+          '<h1>世界优化助手</h1>' +
+          (ver ? '<span class="wx-ver">v' + esc(ver) + '</span>' : '') +
           '<button type="button" class="wx-x" data-wx-act="close" title="关闭">&times;</button>' +
         '</div>' +
         '<div class="wx-tabs">' +

@@ -382,6 +382,8 @@ function combatAutoDiag() {
 }
 
 const deps = {
+    // 面板右上角显示的版本号（与 manifest.json 的 version 保持一致）
+    version: VERSION,
     getSettings,
     saveSettings,
     // 「可插拔」的落点：模块开关一变就立刻维护世界书条目（关战斗→协议条目当场移除），
