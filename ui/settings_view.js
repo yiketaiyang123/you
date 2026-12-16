@@ -1,12 +1,16 @@
 /**
- * ui/settings_view.js — 设置页 v0.4（真实落地版，非演示原型）
+ * ui/settings_view.js — 设置页 v0.5（真实落地版，非演示原型）
  * ============================================================================
- * 五个顶层抽屉（千千结骨架 × 引导页配色）：
- *   1 连接与模型      API 预设池 / 新增·编辑·删除 / 拉取模型 / 测试连接 / 调用分配
- *   2 功能与数据输入  世界书条目选择（C1 蓝绿灯交集）/ 功能选择与注入 / 桥接协议
- *   3 提示词与上下文  两个任务各自的可见历史楼层 / 标签排除摘取 / 破限头部 / 附加设定
- *   4 数据与诊断      本轮收发全文（3 张卡常驻）/ 运行日志 / 运行状态
- *   5 维护            重新初始化 / 还原 / 完全重置 / 备份 / 快捷工具
+ * 六个顶层抽屉，按「玩家想干什么」归类（只归类，功能与 id 一个没动）：
+ *   1 连接与模型        API 预设池 / 新增·编辑·删除 / 拉取模型 / 测试连接 / 调用分配
+ *   2 功能与协议        功能开关（地图 / 战斗 / 物品生产）+ 四条常驻协议条目
+ *   3 数据输入与提示词  世界书条目选择 / 区域地图底图 / 两个任务各自的提示词与上下文
+ *   4 玩法与交互        叙事节奏 / 战报回灌 / 聊天界面（隐藏注入块）
+ *   5 数据与诊断        本轮收发全文 / 完整地图结构 / 运行日志 / 运行状态
+ *   6 工具与维护        战斗测试 / 手动校准维护 / 快捷工具 / 初始化·还原·重置·备份
+ *
+ * 视觉：ws- 作用域（style.css 末尾），与角色档案 / 地图册 / 工坊 / 战报同一套
+ * 「暗金星盘」语言；wx-* 原规则不动，避免影响地图页与引导页。
  *
  * 「改动即时保存」是真实写 settings，不是 toast 假动作；所有按钮都接 core 能力。
  * 任务名全站统一，界面不出现 MAP_EXPLORE / 资产编号等内部术语。
@@ -70,312 +74,256 @@ function $$(sel, r) { return Array.prototype.slice.call((r || host)?.querySelect
 // 骨架
 // ---------------------------------------------------------------------------
 
+function group(id, title, badge, body, open) {
+    return '<details class="wx-group" id="' + id + '"' + (open ? ' open' : '') + '><summary>' +
+      '<span class="wx-garrow">›</span><span class="wx-gtitle">' + title + '</span>' +
+      (badge || '') + '</summary>' +
+      '<div class="wx-gbody">' + body + '</div></details>';
+}
+
+function sub(title, badge, body, open) {
+    return '<details class="wx-sub"' + (open ? ' open' : '') + '><summary>' +
+      '<span class="wx-sarrow">›</span><span class="wx-stitle">' + title + '</span>' +
+      (badge || '') + '</summary>' +
+      '<div class="wx-subbody">' + body + '</div></details>';
+}
+
 function skeleton() {
     return '' +
-      '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b>' +
-        '<span>· 独立 API 在后台工作，不影响聊天正文</span>' +
-        '<em id="wx-status-em">1 个功能已启用</em></div>' +
+      '<div class="ws-root">' +
 
-      '<div class="wx-master">' +
-        '<div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div>' +
-        '<span class="wx-updbadge" id="wx-master-badge">运行中</span>' +
-        '<button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button>' +
-      '</div>' +
+      '<header class="ws-hero">' +
+        '<div class="ws-title"><small>插件配置</small><h2>设置</h2></div>' +
+        '<div class="wx-statusline"><span class="wx-sdot"></span><b>改动即时保存</b>' +
+          '<span>· 独立 API 在后台工作，不影响聊天正文</span>' +
+          '<em id="wx-status-em">1 个功能已启用</em></div>' +
+        '<div class="wx-master ws-master">' +
+          '<div><strong>启用世界优化助手</strong><small>停用后插件不再后台工作，聊天照常进行</small></div>' +
+          '<span class="wx-updbadge" id="wx-master-badge">运行中</span>' +
+          '<button type="button" class="wx-switch on" id="wx-master" aria-label="启用或停用"></button>' +
+        '</div>' +
+      '</header>' +
 
       /* 1 连接与模型 */
-      '<details class="wx-group" id="grpConn" open><summary>' +
-        '<span class="wx-garrow">›</span><span class="wx-gtitle">连接与模型</span>' +
-        '<span class="wx-gbadge" id="wx-preset-badge">0 个预设</span></summary>' +
-        '<div class="wx-gbody">' +
-          '<details class="wx-sub" open><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">API 预设</span>' +
-            '<span class="wx-sbadge ok" id="wx-conn-state">未配置</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div id="wx-preset-list"></div>' +
-              '<div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div>' +
-              '<p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">调用分配</span>' +
-            '<span class="wx-sbadge">2 项</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line">' +
-                '<select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button>' +
+      group('grpConn', '连接与模型',
+        '<span class="wx-gbadge" id="wx-preset-badge">0 个预设</span>',
+        sub('API 预设', '<span class="wx-sbadge ok" id="wx-conn-state">未配置</span>',
+            '<div id="wx-preset-list"></div>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="newPreset">＋ 新增 API</button></div>' +
+            '<p class="wx-hintline">只建一个预设时，所有任务默认都用它；想让不同任务走不同接口，再到「调用分配」里指定。</p>',
+            true) +
+        sub('调用分配', '<span class="wx-sbadge">2 项</span>',
+            '<div class="wx-route-row"><h4>世界助手基础任务</h4><div class="wx-route-line">' +
+              '<select class="wx-select" id="wx-route-daily" data-wx-route="daily"></select>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="editRoute:daily">编辑</button>' +
+            '</div></div>' +
+            '<div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line">' +
+              '<select class="wx-select" id="wx-route-map" data-wx-route="map"></select>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button>' +
+            '</div></div>' +
+            '<p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p>'),
+        true) +
+
+      /* 2 功能与协议 */
+      group('grpFeat', '功能与协议',
+        '<span class="wx-gbadge">3 个模块 · 4 条协议</span>',
+        sub('功能开关', '<span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span>',
+            '<div class="wx-feature"><div class="wx-feature-head">' +
+              '<strong>地图与空间探索</strong>' +
+              '<span class="wx-fstate" id="wx-feat-state">已激活</span></div>' +
+              '<p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p>' +
+              '<button type="button" class="wx-activate on" id="wx-activate">' +
+                '<span class="wx-atic" id="wx-activate-ic">✓</span>' +
+                '<span id="wx-activate-txt">已激活 · 点击停用</span></button>' +
+              '<div class="wx-actions">' +
+                '<button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button>' +
+                '<button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button>' +
               '</div></div>' +
-              '<div class="wx-route-row"><h4>地图与空间探索任务</h4><div class="wx-route-line">' +
-                '<select class="wx-select" id="wx-route-map" data-wx-route="map"></select>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="editRoute:map">编辑</button>' +
-              '</div></div>' +
-              '<p class="wx-hintline">世界助手分析筛选任务、日常维护与内容归档都跟随「世界助手基础任务」的预设，无需单独设置。</p>' +
-            '</div></details>' +
-        '</div></details>' +
+            '<div class="wx-divider"></div>' +
+            '<h4 class="wx-h4">战斗 / 物品与生产</h4>' +
+            '<div class="wx-master" style="margin:0 0 6px">' +
+              '<div><strong>战斗系统</strong><small>固定命定西幻五维：力量/敏捷/体质/智力/精神</small></div>' +
+              '<button type="button" class="wx-switch" id="wx-mod-combat" aria-label="战斗系统"></button>' +
+            '</div>' +
+            '<div class="wx-master" style="margin:0">' +
+              '<div><strong>物品与生产</strong><small>品质、物品结构、生产检定走命定西幻固定表</small></div>' +
+              '<button type="button" class="wx-switch" id="wx-mod-item" aria-label="物品与生产"></button>' +
+            '</div>' +
+            '<p class="wx-hintline">战斗、物品/技能、生产共用同一套命定西幻内置规则；不再调插件 AI 解析世界规则或编译词表。地图协议、战斗协议、物品协议、生产协议是四条独立常驻条目。</p>',
+            true) +
+        // 物品/技能协议与生产协议是静态条目，不再需要设置页编译词表
+        sub('地图桥接协议', '<span class="wx-sbadge" id="wx-bridge-badge">常驻条目</span>',
+            '<div class="wx-bridge" data-wx-act="openBridge">' +
+              '<strong>' + esc(BRIDGE_NAME) + '</strong>' +
+              '<p id="wx-bridge-state">已注入正文 AI · 扩展提示位（主提示词之后）</p>' +
+              '<div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span>' +
+              '<span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div>' +
+            '<p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p>' +
+            '<div class="wx-actions">' +
+              '<button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button>' +
+              '<button type="button" class="wx-btn sm" id="wx-bridge-legacy" data-wx-act="restoreLegacyBridge" style="display:none">找回迁移前的旧稿</button>' +
+              '<button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button>' +
+            '</div>') +
+        sub('物品与生产协议', '<span class="wx-sbadge">2 条 · 静态</span>',
+            '<h4 class="wx-h4">静态协议启停（接管完成后生效）</h4>' +
+            '<div class="wx-master" style="margin:0 0 6px">' +
+              '<div><strong>物品与技能生成协议</strong><small>关掉只移除这一条；生产协议可单独保留</small></div>' +
+              '<span class="wx-sbadge" id="wx-proto-item-badge">未启用</span>' +
+              '<button type="button" class="wx-switch' + (s?.itemProtocolActive ? ' on' : '') + '" id="wx-proto-item" aria-label="物品与技能生成协议"></button>' +
+            '</div>' +
+            '<div class="wx-master" style="margin:0">' +
+              '<div><strong>生产制作协议</strong><small>关掉只移除这一条；物品协议可单独保留</small></div>' +
+              '<span class="wx-sbadge" id="wx-proto-craft-badge">未启用</span>' +
+              '<button type="button" class="wx-switch' + (s?.craftProtocolActive ? ' on' : '') + '" id="wx-proto-craft" aria-label="生产制作协议"></button>' +
+            '</div>' +
+            '<p class="wx-hintline">两条协议各自独立。只有先完成冲突条目接管，打开才会真正写入世界书；关闭会立即移除对应条目。</p>' +
+            '<div class="wx-actions" id="wx-manual-takeover-row">' +
+              '<button type="button" class="wx-btn primary sm" data-wx-act="manualProtocolTakeover">我已手动关闭冲突条目，启用协议</button>' +
+            '</div>' +
+            '<p class="wx-hintline" id="wx-manual-takeover-note">如果 TT 里没有配置插件 AI，无法运行筛选任务：请先在世界书里手动关闭卡内旧的物品/技能生成规则和生产规则，再点上面的按钮。</p>' +
+            '<div class="wx-code" id="wx-ib-state">物品/技能协议：读取中…</div>' +
+            '<div class="wx-code" id="wx-craft-state">生产协议：读取中…</div>') +
+        sub('战斗协议条目', '<span class="wx-sbadge" id="wx-cb-badge">随模块启停</span>',
+            '<p class="wx-hintline" style="margin-top:0">战斗规则单独一条常驻条目，不再并在地图协议里。关闭「战斗系统」模块时它会自动移除，所以地图和战斗可以分开启停。</p>' +
+            '<div class="wx-code" id="wx-cb-state">读取中…</div>' +
+            '<div class="wx-actions">' +
+              '<button type="button" class="wx-btn primary sm" data-wx-act="reinjectCombat">重新注入战斗协议</button>' +
+              '<button type="button" class="wx-btn danger sm" data-wx-act="delCombatBridge">删除战斗协议条目</button>' +
+            '</div>')) +
 
-      /* 2 功能与数据输入 */
-      '<details class="wx-group" id="grpInput"><summary>' +
-        '<span class="wx-garrow">›</span><span class="wx-gtitle">功能与数据输入</span>' +
-        '<span class="wx-gbadge" id="wx-input-badge">1 个功能</span></summary>' +
-        '<div class="wx-gbody">' +
-          '<details class="wx-sub" open><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">世界书条目选择</span>' +
-            '<span class="wx-sbadge ok" id="wx-wi-count">读取中</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-legend">' +
-                '<span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span>' +
-                '<span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span>' +
-                '<span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span>' +
-              '</div>' +
-              '<div class="wx-toolbar" id="wx-wi-tasks">' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiTask:daily">基础任务</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiTask:map">地图任务</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiTask:filter">筛选任务</button>' +
-              '</div>' +
-              '<div class="wx-toolbar" id="wx-wi-modes">' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiMode:none">不加载</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiMode:all">全部</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="wiMode:pick">自定义</button>' +
-                '<input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px">' +
-              '</div>' +
-              '<div class="wx-wi-list" id="wx-wi-list"></div>' +
-              '<p class="wx-hintline" id="wx-wi-note">基础任务只做位置与地图维护，默认不加载世界书（0 token）；地图生成与开局筛选默认加载全部。</p>' +
-            '</div></details>' +
-          // 物品/技能协议与生产协议是静态条目，不再需要设置页编译词表
-          '<details class="wx-sub" open><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">功能选择与注入</span>' +
-            '<span class="wx-sbadge ok" id="wx-feat-badge">已激活 1 个</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-feature"><div class="wx-feature-head">' +
-                '<strong>地图与空间探索</strong>' +
-                '<span class="wx-fstate" id="wx-feat-state">已激活</span></div>' +
-                '<p>点击激活后，插件会注入该功能的桥接协议。为避免与原生世界书条目冲突，请前往角色卡原世界书关闭与地图生成相关的条目；也可以点击下方「一键关闭对应规则条目」，由插件 AI 分析后自动关闭。</p>' +
-                '<button type="button" class="wx-activate on" id="wx-activate">' +
-                  '<span class="wx-atic" id="wx-activate-ic">✓</span>' +
-                  '<span id="wx-activate-txt">已激活 · 点击停用</span></button>' +
-                '<div class="wx-actions">' +
-                  '<button type="button" class="wx-btn sm" data-wx-act="gotoWI">前往世界书</button>' +
-                  '<button type="button" class="wx-btn danger sm" data-wx-act="scanTakeover">一键关闭对应规则条目</button>' +
-                '</div></div>' +
-              '<div class="wx-divider"></div>' +
-              '<h4 class="wx-h4">战斗 / 物品与生产</h4>' +
-              '<div class="wx-master" style="margin:0 0 6px">' +
-                '<div><strong>战斗系统</strong><small>固定命定西幻五维：力量/敏捷/体质/智力/精神</small></div>' +
-                '<button type="button" class="wx-switch" id="wx-mod-combat" aria-label="战斗系统"></button>' +
-              '</div>' +
-              '<div class="wx-master" style="margin:0">' +
-                '<div><strong>物品与生产</strong><small>品质、物品结构、生产检定走命定西幻固定表</small></div>' +
-                '<button type="button" class="wx-switch" id="wx-mod-item" aria-label="物品与生产"></button>' +
-              '</div>' +
-              '<div class="wx-divider"></div>' +
-              '<h4 class="wx-h4">静态协议启停（接管完成后生效）</h4>' +
-              '<div class="wx-master" style="margin:0 0 6px">' +
-                '<div><strong>物品与技能生成协议</strong><small>关掉只移除这一条；生产协议可单独保留</small></div>' +
-                '<span class="wx-sbadge" id="wx-proto-item-badge">未启用</span>' +
-                '<button type="button" class="wx-switch' + (s?.itemProtocolActive ? ' on' : '') + '" id="wx-proto-item" aria-label="物品与技能生成协议"></button>' +
-              '</div>' +
-              '<div class="wx-master" style="margin:0">' +
-                '<div><strong>生产制作协议</strong><small>关掉只移除这一条；物品协议可单独保留</small></div>' +
-                '<span class="wx-sbadge" id="wx-proto-craft-badge">未启用</span>' +
-                '<button type="button" class="wx-switch' + (s?.craftProtocolActive ? ' on' : '') + '" id="wx-proto-craft" aria-label="生产制作协议"></button>' +
-              '</div>' +
-              '<p class="wx-hintline">两条协议各自独立。只有先完成冲突条目接管，打开才会真正写入世界书；关闭会立即移除对应条目。</p>' +
-              '<div class="wx-actions" id="wx-manual-takeover-row">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="manualProtocolTakeover">我已手动关闭冲突条目，启用协议</button>' +
-              '</div>' +
-              '<p class="wx-hintline" id="wx-manual-takeover-note">如果 TT 里没有配置插件 AI，无法运行筛选任务：请先在世界书里手动关闭卡内旧的物品/技能生成规则和生产规则，再点上面的按钮。</p>' +
-              '<p class="wx-hintline">战斗、物品/技能、生产共用同一套命定西幻内置规则；不再调插件 AI 解析世界规则或编译词表。地图协议、战斗协议、物品协议、生产协议是四条独立常驻条目。</p>' +
-              '<div class="wx-divider"></div>' +
-              '<h4 class="wx-h4">桥接协议条目</h4>' +
-              '<div class="wx-bridge" data-wx-act="openBridge">' +
-                '<strong>' + esc(BRIDGE_NAME) + '</strong>' +
-                '<p id="wx-bridge-state">已注入正文 AI · 扩展提示位（主提示词之后）</p>' +
-                '<div class="wx-kv"><span class="wx-chip acc">点击可查看与编辑</span>' +
-                '<span class="wx-chip ok" id="wx-bridge-mode">扩展提示位</span></div></div>' +
-              '<p class="wx-hintline">点击上方可以查看和编辑协议内容。注意：在插件里更改内容后，请点击「重新注入」覆盖已注入的条目，否则不会生效。</p>' +
-              '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="reinject">重新注入</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="locateBridge">在世界书中定位</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="resetBridge">恢复默认</button>' +
-                '<button type="button" class="wx-btn sm" id="wx-bridge-legacy" data-wx-act="restoreLegacyBridge" style="display:none">找回迁移前的旧稿</button>' +
-                '<button type="button" class="wx-btn danger sm" data-wx-act="delBridge">删除注入桥接条目</button>' +
-              '</div>' +
-              '<div class="wx-code" id="wx-ib-state">物品/技能协议：读取中…</div>' +
-              '<div class="wx-code" id="wx-craft-state">生产协议：读取中…</div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">区域地图底图</span>' +
-            '<span class="wx-sbadge" id="wx-rmap-badge">羊皮纸</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-toolbar" id="wx-rmap-styles">' +
-                '<button type="button" class="wx-btn sm" data-wx-act="rmapStyle:parchment">羊皮纸 · 西幻</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="rmapStyle:ink">水墨 · 修仙</button>' +
-                '<button type="button" class="wx-btn sm" data-wx-act="rmapStyle:online">联网真实地图</button>' +
-              '</div>' +
-              '<input class="wx-input" id="wx-rmap-tpl" placeholder="瓦片地址，用 {z} {x} {y} 占位" data-wx-field="regionMap.tileTemplate" style="width:100%;margin-top:7px">' +
-              '<p class="wx-hintline" id="wx-rmap-hint">内置底图由地名现算（同一个地名永远同一张），只是方位示意图，不是真实地形：羊皮纸适合西幻 / 中世纪，水墨适合修仙 / 武侠。</p>' +
-            '</div></details>' +
-        '</div></details>' +
+      /* 3 数据输入与提示词 */
+      group('grpInput', '数据输入与提示词',
+        '<span class="wx-gbadge" id="wx-input-badge">1 个功能</span>',
+        sub('世界书条目选择', '<span class="wx-sbadge ok" id="wx-wi-count">读取中</span>',
+            '<div class="wx-legend">' +
+              '<span><i class="wx-lamp g"></i>绿灯 常驻，每轮都发</span>' +
+              '<span><i class="wx-lamp b"></i>蓝灯 命中关键词才发</span>' +
+              '<span><i class="wx-lamp x"></i>灰灯 已禁用，不发送</span>' +
+            '</div>' +
+            '<div class="wx-toolbar" id="wx-wi-tasks">' +
+              '<button type="button" class="wx-btn sm" data-wx-act="wiTask:daily">基础任务</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="wiTask:map">地图任务</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="wiTask:filter">筛选任务</button>' +
+            '</div>' +
+            '<div class="wx-toolbar" id="wx-wi-modes">' +
+              '<button type="button" class="wx-btn sm" data-wx-act="wiMode:none">不加载</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="wiMode:all">全部</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="wiMode:pick">自定义</button>' +
+              '<input class="wx-input" id="wx-wi-search" placeholder="搜索条目名称" style="flex:1;min-width:96px;height:28px">' +
+            '</div>' +
+            '<div class="wx-wi-list" id="wx-wi-list"></div>' +
+            '<p class="wx-hintline" id="wx-wi-note">基础任务只做位置与地图维护，默认不加载世界书（0 token）；地图生成与开局筛选默认加载全部。</p>',
+            true) +
+        sub('区域地图底图', '<span class="wx-sbadge" id="wx-rmap-badge">羊皮纸</span>',
+            '<div class="wx-toolbar" id="wx-rmap-styles">' +
+              '<button type="button" class="wx-btn sm" data-wx-act="rmapStyle:parchment">羊皮纸 · 西幻</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="rmapStyle:ink">水墨 · 修仙</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="rmapStyle:online">联网真实地图</button>' +
+            '</div>' +
+            '<input class="wx-input" id="wx-rmap-tpl" placeholder="瓦片地址，用 {z} {x} {y} 占位" data-wx-field="regionMap.tileTemplate" style="width:100%;margin-top:7px">' +
+            '<p class="wx-hintline" id="wx-rmap-hint">内置底图由地名现算（同一个地名永远同一张），只是方位示意图，不是真实地形：羊皮纸适合西幻 / 中世纪，水墨适合修仙 / 武侠。</p>') +
+        taskBlock('daily', '世界助手基础任务配置', true) +
+        taskBlock('map', '地图与空间探索任务配置', false)) +
 
-      /* 3 提示词与上下文 */
-      '<details class="wx-group" id="grpPrompt"><summary>' +
-        '<span class="wx-garrow">›</span><span class="wx-gtitle">提示词与上下文</span>' +
-        '<span class="wx-gbadge">2 个任务</span></summary>' +
-        '<div class="wx-gbody">' +
-          '<p class="wx-hintline" style="margin:4px 2px 0">每个任务单独设置提示词、正文标签与可见历史楼层，改动即时保存。</p>' +
-          taskBlock('daily', '世界助手基础任务配置', true) +
-          taskBlock('map', '地图与空间探索任务配置', false) +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗系统 · 桥接协议（独立条目）</span>' +
-            '<span class="wx-sbadge" id="wx-cb-badge">随模块启停</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin-top:0">战斗规则单独一条常驻条目，不再并在地图协议里。关闭「战斗系统」模块时它会自动移除，所以地图和战斗可以分开启停。</p>' +
-              '<div class="wx-code" id="wx-cb-state">读取中…</div>' +
-              '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="reinjectCombat">重新注入战斗协议</button>' +
-                '<button type="button" class="wx-btn danger sm" data-wx-act="delCombatBridge">删除战斗协议条目</button>' +
-              '</div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">战斗测试</span>' +
-            '<span class="wx-sbadge">本地 · 不碰存档</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin-top:0">在这里摆一场想测的战斗：自己与队友的实力和技能、敌人的数量与强度，技能按协议用词条拼。配好点「进入对战界面」，对战读的是这里的数据，不读角色面板，也不会写存档、不回灌正文。</p>' +
-              '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn primary sm" data-wx-act="openCombatLab">打开战斗测试</button>' +
-              '</div>' +
-            '</div></details>' +
-        '</div></details>' +
+      /* 4 玩法与交互 */
+      group('grpPlay', '玩法与交互',
+        '<span class="wx-gbadge">3 项</span>',
+        sub('叙事节奏', '<span class="wx-sbadge ok" id="wx-mode-badge">快速</span>',
+            '<div class="wx-kv" style="margin:0 0 8px">' +
+              '<span class="wx-chip ok" data-wx-act="setMode:fast" id="wx-mode-fast">快速（推荐）</span>' +
+              '<span class="wx-chip" data-wx-act="setMode:slow" id="wx-mode-slow">慢速</span>' +
+            '</div>' +
+            '<p class="wx-hintline" style="margin:0">快速：正文 AI 先写，插件 AI 在写完后维护地图，你只等正文一次；进入新场所的那一轮地图可能慢一拍。慢速：每轮先让插件 AI 出简报再写正文，地图永远最新，但每轮多等 1~3 秒。</p>') +
+        sub('战报回灌', '<span class="wx-sbadge ok" id="wx-autoreport-badge">自动</span>',
+            '<div class="wx-master" style="margin:0">' +
+              '<div><strong>收战后自动续写</strong><small>打完不用打字：插件替你发一条「（战斗结束）」，战报随它交给正文 AI 接着写</small></div>' +
+              '<button type="button" class="wx-switch on" id="wx-auto-report" aria-label="战报自动回灌"></button>' +
+            '</div>' +
+            '<p class="wx-hintline" style="margin:8px 0 0">三种情况不会替你发：宿主正在生成、输入框里已有你打的字、距上次不足 3 秒。此时战报留在队列里，等你下次发言自动带上，不会丢。</p>') +
+        sub('聊天界面', '<span class="wx-sbadge ok" id="wx-hide-badge">已隐藏</span>',
+            '<div class="wx-master" style="margin:0">' +
+              '<div><strong>隐藏注入块</strong><small>地图简报会跟着你的发言一起发给正文 AI；开启后聊天界面只显示你的原话</small></div>' +
+              '<button type="button" class="wx-switch on" id="wx-hide-inj" aria-label="隐藏注入块"></button>' +
+            '</div>' +
+            '<p class="wx-hintline" style="margin:8px 0 0">只影响显示，不影响发送内容。它借用宿主「正则」扩展的一条仅显示规则；宿主未启用该扩展时此开关不生效。</p>')) +
 
-      /* 4 数据与诊断 */
-      '<details class="wx-group" id="grpData"><summary>' +
-        '<span class="wx-garrow">›</span><span class="wx-gtitle">数据与诊断</span>' +
-        '<span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span></summary>' +
-        '<div class="wx-gbody">' +
-          '<details class="wx-sub" open><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">本轮收发全文</span>' +
-            '<span class="wx-sbadge ok">3 个任务 · 持续记录</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p>' +
-              '<div id="wx-taskcards"></div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">完整地图结构</span>' +
-            '<span class="wx-sbadge" id="wx-fullmap-badge">含剧透</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<p class="wx-hintline" style="margin:2px 0 8px">插件 AI 每轮看到的完整原始地图：全部房间、每个房间的探索要素、未开启容器的真实内容都在里面。只在这里查看，地图页不再显示。</p>' +
-              '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="showFullMap">查看当前封闭地图的完整结构</button></div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">运行日志</span>' +
-            '<span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-kv" id="wx-logfilters">' +
-                '<span class="wx-chip ok" data-wx-logfilter="all">全部</span>' +
-                '<span class="wx-chip" data-wx-logfilter="i">信息</span>' +
-                '<span class="wx-chip" data-wx-logfilter="w">警告</span>' +
-                '<span class="wx-chip" data-wx-logfilter="e">错误</span>' +
-              '</div>' +
-              '<div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div>' +
-              '<p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p>' +
-              '<div class="wx-logbox" id="wx-logs"></div>' +
-              '<div class="wx-actions">' +
-                '<button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button>' +
-                '<button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button>' +
-              '</div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">叙事节奏</span>' +
-            '<span class="wx-sbadge ok" id="wx-mode-badge">快速</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-kv" style="margin:0 0 8px">' +
-                '<span class="wx-chip ok" data-wx-act="setMode:fast" id="wx-mode-fast">快速（推荐）</span>' +
-                '<span class="wx-chip" data-wx-act="setMode:slow" id="wx-mode-slow">慢速</span>' +
-              '</div>' +
-              '<p class="wx-hintline" style="margin:0">快速：正文 AI 先写，插件 AI 在写完后维护地图，你只等正文一次；进入新场所的那一轮地图可能慢一拍。慢速：每轮先让插件 AI 出简报再写正文，地图永远最新，但每轮多等 1~3 秒。</p>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">战报回灌</span>' +
-            '<span class="wx-sbadge ok" id="wx-autoreport-badge">自动</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-master" style="margin:0">' +
-                '<div><strong>收战后自动续写</strong><small>打完不用打字：插件替你发一条「（战斗结束）」，战报随它交给正文 AI 接着写</small></div>' +
-                '<button type="button" class="wx-switch on" id="wx-auto-report" aria-label="战报自动回灌"></button>' +
-              '</div>' +
-              '<p class="wx-hintline" style="margin:8px 0 0">三种情况不会替你发：宿主正在生成、输入框里已有你打的字、距上次不足 3 秒。此时战报留在队列里，等你下次发言自动带上，不会丢。</p>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">聊天界面</span>' +
-            '<span class="wx-sbadge ok" id="wx-hide-badge">已隐藏</span></summary>' +
-            '<div class="wx-subbody">' +
-              '<div class="wx-master" style="margin:0">' +
-                '<div><strong>隐藏注入块</strong><small>地图简报会跟着你的发言一起发给正文 AI；开启后聊天界面只显示你的原话</small></div>' +
-                '<button type="button" class="wx-switch on" id="wx-hide-inj" aria-label="隐藏注入块"></button>' +
-              '</div>' +
-              '<p class="wx-hintline" style="margin:8px 0 0">只影响显示，不影响发送内容。它借用宿主「正则」扩展的一条仅显示规则；宿主未启用该扩展时此开关不生效。</p>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary>' +
-            '<span class="wx-sarrow">›</span><span class="wx-stitle">运行状态</span>' +
-            '<span class="wx-sbadge">只读</span></summary>' +
-            '<div class="wx-subbody"><div class="wx-code" id="wx-diag">读取中…</div>' +
+      /* 5 数据与诊断 */
+      group('grpData', '数据与诊断',
+        '<span class="wx-gbadge" id="wx-data-badge">3 个任务 · 持续记录</span>',
+        sub('本轮收发全文', '<span class="wx-sbadge ok">3 个任务 · 持续记录</span>',
+            '<p class="wx-hintline" style="margin:2px 0 9px">插件持续记录每个任务的发送与接收，本轮全部内容都在这里，无需切换。</p>' +
+            '<div id="wx-taskcards"></div>',
+            true) +
+        sub('完整地图结构', '<span class="wx-sbadge" id="wx-fullmap-badge">含剧透</span>',
+            '<p class="wx-hintline" style="margin:2px 0 8px">插件 AI 每轮看到的完整原始地图：全部房间、每个房间的探索要素、未开启容器的真实内容都在里面。只在这里查看，地图页不再显示。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="showFullMap">查看当前封闭地图的完整结构</button></div>') +
+        sub('运行日志', '<span class="wx-sbadge ok" id="wx-log-count">保留最近 200 条</span>',
+            '<div class="wx-kv" id="wx-logfilters">' +
+              '<span class="wx-chip ok" data-wx-logfilter="all">全部</span>' +
+              '<span class="wx-chip" data-wx-logfilter="i">信息</span>' +
+              '<span class="wx-chip" data-wx-logfilter="w">警告</span>' +
+              '<span class="wx-chip" data-wx-logfilter="e">错误</span>' +
+            '</div>' +
+            '<div class="wx-meter"><i id="wx-log-meter" style="width:0"></i></div>' +
+            '<p class="wx-hintline" id="wx-log-usage" style="margin:2px 0 8px">0 / 200 条</p>' +
+            '<div class="wx-logbox" id="wx-logs"></div>' +
+            '<div class="wx-actions">' +
+              '<button type="button" class="wx-btn sm" data-wx-act="exportLogs">导出日志</button>' +
+              '<button type="button" class="wx-btn danger sm" data-wx-act="clearLogs">清空日志</button>' +
+            '</div>') +
+        sub('运行状态', '<span class="wx-sbadge">只读</span>',
+            '<div class="wx-code" id="wx-diag">读取中…</div>' +
             '<div class="wx-actions" style="margin-top:8px">' +
               '<button type="button" class="wx-btn sm" data-wx-act="viewStage">预览状态块</button>' +
               '<button type="button" class="wx-btn sm" data-wx-act="rewriteStage">立即重写状态块</button>' +
             '</div>' +
-            '<p class="wx-hintline" style="margin:8px 0 0">状态块不写进聊天记录，由宿主在组装提示词时插在本轮输入之前——聊天里看不到是正常的，用上面两个按钮确认。</p>' +
-            '</div></details>' +
-        '</div></details>' +
+            '<p class="wx-hintline" style="margin:8px 0 0">状态块不写进聊天记录，由宿主在组装提示词时插在本轮输入之前——聊天里看不到是正常的，用上面两个按钮确认。</p>')) +
 
-      /* 5 维护 */
-      '<details class="wx-group" id="grpMaint"><summary>' +
-        '<span class="wx-garrow">›</span><span class="wx-gtitle">维护</span>' +
-        '<span class="wx-gbadge">6 项</span></summary>' +
-        '<div class="wx-gbody">' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">手动校准 / 维护</span><span class="wx-sbadge">即时</span></summary>' +
-            '<div class="wx-subbody"><p>快速模式下地图是事后维护的。想立刻看到更新，或维护失败后不想重新生成正文，用这两个按钮。</p>' +
+      /* 6 工具与维护 */
+      group('grpMaint', '工具与维护',
+        '<span class="wx-gbadge">8 项</span>',
+        sub('战斗测试', '<span class="wx-sbadge">本地 · 不碰存档</span>',
+            '<p class="wx-hintline" style="margin-top:0">在这里摆一场想测的战斗：自己与队友的实力和技能、敌人的数量与强度，技能按协议用词条拼。配好点「进入对战界面」，对战读的是这里的数据，不读角色面板，也不会写存档、不回灌正文。</p>' +
+            '<div class="wx-actions">' +
+              '<button type="button" class="wx-btn primary sm" data-wx-act="openCombatLab">打开战斗测试</button>' +
+            '</div>') +
+        sub('手动校准 / 维护', '<span class="wx-sbadge">即时</span>',
+            '<p>快速模式下地图是事后维护的。想立刻看到更新，或维护失败后不想重新生成正文，用这两个按钮。</p>' +
             '<div class="wx-actions">' +
               '<button type="button" class="wx-btn sm" data-wx-act="calibrate">手动校准区域位置</button>' +
               '<button type="button" class="wx-btn sm" data-wx-act="maintain">手动维护封闭地图</button>' +
             '</div>' +
             '<p class="wx-hintline" style="margin:8px 0 0">『手动校准』只在开放场景用：调一次插件 AI，按上文重算玩家位置与附近地点，不写任何正文。『手动维护』只在封闭场景用：拿最后一条 AI 正文重跑一次地图维护，成功后地图、状态块、小地图一起刷新。</p>' +
-            '<p class="wx-hintline" style="margin:4px 0 0">控制台等价命令：<code>WOA.calibrate()</code> / <code>WOA.maintain()</code>。</p>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">重新初始化</span><span class="wx-sbadge">保留配置</span></summary>' +
-            '<div class="wx-subbody"><p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p>' +
-            '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">还原世界书改动</span><span class="wx-sbadge ok">按快照还原</span></summary>' +
-            '<div class="wx-subbody"><p>把接管时关掉的条目按快照恢复原样（原本关着的仍关着），并移除插件注入的桥接协议。不消耗 Token，配置与地图记录保留。</p>' +
-            '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">恢复 MVU 变量规则</span><span class="wx-sbadge">修复旧版误关</span></summary>' +
-            '<div class="wx-subbody"><p>如果旧版本接管时误关了卡内的《变量输出规则 / 变量更新规则》，变量会停止更新，插件 UI 就读不到 MVU。这里只恢复快照里原本开着、且被插件关掉的变量规则；不碰玩家原本就关着的条目。</p>' +
-            '<div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="repairMvu">恢复变量规则</button></div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">完全重置</span><span class="wx-sbadge plan">不可撤销</span></summary>' +
-            '<div class="wx-subbody"><p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p>' +
-            '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div>' +
-            '</div></details>' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">备份导入 / 导出</span><span class="wx-sbadge">复制文本</span></summary>' +
-            '<div class="wx-subbody"><p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p>' +
+            '<p class="wx-hintline" style="margin:4px 0 0">控制台等价命令：<code>WOA.calibrate()</code> / <code>WOA.maintain()</code>。</p>') +
+        sub('快捷工具', '<span class="wx-sbadge">3 项</span>',
             '<div class="wx-actions">' +
-              '<button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button>' +
-              '<button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button>' +
-            '</div></div></details>' +
-          '<details class="wx-sub"><summary><span class="wx-sarrow">›</span>' +
-            '<span class="wx-stitle">快捷工具</span><span class="wx-sbadge">3 项</span></summary>' +
-            '<div class="wx-subbody"><div class="wx-actions">' +
               '<button type="button" class="wx-btn sm" data-wx-act="scan">智能识别规则条目</button>' +
               '<button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button>' +
               '<button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button>' +
-            '</div></div></details>' +
-        '</div></details>' +
+            '</div>') +
+        sub('重新初始化', '<span class="wx-sbadge">保留配置</span>',
+            '<p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div>') +
+        sub('还原世界书改动', '<span class="wx-sbadge ok">按快照还原</span>',
+            '<p>把接管时关掉的条目按快照恢复原样（原本关着的仍关着），并移除插件注入的桥接协议。不消耗 Token，配置与地图记录保留。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div>') +
+        sub('恢复 MVU 变量规则', '<span class="wx-sbadge">修复旧版误关</span>',
+            '<p>如果旧版本接管时误关了卡内的《变量输出规则 / 变量更新规则》，变量会停止更新，插件 UI 就读不到 MVU。这里只恢复快照里原本开着、且被插件关掉的变量规则；不碰玩家原本就关着的条目。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn primary sm" data-wx-act="repairMvu">恢复变量规则</button></div>') +
+        sub('备份导入 / 导出', '<span class="wx-sbadge">复制文本</span>',
+            '<p>用复制粘贴代替文件选择，配置会优先写入扩展自带的存储空间。</p>' +
+            '<div class="wx-actions">' +
+              '<button type="button" class="wx-btn sm" data-wx-act="exportAll">导出配置</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="importAll">导入配置</button>' +
+            '</div>') +
+        sub('完全重置', '<span class="wx-sbadge plan">不可撤销</span>',
+            '<p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div>')) +
 
-      '<div class="wx-foot">世界优化助手 v2.22.0 · 提示词 v6.4 · 设置改动即时保存</div>';
+      '<div class="wx-foot">世界优化助手 v2.22.0 · 提示词 v6.4 · 设置改动即时保存</div>' +
+      '</div>';
 }
 
 function taskBlock(key, title, open) {

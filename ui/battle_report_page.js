@@ -8,6 +8,10 @@
  *
  * 词条数据只有一个来源：src/lexicon_data.js（口径 = docs/战斗词条表.md v1.10）。
  * 这里只做展示，不重新解释规则；数值、等级区间、部位、冲突全部现读数据。
+ *
+ * 视觉：与角色档案（.wv-root）/ 地图册（.at-atlas）/ 工坊（.wf-root）同一套
+ * 「暗金星盘」语言 —— 深蓝黑底 + 金线描边 + Georgia 衬线标题。样式仍由本文件
+ * 自注入（前缀 wr-），不依赖 style.css，行为与 data-wr-* 契约不变。
  */
 
 import { LEXICON, ATTR_ELEM, valueAt } from '../src/lexicon_data.js';
@@ -15,70 +19,153 @@ import { verbOf, describeValue, QUALITIES } from '../src/lexicon_build.js';
 
 const CSS_ID = 'wr-report-css';
 const CSS = `
-.wr-root{--wr-bg:#17140f;--wr-card:#211c15;--wr-line:#362d21;--wr-ink:#e8dfcc;--wr-sub:#a39681;
-  --wr-dim:#7c705d;--wr-gold:#c9a227;--wr-bad:#c0503f;--wr-ok:#8fbf77;color:var(--wr-ink);
-  font-size:13px;line-height:1.6;padding:2px 2px 18px}
-.wr-root *{box-sizing:border-box}
-.wr-seg{display:flex;gap:6px;margin:2px 0 12px}
-.wr-seg button{flex:1 1 0;border:1px solid var(--wr-line);background:var(--wr-card);color:var(--wr-sub);
-  border-radius:9px;padding:8px 6px;font-size:13px;cursor:pointer}
-.wr-seg button.on{border-color:var(--wr-gold);color:#f0d98d;background:#2a2218}
-.wr-head{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px}
-.wr-head h3{margin:0;font-size:15px;font-weight:600}
+.wr-root{
+  --wr-card:#161b29;--wr-card2:#1d2334;--wr-line:#b99a5e45;--wr-hair:#ffffff1c;
+  --wr-ink:#eee9dd;--wr-sub:#c1bdba;--wr-dim:#8d8a86;--wr-gold:#efcd87;--wr-gold2:#ffebbe;
+  --wr-bad:#e0705f;--wr-ok:#7fd6a4;--wr-blue:#8fb4d6;
+  color:var(--wr-ink);font:13px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#0d101a;min-height:calc(100vh - 132px);
+  padding:10px 10px 14px;display:flex;flex-direction:column;gap:9px;container-type:inline-size;min-width:0;
+}
+.wr-root *{box-sizing:border-box;min-width:0}
+.wr-root :is(button,input){font-family:inherit}
+.wr-root [hidden]{display:none!important}
+
+/* 顶部 hero：与工坊 / 角色档案同款 */
+.wr-hero{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:10px;
+  padding:15px 14px;border:1px solid var(--wr-line);border-radius:12px;
+  background:radial-gradient(ellipse at 15% 80%,#54476b66,transparent 60%),linear-gradient(112deg,#302f43,#182236 65%,#101622);
+}
+.wr-hero:before{
+  content:"";position:absolute;right:-55px;top:-118px;width:226px;height:226px;z-index:-1;opacity:.4;border-radius:50%;
+  background:repeating-conic-gradient(#d6b477 0 1deg,transparent 1deg 6deg);
+  mask:radial-gradient(circle,transparent 46%,black 47% 48%,transparent 49% 60%,black 61% 67%,transparent 68%);
+  border:1px solid #e2bc69;
+}
+.wr-title small{display:block;font-size:11px;letter-spacing:.24em;color:#eed3a0}
+.wr-title h2{margin:3px 0 0;font:700 22px/1.25 Georgia,"Songti SC",serif;letter-spacing:2px;color:var(--wr-gold2)}
+
+/* 二级切换 */
+.wr-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.wr-seg button{
+  height:36px;border-radius:9px;border:1px solid #ffffff17;background:#ffffff05;color:#c9c9d6;
+  font-size:13px;cursor:pointer;
+}
+.wr-seg button:hover{border-color:#dfbd76}
+.wr-seg button.on{color:#ffe2a1;border-color:#b58b4e;background:linear-gradient(#59432c,#362a22);font-weight:600}
+
+/* 内容卡 */
+.wr-sec{
+  display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--wr-line);border-radius:12px;
+  background:linear-gradient(120deg,#1d2130,#121620);
+}
+.wr-head{display:flex;align-items:baseline;gap:8px}
+.wr-head h3{margin:0;font:600 14px Georgia,"Songti SC",serif;letter-spacing:1px;color:#e4c791}
 .wr-head span{color:var(--wr-dim);font-size:11px}
 .wr-head .wr-sp{flex:1 1 auto}
-.wr-btn{border:1px solid var(--wr-line);background:var(--wr-card);color:var(--wr-sub);
-  border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer}
-.wr-btn:hover{border-color:var(--wr-gold);color:#f0d98d}
-.wr-btn.danger:hover{border-color:var(--wr-bad);color:#e0a396}
-.wr-empty{border:1px dashed var(--wr-line);border-radius:12px;padding:26px 14px;text-align:center;color:var(--wr-dim)}
-.wr-rec{border:1px solid var(--wr-line);background:var(--wr-card);border-radius:12px;margin-bottom:8px;overflow:hidden}
-.wr-rec-hd{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:transparent;
-  color:inherit;text-align:left;cursor:pointer;font:inherit}
-.wr-badge{flex:0 0 auto;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
-  font-size:12px;border:1px solid var(--wr-line);color:var(--wr-sub)}
-.wr-badge.win{border-color:rgba(201,162,39,.6);color:#f0d98d;background:rgba(201,162,39,.12)}
-.wr-badge.lose{border-color:rgba(192,80,63,.6);color:#e0a396;background:rgba(192,80,63,.12)}
-.wr-badge.esc{border-color:rgba(120,168,196,.6);color:#a9cfe6;background:rgba(120,168,196,.12)}
+.wr-hint{margin:0;font-size:11.5px;line-height:1.65;color:var(--wr-sub)}
+
+.wr-btn{
+  height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--wr-hair);background:#ffffff05;
+  color:#c9c9d6;font-size:12px;cursor:pointer;white-space:nowrap;
+}
+.wr-btn:hover{border-color:#dfbd76;color:#ffe2a1}
+.wr-btn.danger:hover{border-color:#d55746aa;color:#f09a8c}
+
+.wr-empty{
+  border:1px dashed #c9a56655;border-radius:10px;padding:26px 14px;text-align:center;
+  color:var(--wr-dim);font-size:12px;background:#ffffff04;
+}
+
+/* 战报记录 */
+.wr-rec{
+  border:1px solid var(--wr-hair);border-left:3px solid #8d8a86;border-radius:9px;margin-bottom:6px;overflow:hidden;
+  background:linear-gradient(105deg,#272d40,#171b29);
+}
+.wr-rec.win{border-left-color:#efcd87}
+.wr-rec.lose{border-left-color:#d55746}
+.wr-rec.esc{border-left-color:#7fa3c4}
+.wr-rec-hd{
+  width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 10px;border:0;background:transparent;
+  color:inherit;text-align:left;cursor:pointer;font:inherit;
+}
+.wr-badge{
+  flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font:700 13px Georgia,serif;border:1px solid var(--wr-hair);color:var(--wr-sub);background:#ffffff06;
+}
+.wr-badge.win{border-color:#deb972;color:#f8dfac;background:radial-gradient(circle,#484059,#18182b)}
+.wr-badge.lose{border-color:#d55746aa;color:#f09a8c;background:#5b352733}
+.wr-badge.esc{border-color:#7fa3c4aa;color:#a9cfe6;background:#22303f}
 .wr-rec-main{flex:1 1 auto;min-width:0}
-.wr-rec-main b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-rec-main b{display:block;font-size:13px;color:#ffe5b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-rec-main small{display:block;color:var(--wr-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wr-rec-stat{flex:0 0 auto;color:var(--wr-sub);font-size:11px;text-align:right}
-.wr-rec-body{border-top:1px solid var(--wr-line);padding:10px 12px 12px}
-.wr-kv{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--wr-sub);font-size:11px;margin-bottom:8px}
-.wr-kv b{color:var(--wr-ink);font-weight:600}
-.wr-pool{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.wr-pool span{border:1px solid var(--wr-line);border-radius:8px;padding:4px 8px;font-size:11px;color:var(--wr-sub)}
-.wr-pool span.down{border-color:rgba(192,80,63,.5);color:#e0a396}
-.wr-pre{margin:0;padding:9px 10px;background:#14110d;border:1px solid var(--wr-line);border-radius:9px;
-  font-size:11px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;color:var(--wr-sub)}
-.wr-tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.wr-search{flex:1 1 160px;min-width:0;border:1px solid var(--wr-line);background:#14110d;color:var(--wr-ink);
-  border-radius:9px;padding:7px 10px;font-size:12px}
-.wr-chip{border:1px solid var(--wr-line);background:var(--wr-card);color:var(--wr-sub);border-radius:999px;
-  padding:4px 10px;font-size:11px;cursor:pointer}
-.wr-chip.on{border-color:var(--wr-gold);color:#f0d98d;background:#2a2218}
-.wr-rules{border:1px solid var(--wr-line);background:var(--wr-card);border-radius:12px;padding:10px 12px;margin-bottom:10px}
-.wr-rules summary{cursor:pointer;font-size:12px;color:#f0d98d}
-.wr-rules ul{margin:8px 0 0;padding-left:18px;color:var(--wr-sub);font-size:11.5px}
+.wr-rec-stat{flex:1 1 100%;padding-left:40px;color:var(--wr-sub);font-size:11px;text-align:left;font-variant-numeric:tabular-nums}
+.wr-rec-body{border-top:1px solid var(--wr-hair);padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.wr-kv{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.wr-kv span{
+  border:1px solid var(--wr-hair);border-radius:7px;padding:3px 8px;background:#ffffff05;
+  color:var(--wr-sub);font-size:11.5px;
+}
+.wr-kv b{color:#ffe5b4;font-weight:600;font-variant-numeric:tabular-nums}
+.wr-pool{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.wr-pool span{border:1px solid var(--wr-hair);border-radius:8px;padding:4px 8px;font-size:11px;color:var(--wr-sub);background:#ffffff05}
+.wr-pool span.down{border-color:#d5574688;color:#f09a8c;background:#5b352733}
+.wr-pre{
+  margin:0;padding:9px 10px;background:#10131d;border:1px solid var(--wr-hair);border-radius:9px;
+  font-size:11px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;color:#c4ccdb;
+}
+
+/* 词条表：筛选 */
+.wr-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.wr-search{
+  flex:1 1 160px;min-width:0;height:34px;border:1px solid var(--wr-hair);background:#141926;color:var(--wr-ink);
+  border-radius:7px;padding:0 9px;font-size:12.5px;
+}
+.wr-search:focus-visible{outline:2px solid #edcf82;outline-offset:1px}
+.wr-chip{
+  border:1px solid #ffffff17;background:#ffffff05;color:#c9c9d6;border-radius:7px;
+  padding:5px 10px;font-size:12px;cursor:pointer;
+}
+.wr-chip:hover{border-color:#dfbd76}
+.wr-chip.on{color:#ffe2a1;border-color:#b58b4e;background:linear-gradient(#59432c,#362a22)}
+
+.wr-rules{border:1px solid #c9a56644;border-radius:10px;background:#151a26;padding:10px 12px}
+.wr-rules summary{cursor:pointer;font-size:12px;color:var(--wr-gold)}
+.wr-rules ul{margin:8px 0 0;padding-left:18px;color:var(--wr-sub);font-size:11.5px;line-height:1.7}
 .wr-rules li{margin:3px 0}
-.wr-grp{margin:14px 2px 6px;display:flex;align-items:baseline;gap:8px}
-.wr-grp b{font-size:13px}
+
+/* 词条表：分组与条目 */
+.wr-grp{margin:8px 2px 2px;display:flex;align-items:baseline;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--wr-hair)}
+.wr-grp b{font:600 13px Georgia,"Songti SC",serif;letter-spacing:1px;color:#e4c791}
 .wr-grp span{color:var(--wr-dim);font-size:11px}
-.wr-lex{border:1px solid var(--wr-line);background:var(--wr-card);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.wr-lex{
+  border:1px solid var(--wr-hair);border-left:3px solid var(--wr-hair);border-radius:9px;
+  background:linear-gradient(105deg,#272d40,#171b29);padding:10px 12px;margin-bottom:6px;
+}
+.wr-lex.v-获得{border-left-color:#7fd6a4}
+.wr-lex.v-施加{border-left-color:#e0705f}
+.wr-lex.v-附加{border-left-color:#efcd87}
 .wr-lex-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.wr-lex-hd b{font-size:13px}
-.wr-tag{border:1px solid var(--wr-line);border-radius:6px;padding:1px 6px;font-size:10.5px;color:var(--wr-sub)}
-.wr-tag.v-获得{border-color:rgba(143,191,119,.55);color:#b9dba6}
-.wr-tag.v-施加{border-color:rgba(192,80,63,.55);color:#e0a396}
-.wr-tag.v-附加{border-color:rgba(201,162,39,.55);color:#f0d98d}
+.wr-lex-hd b{font-size:13px;color:#ffe5b4}
+.wr-tag{border:1px solid var(--wr-hair);border-radius:6px;padding:1px 6px;font-size:10.5px;color:var(--wr-sub);background:#ffffff05}
+.wr-tag.v-获得{border-color:#7fd6a477;color:#a9e3c2}
+.wr-tag.v-施加{border-color:#e0705f77;color:#f0a79b}
+.wr-tag.v-附加{border-color:#efcd8777;color:#ffe2a1}
 .wr-tag.lv{margin-left:auto;color:var(--wr-dim)}
-.wr-note{color:var(--wr-sub);font-size:11.5px;margin:6px 0 0}
+.wr-note{color:var(--wr-sub);font-size:11.5px;margin:6px 0 0;line-height:1.65}
 .wr-meta{color:var(--wr-dim);font-size:11px;margin:4px 0 0}
 .wr-vals{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0}
-.wr-vals span{border:1px solid var(--wr-line);border-radius:7px;padding:2px 7px;font-size:11px;color:var(--wr-sub)}
+.wr-vals span{border:1px solid var(--wr-hair);border-radius:7px;padding:2px 7px;font-size:11px;color:var(--wr-sub);background:#ffffff05}
 .wr-vals span i{font-style:normal;color:var(--wr-dim);margin-right:4px}
-.wr-warn{color:#e0a396;font-size:11px;margin:6px 0 0}
+.wr-warn{color:#f0a79b;font-size:11px;margin:6px 0 0;line-height:1.6}
+
+@container (min-width:620px){
+  .wr-hero,.wr-sec{padding:16px 20px}
+}
+@container (max-width:350px){
+  .wr-rec-stat{padding-left:0}
+}
 `;
 
 const CATS = [
@@ -226,7 +313,7 @@ function entryHTML(e) {
     const slots = (e.slots || []).map(s => SLOT_CN[s] || s).join(' / ');
     const attr = e.attr && ATTR_ELEM[e.attr] ? ATTR_ELEM[e.attr].cn : '';
     const cons = constraintsOf(e);
-    return '<div class="wr-lex" data-lex="' + esc(e.id) + '">'
+    return '<div class="wr-lex v-' + verb + '" data-lex="' + esc(e.id) + '">'
         + '<div class="wr-lex-hd"><b>' + esc(e.name) + '</b>'
         + '<span class="wr-tag v-' + verb + '">' + verb + '</span>'
         + '<span class="wr-tag">' + esc(TYPE_CN[e.type] || e.type) + '</span>'
@@ -328,7 +415,7 @@ function recordHTML(r, i) {
         + '<pre class="wr-pre">' + esc(r.report || '（这一场没有存下战报原文）') + '</pre>'
         + '</div>'
     ) : '';
-    return '<div class="wr-rec">'
+    return '<div class="wr-rec ' + b.cls + '">'
         + '<button type="button" class="wr-rec-hd" data-wr-toggle="' + esc(String(r.id || i)) + '">'
         + '<span class="wr-badge ' + b.cls + '">' + b.txt + '</span>'
         + '<span class="wr-rec-main"><b>' + esc(r.scene || r.outcome || '战斗') + '</b>'
@@ -345,7 +432,7 @@ function reportHTML(ctx) {
         + '<span class="wr-sp"></span>'
         + '<button type="button" class="wr-btn" data-wr="expandAll">' + (S.allOpen ? '全部收起' : '全部展开') + '</button>'
         + '<button type="button" class="wr-btn danger" data-wr="clear">清空</button></div>'
-        + '<p class="wr-meta" style="margin:0 2px 10px">这里只记录打过的战斗。对战界面从正文末尾的交战牌进入；想先试手，去设置页「战斗测试」。</p>';
+        + '<p class="wr-hint">这里只记录打过的战斗。对战界面从正文末尾的交战牌进入；想先试手，去设置页「战斗测试」。</p>';
     if (!list.length) {
         html += '<div class="wr-empty">还没有战报。打完一场（收战）后会自动记在这里。</div>';
         return html;
@@ -358,11 +445,16 @@ function paint() {
     if (!S.host) return;
     ensureCss();
     S.host.innerHTML = '<div class="wr-root">'
+        + '<header class="wr-hero">'
+        + '<div class="wr-title"><small>战斗记录 · 词条</small><h2>战报</h2></div>'
         + '<div class="wr-seg">'
         + '<button type="button" class="' + (S.view === 'report' ? 'on' : '') + '" data-wr-view="report">战报</button>'
         + '<button type="button" class="' + (S.view === 'lexicon' ? 'on' : '') + '" data-wr-view="lexicon">词条表</button>'
         + '</div>'
+        + '</header>'
+        + '<section class="wr-sec">'
         + (S.view === 'lexicon' ? lexiconHTML() : reportHTML(S.ctx))
+        + '</section>'
         + '</div>';
 }
 

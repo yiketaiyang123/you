@@ -1,6 +1,10 @@
 /**
  * ui/craft_page.js — 工坊页
  * ============================================================================
+ * 视觉：与角色档案（.wv-root）/ 地图册（.at-atlas）同一套「暗金星盘」语言。
+ *   深蓝黑底 + 金线描边 + Georgia 衬线标题 + 品质色（--qc）。
+ *   新组件一律用 wf- 前缀，不要复用 v5 的 pc- / sk- / f- 短前缀。
+ *
  * 设计参考：定稿归档_2026-12-13/04_UI原型/item_skill_card_v2.html 的「工坊」页。
  * （battle_v7.html 是战斗页原型，不是工坊页；两者不要混用。）
  * 数据与结算仍全部走 ctx.craft（precheck / make / recipes），UI 只负责：
@@ -9,12 +13,32 @@
  *   3) 显示预检、上一次结果和配方。
  *
  * 生产技能不是「所有技能」：core/craft_link.listSkills() 会给出 production 标记，
- * 这里优先只列生产技能；卡面没有可识别的生产技能时才退回全部技能，并在页面上说明。
+ * 这里优先只列生产技能；卡面没有可识别的生产技能时如实留空并在页面上说明。
  */
 
 const TYPES = ['成品', '半成品', '基础加工'];
 const INDUSTRIES = ['锻造', '炼金', '烹饪', '裁缝'];
 const QUALITIES = ['普通', '优良', '稀有', '史诗', '传说', '神话'];
+
+/* 品质色与角色档案（ui/character_v2.js）保持一致 */
+const Q_COLOR = {
+    普通: '#9a9187', 优良: '#6e9e5a', 稀有: '#4a80b8',
+    史诗: '#8c5fb0', 传说: '#c9852f', 神话: '#e3c46a', 唯一: '#e05a6a',
+};
+function qColor(q) { return Q_COLOR[String(q || '普通')] || Q_COLOR['普通']; }
+
+/* 工艺图标：24 单位描边，和 ui/atlas.js 的路牌图标同一套画法 */
+const IND_PATH = {
+    锻造: '<path d="M3 9h13l3 3v2h-5l-1 4h4v3H5v-3h4l-1-4H3Z"/><path d="M13 3l7 7-2.5 2.5L10.5 5.5Z"/>',
+    炼金: '<path d="M9 3h6M10 3v6L4.5 19.5A1 1 0 0 0 5.4 21h13.2a1 1 0 0 0 .9-1.5L14 9V3M7 15h10"/>',
+    烹饪: '<path d="M4 11h16v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM2 11h20M9 4q1.4 2 0 4M14 4q1.4 2 0 4"/>',
+    裁缝: '<path d="M6 4l12 12M18 4 6 16"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/>',
+};
+function indIcon(name) {
+    const body = IND_PATH[String(name || '')] || '<path d="M12 2l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>';
+    return `<svg class="wf-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+const ARROW_SVG = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h16M13 6l6 6-6 6"/></svg>';
 
 let ctx = null;
 let host = null;
@@ -166,14 +190,16 @@ function skillLabels(s) {
     return Array.from(new Set(labels)).slice(0, 3);
 }
 
+/* ---------------------------------------------------------------- 展示片段 */
+
 function chipRow(field, values, current) {
-    return values.map(v => `<button type="button" class="wx-chip ${current === v ? 'on' : ''}" data-craft-pick="${esc(field)}" data-v="${esc(v)}" aria-pressed="${current === v ? 'true' : 'false'}">${esc(v)}</button>`).join('');
+    return values.map(v => `<button type="button" class="wf-chip ${current === v ? 'on' : ''}" data-craft-pick="${esc(field)}" data-v="${esc(v)}" aria-pressed="${current === v ? 'true' : 'false'}">${esc(v)}</button>`).join('');
 }
 
 function methodBar() {
     const t = tables();
-    return `<div class="craft-methods">${t.industries.map(v =>
-        `<button type="button" class="${form.industry === v ? 'on' : ''}" data-craft-pick="industry" data-v="${esc(v)}" aria-pressed="${form.industry === v ? 'true' : 'false'}">${esc(v)}</button>`
+    return `<div class="wf-methods">${t.industries.map(v =>
+        `<button type="button" class="wf-method ${form.industry === v ? 'on' : ''}" data-craft-pick="industry" data-v="${esc(v)}" aria-pressed="${form.industry === v ? 'true' : 'false'}">${indIcon(v)}<span>${esc(v)}</span></button>`
     ).join('')}</div>`;
 }
 
@@ -196,13 +222,20 @@ function profBar() {
     const dc = pre?.bonus?.dcReduce != null
         ? pre.bonus.dcReduce
         : skillList().filter(s => s.production === true).reduce((a, s) => a + num(s.bonus?.dc), 0);
-    const profs = (pre?.profession || []).map(x => `<span class="craft-prof-chip">${esc(x.industry)}·${esc(x.rank)}</span>`).join('');
-    return `<div class="craft-prof">
-        <span class="craft-prof-k">身份</span><b>${esc(id)}</b>
+    const profs = (pre?.profession || []).map(x => `<span class="wf-tag">${esc(x.industry)}·${esc(x.rank)}</span>`).join('');
+    return `<div class="wf-prof">
+        <span class="wf-prof-k">身份</span><b>${esc(id)}</b>
         ${profs}
-        <span class="craft-prof-chip">生产检定 +${esc(num(bonus))}</span>
-        ${dc > 0 ? `<span class="craft-prof-chip">生产DC -${esc(num(dc))}</span>` : ''}
+        <span class="wf-tag">生产检定 +${esc(num(bonus))}</span>
+        ${dc > 0 ? `<span class="wf-tag">生产DC -${esc(num(dc))}</span>` : ''}
     </div>`;
+}
+
+function sceneLine() {
+    const p = pre?.scene || snapshot()?.scene;
+    if (!p) return '';
+    const text = p.labels?.length ? p.labels.join('；') : '未识别到明确生产设备';
+    return `<div class="wf-prof"><span class="wf-prof-k">场景</span><b>${esc(text)}</b>${p.advantage ? '<span class="wf-tag">优势</span>' : ''}</div>`;
 }
 
 function stagingHtml() {
@@ -210,22 +243,27 @@ function stagingHtml() {
     for (let i = 0; i < 4; i++) {
         const m = (form.mats || [])[i];
         if (m && m.name) {
-            slots.push(`<button type="button" class="craft-slot has" data-craft-act="unslot" data-i="${i}" title="取回材料">
-                <span class="craft-slot-q"></span>
-                <span class="craft-slot-g">${esc(String(m.name).slice(0, 1))}</span>
+            const it = bagItems().find(x => x.name === m.name);
+            const q = it?.quality || form.quality || '普通';
+            slots.push(`<button type="button" class="wf-slot has" style="--qc:${qColor(q)}" data-craft-act="unslot" data-i="${i}" title="取回 ${esc(m.name)}">
+                <span class="wf-slot-g">${esc(String(m.name).slice(0, 1))}</span>
                 <small>${esc(m.name)}${m.count > 1 ? ' ×' + esc(num(m.count, 1)) : ''}</small>
+                <i class="wf-slot-q">${esc(q)}</i>
             </button>`);
         } else {
-            slots.push('<div class="craft-slot empty" aria-hidden="true"><span>+</span></div>');
+            slots.push('<div class="wf-slot empty" aria-hidden="true"><span class="wf-slot-g">+</span><small>空位</small></div>');
         }
     }
-    return `<div class="craft-stage">
-        <div class="craft-slots">${slots.join('')}</div>
-        <div class="craft-arrow">→</div>
-        <div class="craft-output">
-            <span class="craft-output-big">${esc(form.name ? String(form.name).slice(0, 1) : (form.form ? String(form.form).slice(0, 1) : '?'))}</span>
-            <b>${esc(form.name || form.form || '投入材料')}</b>
-            <small>${esc(form.quality || '普通')} · ${esc(form.form || form.type || '成品')}</small>
+    const outName = form.name || form.form || '投入材料';
+    const oq = form.quality || '普通';
+    const outMeta = form.name ? (form.form || form.type || '成品') : (form.type || '成品');
+    return `<div class="wf-stage">
+        <div class="wf-slots">${slots.join('')}</div>
+        <div class="wf-arrow" aria-hidden="true">${ARROW_SVG}</div>
+        <div class="wf-output" style="--qc:${qColor(oq)}">
+            <span class="wf-output-g">${esc(String(outName).slice(0, 1))}</span>
+            <b>${esc(outName)}</b>
+            <small>${esc(oq)} · ${esc(outMeta)}</small>
         </div>
     </div>`;
 }
@@ -235,12 +273,12 @@ function skillBar(s) {
     const selected = active && form.skills.indexOf(s.name) >= 0;
     const labels = skillLabels(s);
     return active
-        ? `<button type="button" class="craft-skillbar ${selected ? 'on' : ''} ${s.affordable === false ? 'short' : ''}" data-craft-skill="${esc(s.name)}" aria-pressed="${selected ? 'true' : 'false'}">
-            <span class="craft-skill-ico">${esc(String(s.name || '?').slice(0, 1))}</span>
-            <span class="craft-skill-main"><b>${esc(s.name)}</b><small>${esc(s.type || '主动')} · ${esc(s.costText || '无')}${labels.length ? ' · ' + esc(labels.join(' · ')) : ''}</small></span>
-            <span class="craft-skill-state">${selected ? '已蓄势' : '点击使用'}</span>
+        ? `<button type="button" class="wf-skill ${selected ? 'on' : ''} ${s.affordable === false ? 'short' : ''}" data-craft-skill="${esc(s.name)}" aria-pressed="${selected ? 'true' : 'false'}" style="--qc:${qColor(s.quality)}">
+            <span class="wf-skill-ico">${esc(String(s.name || '?').slice(0, 1))}</span>
+            <span class="wf-skill-main"><b>${esc(s.name)}</b><small>${esc(s.type || '主动')} · ${esc(s.costText || '无')}${labels.length ? ' · ' + esc(labels.join(' · ')) : ''}</small></span>
+            <span class="wf-skill-state">${selected ? '已蓄势' : '点击使用'}</span>
         </button>`
-        : `<div class="craft-passive-row"><b>被动 · ${esc(s.name)}</b><span>${esc(labels.length ? labels.join(' · ') : '常驻生效')}</span></div>`;
+        : `<div class="wf-passive"><b>被动 · ${esc(s.name)}</b><span>${esc(labels.length ? labels.join(' · ') : '常驻生效')}</span></div>`;
 }
 
 function skillSection() {
@@ -248,34 +286,36 @@ function skillSection() {
     const active = st.list.filter(s => !s.passive);
     const passive = st.list.filter(s => s.passive);
     if (!active.length && !passive.length) {
-        return `<div class="craft-sec"><div class="craft-sec-h"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
-            <div class="wx-char-empty">技能栏里没有生产类技能。战斗技能不会放进工坊；生产技能必须同时带 [生产] 和 [锻造/炼金/烹饪/裁缝] 标签。</div></div>`;
+        return `<section class="wf-sec"><div class="wf-sh"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
+            <div class="wf-empty">技能栏里没有生产类技能。战斗技能不会放进工坊；生产技能必须同时带 [生产] 和 [锻造/炼金/烹饪/裁缝] 标签。</div></section>`;
     }
-    return `<div class="craft-sec">
-        <div class="craft-sec-h"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
-        ${active.length ? `<div class="craft-skillbars">${active.map(skillBar).join('')}</div>` : ''}
-        ${passive.length ? `<div class="craft-passive-list">${passive.map(skillBar).join('')}</div>` : ''}
-    </div>`;
+    return `<section class="wf-sec">
+        <div class="wf-sh"><b>生产技能</b><span>主动点击蓄势 · 被动常驻</span></div>
+        ${active.length ? `<div class="wf-skillbars">${active.map(skillBar).join('')}</div>` : ''}
+        ${passive.length ? `<div class="wf-passive-list">${passive.map(skillBar).join('')}</div>` : ''}
+    </section>`;
 }
 
 function materialShelf() {
     const list = materialItems();
     const hint = `材料需要有「${form.industry}」标签；只列背包里的材料，不列装备/消耗品。`;
-    if (!list.length) return `<div class="craft-sec"><div class="craft-sec-h"><b>材料库</b><span>仅 ${esc(form.industry)}</span></div><div class="wx-char-empty">没有带「${esc(form.industry)}」标签的材料。${esc(hint)}</div></div>`;
-    return `<div class="craft-sec">
-        <div class="craft-sec-h"><b>材料库</b><span>· ${list.length} 种可用 · 仅${esc(form.industry)}</span></div>
-        <div class="craft-materials">${list.map(it => {
-            const q = it.quality ? '（' + it.quality + '）' : '';
+    if (!list.length) {
+        return `<section class="wf-sec"><div class="wf-sh"><b>材料库</b><span>仅 ${esc(form.industry)}</span></div><div class="wf-empty">没有带「${esc(form.industry)}」标签的材料。${esc(hint)}</div></section>`;
+    }
+    return `<section class="wf-sec">
+        <div class="wf-sh"><b>材料库</b><span>${list.length} 种可用 · 仅${esc(form.industry)}</span></div>
+        <div class="wf-mats">${list.map(it => {
             const inds = materialIndustries(it).join(' / ');
-            return `<div class="craft-material">
-                <span class="craft-mat-ico">${esc(String(it.name || '?').slice(0, 1))}</span>
-                <span class="craft-mat-main"><b>${esc(it.name)}${esc(q)}</b><small>${esc(it.type || '材料')} · 适用于 ${esc(inds || form.industry)}</small></span>
-                <span class="craft-mat-count">×${esc(num(it.count, 1))}</span>
-                <button type="button" class="craft-mat-add" data-craft-act="addmat" data-name="${esc(it.name)}" title="投入${esc(it.name)}">+</button>
+            const q = it.quality || '普通';
+            return `<div class="wf-mat" style="--qc:${qColor(q)}">
+                <span class="wf-mat-ico">${esc(String(it.name || '?').slice(0, 1))}</span>
+                <span class="wf-mat-main"><b>${esc(it.name)}</b><small>${esc(q)} · ${esc(it.type || '材料')} · 适用于 ${esc(inds || form.industry)}</small></span>
+                <span class="wf-mat-count">×${esc(num(it.count, 1))}</span>
+                <button type="button" class="wf-mat-add" data-craft-act="addmat" data-name="${esc(it.name)}" title="投入${esc(it.name)}" aria-label="投入${esc(it.name)}">+</button>
             </div>`;
         }).join('')}</div>
-        <p class="wx-hintline">切换工艺时，不适用于新工艺的材料会自动从投料台移除。</p>
-    </div>`;
+        <p class="wf-hint">切换工艺时，不适用于新工艺的材料会自动从投料台移除。</p>
+    </section>`;
 }
 
 function categoryRow() {
@@ -283,21 +323,14 @@ function categoryRow() {
     const cats = Object.keys(t.forms[form.industry] || {});
     if (!cats.length) return '';
     const forms = t.forms[form.industry][form.category] || [];
-    return `<div class="craft-target-row"><span>产物</span>
-        <select class="wx-input" data-craft-category aria-label="产物大类">${cats.map(x => `<option value="${esc(x)}"${x === form.category ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
-        <select class="wx-input" data-craft-form aria-label="具体形态">${forms.map(x => `<option value="${esc(x)}"${x === form.form ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    return `<div class="wf-row"><span>产物</span>
+        <select class="wf-input" data-craft-category aria-label="产物大类">${cats.map(x => `<option value="${esc(x)}"${x === form.category ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <select class="wf-input" data-craft-form aria-label="具体形态">${forms.map(x => `<option value="${esc(x)}"${x === form.form ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
     </div>`;
 }
 
-function sceneLine() {
-    const p = pre?.scene || snapshot()?.scene;
-    if (!p) return '';
-    const text = p.labels?.length ? p.labels.join('；') : '未识别到明确生产设备';
-    return `<div class="craft-prof"><span class="craft-prof-k">场景</span><b>${esc(text)}</b>${p.advantage ? '<span class="craft-prof-chip">优势</span>' : ''}</div>`;
-}
-
 function preHtml() {
-    if (!pre) return '<div class="craft-pre hint">先选材料和参数，再点「预检」。</div>';
+    if (!pre) return '<div class="wf-pre hint">先选材料和参数，再点「预检」。</div>';
     const p = pre;
     const fixed = num(p.bonus?.fixed);
     const dc = num(p.needDC || p.dc?.total);
@@ -312,16 +345,18 @@ function preHtml() {
     if (p.resources?.blocked?.length) lacks.push('技能被拦下：' + p.resources.blocked.map(b => b.name).join('、'));
     const parts = Array.isArray(p.bonus?.parts) ? p.bonus.parts.map(x => x.label + ' ' + x.value).join(' + ') : '';
     const r = p.resources || {};
+    const ok = p.ok && r.ok !== false;
     const resourceNote = `制作 HP ${num(r.base?.hp)} / MP ${num(r.base?.mp)} / SP ${num(r.base?.sp)}`
         + `；技能 MP ${num(r.skill?.mp)} / SP ${num(r.skill?.sp)}`;
-    return `<div class="craft-pre">
-        <div class="craft-pre-top"><b>${p.ok && r.ok !== false ? (p.downgraded ? '可制作 · 品质降级' : '可开工') : '需要处理'}</b><span>${rate}% 成功</span></div>
-        <div class="craft-pre-line"><span>固定值</span><b>${esc(fixed)}</b><em>${esc(parts || '核心属性 + 检定 + 生产加成')}</em></div>
-        <div class="craft-pre-line"><span>目标 DC</span><b>${esc(dc)}</b><em>${esc((p.dc?.parts || []).map(x => x.label + ' ' + x.value).join(' · '))}</em></div>
-        <div class="craft-pre-line"><span>产出</span><b>${esc(p.outputQuality || form.quality || '')}</b><em>${esc(p.downgraded ? '两种不同材料不足，按品质降级结算' : '按投入品质结算')} · ${esc(p.time?.text || '时间待估')}</em></div>
-        <div class="craft-pre-line"><span>资源</span><b>HP ${esc(num(r.need?.hp))} · MP ${esc(num(r.need?.mp))} · SP ${esc(num(r.need?.sp))}</b><em>有 HP ${esc(num(r.have?.hp))} / MP ${esc(num(r.have?.mp))} / SP ${esc(num(r.have?.sp))} · ${esc(r.ok ? '充足' : '不足')}</em></div>
-        <div class="wx-hintline">${esc(resourceNote)}</div>
-        ${lacks.length ? `<div class="wx-pre-warn">${esc(lacks.join('；'))}</div>` : ''}
+    return `<div class="wf-pre ${ok ? 'ok' : 'bad'}">
+        <div class="wf-pre-hd"><b>${ok ? (p.downgraded ? '可制作 · 品质降级' : '可开工') : '需要处理'}</b>
+            <i class="wf-rate"><b style="width:${rate}%"></b></i><em>${rate}% 成功</em></div>
+        <div class="wf-kv"><span>固定值</span><b>${esc(fixed)}</b><em>${esc(parts || '核心属性 + 检定 + 生产加成')}</em></div>
+        <div class="wf-kv"><span>目标 DC</span><b>${esc(dc)}</b><em>${esc((p.dc?.parts || []).map(x => x.label + ' ' + x.value).join(' · '))}</em></div>
+        <div class="wf-kv"><span>产出</span><b>${esc(p.outputQuality || form.quality || '')}</b><em>${esc(p.downgraded ? '两种不同材料不足，按品质降级结算' : '按投入品质结算')} · ${esc(p.time?.text || '时间待估')}</em></div>
+        <div class="wf-kv"><span>资源</span><b>HP ${esc(num(r.need?.hp))} · MP ${esc(num(r.need?.mp))} · SP ${esc(num(r.need?.sp))}</b><em>有 HP ${esc(num(r.have?.hp))} / MP ${esc(num(r.have?.mp))} / SP ${esc(num(r.have?.sp))} · ${esc(r.ok ? '充足' : '不足')}</em></div>
+        <div class="wf-hint">${esc(resourceNote)}</div>
+        ${lacks.length ? `<div class="wf-warn">${esc(lacks.join('；'))}</div>` : ''}
     </div>`;
 }
 
@@ -330,11 +365,11 @@ function resultHtml() {
     const r = lastRes;
     const ok = r.ok !== false && !!r.grade && r.grade !== '失败' && r.grade !== '大失败';
     const title = r.grade || (ok ? '完成' : '未完成');
-    return `<div class="craft-result ${ok ? 'ok' : 'bad'}">
-        <div class="craft-result-h"><b>${esc(title)}</b><span>${r.queued ? '已写入制作结果' : '未写入队列'}</span></div>
+    return `<div class="wf-result ${ok ? 'ok' : 'bad'}">
+        <div class="wf-result-h"><b>${esc(title)}</b><span>${r.queued ? '已写入制作结果' : '未写入队列'}</span></div>
         <p>${esc(r.summary || r.reason || (r.output && r.output.name) || '没有结果说明')}</p>
-        ${r.output?.name ? `<div class="craft-result-out">${esc(r.output.quality || '')} · ${esc(r.output.name)}</div>` : ''}
-        <div class="craft-result-facts">${esc([
+        ${r.output?.name ? `<div class="wf-result-out">${esc(r.output.quality || '')} · ${esc(r.output.name)}</div>` : ''}
+        <div class="wf-result-facts">${esc([
             '材料：' + ((r.consume || []).map(x => x.name + '×' + x.count).join('、') || '无'),
             '经验：' + (r.exp > 0 ? '+' + r.exp + ' EXP' : '0 EXP'),
             '时间：' + (r.time?.text || '未记录'),
@@ -346,16 +381,17 @@ function recipeList() {
     let list = [];
     try { list = ctx?.craft?.recipes?.() || []; } catch (_) { list = []; }
     if (!Array.isArray(list)) list = Object.keys(list || {}).map(k => Object.assign({ key: k }, list[k]));
-    if (!list.length) return '<div class="craft-pre hint">还没有配方。第一次成功后会自动记下这一次的材料组合。</div>';
-    return `<div class="craft-recipes">${list.slice(0, 12).map(r => {
+    if (!list.length) return '<div class="wf-empty">还没有配方。第一次成功后会自动记下这一次的材料组合。</div>';
+    return `<div class="wf-recipes">${list.slice(0, 12).map(r => {
         const key = String(r.key || '');
         const specs = r.spec || {};
         const mats = (r.materials || specs.materials || []).map(m => m.name + '×' + (m.count || 1)).join('、');
-        return `<div class="craft-recipe">
-            <div class="craft-recipe-main"><b>${esc(r.name || specs.name || '未命名')}</b><span>${esc([r.type || specs.type, r.industry || specs.industry, r.quality || specs.quality].filter(Boolean).join(' · '))}</span><small>${esc(mats || '（无材料记录）')}</small></div>
-            <div class="craft-recipe-acts">
-                <button type="button" class="wx-mini" data-craft-act="recipe" data-key="${esc(key)}">回填</button>
-                <button type="button" class="wx-mini" data-craft-act="droprecipe" data-key="${esc(key)}" title="删除配方">×</button>
+        const q = r.quality || specs.quality || '普通';
+        return `<div class="wf-recipe" style="--qc:${qColor(q)}">
+            <div class="wf-recipe-main"><b>${esc(r.name || specs.name || '未命名')}</b><span>${esc([r.type || specs.type, r.industry || specs.industry, q].filter(Boolean).join(' · '))}</span><small>${esc(mats || '（无材料记录）')}</small></div>
+            <div class="wf-recipe-acts">
+                <button type="button" class="wf-mini" data-craft-act="recipe" data-key="${esc(key)}">回填</button>
+                <button type="button" class="wf-mini" data-craft-act="droprecipe" data-key="${esc(key)}" title="删除配方" aria-label="删除配方">×</button>
             </div>
         </div>`;
     }).join('')}</div>`;
@@ -367,33 +403,54 @@ function html() {
     const s = snapshot();
     const hasMats = materialItems().length > 0;
     const pick = (field) => chipRow(field, field === 'type' ? t.types : [], form[field]);
-    return `<div class="wx-craft wv-craft">
-        ${methodBar()}
-        ${profBar()}
-        ${sceneLine()}
-        ${stagingHtml()}
-        <p class="craft-hint">投入材料开始 · 结果未知${pre ? ' · 预检已更新' : ''}</p>
-        <div class="craft-target">
+    const q = form.quality || '普通';
+    let recipes = [];
+    try { recipes = ctx?.craft?.recipes?.() || []; } catch (_) { recipes = []; }
+    const recipeCount = Array.isArray(recipes) ? recipes.length : Object.keys(recipes || {}).length;
+    return `<div class="wf-root">
+        <header class="wf-hero">
+            <div class="wf-title"><small>生产制作</small><h2>工坊</h2></div>
+            ${methodBar()}
+            ${profBar()}
+            ${sceneLine()}
+        </header>
+
+        <section class="wf-sec">
+            <div class="wf-sh"><b>投料台</b><span>最多 4 份 · 点材料库的「+」投入</span></div>
+            ${stagingHtml()}
+            <p class="wf-hint">投入材料开始 · 结果未知${pre ? ' · 预检已更新' : ''}</p>
+        </section>
+
+        <section class="wf-sec">
+            <div class="wf-sh"><b>产物设定</b><span>品质由材料推导</span></div>
             ${categoryRow()}
-            <div class="craft-target-row"><span>产出</span><div class="wx-chips">${pick('type')}</div></div>
-            <div class="craft-quality">目标品质 <b>${esc(form.quality || '普通')}</b><small>由投入材料品质推导；至少两种不同名称的同品质材料才不会降级</small></div>
-            <input class="wx-input" data-craft-name value="${esc(form.name || '')}" placeholder="产出名称（留空自动命名）" aria-label="产出名称">
-        </div>
-        ${s ? '' : '<div class="wx-char-empty">未检测到 MVU 变量，工坊暂时不可用。</div>'}
+            <div class="wf-row"><span>产出</span><div class="wf-chips">${pick('type')}</div></div>
+            <div class="wf-quality" style="--qc:${qColor(q)}">目标品质 <b>${esc(q)}</b><small>至少两种不同名称的同品质材料才不会降级</small></div>
+            <input class="wf-input" data-craft-name value="${esc(form.name || '')}" placeholder="产出名称（留空自动命名）" aria-label="产出名称">
+        </section>
+
+        ${s ? '' : '<div class="wf-empty">未检测到 MVU 变量，工坊暂时不可用。</div>'}
         ${skillSection()}
         ${materialShelf()}
-        ${hasMats ? '' : '<p class="wx-hintline">材料库为空：只收背包里带当前工艺标签的材料。</p>'}
-        <div class="craft-note">
+        ${hasMats ? '' : '<p class="wf-hint">材料库为空：只收背包里带当前工艺标签的材料。</p>'}
+
+        <div class="wf-note">
             <div>材料在开始制作时消耗；失败也扣材料，失败不记配方。</div>
             <div>主动技能点击蓄势，每次制作消耗一次；被动常驻。</div>
         </div>
-        <div class="craft-actions">
-            <button type="button" class="wx-btn ghost" data-craft-act="precheck">预检</button>
-            <button type="button" class="wx-btn primary" data-craft-act="make" ${busy ? 'disabled' : ''}>${busy ? '结算中…' : '开始制作'}</button>
+
+        <div class="wf-actions">
+            <button type="button" class="wf-btn" data-craft-act="precheck">预检</button>
+            <button type="button" class="wf-btn primary" data-craft-act="make" ${busy ? 'disabled' : ''}>${busy ? '结算中…' : '开始制作'}</button>
         </div>
+
         ${preHtml()}
         ${resultHtml()}
-        <div class="craft-sec"><div class="craft-sec-h"><b>配方</b><span>${esc(String((Array.isArray(ctx?.craft?.recipes?.()) ? ctx.craft.recipes().length : 0)))} 条</span></div>${recipeList()}</div>
+
+        <section class="wf-sec">
+            <div class="wf-sh"><b>配方</b><span>${esc(String(recipeCount))} 条</span></div>
+            ${recipeList()}
+        </section>
     </div>`;
 }
 
@@ -490,7 +547,7 @@ async function doMake() {
 function paint() {
     if (!host) return;
     try { host.innerHTML = html(); } catch (e) {
-        host.innerHTML = '<div class="wx-char-empty">工坊渲染失败：' + esc(String(e?.message || e)) + '</div>';
+        host.innerHTML = '<div class="wf-empty">工坊渲染失败：' + esc(String(e?.message || e)) + '</div>';
     }
 }
 
