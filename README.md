@@ -460,7 +460,6 @@ core/
 ui/
   shell.js             UI 主壳：聊天框旁入口、右侧抽屉、五个页面、通用弹窗
   craft_page.js        工坊：工艺 / 投料 / 生产技能 / 预检 / 制作 / 配方
-  onboarding.js        首次引导页（settings.initialized 只弹一次）
   settings_view.js     设置页：五个分组的真实读写
   map_page.js          地图页：区域地图 / 导航地图两个页签
   map_art.js           区域地图的内置底图（羊皮纸 / 水墨，纯 SVG，按地名确定性生成）

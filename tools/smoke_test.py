@@ -398,21 +398,13 @@ def main():
         check("聊天框旁入口已挂载", page.is_visible(".wx-entry"))
         entry_parent = page.evaluate("document.querySelector('.wx-entry').parentNode.id || document.querySelector('.wx-entry').parentNode.className")
         check("入口位于输入框旁（不是降级悬浮按钮）", "fallback" not in page.evaluate("document.querySelector('.wx-entry').className"), entry_parent)
-        check("首次安装：引导页弹出", page.is_visible(".wx-guide.show"))
-        check("引导页标题", "欢迎来到" in page.inner_text(".wx-guide"))
-        page.screenshot(path=str(SHOTS / "01_guide.png"), full_page=False)
-
-        page.locator("#wx-guide-modmap").click()      # 点卡片勾选（原生 checkbox 视觉隐藏）
-        page.wait_for_timeout(200)
-        check("勾选后卡片进入选中态", page.evaluate("document.querySelector('#wx-guide-modmap').classList.contains('checked') && document.querySelector('#wx-guide-chkmap').checked"))
-        page.click('[data-wx-init="wi"]')
-        page.wait_for_timeout(700)
-        check("手动初始化后引导页收起", not page.is_visible(".wx-guide.show"))
-        check("自动跳到设置页 · 功能与数据输入", page.evaluate("document.querySelector('.wx-panel').classList.contains('open') && document.querySelector('#grpInput').open"))
-        check("initialized 已写入", page.evaluate("WOA.diag().settings.initialized === true"))
+        check("首次安装：不再弹引导页", not page.is_visible(".wx-guide"))
+        page.click(".wx-entry")
+        page.wait_for_timeout(500)
+        check("打开面板后给一条上手提示并写入 initialized", page.evaluate("WOA.diag().settings.initialized === true"))
         br = page.evaluate("JSON.stringify(window.__prompts || null)")
         eff = page.evaluate("WOA.diag().bridge.effective")
-        check("初始化后桥接协议已注入（世界书条目 / 扩展提示位）",
+        check("桥接协议已注入（世界书条目 / 扩展提示位）",
               eff == "worldbook" or "MAP_SIGNAL" in br, (eff, br[:200]))
 
         # v1.5.0：后续用例验证慢速（前置简报）链路；快速模式在 [13b] 单独验证
@@ -878,12 +870,12 @@ def main():
               page.evaluate("(window.__extSettings.regex||[]).filter(function(x){return x.id==='woa-hide-injection'}).length") == 1)
         page.screenshot(path=str(SHOTS / "14b_diag.png"))
 
-        print("\n[13] 刷新：引导不再弹，世界书模式恢复")
+        print("\n[13] 刷新：上手提示不再弹，世界书模式恢复")
         page.evaluate("window.eventSource.emit('app_ready')")
         page.reload()
         page.wait_for_function("window.WOA && window.WOA.version === '2.22.0'", timeout=20000)
         page.wait_for_timeout(600)
-        check("刷新后引导页不再弹出（只弹一次）", not page.is_visible(".wx-guide.show"))
+        check("刷新后不再弹引导页（已移除）", not page.is_visible(".wx-guide"))
         check("桥接模式从设置恢复", page.evaluate("WOA.diag().bridgeMode") == "worldbook")
         check("面板默认收起，入口仍在", page.is_visible(".wx-entry") and not page.evaluate("document.querySelector('.wx-panel').classList.contains('open')"))
         check("预设在刷新后仍在", len(page.evaluate("WOA.diag().settings.apiPresets")) == 1)

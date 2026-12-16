@@ -282,8 +282,7 @@ if not errors:
 
 # ---------------------------------------------------------------- 10) v1.2.0 UI
 ui_files = {
-    "ui/shell.js": ["mountShell", "teardownShell", "wx-entry", "wx-panel"],
-    "ui/onboarding.js": ["maybeShowGuide", "forceShowGuide", "initialized"],
+    "ui/shell.js": ["mountShell", "teardownShell", "wx-entry", "wx-panel", "showStartHint"],
     "ui/settings_view.js": ["renderSettings", "refreshSettings", "focusGroup", "fetchModels", "getTranscript"],
     "ui/map_page.js": ["renderMap", "refreshMap", 'data-wx-page="region"', 'data-wx-page="nav"', "wx-region-view", "wx-nav-view", "区域地图", "导航地图"],
     "core/transcript.js": ["recordSend", "recordRecv", "recordFail", "世界助手基础任务"],

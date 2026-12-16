@@ -15,7 +15,6 @@ import { renderMap, refreshMap } from './map_page.js';
 import { renderCharacter, refreshCharacter, showCharacterTab, teardownCharacter } from './character_v2.js';
 import { renderCraft, refreshCraft, showCraft, teardownCraft } from './craft_page.js';
 import { renderReport, refreshReport, teardownReport } from './battle_report_page.js';
-import { mountGuide, maybeShowGuide, forceShowGuide, teardownGuide } from './onboarding.js';
 
 let deps = null;
 let ctx = null;
@@ -31,8 +30,11 @@ let craftHost = null;
 let reportHost = null;
 let currentTab = 'character';
 const TABS = ['character', 'report', 'map', 'craft', 'settings'];
-let guideApi = null;
 let booted = false;
+let hintShown = false;
+
+/** 首次上手提示文案（引导页已于 2026-12-16 移除，只留这一条）。 */
+const START_HINT = '世界优化助手已就绪 · 到「设置 › 连接与模型」配置 API 即可开始';
 
 const SVG_LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#efcd87" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
 const SVG_ENTRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
@@ -280,6 +282,36 @@ export function openPanel(tab) {
     rootEl?.classList.add('open');
     backdropEl?.classList.add('open');
     switchTab(currentTab);
+    maybeHintOnce();
+}
+
+/** 弹一次上手提示（设置页「查看上手提示」也走这里）。 */
+export function showStartHint() {
+    toast(START_HINT, 'ok');
+}
+
+/** 完全重置后调用：下次打开面板重新弹一次上手提示。 */
+export function resetStartHint() {
+    hintShown = false;
+}
+
+/**
+ * 首次打开面板时弹一次提示，弹完把 settings.initialized 置真，之后不再弹。
+ * 引导页已移除：不再有勾选模块 / 注入桥接协议的动作，桥接协议改由「启用」总开关驱动
+ * （见 index.js），所以这里只需要记账「提示已经给过」。
+ */
+async function maybeHintOnce() {
+    if (hintShown) return;
+    hintShown = true;
+    let s = null;
+    try { s = await deps?.getSettings?.(); } catch (_) { /* noop */ }
+    if (s?.initialized) return;
+    showStartHint();
+    try {
+        await deps?.saveSettings?.({ ...s, initialized: true });
+    } catch (e) {
+        console.warn('[WOA][ui] 上手提示状态保存失败', e);
+    }
 }
 
 export function closePanel() {
@@ -320,15 +352,12 @@ export async function mountShell(d) {
         openPanel, closePanel, switchTab, isPanelOpen,
         gotoSettingsGroup, refreshAll,
         gotoCharacter: (sub) => { openPanel('character'); if (sub) setTimeout(() => { try { showCharacterTab(sub); } catch (_) { /* noop */ } }, 60); },
-        reopenGuide: () => forceShowGuide(ctx),
+        showStartHint, resetStartHint,
     };
 
     buildPanel();
     ensureEntry();
     installEntryObserver();
-
-    guideApi = mountGuide(ctx);
-    ctx.guideApi = guideApi;
 
     try { renderSettings(ctx, setHost); } catch (e) { console.error('[WOA][ui] 设置页渲染失败', e); }
     try { renderMap(ctx, mapHost); } catch (e) { console.error('[WOA][ui] 地图页渲染失败', e); }
@@ -338,9 +367,6 @@ export async function mountShell(d) {
         try { renderReport(ctx, reportHost); } catch (e) { console.error('[WOA][ui] 战报页渲染失败', e); }
     }
     switchTab(currentTab);
-
-    // 首次安装后打开插件时弹一次引导页（切聊天不重复弹）
-    try { await maybeShowGuide(ctx); } catch (e) { console.warn('[WOA][ui] 引导页检查失败', e); }
     return ctx;
 }
 
@@ -348,7 +374,6 @@ export function teardownShell() {
     try { entryObserver?.disconnect?.(); } catch (_) { /* noop */ }
     entryObserver = null;
     if (entryTimer) { clearTimeout(entryTimer); entryTimer = null; }
-    try { teardownGuide(); } catch (_) { /* noop */ }
     try { teardownCharacter(); } catch (_) { /* noop */ }
     try { teardownCraft(); } catch (_) { /* noop */ }
     for (const el of [entryEl, rootEl, backdropEl]) {
@@ -360,7 +385,8 @@ export function teardownShell() {
         for (const o of ovs) { if (o.parentNode) o.parentNode.removeChild(o); }
     } catch (_) { /* noop */ }
     entryEl = rootEl = backdropEl = null;
-    deps = ctx = guideApi = null;
+    deps = ctx = null;
+    hintShown = false;
     mapHost = setHost = charHost = craftHost = reportHost = null;
     try { teardownReport(); } catch (_) { /* noop */ }
     booted = false;

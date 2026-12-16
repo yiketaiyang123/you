@@ -246,7 +246,7 @@ function onChatChanged() {
     // 以前只在 !itemMounted 时补挂，第一次挂上后切聊天仍读写上一个聊天的 scope。
     let sc = '';
     try { sc = storage.chatScope(getCtx()); } catch (_) { /* noop */ }
-    if (settings?.enabled && settings.initialized) {
+    if (settings?.enabled) {
         keepBridge(settings).catch(e => console.warn('[WOA] 切换聊天后同步协议失败', e));
     }
     if (sc && sc !== itemScope) {
@@ -849,8 +849,9 @@ async function boot() {
         // UI 主壳：聊天框旁入口 + 地图页工作台 + 设置页 + 首次引导页（只弹一次）
         shellCtx = await mountSettingsPanel(deps);
 
-        // 已完成初始化的玩家：启动即常驻一次桥接协议（世界书模式下会先校验条目仍在）
-        if (settings.enabled && settings.initialized) {
+        // 桥接协议由「启用」总开关驱动（引导页已移除，不再用 initialized 卡这一道）：
+        // 启动即常驻一次（世界书模式下会先校验条目仍在）
+        if (settings.enabled) {
             try { await keepBridge(settings); } catch (e) { console.warn('[WOA] 桥接协议常驻失败', e); }
         }
 

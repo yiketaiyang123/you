@@ -1426,7 +1426,12 @@ test('新模块（顶部思考提示 / 删楼层回滚）存在并被入口引�
     assert.ok(pipe.includes('installRollback') && pipe.includes('captureSnapshot'));
     const idx = readText('index.js');
     for (const t of ['mountSettingsPanel', 'teardownShell', 'refreshMap', 'refreshWorkbench', 'teardownMap']) assert.ok(idx.includes(t), 'index.js 缺少 ' + t);
-    assert.ok(readText('ui/onboarding.js').includes('s?.initialized'), '引导页应只弹一次');
+    // 引导页已于 2026-12-16 移除：改由 shell.js 的 maybeHintOnce() 弹一条上手提示，同样只弹一次。
+    assert.ok(!fs.existsSync(path.join(ROOT, 'ui/onboarding.js')), '引导页应已移除');
+    assert.ok(readText('ui/shell.js').includes('maybeHintOnce') && readText('ui/shell.js').includes('s?.initialized'), '上手提示应只弹一次');
+    // 桥接协议不能再被 initialized 卡住（那是引导页的产物），只看「启用」总开关。
+    assert.ok(!readText('index.js').includes('settings.enabled && settings.initialized'), '桥接协议不应再依赖 initialized');
+    assert.ok(!readText('index.js').includes('settings?.enabled && settings.initialized'), '切换聊天同步协议不应再依赖 initialized');
 });
 
 // ===========================================================================
@@ -1596,11 +1601,7 @@ test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物',
     assert.equal(mf.version, '2.22.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
-    // 引导页顶部版本号曾写死 v1.2.0，截图核对时才发现。这里锁住，别再漂。
-    assert.ok(readText('ui/onboarding.js').includes("const PLUGIN_VERSION = '" + mf.version + "';"), '引导页版本常量未同步 manifest');
-    // 引导页曾把「战斗结算 / 生产制造」标成"规划中"，而它们 v2.0 就已开放。
-    assert.ok(!readText('ui/onboarding.js').includes("planned('战斗结算'"), '引导页不应再把战斗标成规划中');
-    assert.ok(!readText('ui/onboarding.js').includes("planned('生产制造'"), '引导页不应再把生产标成规划中');
+    // 引导页已移除，版本号只在 index.js 的 VERSION 与设置页页脚两处（上面两条已锁）。
     const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');

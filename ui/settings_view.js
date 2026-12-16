@@ -303,9 +303,9 @@ function skeleton() {
               '<button type="button" class="wx-btn sm" data-wx-act="cold">冷启动建图</button>' +
               '<button type="button" class="wx-btn sm" data-wx-act="leave">离开场所</button>' +
             '</div>') +
-        sub('重新初始化', '<span class="wx-sbadge">保留配置</span>',
-            '<p>重新打开引导：重选功能、重写桥接协议。API 配置、自定义提示词、地图记录与日志都会保留。</p>' +
-            '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">重新打开引导</button></div>') +
+        sub('上手提示', '<span class="wx-sbadge">随时可看</span>',
+            '<p>再弹一次首次上手提示。API 配置、自定义提示词、地图记录与日志都不受影响。</p>' +
+            '<div class="wx-actions"><button type="button" class="wx-btn sm" data-wx-act="reGuide">查看上手提示</button></div>') +
         sub('还原世界书改动', '<span class="wx-sbadge ok">按快照还原</span>',
             '<p>把接管时关掉的条目按快照恢复原样（原本关着的仍关着），并移除插件注入的桥接协议。不消耗 Token，配置与地图记录保留。</p>' +
             '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="restore">一键还原</button></div>') +
@@ -1437,7 +1437,7 @@ async function onClick(e) {
             });
             break;
         }
-        case 'reGuide': ctx.reopenGuide?.(); break;
+        case 'reGuide': ctx.showStartHint?.(); break;
         case 'restore': {
             ctx.confirmBox('一键还原：按接管前的快照，把世界书条目的开关恢复成原样（原本关着的仍关着），并移除插件注入的桥接协议。', async () => {
                 await removeBridge();
@@ -1462,8 +1462,8 @@ async function onClick(e) {
                 await ctx.saveSettings(s);
                 writeForm(); renderPresets(); renderRoutes();
                 await renderTranscript(); await renderLogs(); await renderDiag();
-                toast('已完全重置，即将重新打开引导', 'ok');
-                setTimeout(() => ctx.reopenGuide?.(), 300);
+                toast('已完全重置 · 重新打开面板会再给一次上手提示', 'ok');
+                ctx.resetStartHint?.();
             });
             break;
         }
