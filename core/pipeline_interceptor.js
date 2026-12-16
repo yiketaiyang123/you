@@ -643,6 +643,17 @@ async function onAfterCommands(type, options, dryRun) {
         lastMode = 'fast';
         if (!settings?.enabled) return;
         try { await ensureStagePrompt(settings, { refresh: true }); } catch (e) { console.warn('[WOA] 状态块刷新失败', e); }
+        // 发送前把四条常驻协议核对一遍（读宿主缓存 + 比正文，一致就 0 写入）。
+        // 为什么必须在这里做：宿主 1.19 的 worldInfoCache 是 cloneOnGet 的快照，
+        // 玩家在世界书面板里任何一次编辑都会用**面板那份旧快照**整体覆盖缓存与磁盘，
+        // 把我们的条目抹掉；条目被抹掉后如果不在发送前补回来，这一轮正文 AI 就收不到协议
+        // ——这就是「注入后看不到 / 时而有时而无」。超时就放行，绝不因写盘卡住发送。
+        try {
+            await Promise.race([
+                keepBridge(settings),
+                new Promise(r => setTimeout(r, 2500)),
+            ]);
+        } catch (e) { console.warn('[WOA] 发送前同步协议失败', e); }
         return;
     }
     lastMode = 'slow';

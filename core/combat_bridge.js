@@ -14,7 +14,7 @@
  * 区别只有一个：**战斗模块关闭时主动移除**（地图模块的开关逻辑不在这里管）。
  */
 import {
-    getActiveWorldbookName, worldInfoGet, worldInfoSave,
+    getActiveWorldbookName, worldInfoGet, worldInfoGetDisk, worldInfoSave,
     setPrompt, clearPrompt, WOA_COMBAT_PROMPT_KEY,
 } from './st_adapter.js';
 import { buildCombatBridgePrompt } from '../prompts/index.js';
@@ -30,6 +30,15 @@ let lastWrittenName = null;
 let lastError = '';
 let failUntil = 0;
 let failedBook = '';
+
+/** 切换聊天 / 角色时清空缓存（由 bridge_entry.invalidateBridgeCache 调用）。 */
+export function resetCombatBridgeCache() {
+    lastEffective = 'off';
+    lastWrittenName = null;
+    lastError = '';
+    failUntil = 0;
+    failedBook = '';
+}
 
 /** 这条名字（世界书条目 comment / name）是不是我们写的战斗协议。 */
 export function isCombatBridgeName(name) {
@@ -101,10 +110,10 @@ export async function injectCombatBridge() {
             useProbability: false,
         };
         await worldInfoSave(name, obj);
-        // 读回核对：宿主可能只写了文件没刷缓存
+        // 读回核对（走磁盘）：宿主可能只写了文件没刷缓存
         let ok = false;
         try {
-            const back = await worldInfoGet(name);
+            const back = await worldInfoGetDisk(name);
             const b2 = (back && (back.entries || back)) || {};
             ok = Object.keys(b2).some(k => isOwn(b2[k]) && !b2[k].disable && b2[k].constant && sameText(b2[k].content, text));
         } catch (_) { ok = false; }
@@ -136,6 +145,7 @@ export async function removeCombatBridge() {
     const removed = await removeOwnEntry();
     try { await clearPrompt(PROMPT_KEY); } catch (_) { /* noop */ }
     lastEffective = 'off';
+    lastWrittenName = null;
     return { ok: true, removed };
 }
 
@@ -169,10 +179,18 @@ export async function keepCombatBridge(settings, opts = {}) {
         try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
     }
     if (!bound) {
+        // 玩家显式选了提示位：照常搬过去。
+        // 否则只是名字暂时解析不出来（切聊天 / 上下文未就绪）——已经写过世界书就先保持原状，
+        // 别把协议在「世界书 ↔ 提示位」之间来回搬（条目会随机消失）。
+        if (!preferPrompt && lastWrittenName) {
+            lastEffective = 'worldbook';
+            return 'worldbook';
+        }
         // 进提示位之前先把世界书里我们自己那条摘掉：两处都注入 = 上下文里两份同样的话
         await removeOwnEntry();
         try { await setPrompt(PROMPT_KEY, text); } catch (_) { /* noop */ }
         lastEffective = 'prompt';
+        lastWrittenName = null;
         return 'prompt';
     }
 
@@ -209,4 +227,4 @@ export function getCombatBridgeInfo() {
     return { effective: lastEffective, name: COMBAT_BRIDGE_NAME, worldbook: lastWrittenName, lastError };
 }
 
-export default { COMBAT_BRIDGE_NAME, injectCombatBridge, removeCombatBridge, keepCombatBridge, getCombatBridgeInfo };
+export default { COMBAT_BRIDGE_NAME, injectCombatBridge, removeCombatBridge, keepCombatBridge, getCombatBridgeInfo, resetCombatBridgeCache };

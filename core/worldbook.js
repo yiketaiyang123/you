@@ -26,6 +26,7 @@ import {
     getActiveWorldbookName,
     getActiveWorldbookText,
     worldInfoGet,
+    worldInfoGetDisk,
     worldInfoSave,
     worldInfoList,
     clearAllPrompts,
@@ -254,7 +255,7 @@ export async function applyTakeover(ctx, scan, selectedUids, opts = {}) {
 
         // 4) 读回核对：确认勾选的条目确实变成 disable=true
         let after = {};
-        try { after = entryMapOf(await worldInfoGet(worldName)); } catch (_) { after = {}; }
+        try { after = entryMapOf(await worldInfoGetDisk(worldName)); } catch (_) { after = {}; }
         let offOk = 0;
         for (let i = 0; i < uids.length; i++) {
             const k = findEntryKey(after, uids[i]);

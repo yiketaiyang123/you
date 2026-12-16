@@ -1419,6 +1419,46 @@ test('宿主适配：插件 AI 不读桥接条目；世界书写入优先宿主�
     assert.ok(adapter.includes("CHAT_COMPLETION_PROMPT_READY: 'chat_completion_prompt_ready'"), '缺少 prompt_ready 事件常量');
 });
 
+test('桥接注入稳定性（2026-12-16 排查）：读写同源、原位改缓存、串行、名字抖动不搬通道', () => {
+    const adapter = readText('core/st_adapter.js');
+    // ① 读改写必须同源：读优先走宿主缓存，否则会拿旧副本覆盖玩家刚在面板里的改动
+    assert.ok(adapter.includes('export async function worldInfoGetDisk'), '缺少只读磁盘的 worldInfoGetDisk');
+    assert.ok(/export async function worldInfoGet\(name\)[\s\S]{0,400}ctx\.loadWorldInfo/.test(adapter),
+        'worldInfoGet 必须优先读宿主缓存');
+    // ② 写回沿用缓存读出的 data（保留顶层字段），并刷新编辑器把面板的旧快照换掉
+    //    （1.19 的 worldInfoCache 是 cloneOnGet：面板持有快照，玩家一次编辑就会整体覆盖）
+    assert.ok(adapter.includes('data.entries = entries;'), 'worldInfoSave 应沿用缓存读出的 data 只换 entries');
+    assert.ok(!/ctx\.saveWorldInfo\(name, \{ entries \}, true\);\s*\n\s*return 'host-cache'/.test(adapter),
+        '不得无条件塞一个全新的 { entries }');
+    assert.ok(adapter.includes('reloadWorldInfoEditor'), '写完要刷新世界书编辑器，否则面板仍是旧快照');
+    // ③ 核对仍然读磁盘
+    for (const f of ['core/bridge_entry.js', 'core/combat_bridge.js', 'core/item_bridge.js', 'core/craft_bridge.js']) {
+        assert.ok(readText(f).includes('worldInfoGetDisk('), f + ' 的写入核对必须读磁盘');
+    }
+    // ④ 名字抖动：只有两边都取到且不同才算换书；取不到时不得把协议从世界书搬到提示位
+    const bridge = readText('core/bridge_entry.js');
+    assert.ok(bridge.includes('if (bound && now && bound !== now) return;'), 'keepBridge 不得因名字暂时取不到而整轮跳过');
+    assert.ok(bridge.includes('export function queueBridgeTask'), '缺少桥接写盘串行队列');
+    assert.ok(bridge.includes('resetCombatBridgeCache') && bridge.includes('resetItemBridgeCache') && bridge.includes('resetCraftBridgeCache'),
+        '切换聊天要连带清掉三条子协议的缓存');
+    for (const f of ['core/combat_bridge.js', 'core/item_bridge.js', 'core/craft_bridge.js']) {
+        const t = readText(f);
+        assert.ok(t.includes('!preferPrompt && lastWrittenName'), f + ' 名字取不到时不得把协议搬去提示位');
+        assert.ok(t.includes('export function reset') , f + ' 缺少缓存重置函数');
+    }
+    // ⑤ 设置页的直接写盘动作必须排进同一条队列（四条协议共用一本世界书）
+    const view = readText('ui/settings_view.js');
+    assert.ok(view.includes('queueBridgeTask'), '设置页写世界书必须走串行队列');
+    // ⑥ 快速模式发送前必须核对一次协议（条目被面板旧快照抹掉后要在本轮请求前补回）
+    const pipe = readText('core/pipeline_interceptor.js');
+    assert.ok(/if \(isFastMode\(settings\)\)[\s\S]{0,700}keepBridge\(settings\)/.test(pipe),
+        '快速模式发送前必须 keepBridge 一次，否则条目被抹掉时这一轮正文 AI 收不到协议');
+    // ⑦ 战斗「功能开关」与「协议注入开关」统一：同一个设置项的两个入口，没有独立的删除按钮
+    assert.ok(view.includes('id="wx-cb-switch"'), '战斗协议卡片应有统一开关');
+    assert.ok(!view.includes('data-wx-act="delCombatBridge"'), '不应再有独立的「删除战斗协议条目」按钮');
+    assert.ok(view.includes("t.closest('#wx-cb-switch')"), '统一开关必须接到模块开关同一条链路');
+});
+
 test('新模块（顶部思考提示 / 删楼层回滚）存在并被入口引用', () => {
     for (const p of ['ui/thinking.js', 'core/rollback.js']) assert.ok(fs.existsSync(path.join(ROOT, p)), '缺少 ' + p);
     const pipe = readText('core/pipeline_interceptor.js');
@@ -1598,7 +1638,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.23.0');
+    assert.equal(mf.version, '2.23.1');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页已移除，版本号只在 index.js 的 VERSION 与设置页页脚两处（上面两条已锁）。
@@ -1704,7 +1744,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);

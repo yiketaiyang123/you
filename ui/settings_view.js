@@ -28,10 +28,10 @@ import {
 } from '../core/worldbook.js';
 import {
     injectBridge, removeBridge, locateBridge, resetBridge, getBridgeText,
-    setBridgeMode, getBridgeMode, getBridgePref, getBridgeInfo, BRIDGE_NAME,
+    setBridgeMode, getBridgeMode, getBridgePref, getBridgeInfo, BRIDGE_NAME, queueBridgeTask,
 } from '../core/bridge_entry.js';
 import {
-    COMBAT_BRIDGE_NAME, injectCombatBridge, removeCombatBridge, getCombatBridgeInfo,
+    COMBAT_BRIDGE_NAME, injectCombatBridge, getCombatBridgeInfo,
 } from '../core/combat_bridge.js';
 import { ITEM_BRIDGE_NAME, getItemBridgeInfo } from '../core/item_bridge.js';
 import { CRAFT_BRIDGE_NAME, getCraftBridgeInfo } from '../core/craft_bridge.js';
@@ -186,11 +186,14 @@ function skeleton() {
             '<div class="wx-code" id="wx-ib-state">物品/技能协议：读取中…</div>' +
             '<div class="wx-code" id="wx-craft-state">生产协议：读取中…</div>') +
         sub('战斗协议条目', '<span class="wx-sbadge" id="wx-cb-badge">随模块启停</span>',
-            '<p class="wx-hintline" style="margin-top:0">战斗规则单独一条常驻条目，不再并在地图协议里。关闭「战斗系统」模块时它会自动移除，所以地图和战斗可以分开启停。</p>' +
+            '<p class="wx-hintline" style="margin-top:0">战斗规则单独一条常驻条目，不再并在地图协议里。开关与上面「战斗系统」是同一个：打开即注入协议，关掉即当场移除条目。</p>' +
+            '<div class="wx-master" style="margin:0 0 6px">' +
+              '<div><strong>战斗系统 · 桥接协议</strong><small>开 = 写入常驻条目；关 = 立即移除条目</small></div>' +
+              '<button type="button" class="wx-switch" id="wx-cb-switch" aria-label="战斗系统与桥接协议"></button>' +
+            '</div>' +
             '<div class="wx-code" id="wx-cb-state">读取中…</div>' +
             '<div class="wx-actions">' +
-              '<button type="button" class="wx-btn primary sm" data-wx-act="reinjectCombat">重新注入战斗协议</button>' +
-              '<button type="button" class="wx-btn danger sm" data-wx-act="delCombatBridge">删除战斗协议条目</button>' +
+              '<button type="button" class="wx-btn sm" data-wx-act="reinjectCombat">重新写入（条目被改动时用）</button>' +
             '</div>')) +
 
       /* 3 数据输入与提示词 */
@@ -322,7 +325,7 @@ function skeleton() {
             '<p>清空全部配置、自定义提示词、地图记录与日志，回到首次安装时的状态。</p>' +
             '<div class="wx-actions"><button type="button" class="wx-btn danger sm" data-wx-act="fullReset">完全重置</button></div>')) +
 
-      '<div class="wx-foot">世界优化助手 v2.23.0 · 提示词 v6.4 · 设置改动即时保存</div>' +
+      '<div class="wx-foot">世界优化助手 v2.23.1 · 提示词 v6.4 · 设置改动即时保存</div>' +
       '</div>';
 }
 
@@ -419,8 +422,11 @@ function writeForm() {
     const lg = $('#wx-bridge-legacy');
     if (lg) lg.style.display = String(s.bridgeTextLegacy ?? '').trim() ? '' : 'none';
     // 战斗 / 物品模块开关（默认开；关掉后相关功能不参与）
+    // 「战斗系统」与「战斗协议条目」是同一个开关的两个入口，状态必须一起同步
+    const combatOn = s.modules?.COMBAT_SYSTEM !== false;
     const mc = $('#wx-mod-combat');
-    if (mc) mc.classList.toggle('on', s.modules?.COMBAT_SYSTEM !== false);
+    if (mc) mc.classList.toggle('on', combatOn);
+    $('#wx-cb-switch')?.classList.toggle('on', combatOn);
     const mi = $('#wx-mod-item');
     if (mi) mi.classList.toggle('on', s.modules?.ITEM_CRAFT !== false);
     const hb = $('#wx-hide-badge');
@@ -671,6 +677,7 @@ function renderCombatBridge() {
         badge.textContent = on ? (info.effective === 'worldbook' ? '已写入世界书' : '提示位') : '随模块关闭';
         badge.classList.toggle('ok', on);
     }
+    $('#wx-cb-switch')?.classList.toggle('on', on);
 }
 
 /** 物品/技能与生产两条静态协议的状态（设置页显示用）。 */
@@ -1185,17 +1192,17 @@ async function onClick(e) {
             if (arb) { arb.textContent = on ? '自动' : '手动'; arb.classList.toggle('ok', on); }
             await save({ combatAutoReport: on },
                 on ? '已开启：收战后自动发一条消息接续写' : '已关闭：战报等你下次发言时一起带上');
-        } else if (t?.closest?.('#wx-mod-combat') || t?.closest?.('#wx-mod-item')) {
-            const isCombat = !!t.closest('#wx-mod-combat');
+        } else if (t?.closest?.('#wx-mod-combat') || t?.closest?.('#wx-mod-item') || t?.closest?.('#wx-cb-switch')) {
+            // 「战斗系统」与「战斗协议条目」是同一个开关的两个入口：开 = 注入协议，关 = 当场移除条目
+            const isCombat = !!(t.closest('#wx-mod-combat') || t.closest('#wx-cb-switch'));
             const key = isCombat ? 'COMBAT_SYSTEM' : 'ITEM_CRAFT';
-            const el = $(isCombat ? '#wx-mod-combat' : '#wx-mod-item');
-            const on = !el.classList.contains('on');
-            el.classList.toggle('on', on);
+            const on = s.modules?.[key] === false;      // 以设置为准，不靠按钮 class（两个入口会不同步）
             await save({ modules: { ...(s.modules ?? {}), [key]: on } },
                 on ? ('已开启「' + (isCombat ? '战斗系统' : '物品与生产') + '」') : ('已关闭「' + (isCombat ? '战斗系统' : '物品与生产') + '」'));
             // 立刻维护桥接条目：关掉战斗，世界书里那条协议应当当场消失（可插拔），
             // 而不是等下一轮生成才生效。
             try { await ctx.syncBridge?.(); } catch (_) { /* noop */ }
+            try { writeForm(); } catch (_) { /* noop */ }
             try { await renderDiag(); } catch (_) { /* noop */ }
         } else if (t?.closest?.('#wx-proto-item') || t?.closest?.('#wx-proto-craft')) {
             const isItem = !!t.closest('#wx-proto-item');
@@ -1311,11 +1318,12 @@ async function onClick(e) {
         }
         case 'reinjectCombat': {
             if (s.modules?.COMBAT_SYSTEM === false) {
-                toast('战斗系统模块已关闭，先开启它再注入协议', 'warn');
+                toast('战斗系统已关闭，先打开上面的开关再写入协议', 'warn');
                 break;
             }
             if (getBridgePref() === 'worldbook') {
-                const r = await injectCombatBridge();
+                // 排进桥接队列：四条协议共用一本世界书，并发读改写会互相覆盖
+                const r = await queueBridgeTask(() => injectCombatBridge());
                 toast(r.ok
                     ? ('战斗协议已写入「' + (r.name || '角色卡世界书') + '」' + (r.verified ? '' : '（读回核对不到，刷新世界书面板确认）'))
                     : ('注入失败：' + (r.reason || '未知原因')), r.ok ? 'ok' : 'err');
@@ -1330,16 +1338,8 @@ async function onClick(e) {
             await renderDiag();
             break;
         }
-        case 'delCombatBridge': {
-            ctx.confirmBox('删除「战斗系统 · 桥接协议」条目？战斗模块仍开着的话，下一轮会被自动补写回来。', async () => {
-                const r = await removeCombatBridge();
-                toast(r.removed ? '已删除战斗协议条目' : '已移除战斗协议注入', 'ok');
-                await renderDiag();
-            });
-            break;
-        }
         case 'reinject': {
-            const r = await injectBridge(s);
+            const r = await queueBridgeTask(() => injectBridge(s));
             setBridgeMode(r.mode);
             await save({ bridgeMode: r.mode, bridgePrefSet: true }, r.degraded
                 ? '宿主不支持写入世界书，已改用扩展提示位注入'
@@ -1354,7 +1354,7 @@ async function onClick(e) {
         }
         case 'resetBridge': {
             ctx.confirmBox('恢复桥接协议为默认内容？你在插件或世界书里的修改会被覆盖。', async () => {
-                const r = await resetBridge(s);
+                const r = await queueBridgeTask(() => resetBridge(s));
                 setBridgeMode(r.mode);
                 await save({ bridgeText: '', bridgeTextCustom: false, bridgeMode: r.mode, bridgePrefSet: true }, '已恢复默认 · 请点击「重新注入」使其生效');
                 writeForm(); await renderDiag();
@@ -1387,7 +1387,7 @@ async function onClick(e) {
         }
         case 'delBridge': {
             ctx.confirmBox('删除已注入的桥接协议条目（地图 / 战斗 / 物品技能 / 生产四条常驻协议）？功能停用后可在维护中重新初始化。', async () => {
-                const r = await removeBridge();
+                const r = await queueBridgeTask(() => removeBridge());
                 setBridgeMode('prompt');
                 await save({ bridgeMode: 'prompt', bridgePrefSet: true, takeoverActive: false, itemProtocolActive: false, craftProtocolActive: false }, r.removed ? '已删除桥接协议条目' : '已移除桥接协议注入');
                 writeForm(); await renderDiag();
@@ -1440,7 +1440,7 @@ async function onClick(e) {
         case 'reGuide': ctx.showStartHint?.(); break;
         case 'restore': {
             ctx.confirmBox('一键还原：按接管前的快照，把世界书条目的开关恢复成原样（原本关着的仍关着），并移除插件注入的桥接协议。', async () => {
-                await removeBridge();
+                await queueBridgeTask(() => removeBridge());
                 const r = await restoreWorldbook(ctx.getCtx());
                 setBridgeMode('prompt');
                 const extra = (r && r.failed && r.failed.length) ? ('，' + r.failed.length + ' 条未找到') : '';
@@ -1454,7 +1454,7 @@ async function onClick(e) {
         }
         case 'fullReset': {
             ctx.confirmBox('完全重置：将删除全部配置、自定义提示词、地图记录、日志与注入的桥接协议，且不可撤销。确定继续？', async () => {
-                await removeBridge();
+                await queueBridgeTask(() => removeBridge());
                 await clearTranscript();
                 try { await clearAllPrompts(); } catch (_) { /* noop */ }
                 setBridgeMode('prompt');

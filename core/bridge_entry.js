@@ -16,14 +16,14 @@
  * 写完再从磁盘读回核对一次，宿主不支持或核对不到时如实说明走了哪条通道。
  */
 import {
-    getActiveWorldbookName, worldInfoGet, worldInfoSave,
+    getActiveWorldbookName, worldInfoGet, worldInfoGetDisk, worldInfoSave,
     setPrompt, clearPrompt, tryOpenWorldbookPanel,
     WOA_BRIDGE_NAME, WOA_BRIDGE_UID,
 } from './st_adapter.js';
 import { buildBridgePrompt, getActiveSettings } from '../prompts/index.js';
-import { keepCombatBridge, getCombatBridgeInfo, removeCombatBridge } from './combat_bridge.js';
-import { keepItemBridge, removeItemBridge, getItemBridgeInfo } from './item_bridge.js';
-import { keepCraftBridge, removeCraftBridge, getCraftBridgeInfo } from './craft_bridge.js';
+import { keepCombatBridge, getCombatBridgeInfo, removeCombatBridge, resetCombatBridgeCache } from './combat_bridge.js';
+import { keepItemBridge, removeItemBridge, getItemBridgeInfo, resetItemBridgeCache } from './item_bridge.js';
+import { keepCraftBridge, removeCraftBridge, getCraftBridgeInfo, resetCraftBridgeCache } from './craft_bridge.js';
 
 export const BRIDGE_NAME = WOA_BRIDGE_NAME;
 export const BRIDGE_UID = WOA_BRIDGE_UID;
@@ -51,7 +51,7 @@ function nextUid(obj) {
 /** 从磁盘读回，核对桥接条目是否真的落盘（正文一致才算，避免读到旧缓存）。 */
 async function verifyWritten(name, expectText) {
     try {
-        const raw = await worldInfoGet(name);
+        const raw = await worldInfoGetDisk(name);
         for (const k of Object.keys(raw ?? {})) {
             const e = raw[k];
             if (!isBridge(e, k)) continue;
@@ -93,6 +93,9 @@ export function invalidateBridgeCache() {
     lastWrittenName = null;
     lastEffective = null;
     ensureFailUntil = 0;
+    try { resetCombatBridgeCache(); } catch (_) { /* noop */ }
+    try { resetItemBridgeCache(); } catch (_) { /* noop */ }
+    try { resetCraftBridgeCache(); } catch (_) { /* noop */ }
 }
 
 /**
@@ -162,9 +165,23 @@ let maintenance = Promise.resolve();
 export function keepBridge(settings) {
     const bound = getActiveWorldbookName(true);
     const task = maintenance.then(() => {
-        if (bound !== getActiveWorldbookName(true)) return;
+        const now = getActiveWorldbookName(true);
+        // 只有「两边都取到且不同」才算换了书。某一瞬间取不到（切聊天 / 上下文未就绪）
+        // 不代表换书——原来这里直接 return，会让整轮不维护，协议随机消失一轮。
+        if (bound && now && bound !== now) return;
         return maintainBridges(settings);
     });
+    maintenance = task.catch(() => {});
+    return task;
+}
+
+/**
+ * 设置页按钮、接管等「直接写世界书」的动作也排进同一条队列。
+ * 四条协议共用一本世界书，并发「读→改→写」会互相覆盖（后写的用旧副本），
+ * 表现为条目随机丢失。**不要在 keepBridge 内部调用本函数（会死锁）**。
+ */
+export function queueBridgeTask(fn) {
+    const task = maintenance.then(() => fn());
     maintenance = task.catch(() => {});
     return task;
 }
@@ -185,6 +202,7 @@ async function maintainBridges(settings) {
         await disableOwnBridgeEntry();
         await clearPrompt('WOA_BRIDGE');
         lastEffective = 'off';
+        lastWrittenName = null;
         return 'off';
     }
     let effective = 'prompt';
@@ -193,6 +211,12 @@ async function maintainBridges(settings) {
         let bound = '';
         try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
         if (!bound) {
+            // 名字暂时解析不出来 ≠ 这张卡没绑世界书。已经写过世界书就先保持原状，
+            // 别把协议从世界书搬到提示位来回抖（这正是「时而有时而无」的一半原因）。
+            if (lastWrittenName) {
+                lastEffective = 'worldbook';
+                return 'worldbook';
+            }
             try { await setPrompt('WOA_BRIDGE', buildBridgePrompt({ settings })); } catch (_) { /* noop */ }
             lastEffective = 'prompt';
             return 'prompt';
@@ -347,6 +371,7 @@ export async function removeBridge() {
     try { await clearPrompt('WOA_BRIDGE'); } catch (_) { /* noop */ }
     bridgeMode = 'prompt';
     lastEffective = 'prompt';
+    lastWrittenName = null;
     return { ok: true, removed: removed || combatRemoved, removedCombat: combatRemoved };
 }
 

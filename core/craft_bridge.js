@@ -10,7 +10,7 @@
  *   ③ 删除 / 一键还原 / 完全重置 → 连带摘掉。
  */
 import {
-    getActiveWorldbookName, worldInfoGet, worldInfoSave,
+    getActiveWorldbookName, worldInfoGet, worldInfoGetDisk, worldInfoSave,
     setPrompt, clearPrompt, WOA_CRAFT_PROMPT_KEY,
 } from './st_adapter.js';
 import { CRAFT_PROTOCOL } from '../src/protocols.js';
@@ -22,6 +22,13 @@ const PROMPT_KEY = WOA_CRAFT_PROMPT_KEY;
 let lastEffective = 'off';
 let lastWrittenName = null;
 let lastError = '';
+
+/** 切换聊天 / 角色时清空缓存（由 bridge_entry.invalidateBridgeCache 调用）。 */
+export function resetCraftBridgeCache() {
+    lastEffective = 'off';
+    lastWrittenName = null;
+    lastError = '';
+}
 
 export function isCraftBridgeName(name) {
     const c = String(name == null ? '' : name);
@@ -113,7 +120,7 @@ export async function injectCraftBridge() {
         await worldInfoSave(name, obj);
         let ok = false;
         try {
-            const back = await worldInfoGet(name);
+            const back = await worldInfoGetDisk(name);
             const b2 = (back && (back.entries || back)) || {};
             ok = Object.keys(b2).some(k => isOwn(b2[k]) && !b2[k].disable && b2[k].constant && sameText(b2[k].content, text));
         } catch (_) { ok = false; }
@@ -144,6 +151,7 @@ export async function removeCraftBridge() {
     const removed = await removeOwnEntry();
     try { await clearPrompt(PROMPT_KEY); } catch (_) { /* noop */ }
     lastEffective = 'off';
+    lastWrittenName = null;
     return { ok: true, removed };
 }
 
@@ -164,9 +172,15 @@ export async function keepCraftBridge(settings, opts) {
         try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
     }
     if (!bound) {
+        // 玩家显式选了提示位：照常搬过去。否则只是名字暂时解析不出来——已写过世界书就先保持原状。
+        if (!preferPrompt && lastWrittenName) {
+            lastEffective = 'worldbook';
+            return 'worldbook';
+        }
         await removeOwnEntry();
         try { await setPrompt(PROMPT_KEY, text); } catch (_) { /* noop */ }
         lastEffective = 'prompt';
+        lastWrittenName = null;
         return 'prompt';
     }
     const r = await injectCraftBridge();
@@ -190,5 +204,5 @@ export function getCraftBridgeInfo() {
 
 export default {
     CRAFT_BRIDGE_NAME, isCraftBridgeName, isCraftBridgeEnabled, injectCraftBridge, removeCraftBridge,
-    keepCraftBridge, getCraftBridgeInfo,
+    keepCraftBridge, getCraftBridgeInfo, resetCraftBridgeCache,
 };

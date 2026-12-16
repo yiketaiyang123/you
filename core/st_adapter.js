@@ -640,10 +640,37 @@ export async function worldInfoList() {
     } catch (_) { return []; }
 }
 
-export async function worldInfoGet(name) {
+/** 强制读磁盘（只用于「写完核对是否真的落盘」，不参与读改写）。 */
+export async function worldInfoGetDisk(name) {
     const res = await postJson('/api/worldinfo/get', { name });
     const d = await res.json();
     return d?.entries ?? d?.data ?? d ?? {};
+}
+
+/**
+ * 读世界书：优先走宿主内存缓存（`ctx.loadWorldInfo`），缓存里没有再读磁盘。
+ *
+ * 为什么必须同源（实测 SillyTavern 1.19.1）：
+ *   `worldInfoCache = new StructuredCloneMap({ cloneOnGet: true, cloneOnSet: false })`
+ *   → 每次 `get` 返回**深拷贝快照**，`set` 按引用存。宿主自己的保存未传 immediately 时
+ *   只立刻改缓存、磁盘走防抖。所以：
+ *   · 读磁盘 → 改 → 写，会拿一份比缓存旧的副本，把玩家刚在面板里的改动覆盖掉；
+ *   · 世界书编辑器拿到的也是快照：面板开着时我们写进去的条目它看不到，而且玩家之后
+ *     任何一次编辑都会用**面板那份旧快照**整体覆盖缓存与磁盘 —— 插件条目直接消失。
+ *     表现就是「注入后看不到 / 时而有时而无」。
+ * 因此：读改写一律走缓存（同一份最新状态），写完刷新编辑器让面板换成新快照，
+ * 并在**每次发送前**再核对一次（见 pipeline_interceptor 的 onAfterCommands）。
+ */
+export async function worldInfoGet(name) {
+    const host = await detectHost();
+    const ctx = host.getContext?.() ?? {};
+    if (typeof ctx.loadWorldInfo === 'function') {
+        try {
+            const d = await ctx.loadWorldInfo(name);
+            if (d && typeof d === 'object') return d.entries ?? d.data ?? d ?? {};
+        } catch (_) { /* 缓存读失败就落到磁盘 */ }
+    }
+    return worldInfoGetDisk(name);
 }
 
 export async function worldInfoEdit(name, entries) {
@@ -655,13 +682,28 @@ export async function worldInfoEdit(name, entries) {
  * 官方 SillyTavern 1.19.1 的上下文直接提供 saveWorldInfo(name, data, immediately)，
  * 它会【立即写盘并刷新宿主的内存缓存】；直接调 HTTP 接口只写文件、不刷新缓存，
  * 正文 AI 会继续用旧缓存（第 12 轮排查出的「插件里看得见、正文 AI 看不到」）。
+ *
+ * 写回时沿用刚从缓存读出来的那份 data（只换 `data.entries`），保留文件里其它顶层字段；
+ * 写完让编辑器重渲染一次（面板正开着这本时才动），把面板的旧快照换成含新条目的版本，
+ * 否则玩家之后在面板里一次编辑就会用旧快照整体覆盖，插件条目被抹掉。
+ *
  * @returns {Promise<'host-cache'|'http-only'>} 实际使用的通道
  */
 export async function worldInfoSave(name, entries) {
     const host = await detectHost();
     const ctx = host.getContext?.() ?? {};
     if (typeof ctx.saveWorldInfo === 'function') {
-        await ctx.saveWorldInfo(name, { entries }, true);
+        let data = null;
+        try {
+            if (typeof ctx.loadWorldInfo === 'function') data = await ctx.loadWorldInfo(name);
+        } catch (_) { data = null; }
+        if (data && typeof data === 'object') {
+            data.entries = entries;                       // 原位换 entries，保留 data 对象身份
+            await ctx.saveWorldInfo(name, data, true);
+        } else {
+            await ctx.saveWorldInfo(name, { entries }, true);
+        }
+        try { ctx.reloadWorldInfoEditor?.(name, false); } catch (_) { /* 面板没开就算了 */ }
         return 'host-cache';
     }
     await worldInfoEdit(name, entries);
