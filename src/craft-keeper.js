@@ -26,7 +26,9 @@ import {
     CRAFT_TIME_BASE, CRAFT_TIME_QUALITY,
     CRAFT_FORMS as CRAFT_FORMS_TABLE,
     FORM_SLOT as FORM_SLOT_TABLE,
+    CRAFT_INDUSTRIES, industryOf,
 } from './craft-rules.js';
+import { LEXICON } from './lexicon_data.js';
 
 const Craft = (function () {
     'use strict';
@@ -60,6 +62,8 @@ const Craft = (function () {
 
     var TYPES = { BASIC: '基础加工', SEMI: '半成品', FINAL: '成品' };
     var GRADES = { CRIT_FAIL: '大失败', FAIL: '失败', OK: '成功', REFINE: '精益求精' };
+    /** 等级 → 罗马数字（修订版：词缀等级一律 Ⅰ–Ⅵ）。 */
+    var ROMAN_LV = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ'];
 
     // 品质 → 层级序号（普通=1 ... 神话=6），与《核心数值总表》层级/品质对照一致
     var QUALITY_ORDER = ['普通', '优良', '稀有', '史诗', '传说', '神话'];
@@ -430,6 +434,116 @@ const Craft = (function () {
 
     function isPassiveSkill(item) {
         return /被动|passive/i.test(String(item && item['类型'] || ''));
+    }
+
+    /**
+     * 定向锻造（修订版 §10.5 C）——生产技能不再是「从生产词条表选词条」，
+     * 而是每项技能**绑定一个具体词缀**：使用后，下一次对应行业 + 对应部位
+     * 制作成功时，成品必定附带该词缀。
+     *
+     * 技能的效果行形如：
+     *   使用后，下次锻造武器成功时，必定附带一条该武器词缀［Ⅲ额外固定伤害］。
+     *
+     * @returns {null|{industry:string, part:string, lexName:string, lv:number, raw:string}}
+     *          解析不出绑定词缀时返回 null（该技能按普通生产加成处理）。
+     */
+    function parseDirectedForge(item) {
+        if (!item) return null;
+        var text = '';
+        ['效果', '效果行', 'effectText', '描述', '说明'].forEach(function (k) {
+            var v = item[k];
+            if (typeof v === 'string') text += '\n' + v;
+            else if (Array.isArray(v)) v.forEach(function (x) { if (typeof x === 'string') text += '\n' + x; });
+            else if (v && typeof v === 'object') Object.keys(v).forEach(function (kk) {
+                if (typeof v[kk] === 'string') text += '\n' + v[kk];
+            });
+        });
+        var tags = '';
+        ['标签', 'tags'].forEach(function (k) {
+            var v = item[k];
+            if (typeof v === 'string') tags += ' ' + v;
+            else if (Array.isArray(v)) tags += ' ' + v.join(' ');
+        });
+        if (!text) return null;
+        // 必须真的是「定向锻造」句式，否则不认（避免把普通生产加成技能误判进来）。
+        if (!/必定附带|定向锻造/.test(text)) return null;
+
+        var industry = '';
+        CRAFT_INDUSTRIES.forEach(function (x) { if (!industry && text.indexOf(x) >= 0) industry = x; });
+        if (!industry) industry = industryOf(tags);
+
+        var part = '';
+        var pm = text.match(/部位\s*[:：]\s*(武器|防具|饰品|消耗品)/) || tags.match(/部位\s*[:：]\s*(武器|防具|饰品|消耗品)/);
+        if (pm) part = pm[1];
+        if (!part) {
+            ['武器', '防具', '饰品', '消耗品'].forEach(function (x) {
+                if (!part && text.indexOf(x) >= 0) part = x;
+            });
+        }
+
+        // 绑定的词缀：［Ⅲ额外固定伤害］（罗马数字等级，修订版口径）
+        var m = text.match(/［\s*([ⅠⅡⅢⅣⅤⅥ])\s*([^］]+?)\s*］/);
+        if (!m) return null;
+        var ROMAN = { 'Ⅰ': 1, 'Ⅱ': 2, 'Ⅲ': 3, 'Ⅳ': 4, 'Ⅴ': 5, 'Ⅵ': 6 };
+        var lv = ROMAN[m[1]] || 1;
+        var lexName = String(m[2] || '').trim();
+        if (!lexName) return null;
+        // 该词条自身的起始等级（修订版 §10.5 C：N ≥ 该词条的起始等级）。
+        var lexEntry = null;
+        for (var i = 0; i < LEXICON.length; i++) {
+            if (LEXICON[i].name === lexName) { lexEntry = LEXICON[i]; break; }
+        }
+        // 生产技能自身的品质 L：绑定等级不得高于它（修订版 §10.5 C「品质与等级」）。
+        var skillLv = qualityIndex(item['品质'] || item.quality || '');
+        return {
+            industry: industry, part: part, lexName: lexName, lv: lv, skillLv: skillLv,
+            lexLvMin: lexEntry ? (lexEntry.lvMin || 1) : 1,
+            lexKnown: !!lexEntry,
+            raw: m[0],
+        };
+    }
+
+    /**
+     * 定向锻造能否用于本次制作（修订版 §10.5 C「规则」）：
+     *  - 只对标签指定的行业与部位生效；
+     *  - 写入的等级 N 必须 ≤ 生产技能品质 L，且 N ≥ 该词条起始等级；
+     *  - 目标成品品质 L_item 必须满足 ceil(L_item/2) ≤ N ≤ L_item；
+     *  - 目标成品必须至少有 1 个词缀名额（普通武器 / 普通防具等无名额的不能触发）。
+     *
+     * @returns {{ok:boolean, reason:string}}
+     */
+    function directedForgeCheck(dirs, spec, itemQuality) {
+        if (!dirs || !dirs.length) return { ok: false, reason: '没有定向锻造' };
+        var s = normalizeSpec(spec);
+        var itemLv = qualityIndex(itemQuality || s.quality);
+        // 名额：武器 1+(L−1)、防具 2+(L−2)、饰品 1+(L−1)、消耗品 0+L。
+        // 普通防具只有 1 条基础、0 词缀；普通武器 1 基础 + 0 词缀 → 都不能触发。
+        var slot = s.slot;
+        var quota = itemLv;
+        if (slot === 'weapon' || slot === 'trinket') quota = Math.max(0, itemLv - 1);
+        else if (slot === 'armor') quota = Math.max(0, itemLv - 2);
+        if (quota < 1) return { ok: false, reason: '目标成品没有词缀名额（' + (s.quality || '') + '）' };
+
+        var slotCn = SLOT_LABEL[slot] || '';
+        for (var i = 0; i < dirs.length; i++) {
+            var d = dirs[i];
+            if (d.industry && s.industry && d.industry !== s.industry) continue;
+            if (d.part && slotCn && d.part !== slotCn) continue;
+            // 绑定等级不得超过生产技能自身品质。
+            if (d.skillLv && d.lv > d.skillLv) {
+                return { ok: false, reason: '绑定等级 ' + d.lv + ' 高于生产技能品质 ' + d.skillLv };
+            }
+            // 不得低于该词条自身的起始等级。
+            if (d.lexLvMin && d.lv < d.lexLvMin) {
+                return { ok: false, reason: '绑定等级 ' + d.lv + ' 低于词条「' + d.lexName + '」起始等级 ' + d.lexLvMin };
+            }
+            if (d.lv > itemLv) return { ok: false, reason: '绑定等级 ' + d.lv + ' 高于成品品质 ' + itemLv };
+            if (d.lv < Math.ceil(itemLv / 2)) {
+                return { ok: false, reason: '绑定等级 ' + d.lv + ' 低于成品区间下限 ' + Math.ceil(itemLv / 2) };
+            }
+            return { ok: true, reason: '定向锻造生效', dir: d };
+        }
+        return { ok: false, reason: '行业或部位不匹配' };
     }
 
     /**
@@ -958,6 +1072,16 @@ const Craft = (function () {
             '制作时间：' + (res.time && res.time.text || '未记录'),
         ];
         if (traitText) facts.push('材料特性：' + traitText);
+        // 定向锻造（修订版 §10.5 C）：生产技能绑定的词缀必须出现在成品效果行里。
+        // 工坊只出品质原型，词条由正文 AI 补全，所以这里必须明确写出来，
+        // 否则「必定附带」就落空了。
+        if (res.directedForge && res.directedForge.ok && res.directedForge.dir) {
+            var df = res.directedForge.dir;
+            facts.push('定向锻造：本次成品必须附带一条词缀［' + ROMAN_LV[df.lv] + df.lexName
+                + '］（占用成品词缀名额；成品若已有同名词条则不重复，按较高等级保留）');
+        } else if (res.directedForge && !res.directedForge.ok && res.directedForge.reason) {
+            facts.push('定向锻造：未生效（' + res.directedForge.reason + '）');
+        }
         return [line1, checkLine, facts.join('\n'), itemDigest(res.output)].filter(Boolean).join('\n');
     }
 
@@ -981,6 +1105,8 @@ const Craft = (function () {
         poolMode: poolMode,
         parseCost: parseCost,
         isPassiveSkill: isPassiveSkill,
+        parseDirectedForge: parseDirectedForge,
+        directedForgeCheck: directedForgeCheck,
         planSkills: planSkills,
         parseText: parseText,
         collectMods: collectMods,

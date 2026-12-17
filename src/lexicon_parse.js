@@ -17,12 +17,16 @@
 import { LEXICON, LEXICON_BY_ID, valueAt } from './lexicon_data.js';
 
 const LEVEL_RE = /^([1-6一二三四五六])\s*级/;
+/** 修订版（2026-12-17）：词缀等级改罗马数字 Ⅰ–Ⅵ。旧的「N级」仍要能读。 */
+const ROMAN_RE = /^([ⅠⅡⅢⅣⅤⅥ])/;
+const ROMAN_MAP = { 'Ⅰ': 1, 'Ⅱ': 2, 'Ⅲ': 3, 'Ⅳ': 4, 'Ⅴ': 5, 'Ⅵ': 6 };
 const VALUE_RE = /^(.*?)([+-])(\d+(?:\.\d+)?)$/;
 
 /** 协议里的对象 / 时机 / 持续段：不是词条，但校验要用。 */
-const TARGET_RE = /^(自身|单体敌方|敌方|友方|全体敌方|全体友方|全体|2名敌方|3名敌方|环境)$/;
-const TIMING_RE = /^(使用后|命中时|受击时|行动时|回合开始时|致死时|友方攻击时|友方受击时|下次受击时)$/;
-const DURATION_RE = /^(常驻|持续.+)$/;
+const TARGET_RE = /^(自身|单体敌方|敌方|友方|全体敌方|全体友方|全体|2名敌方|3名敌方|2名友方|环境)$/;
+const TIMING_RE = /^(使用后|命中时|受击时|行动时|回合开始时|致死时|友方攻击时|友方受击时|下次受击时|攻击时)$/;
+/** ［该次攻击］是攻击技能的持续/作用域段（修订版 §4⑤），不是词条。 */
+const DURATION_RE = /^(常驻|该次攻击|持续.+)$/;
 /** 附加类：跟本次攻击走，不是限时状态。 */
 const ATTACH_HOOKS = new Set(['flat_dmg', 'true_dmg', 'ignore_shield', 'armor_pen', 'sure_hit']);
 /** 数值段不是词条，不能记成 unknown。 */
@@ -32,6 +36,18 @@ const NUMERIC_RES = [
     /^恢复\s*\d+\s*点\s*生命$/,
     /^范围\s*[:：]\s*\d+$/,
 ];
+/**
+ * 基础条目（修订版 §1.1：写在「效果」行第一行，不算词缀）。
+ * 靠**冒号**与词缀区分：基础 `［精神检定：+3］` vs 词缀 `［精神检定+3］`。
+ * 这类段既不能当词条解析，也不能记成 unknown。
+ */
+const BASE_RES = [
+    /^攻击\s*[:：]\s*\+?\d+(?:\.\d+)?$/,
+    /^防御\s*[:：]\s*\+?\d+(?:\.\d+)?$/,
+    /^(?:HP|MP|SP)\s*[:：]\s*[+-]?\d+(?:\.\d+)?$/,
+    /^(?:力量|敏捷|体质|智力|精神)\s*检定\s*[:：]\s*[+-]?\d+(?:\.\d+)?$/,
+    /^(?:威力|消耗)\s*[:：]\s*\+?\d+(?:\.\d+)?$/,
+];
 
 export function classifySegment(raw) {
     const s = normalize(raw).replace(/^［|］$/g, '').trim();
@@ -40,6 +56,7 @@ export function classifySegment(raw) {
     if (TIMING_RE.test(s)) return { kind: 'timing', raw: s };
     if (DURATION_RE.test(s)) return { kind: 'duration', raw: s };
     if (NUMERIC_RES.some(re => re.test(s))) return { kind: 'numeric', raw: s };
+    if (BASE_RES.some(re => re.test(s))) return { kind: 'base', raw: s };
     return { kind: 'other', raw: s };
 }
 
@@ -116,6 +133,13 @@ export function parseSegment(raw, index) {
         const map = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
         lvFromText = map[lm[1]] || Number(lm[1]);
         s = s.replace(LEVEL_RE, '').trim();
+    } else {
+        // 修订版：罗马数字等级（［Ⅲ格挡］）。旧「N级」仍走上面那条。
+        const rm = s.match(ROMAN_RE);
+        if (rm) {
+            lvFromText = ROMAN_MAP[rm[1]] || null;
+            s = s.slice(rm[1].length).trim();
+        }
     }
 
     let value = null, sign = '';
@@ -207,7 +231,7 @@ function effectLinesOf(item) {
 
 function detailLine(line, index) {
     const segs = segmentsOf(line);
-    const words = [], targets = [], timings = [], durations = [], numeric = [], unknown = [];
+    const words = [], targets = [], timings = [], durations = [], numeric = [], bases = [], unknown = [];
     segs.forEach(seg => {
         const c = classifySegment(seg);
         if (!c) return;
@@ -215,13 +239,14 @@ function detailLine(line, index) {
         else if (c.kind === 'timing') timings.push(seg);
         else if (c.kind === 'duration') durations.push(seg);
         else if (c.kind === 'numeric') numeric.push(seg);
+        else if (c.kind === 'base') bases.push(seg);
         else {
             const p = parseSegment(seg, index);
             if (p) words.push(p);
             else unknown.push(seg);
         }
     });
-    return { line, segs, words, targets, timings, durations, numeric, unknown };
+    return { line, segs, words, targets, timings, durations, numeric, bases, unknown };
 }
 
 /**
@@ -238,6 +263,11 @@ export function validateItemProtocol(item, lexicon) {
     const lines = effectLinesOf(item);
     const slot = inferSlot(item);
     const isConsumable = slot === 'consumable';
+    // 修订版 §10.5：生产技能 / 材料不做战斗结构校验——它们的「效果」写的是
+    // 工坊行为或说明，不是战斗词条行，套战斗规则只会误报。
+    if (slot === 'production' || slot === 'material') {
+        return { ok: true, issues: [], lines: [], words: [] };
+    }
     const issues = [];
     const seen = {};
     const details = [];
@@ -246,17 +276,24 @@ export function validateItemProtocol(item, lexicon) {
         const d = detailLine(line, index);
         details.push(d);
         if (!d.words.length) {
+            // 纯基础条目行（修订版：基础条目写在效果第一行）不算问题。
             if (d.unknown.length) {
                 d.unknown.forEach(raw => issues.push({ code: 'unknown', line: i, raw }));
             }
             return;
         }
-        if (d.words.length > 2) {
+        // 修订版 §2：每行最多 1 个词缀（原来是 2）。
+        if (d.words.length > 1) {
             issues.push({ code: 'too_many_words', line: i, count: d.words.length });
         }
         const persistent = d.durations.indexOf('常驻') >= 0;
         const timed = d.timings.length > 0;
         const lasted = d.durations.some(x => x !== '常驻');
+        // 修订版 §4③：攻击技能的词缀行用［该次攻击］替代［行动时］，
+        // 且「省略对象段时默认继承基础倍率段的对敌数量」——两者都合法，不能误报。
+        const onThisAttack = d.durations.indexOf('该次攻击') >= 0;
+        const hasTiming = timed || onThisAttack;
+        const hasTarget = d.targets.length > 0 || onThisAttack;
         d.words.forEach(p => {
             if (seen[p.id]) {
                 issues.push({ code: 'duplicate', line: i, raw: p.raw, id: p.id });
@@ -279,10 +316,10 @@ export function validateItemProtocol(item, lexicon) {
             const isStatus = !isAttach && (e.type === 'status' || e.hook === 'dot_pct'
                 || e.hook === 'guard_shield' || e.hook === 'guard_heal');
             if (isStatus) {
-                if (!timed) issues.push({ code: 'missing_timing', line: i, raw: p.raw, id: p.id });
+                if (!hasTiming) issues.push({ code: 'missing_timing', line: i, raw: p.raw, id: p.id });
                 if (!lasted) issues.push({ code: 'missing_duration', line: i, raw: p.raw, id: p.id });
-                if (!d.targets.length) issues.push({ code: 'missing_target', line: i, raw: p.raw, id: p.id });
-            } else if (!persistent && !(timed && lasted)) {
+                if (!hasTarget) issues.push({ code: 'missing_target', line: i, raw: p.raw, id: p.id });
+            } else if (!persistent && !(hasTiming && lasted)) {
                 issues.push({ code: 'missing_persistent_or_duration', line: i, raw: p.raw, id: p.id });
             }
         });
@@ -316,6 +353,10 @@ export function inferSlot(item) {
     const type = String(item['类型'] || item.type || '');
     const tags = rawText(item, ['标签', 'tags']);
     const s = type + ' ' + tags;
+    // 修订版 §10.5：生产技能 / 半成品是独立载体，必须先判，否则会被下面的
+    // 「技能 / 材料」分支误吞（生产技能带［生产］标签，但不该进战斗面板）。
+    if (/生产/.test(type)) return 'production';
+    if (/半成品/.test(type)) return 'semi';
     if (/技能/.test(type) || /主动|被动/.test(type) || item['技能'] === true) return 'skill';
     if (/材料/.test(type)) return 'material';
     if (/消耗|药|丹|剂|卷轴|炸弹/.test(type)) return 'consumable';
@@ -326,9 +367,25 @@ export function inferSlot(item) {
 }
 
 /**
+ * 攻击技能判定（修订版 §8 / §5）：
+ * 攻击技能 = 有基础倍率描述段（1 条基础）+ L−1 条词缀；
+ * 动作技能 / 被动 = 0 基础 + L 条词缀。
+ * 判据：标签里有威力、或效果行出现百分比伤害段、或消耗写［攻击：…］。
+ */
+function isAttackSkill(item, basic) {
+    const tags = rawText(item, ['标签', 'tags']);
+    const type = String(item?.['类型'] || item?.type || '');
+    if (/被动/.test(type) || /被动/.test(tags)) return false;
+    if (/威力\s*[:：]\s*\d/.test(tags)) return true;
+    if (/［\s*攻击\s*[:：]/.test(rawText(item, ['消耗', 'cost']))) return true;
+    const lines = (basic && basic.lines) || [];
+    return lines.some(d => (d.numeric || []).some(n => /%\s*(?:物理|灼热|冰冷|锐风|磐岩|幽冥)?\s*伤害/.test(n)));
+}
+
+/**
  * 业务校验（与结构校验分开）：
- *  - 品质等级 = 总词条数（武器=1基础+(L−1)，防具=2基础+(L−2)，饰品=1基础+(L−1)，
- *    技能/道具=品质等级）；
+ *  - 基础条目数 + 词缀数 = L（武器 1+(L−1)，防具 2+(L−2)，饰品 1+(L−1)，
+ *    攻击技能 1+(L−1)，动作技能/被动/消耗品 0+L，半成品固定 1 词缀）；
  *  - 武器要有攻击，防具要有防御，饰品要有检定基础；
  *  - 被动技能只能作用自身；
  *  - 同名词条不重复。
@@ -343,20 +400,32 @@ export function validateItemBusiness(item, lexicon) {
     const slot = inferSlot(item);
     const words = basic.words || [];
     const tags = rawText(item, ['标签', 'tags']);
-    // 当前卡的原生字段把基础值写在顶层（攻击 / 防御 / 威力 / 消耗 / 检定），
-    // 不只写在标签里；业务校验不能因此误报「缺基础攻击」。
+    // 修订版：基础条目写在「效果」行第一行，靠冒号区分（［精神检定：+3］）。
+    // 标签与顶层原生字段仍要兼容——旧卡与插件自造记录还那么写。
     const direct = ['攻击', '攻击力', '防御', '防御力', '威力', '技能威力', '消耗', '检定', 'HP', 'MP', 'SP']
         .map(k => (item && item[k] != null ? k + ':' + item[k] : ''))
         .filter(Boolean).join(' ');
-    const baseText = tags + ' ' + direct;
+    const baseSegs = (basic.lines || []).reduce((a, d) => a.concat(d.bases || []), []).join(' ');
+    const baseText = tags + ' ' + direct + ' ' + baseSegs;
+
+    // 生产技能 / 材料：不占战斗词缀预算，不进战斗面板，不做词缀数校验。
+    if (slot === 'production' || slot === 'material') {
+        return { ok: issues.length === 0, issues, basic };
+    }
 
     if (level && slot && ['weapon', 'armor', 'trinket', 'skill', 'consumable'].indexOf(slot) >= 0) {
         let expected = level;
         if (slot === 'weapon' || slot === 'trinket') expected = Math.max(0, level - 1);
         if (slot === 'armor') expected = Math.max(0, level - 2);
+        // 修订版：攻击技能有 1 条基础（基础倍率描述段），词缀数 = L−1。
+        if (slot === 'skill' && isAttackSkill(item, basic)) expected = Math.max(0, level - 1);
         if (words.length !== expected) {
             issues.push({ code: 'word_count', got: words.length, want: expected, slot, quality });
         }
+    }
+    // 半成品：0 基础 + 固定 1 条词缀（无论品质）。
+    if (slot === 'semi' && words.length !== 1) {
+        issues.push({ code: 'word_count', got: words.length, want: 1, slot, quality });
     }
 
     if (slot === 'weapon' && !/攻击\s*[:：]?\s*\+?\d/.test(baseText)) {
@@ -392,7 +461,12 @@ export function parseItemProtocol(item, lexicon) {
     const lex = [];
     const unknown = [];
     const seen = {};
-    stringsOf(item).forEach(text => {
+    // 修订版 §10.5：生产技能不占战斗词缀预算、不进战斗面板。
+    // 它的「效果」写的是工坊行为（下次锻造成功时必定附带…），不是战斗词条，
+    // 绝不能被解析成战斗 lex 参与结算。材料同理（无任何词条）。
+    const slot0 = inferSlot(item);
+    const noCombatLex = slot0 === 'production' || slot0 === 'material';
+    if (!noCombatLex) stringsOf(item).forEach(text => {
         // 每行单独处理，才能把这一行的对象段带到词条上。
         // 引擎用 target 判断自身增益与敌方减益；丢了这个字段，
         // 同一个技能的「［自身］获得」会被当成给敌人的效果。

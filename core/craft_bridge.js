@@ -1,19 +1,23 @@
 /**
- * core/craft_bridge.js — 生产制作协议 · 常驻条目（静态）
+ * core/craft_bridge.js — 生产制作协议 · 遗留条目清理（2026-12-17 起不再注入）
  * ============================================================================
- * 内容来自 `src/protocols.js` 的 CRAFT_PROTOCOL（由 docs/生产制作协议.md 的当前规则摘要生成），
- * 不再依赖插件 AI 编译的词表。
+ * 背景：旧版把《生产制作协议》作为常驻世界书条目注入给正文 AI，让它按
+ * 「准备 → 检定 → 结算」自己算一遍制作。但这套流程**本来就是插件本地工坊在算**，
+ * 让正文 AI 再算一次等于双份账、两套口径。
  *
- * 与地图 / 战斗 / 物品协议同一套可插拔规则：
- *   ① 生产模块关掉 → 当场移除条目；
- *   ② 注入方式跟随 bridgeMode；
- *   ③ 删除 / 一键还原 / 完全重置 → 连带摘掉。
+ * 用户 2026-12-17 定：完全停止注入。材料 / 半成品 / 生产技能的**写法**已并入
+ * 《物品技能生成协议》§10.5（由 item_bridge 注入）；工坊的减耗 / 降 DC / 省时等加成
+ * 继续按 `docs/生产制作协议.md` 的职业、设施与生产加成表结算（插件本地，不注入）。
+ *
+ * 本模块现在只做一件事：**把玩家世界书里已经存在的那条旧条目摘掉**，
+ * 并清掉可能残留的扩展提示位。不摘的话，正文 AI 会一直读到过时协议。
+ *
+ * 保留导出名（injectCraftBridge / keepCraftBridge / isCraftBridgeEnabled / …）
+ * 是为了让旧调用点与设置页不炸；注入类接口一律变成「确保已摘除」。
  */
 import {
-    getActiveWorldbookName, worldInfoGet, worldInfoGetDisk, worldInfoSave,
-    setPrompt, clearPrompt, WOA_CRAFT_PROMPT_KEY,
+    getActiveWorldbookName, worldInfoGet, worldInfoSave, clearPrompt, WOA_CRAFT_PROMPT_KEY,
 } from './st_adapter.js';
-import { CRAFT_PROTOCOL } from '../src/protocols.js';
 
 export const CRAFT_BRIDGE_NAME = '【WOA】生产制作 · 协议';
 const LEGACY_NAMES = ['[WOA] 生产制作 · 协议'];
@@ -37,29 +41,6 @@ export function isCraftBridgeName(name) {
 
 function isOwn(e) { return !!(e && isCraftBridgeName(e.comment)); }
 
-function sameText(a, b) {
-    const n = (s) => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
-    return n(a) === n(b);
-}
-
-/** 生产模块开着 + 玩家已完成冲突条目接管，才允许静态协议生效。 */
-function enabled(settings) {
-    const m = settings && settings.modules;
-    const moduleOn = !(m && m.ITEM_CRAFT === false);
-    const takeoverDone = !!(settings && settings.takeoverActive === true);
-    return moduleOn && takeoverDone && settings.craftProtocolActive === true;
-}
-
-/** 对外暴露闸门，供设置页/测试判断“为什么没注入”。 */
-export function isCraftBridgeEnabled(settings) { return enabled(settings); }
-
-/** 静态生产制作协议；当前命定西幻固定四行业。 */
-function protocolText() {
-    return '以下为《生产制作协议》。任何锻造、炼金、烹饪、裁缝制作都必须遵守；\n'
-        + '流程与字段不在协议内，该条目在生产页不可结算。\n\n'
-        + String(CRAFT_PROTOCOL).trim();
-}
-
 async function ownEntry() {
     let name = '';
     try { name = getActiveWorldbookName(true) || ''; } catch (_) { name = ''; }
@@ -74,68 +55,7 @@ async function ownEntry() {
     return { name, key: null, entry: null, box };
 }
 
-function nextUid(box) {
-    let max = 0;
-    for (const k of Object.keys(box || {})) {
-        const e = box[k];
-        const n = Number(e && typeof e === 'object' ? e.uid : k);
-        if (Number.isFinite(n) && n > max) max = n;
-    }
-    return Math.floor(max) + 1;
-}
-
-/** 写入 / 覆盖协议条目。失败返回原因，由上层回落提示位。 */
-export async function injectCraftBridge() {
-    const text = protocolText();
-    if (!text) { lastError = '生产协议为空'; return { ok: false, reason: lastError }; }
-    try {
-        const { name, key, entry, box } = await ownEntry();
-        if (!name || !box) throw new Error('当前角色没有绑定世界书');
-        if (entry?.constant && !entry.disable && sameText(entry.content, text)) {
-            await clearPrompt(PROMPT_KEY);
-            lastWrittenName = name;
-            lastEffective = 'worldbook';
-            lastError = '';
-            return { ok: true, mode: 'worldbook', name, verified: true };
-        }
-        const obj = {};
-        for (const k of Object.keys(box)) obj[k] = box[k];
-        const useKey = key != null ? key : String(Math.max(-1, ...Object.keys(box).filter(k => /^\d+$/.test(k)).map(Number)) + 1);
-        obj[useKey] = {
-            ...(entry || {}),
-            uid: entry && Number.isFinite(Number(entry.uid)) ? Number(entry.uid) : nextUid(box),
-            key: ['WOA', '生产', '协议'],
-            keysecondary: [],
-            comment: CRAFT_BRIDGE_NAME,
-            content: text,
-            constant: true,
-            selective: false,
-            disable: false,
-            position: 0,
-            depth: 0,
-            order: 104,
-            probability: 100,
-            useProbability: false,
-        };
-        await worldInfoSave(name, obj);
-        let ok = false;
-        try {
-            const back = await worldInfoGetDisk(name);
-            const b2 = (back && (back.entries || back)) || {};
-            ok = Object.keys(b2).some(k => isOwn(b2[k]) && !b2[k].disable && b2[k].constant && sameText(b2[k].content, text));
-        } catch (_) { ok = false; }
-        await clearPrompt(PROMPT_KEY);
-        lastWrittenName = name;
-        lastEffective = 'worldbook';
-        lastError = ok ? '' : '写入后读回核对不到（宿主缓存可能未刷新）';
-        return { ok: true, mode: 'worldbook', name, verified: ok };
-    } catch (e) {
-        lastError = String(e && e.message || e);
-        return { ok: false, reason: lastError };
-    }
-}
-
-/** 把我们自己那条从世界书摘掉（不碰提示位）。 */
+/** 把我们自己那条从世界书摘掉（不碰任何原生条目）。 */
 async function removeOwnEntry() {
     try {
         const { name, key, box } = await ownEntry();
@@ -147,6 +67,20 @@ async function removeOwnEntry() {
     } catch (_) { return false; }
 }
 
+/** 生产协议已停止注入：闸门恒为 false。保留给旧调用点与测试。 */
+export function isCraftBridgeEnabled() { return false; }
+
+/** 旧接口：不再注入，只确保已摘除。 */
+export async function injectCraftBridge() {
+    const removed = await removeOwnEntry();
+    try { await clearPrompt(PROMPT_KEY); } catch (_) { /* noop */ }
+    lastEffective = 'off';
+    lastWrittenName = null;
+    lastError = '';
+    return { ok: true, mode: 'off', removed, deprecated: true };
+}
+
+/** 摘掉遗留的世界书条目 + 清掉残留提示位。 */
 export async function removeCraftBridge() {
     const removed = await removeOwnEntry();
     try { await clearPrompt(PROMPT_KEY); } catch (_) { /* noop */ }
@@ -157,48 +91,22 @@ export async function removeCraftBridge() {
 
 /**
  * 每轮维护一次（由 bridge_entry.keepBridge 调用）。
- * @param {object} settings 插件设置
- * @param {object} opts { preferPrompt:boolean } 玩家选了「扩展提示位」时不再写世界书
+ * 现在恒等于「确保已摘除」——每轮都核对一次，条目被玩家手工恢复也能再摘掉。
  */
-export async function keepCraftBridge(settings, opts) {
-    opts = opts || {};
-    if (!enabled(settings)) { await removeCraftBridge(); return 'off'; }
-    const text = protocolText();
-    if (!text) { await removeCraftBridge(); return 'off'; }   // 静态协议为空才移除，正常不会发生
-
-    const preferPrompt = opts.preferPrompt === true;
-    let bound = '';
-    if (!preferPrompt) {
-        try { bound = getActiveWorldbookName(true) || ''; } catch (_) { bound = ''; }
-    }
-    if (!bound) {
-        // 玩家显式选了提示位：照常搬过去。否则只是名字暂时解析不出来——已写过世界书就先保持原状。
-        if (!preferPrompt && lastWrittenName) {
-            lastEffective = 'worldbook';
-            return 'worldbook';
-        }
-        await removeOwnEntry();
-        try { await setPrompt(PROMPT_KEY, text); } catch (_) { /* noop */ }
-        lastEffective = 'prompt';
-        lastWrittenName = null;
-        return 'prompt';
-    }
-    const r = await injectCraftBridge();
-    if (r.ok && r.verified) return 'worldbook';
-    // 写不进去：摘掉旧条目 + 改走提示位，绝不留下过期协议
-    await removeOwnEntry();
-    try { await setPrompt(PROMPT_KEY, text); } catch (_) { /* noop */ }
-    lastEffective = 'prompt';
-    return 'prompt';
+export async function keepCraftBridge() {
+    const removed = await removeCraftBridge();
+    return removed.removed ? 'removed' : 'off';
 }
 
 export function getCraftBridgeInfo() {
     return {
         name: CRAFT_BRIDGE_NAME,
-        effective: lastEffective,
-        worldbook: lastWrittenName,
+        effective: 'off',
+        worldbook: null,
         lastError,
-        hasProtocol: !!protocolText(),
+        hasProtocol: false,
+        deprecated: true,
+        note: '生产协议已停止注入（2026-12-17）；写法见物品协议 §10.5，结算由插件本地工坊做',
     };
 }
 

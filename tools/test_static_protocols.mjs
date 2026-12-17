@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ITEM_PROTOCOL, CRAFT_PROTOCOL, PROTOCOL_VERSION } from '../src/protocols.js';
+import { ITEM_PROTOCOL, PROTOCOL_VERSION } from '../src/protocols.js';
 import { getFixedPack, FIVE_ATTRS, TEMPLATE_NAME } from '../src/rules.js';
 import { parseItemProtocol, validateItemProtocol } from '../src/lexicon_parse.js';
 import { getItemBridgeInfo, isItemBridgeEnabled } from '../core/item_bridge.js';
@@ -17,21 +17,20 @@ ok(ITEM_PROTOCOL.startsWith('<物品技能生成协议>'), '协议头正确');
 ok(ITEM_PROTOCOL.includes('力量、敏捷、体质、智力、精神'), '五维固定为命定西幻');
 ok(!ITEM_PROTOCOL.includes('｛属性一｝'), '不再有属性占位符');
 ok(!ITEM_PROTOCOL.includes('属性名用本世界原词'), '不再要求本世界原词');
-ok(ITEM_PROTOCOL.includes('［N级力量检定+］'), '检定词缀示例是具体属性');
-ok(ITEM_PROTOCOL.includes('属性词条（写绝对值，不带等级）'), '装备/被动属性写绝对值');
-ok(ITEM_PROTOCOL.includes('装备不得携带坚固'), '坚固不再作为装备属性');
+ok(ITEM_PROTOCOL.includes('［N力量检定+］'), '检定词缀示例是具体属性（修订版不带「级」）');
+ok(ITEM_PROTOCOL.includes('词缀等级一律用罗马数字 Ⅰ–Ⅵ 书写'), '词缀等级用罗马数字（修订版）');
+ok(ITEM_PROTOCOL.includes('基础条目：必须写在战斗载体「效果」行的第一行'), '基础条目写在效果第一行（修订版）');
+ok(ITEM_PROTOCOL.includes('每行最多 1 个词缀'), '每行最多 1 个词缀（修订版）');
+ok(ITEM_PROTOCOL.includes('装备不得携带坚固') || ITEM_PROTOCOL.includes('坚固（技能，装备禁带）'), '坚固不再作为装备属性');
+ok(ITEM_PROTOCOL.includes('生产制作体系') && ITEM_PROTOCOL.includes('定向锻造'), '生产体系已并入 §10.5');
 ok(ITEM_PROTOCOL.length > 10000, '注入段足够完整', ITEM_PROTOCOL.length);
 
-console.log('[2] 生产协议');
-ok(CRAFT_PROTOCOL.startsWith('<生产制作协议>'), '协议头正确');
-ok(CRAFT_PROTOCOL.includes('锻造') && CRAFT_PROTOCOL.includes('炼金') && CRAFT_PROTOCOL.includes('烹饪') && CRAFT_PROTOCOL.includes('裁缝'), '四行业齐全');
-ok(CRAFT_PROTOCOL.includes('普通 6 / 优良 10 / 稀有 16 / 史诗 22 / 传说 30 / 神话 40'), 'DC 基准齐全');
-ok(CRAFT_PROTOCOL.includes('插件只给品质原型'), '产出边界写清');
-ok(CRAFT_PROTOCOL.includes('生产技能必须同时带'), '生产技能双标签约束');
-ok(CRAFT_PROTOCOL.includes('叙事必须带') && CRAFT_PROTOCOL.includes('消耗材料')
-    && CRAFT_PROTOCOL.includes('获得经验') && CRAFT_PROTOCOL.includes('制作时间'),
-    '叙事材料/经验/时间约束');
-ok(CRAFT_PROTOCOL.length > 800, '生产协议不是空壳', CRAFT_PROTOCOL.length);
+console.log('[2] 生产协议（已停止注入）');
+ok(!('CRAFT_PROTOCOL' in await import('../src/protocols.js')), '不再导出 CRAFT_PROTOCOL');
+ok(getCraftBridgeInfo().hasProtocol === false, '生产协议不再注入');
+ok(getCraftBridgeInfo().deprecated === true, '生产协议标记为已停用');
+ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, craftProtocolActive: true }) === false,
+    '旧开关不再让生产协议生效');
 
 console.log('[3] 固定规则与桥接状态');
 const pack = getFixedPack();
@@ -40,17 +39,11 @@ ok(pack.attrs.join('/') === FIVE_ATTRS.join('/'), 'pack.attrs 与五维一致');
 ok(pack.attrRoles.str === '力量' && pack.attrRoles.spi === '精神', 'attrRoles 固定');
 ok(pack.qualities.length === 6, '六档品质', pack.qualities.map(q => q.name));
 ok(TEMPLATE_NAME === '命定西幻', '模板名正确');
-ok(PROTOCOL_VERSION === '2026-12-13', '协议版本日期');
+ok(PROTOCOL_VERSION === '2026-12-17', '协议版本日期');
 ok(getItemBridgeInfo().hasProtocol === true, '物品协议可注入');
-ok(getCraftBridgeInfo().hasProtocol === true, '生产协议可注入');
 ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true } }) === false, '没接管时物品协议不生效');
-ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true } }) === false, '没接管时生产协议不生效');
 ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, itemProtocolActive: true }) === false, '只开物品开关但没接管也不生效');
-ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, craftProtocolActive: true }) === false, '只开生产开关但没接管也不生效');
 ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, itemProtocolActive: true }) === true, '接管后物品协议生效');
-ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, craftProtocolActive: true }) === true, '接管后生产协议生效');
-ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, craftProtocolActive: true }) === false, '只开生产不会误开物品协议');
-ok(isCraftBridgeEnabled({ modules: { ITEM_CRAFT: true }, takeoverActive: true, itemProtocolActive: true }) === false, '只开物品不会误开生产协议');
 ok(isItemBridgeEnabled({ modules: { ITEM_CRAFT: false }, takeoverActive: true, itemProtocolActive: true }) === false, '模块关闭时物品协议不生效');
 
 console.log('[4] 真实正文 AI 输出回放');
@@ -77,9 +70,7 @@ const inject = itemDoc.match(/```text\r?\n(<物品技能生成协议>[\s\S]*?<\/
 ok(!!inject, '文档里仍有注入段');
 ok(inject && inject[1] === ITEM_PROTOCOL, 'src/protocols.js 与文档注入段一致（改文档后要跑 build:protocols）');
 const craftDoc = fs.readFileSync(new URL('../docs/生产制作协议.md', import.meta.url), 'utf8');
-const craftInject = craftDoc.match(/```text\r?\n(<生产制作协议>[\s\S]*?<\/生产制作协议>)\r?\n```/);
-ok(!!craftInject, '生产文档里仍有注入段');
-ok(craftInject && craftInject[1] === CRAFT_PROTOCOL, 'src/protocols.js 与生产文档注入段一致（改文档后要跑 build:protocols）');
+ok(craftDoc.length > 1000, '生产文档仍保留作工坊本地规则参考');
 
 console.log(`\n静态协议：${pass} 通过 / ${fail} 失败`);
 if (fail) process.exit(1);

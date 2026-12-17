@@ -294,11 +294,21 @@ function buildContext(statData, useSkills) {
     const sources = baseSources.concat(profession.sources || [], scene.sources || [], plan.sources || []);
     const mods = Craft.collectMods(sources, { attrs: Object.keys(attrs) });
 
+    // 定向锻造（修订版 §10.5 C）：从本轮实际启用的生产技能里解析绑定的词缀。
+    // 只认玩家勾选/被动的技能——没启用的技能不该隔空生效。
+    const dirs = [];
+    (plan.sources || []).forEach(src => {
+        if (!src || src.bucket !== 'skill' || !src.item) return;
+        const d = Craft.parseDirectedForge(src.item);
+        if (d) dirs.push(Object.assign({ skill: src.name }, d));
+    });
+
     return {
         attrs, tier, level: hero.level || 1,
         hp: hero.hpMax || pools.hp, mp: hero.mpMax || pools.mp, sp: hero.spMax || pools.sp,
         pools, hero: heroObj, skills, plan, sources, mods, buckets, items,
         profession, scene, sceneAdvantage: !!scene.advantage,
+        directedForges: dirs,
     };
 }
 
@@ -482,6 +492,10 @@ export async function craftNow(o = {}) {
     res.skillPlan = ctx.plan;
     res.profession = (ctx.profession && ctx.profession.entries) || [];
     res.scene = ctx.scene || { labels: [], advantage: false };
+    // 定向锻造：成功才生效（协议：制作失败不消耗，保留到下一次对应成功制作）。
+    if (res.ok && ctx.directedForges && ctx.directedForges.length) {
+        res.directedForge = Craft.directedForgeCheck(ctx.directedForges, spec, res.quality);
+    }
 
     if (o.dryRun) {
         res.promptLine = Craft.promptLine(res);

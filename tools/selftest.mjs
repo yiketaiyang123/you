@@ -1431,8 +1431,8 @@ test('桥接注入稳定性（2026-12-16 排查）：读写同源、原位改缓
     assert.ok(!/ctx\.saveWorldInfo\(name, \{ entries \}, true\);\s*\n\s*return 'host-cache'/.test(adapter),
         '不得无条件塞一个全新的 { entries }');
     assert.ok(adapter.includes('reloadWorldInfoEditor'), '写完要刷新世界书编辑器，否则面板仍是旧快照');
-    // ③ 核对仍然读磁盘
-    for (const f of ['core/bridge_entry.js', 'core/combat_bridge.js', 'core/item_bridge.js', 'core/craft_bridge.js']) {
+    // ③ 核对仍然读磁盘（生产协议已停止注入，不再写盘，故不在此列）
+    for (const f of ['core/bridge_entry.js', 'core/combat_bridge.js', 'core/item_bridge.js']) {
         assert.ok(readText(f).includes('worldInfoGetDisk('), f + ' 的写入核对必须读磁盘');
     }
     // ④ 名字抖动：只有两边都取到且不同才算换书；取不到时不得把协议从世界书搬到提示位
@@ -1441,11 +1441,18 @@ test('桥接注入稳定性（2026-12-16 排查）：读写同源、原位改缓
     assert.ok(bridge.includes('export function queueBridgeTask'), '缺少桥接写盘串行队列');
     assert.ok(bridge.includes('resetCombatBridgeCache') && bridge.includes('resetItemBridgeCache') && bridge.includes('resetCraftBridgeCache'),
         '切换聊天要连带清掉三条子协议的缓存');
-    for (const f of ['core/combat_bridge.js', 'core/item_bridge.js', 'core/craft_bridge.js']) {
+    for (const f of ['core/combat_bridge.js', 'core/item_bridge.js']) {
         const t = readText(f);
         assert.ok(t.includes('!preferPrompt && lastWrittenName'), f + ' 名字取不到时不得把协议搬去提示位');
         assert.ok(t.includes('export function reset') , f + ' 缺少缓存重置函数');
     }
+    // ④之二、生产协议已停止注入（2026-12-17）：只做遗留条目清理，不得再写入世界书。
+    const craft = readText('core/craft_bridge.js');
+    assert.ok(craft.includes('已停止注入'), 'craft_bridge 应说明已停止注入');
+    assert.ok(!/worldInfoSave\(name, obj\);[\s\S]{0,200}comment: CRAFT_BRIDGE_NAME/.test(craft),
+        'craft_bridge 不得再写入生产协议条目');
+    assert.ok(craft.includes('isCraftBridgeEnabled() { return false; }'), '生产协议闸门必须恒为 false');
+    assert.ok(bridge.includes('await keepCraftBridge();'), '每轮仍要清理遗留的生产协议条目');
     // ⑤ 设置页的直接写盘动作必须排进同一条队列（四条协议共用一本世界书）
     const view = readText('ui/settings_view.js');
     assert.ok(view.includes('queueBridgeTask'), '设置页写世界书必须走串行队列');

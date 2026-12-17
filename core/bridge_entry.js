@@ -193,9 +193,10 @@ async function maintainBridges(settings) {
         const st = settings || getActiveSettings();
         // 战斗协议跟随玩家选的注入方式：提示位模式下不再往世界书写条目
         await keepCombatBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
-        // 物品/技能与生产各占一条独立静态协议
+        // 物品/技能一条独立静态协议；生产协议已停止注入（2026-12-17），
+        // 这里只确保玩家世界书里遗留的那条被摘掉。
         await keepItemBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
-        await keepCraftBridge(st, { preferPrompt: bridgeMode !== 'worldbook' });
+        await keepCraftBridge();
     } catch (e) { console.warn('[WOA] 常驻协议维护失败', e); }
 
     if (settings?.modules?.MAP_EXPLORE === false) {
