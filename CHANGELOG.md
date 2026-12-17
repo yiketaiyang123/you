@@ -7,6 +7,7 @@
 - **战斗引擎适配修订版**（`src/lexicon_parse.js`）：`LEVEL_RE` 增认罗马数字（旧「N级」仍可读）；`TARGET_RE` 增 `2名友方`、`TIMING_RE` 增 `攻击时`、`DURATION_RE` 增 `该次攻击`；基础条目按 `［属性检定：+N］`（带冒号）识别，不再误记成 `unknown`；结构校验改每行最多 1 词缀；攻击技能词缀数按 L−1 计；新增 `semi`（半成品，固定 1 词缀）与 `production`（生产技能，不进战斗面板、不解析成战斗词条）两类载体；攻击技能省略对象段 / 用［该次攻击］替代时机不再误报。
 - **工坊适配修订版**（`src/craft-keeper.js` + `core/craft_link.js`）：生产技能改为「定向锻造」——`parseDirectedForge()` 从效果行解析绑定的词缀，`directedForgeCheck()` 校验行业 / 部位 / 成品名额 / 等级区间（≤ 技能品质、≥ 词条起始等级、ceil(L/2)≤N≤L）；生效时把「本次成品必须附带［N词条名］」写进注入给正文 AI 的原型说明；制作失败不消耗。
 - 同步 `tools/build_protocols.mjs` / `check_docs.mjs` / `test_static_protocols.mjs` / `selftest.mjs`（89 项全绿）。
+- **地图与空间桥接协议默认稿改为逐字注入**：去掉注入时自动追加的 `<Slow_Mode_Alias>` 段，默认协议正文与 `prompts/source/worldbook_bridge.txt` 完全一致（内置稿本身此前已与用户给的文本逐字相同，差异只在代码追加的那段）。设置页保存协议时若内容与内置默认一致，不再标成自定义稿（防止把旧默认冻结、挡住后续升级）。
 
 ## v2.23.1（2026-12-16）
 

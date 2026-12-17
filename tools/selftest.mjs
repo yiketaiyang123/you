@@ -475,7 +475,13 @@ test('桥接协议是用户 4.0 修改版：含 MAP_SIGNAL 与 <空间状态参�
     assert.ok(b.includes('<空间状态参考>'), '用户版协议以 <空间状态参考> 为唯一数据引用');
     assert.ok(b.includes('纯净叙事'));
     assert.ok(b.includes('重访'));
-    assert.ok(b.includes('<Slow_Mode_Alias>'), '慢速模式的同义标签需要补一句说明');
+    // 默认注入必须与 source 注入段逐字一致：不再自动追加 <Slow_Mode_Alias> 之类的段落。
+    const srcPrompt = readText('prompts/source/worldbook_bridge.txt')
+        .match(/<<<PROMPT>>>\r?\n([\s\S]*?)\r?\n<<<PROMPT_END>>>/);
+    assert.ok(srcPrompt, 'source 里要有 PROMPT 注入段');
+    assert.equal(b.replace(/\r\n/g, '\n').trim(), srcPrompt[1].replace(/\r\n/g, '\n').trim(),
+        '默认注入协议必须与 source 注入段逐字一致（不得自动追加段落）');
+    assert.ok(!b.includes('<Slow_Mode_Alias>'), '不再自动追加慢速模式别名段');
     assert.ok(!b.includes('<ENTRY_SIGNAL_COORDINATE>'));
     assert.ok(!b.includes('{{'));
     const meta = readText('prompts/source/worldbook_bridge.txt').split('<<<END_META>>>')[0];

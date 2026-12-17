@@ -969,9 +969,16 @@ function bridgeModal() {
             { label: '取消', cls: '' },
             { label: '保存', cls: 'primary', onClick: async (ov) => {
                 const v = String(ov.querySelector('#wx-bridge-text')?.value ?? '');
-                // 明确标记为「玩家编辑稿」：只有打了这个标记，正文才会用编辑稿而不是内置稿。
-                // 否则插件升级后会被判成「旧的内置稿」而迁移走（手机端卡在旧版就是这么来的）。
-                await save({ bridgeText: v, bridgeTextCustom: true }, '内容已保存 · 请点击「重新注入」使其生效');
+                // 没改动就点保存时不要把当前内置稿冻结成「编辑稿」：
+                // 一旦标成 custom，后续内置协议升级会被它一直盖住（手机端停在旧协议就是这来源）。
+                const norm = (x) => String(x ?? '').replace(/\r\n/g, '\n').trim();
+                const def = getBridgeText({ ...s, bridgeText: '', bridgeTextCustom: false });
+                if (norm(v) === norm(def)) {
+                    await save({ bridgeText: '', bridgeTextCustom: false }, '内容与内置默认一致 · 按默认版本保存 · 请点击「重新注入」使其生效');
+                } else {
+                    // 明确标记为「玩家编辑稿」：只有打了这个标记，正文才会用编辑稿而不是内置稿。
+                    await save({ bridgeText: v, bridgeTextCustom: true }, '内容已保存 · 请点击「重新注入」使其生效');
+                }
             } },
         ],
     });
