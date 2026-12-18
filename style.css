@@ -2016,7 +2016,7 @@ button.woa-root.woa-battlecard {
 button.woa-battlecard.fighting {--bc-glow:#974412}
 button.woa-battlecard.win {--bc-glow:#236354;--bc-edge:#c6a668}
 button.woa-battlecard.lose {--bc-glow:#663253;--bc-edge:#b38990;--bc-gold:#ffc8ac}
-button.woa-battlecard.escape {--bc-glow:#335880;--bc-edge:#82a6bf;--bc-gold:#c8e3ff}
+button.woa-battlecard.escape, button.woa-battlecard.fled {--bc-glow:#335880;--bc-edge:#82a6bf;--bc-gold:#c8e3ff}
 .woa-battlecard::before,.woa-battlecard::after,.woa-bc-scene {
     content:""; position:absolute; pointer-events:none; z-index:-1; inset:4px;
 }
@@ -2053,9 +2053,13 @@ button.woa-battlecard.escape {--bc-glow:#335880;--bc-edge:#82a6bf;--bc-gold:#c8e
 .woa-bc-foes>span {overflow-wrap:anywhere;min-width:0}
 .woa-bc-foes>span::before {content:"◆";font-size:8px;margin-right:5px;vertical-align:2px;color:var(--bc-gold)}
 .woa-bc-foes small {color:var(--bc-gold);font:600 12px Georgia}
-button.woa-battlecard:hover {box-shadow:inset 0 0 20px #ffbb5826,0 4px 18px #0006;border-color:var(--bc-gold)}
+button.woa-battlecard:not(:disabled):hover {box-shadow:inset 0 0 20px #ffbb5826,0 4px 18px #0006;border-color:var(--bc-gold)}
 button.woa-battlecard:focus-visible {outline:2px solid var(--bc-gold);outline-offset:2px}
-button.woa-battlecard:active {transform:scale(.99)}
+button.woa-battlecard:not(:disabled):active {transform:scale(.99)}
+button.woa-battlecard:disabled {cursor:default;opacity:.84}
+button.woa-battlecard:disabled .woa-bc-go {
+    background:rgba(12,18,27,.62);color:#d5e1ec;outline-color:#82a6bf88;
+}
 @media(prefers-reduced-motion:no-preference) {
     .woa-battlecard.pending::after {animation:woa-letter-light 6s ease-in-out infinite}
     .woa-battlecard.pending .woa-bc-crest circle:first-child {animation:woa-seal 36s linear infinite;transform-origin:center}

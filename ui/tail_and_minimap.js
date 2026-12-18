@@ -14,7 +14,7 @@
  *  - 动态文本一律 esc() 转义，防止 AI 输出里的 HTML 注入。
  */
 
-import { getLastCharacterMessageElement, sendUserMessage } from '../core/st_adapter.js';
+import { getLastCharacterMessageElement, getMessageElementById, sendUserMessage } from '../core/st_adapter.js';
 import { loadMap } from '../core/storage_manager.js';
 import { normalizeState, getViewModel, placeNameOf } from '../core/state_machine.js';
 import { getPendingEncounter } from '../core/battle_signal.js';
@@ -41,26 +41,121 @@ export function initTailAndMinimap(d) {
 import {waypost} from './atlas.js';
 let lastLocation='',lastChat='',lastTail;
 
+function isAiMessage(m) {
+    return !!(m && !m.is_user && !m.is_system && typeof m.mes === 'string');
+}
+
+function lastAssistantIndex(chat) {
+    if (!Array.isArray(chat)) return -1;
+    for (let i = chat.length - 1; i >= 0; i--) if (isAiMessage(chat[i])) return i;
+    return -1;
+}
+
+function hasSignalText(m, raw) {
+    return isAiMessage(m) && (!raw || m.mes.includes(raw));
+}
+
 /**
- * 交战牌：挂在正文末尾、路牌之上（v2.3 / P1-5）。
- *
- * 只在「正文 AI 给了 BATTLE_SIGNAL」时出现，点一下进战斗准备阶段。
- * 设计取向：不要做成提示条 —— 它是一张战书。暗红底 + 赤金描边 + 流光，
- * 与路牌（信息条）在视觉上必须一眼可分。
+ * 找这场待战的触发楼层。
+ *  - 存档里有 floor / sendDate 时优先核对原楼层；
+ *  - 更早的楼层被删导致下标位移时，用信号原文 / 发送时间重新定位；
+ *  - 旧存档没有楼层锚点时先按信号原文找；连原文都没有才退回最后一条 AI 消息（升级兼容）。
+ * 找不到就返回 -1：触发楼层已删或被改掉时宁可不出牌，也不挂到别的楼层上。
  */
-export function buildBattleCardHtml(p, board) {
+export function resolveBattleTriggerFloor(rec, chat) {
+    if (!rec || !Array.isArray(chat) || !chat.length) return -1;
+    const raw = String(rec.raw || '');
+    const stored = Number.isInteger(rec.floor) && rec.floor >= 0 ? rec.floor : -1;
+    const date = rec.sendDate ?? null;
+    if (stored < 0 && date == null) {
+        // 旧存档没有楼层锚点：有信号原文就按原文找；连原文都没有才退回最后一条 AI。
+        if (raw) {
+            for (let i = chat.length - 1; i >= 0; i--) if (hasSignalText(chat[i], raw)) return i;
+        }
+        return lastAssistantIndex(chat);
+    }
+
+    if (stored >= 0 && stored < chat.length) {
+        const m = chat[stored];
+        // 原文还在：即使 swipe 换了发送时间，也认这是原来的那一楼。
+        if (hasSignalText(m, raw) && (raw || date == null || m.send_date === date)) return stored;
+    }
+    if (raw) {
+        const matches = [];
+        for (let i = 0; i < chat.length; i++) if (hasSignalText(chat[i], raw)) matches.push(i);
+        if (matches.length) {
+            if (date != null) {
+                const byDate = matches.find(i => chat[i].send_date === date);
+                if (byDate != null) return byDate;
+            }
+            return matches[matches.length - 1];
+        }
+    }
+    if (date != null) {
+        for (let i = 0; i < chat.length; i++) {
+            if (isAiMessage(chat[i]) && chat[i].send_date === date) return i;
+        }
+    }
+    if (!raw && date == null && stored >= 0 && stored < chat.length && isAiMessage(chat[stored])) return stored;
+    return -1;
+}
+
+/**
+ * 算出当前该画什么牌、画在哪一楼层。
+ *  - 战果牌（战报）仍挂在最后一条 AI 消息（不要求固定）；
+ *  - 待战 / 战斗中钉在触发楼层；
+ *  - 待战楼层之后只要还有消息，牌面就切成不可点击的「逃跑」。
+ */
+export function resolveBattleCardView(board, pending, chat) {
+    const list = Array.isArray(chat) ? chat : [];
+    if (board && board.kind === 'result') {
+        return { html: buildBattleCardHtml(null, board), hostIndex: -1, useLastHost: true, fled: false };
+    }
+    if (board && board.kind === 'fighting') {
+        const floor = resolveBattleTriggerFloor(board, list);
+        return {
+            html: floor >= 0 ? buildBattleCardHtml(null, board) : '',
+            hostIndex: floor,
+            useLastHost: false,
+            fled: false,
+        };
+    }
+    if (!pending || !Array.isArray(pending.enemies) || !pending.enemies.length) {
+        return { html: '', hostIndex: -1, useLastHost: false, fled: false };
+    }
+    const floor = resolveBattleTriggerFloor(pending, list);
+    const fled = floor >= 0 && list.length - 1 > floor;
+    return {
+        html: floor >= 0 ? buildBattleCardHtml(pending, null, { fled }) : '',
+        hostIndex: floor,
+        useLastHost: false,
+        fled,
+    };
+}
+
+/**
+ * 交战牌：固定挂在触发 BATTLE_SIGNAL 的那一层，不跟新楼层走。
+ * 只在「正文 AI 给了 BATTLE_SIGNAL」时出现，点一下进战斗准备阶段。
+ * 牌后已有回复时切成「逃跑」（原生 disabled，不可点）。
+ */
+export function buildBattleCardHtml(p, board, opts = {}) {
     const report = board?.kind === 'result', fighting = board?.kind === 'fighting';
+    const fled = !report && !fighting && !!opts?.fled;
     const units = (report || fighting ? board : p)?.enemies;
     const foes = Array.isArray(units) ? units.filter(Boolean) : [];
     if (!report && !fighting && !foes.length) return '';
-    const mode = report ? (board.escaped ? 'escape' : board.win ? 'win' : 'lose') : fighting ? 'fighting' : 'pending';
+    const mode = report ? (board.escaped ? 'escape' : board.win ? 'win' : 'lose')
+        : fighting ? 'fighting' : fled ? 'fled' : 'pending';
     const title = report ? board.outcome || (board.escaped ? '已脱离战斗' : board.win ? '战斗胜利' : '战斗失败')
-        : fighting ? (board.over ? '战斗待结算' : '战斗进行中') : '战斗一触即发';
-    const action = report ? '查看战报' : fighting ? (board.over ? '返回结算' : '继续战斗') : '进入战斗';
-    const label = report ? '战果' : fighting ? '交战' : foes.some(e => e.boss) ? '首领遭遇' : '敌袭';
+        : fighting ? (board.over ? '战斗待结算' : '战斗进行中') : fled ? '已逃跑' : '战斗一触即发';
+    const action = report ? '查看战报' : fighting ? (board.over ? '返回结算' : '继续战斗') : fled ? '无法进入' : '进入战斗';
+    const label = report ? '战果' : fighting ? '交战' : fled ? '逃跑' : foes.some(e => e.boss) ? '首领遭遇' : '敌袭';
     const names = foes.slice(0,3).map(e => '<span>' + esc(e.name) + ' <small>Lv.' + esc(e.level ?? 1) + '</small></span>').join('');
     return '<button type="button" class="woa-root woa-battlecard ' + mode + '" ' +
-        (report ? 'data-woa-action="battle-report"' : 'data-woa-action="battle-prep"') + '>' +
+        (report ? 'data-woa-action="battle-report"'
+            : fled ? 'data-woa-action="battle-fled"'
+                : 'data-woa-action="battle-prep"') +
+        (fled ? ' disabled aria-disabled="true"' : '') + '>' +
         '<span class="woa-bc-scene" aria-hidden="true"></span>' +
         '<svg aria-hidden="true" class="woa-bc-crest" viewBox="0 0 100 100" fill="none" stroke="currentColor">' +
         '<circle cx="50" cy="50" r="40" stroke-dasharray="1 3.189" stroke-width="4"/>' +
@@ -71,17 +166,37 @@ export function buildBattleCardHtml(p, board) {
         '<path fill="#ff7542" d="M50 42 57 50 50 58 43 50Z"/></svg>' +
         '<span class="woa-bc-main"><span class="woa-bc-kicker">' + label + (foes.length ? '　·　敌方 ' + foes.length + ' 名' : '') +
         '</span><span class="woa-bc-title">' + esc(title) + '</span></span>' +
-        '<span class="woa-bc-go">' + action + '<span aria-hidden="true"> ›</span></span>' +
+        '<span class="woa-bc-go">' + action + (fled ? '' : '<span aria-hidden="true"> ›</span>') + '</span>' +
         (names ? '<span class="woa-bc-foes">' + names + (foes.length > 3 ? '<span>另 ' + (foes.length-3) + ' 名</span>' : '') + '</span>' : '') +
         '</button>';
 }
 
-let activeCard, cardMarkup, cardChat, revision = 0;
-function mountCard(host, chat) {
-    const html = host ? buildBattleCardHtml(getPendingEncounter(), deps.battleBoard?.()) : '';
+let activeCard, cardMarkup = '', cardChat = '', revision = 0;
+
+function chatArray() {
+    const ctx = deps?.getCtx?.() ?? {};
+    return Array.isArray(ctx.chat) ? ctx.chat : [];
+}
+
+function cardViewNow() {
+    let board = null;
+    try { board = deps?.battleBoard?.() ?? null; } catch (_) { board = null; }
+    return resolveBattleCardView(board, getPendingEncounter(), chatArray());
+}
+
+function hostForView(view, lastHost) {
+    if (!view || !view.html) return null;
+    if (view.useLastHost) return lastHost;
+    return view.hostIndex >= 0 ? getMessageElementById(view.hostIndex) : null;
+}
+
+function mountCard(view, lastHost, chat) {
+    const host = hostForView(view, lastHost);
+    const html = host ? view.html : '';
     if (activeCard && (activeCard.parentNode !== host || html !== cardMarkup || chat !== cardChat)) {
         activeCard.remove();
         activeCard = null;
+        cardMarkup = '';
     }
     if (!html || activeCard) return;
     const wrap = document.createElement('div');
@@ -98,7 +213,7 @@ export async function renderTail() {
     const ticket = ++revision;
     const host = getLastCharacterMessageElement();
     const scope = deps.getCtx?.()?.chatId;
-    try { mountCard(host, scope); } catch (e) { console.warn('[WOA] 战牌渲染失败', e); }
+    try { mountCard(cardViewNow(), host, scope); } catch (e) { console.warn('[WOA] 战牌渲染失败', e); }
     if (!host) return;
     try {
         const state = normalizeState(await deps.getState());
@@ -152,16 +267,16 @@ export async function refreshMinimap(force = false) {
 function onGlobalClick(e) {
     const card = e.target?.closest?.('.woa-battlecard');
     if (card) {
-        if (card !== activeCard || cardChat !== deps.getCtx?.()?.chatId ||
-            card.parentNode !== getLastCharacterMessageElement() || card.disabled) return;
-        if (cardMarkup !== buildBattleCardHtml(getPendingEncounter(), deps.battleBoard?.())) {
-            renderTail();
-            return;
-        }
+        const scope = deps.getCtx?.()?.chatId;
+        let view = null;
+        try { view = cardViewNow(); } catch (_) { view = null; }
+        const host = view ? hostForView(view, getLastCharacterMessageElement()) : null;
+        if (card !== activeCard || cardChat !== scope || card.parentNode !== host || card.disabled) return;
+        if (!view || cardMarkup !== view.html) { renderTail(); return; }
         card.disabled = true;
         try {
             if (card.dataset.woaAction === 'battle-report') deps.showBattleReport?.();
-            else deps.openBattle?.();
+            else if (card.dataset.woaAction === 'battle-prep') deps.openBattle?.();
         } catch (error) {
             console.warn('[WOA] 战牌操作失败', error);
             toast('战牌打开失败，请重试', 'err');

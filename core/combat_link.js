@@ -19,6 +19,7 @@ import CombatV7 from '../src/combat-v7.js';
 import { recordOf, pushBattleRecord } from './battle_log.js';
 import { queueSection } from './injector.js';
 import { BANDS, bandOf, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
+import { getLastCharacterMessage } from './st_adapter.js';
 
 let battleV7 = null;       // v7 真实战斗页状态
 let persistV7 = null;      // (v) => void
@@ -130,11 +131,21 @@ export function pendingEncounter() {
  * 手动喂一段正文给信号解析器（诊断 / 实机自验用）。
  * 与运行时走同一条路：解析 → 夹紧 → 暂存。唯一的差别是没经过 MESSAGE_RECEIVED。
  */
-export function feedSignal(text) {
+export function feedSignal(text, meta = {}) {
     const r = parseBattleSignal(text, (function () {
         try { return typeof packRef === 'function' ? packRef() : null; } catch (_) { return null; }
     })());
-    if (r.ok) { setPendingEncounter(r, text); persistPending(r); }
+    if (r.ok) {
+        let anchor = meta || {};
+        if (!Number.isInteger(anchor.floor)) {
+            try {
+                const last = getLastCharacterMessage();
+                if (last) anchor = { ...anchor, floor: last.id, sendDate: last.sendDate ?? null };
+            } catch (_) { /* noop */ }
+        }
+        const enc = setPendingEncounter(r, text, anchor);
+        persistPending(enc);
+    }
     return r;
 }
 
@@ -152,6 +163,16 @@ export function dropPendingEncounter() {
     const r = clearPendingEncounter();
     persistPending(null);
     return r;
+}
+
+/**
+ * 旧版「没点交战牌直接回复 → 逃跑成功」留下的战果牌：
+ * 只有一次逃跑检定，没有任何 v7 战斗数据，也不是真正的战报。
+ */
+export function isLegacyAutoFleeBoard(rec) {
+    return !!(rec && rec.kind === 'result' && rec.escaped === true && rec.v7 !== true
+        && !(Array.isArray(rec.enemies) && rec.enemies.length)
+        && /^逃跑检定：/.test(String(rec.report || '')));
 }
 
 /* ---------------------------------------------------------------- 建档 */
@@ -383,10 +404,12 @@ export function suggestEnemy(spec) {
 }
 
 /**
- * 逃跑检定（玩家没点交战牌就直接回复时由事件层调用）。
+ * 独立逃跑检定（调试用）。
  *
  * 公式与卡内「逃跑」动作牌完全一致：d20 + 敏捷 > 12 + 目标敏捷。
  * 本地算，不问 AI（核心原则第 1 条）。
+ * 注意：玩家「没点交战牌直接回复」的自动路径不调用它 —— 那条路现在只把
+ * 战牌固定在触发楼层并切到「逃跑」态，不丢弃待战；删掉回复后入口会回来。
  *
  * @returns {{ok:boolean, escape?:boolean, line?:string, reason?:string}}
  */
@@ -419,11 +442,6 @@ export function attemptFlee() {
             : ('玩家未进入战斗，尝试脱离：' + line + '。脱离失败，敌人拦住了退路，战斗仍可开始。')]);
     } catch (e) { lastError = String(e && e.message || e); }
 
-    if (escape) {
-        clearPendingEncounter();
-        persistPending(null);
-        setBoard({ kind: 'result', at: Date.now(), outcome: '已脱离战斗', win: false, escaped: true, report: line });
-    }
     return { ok: true, escape, line, total, dc };
 }
 
@@ -525,6 +543,10 @@ export function startBattleV7(opts = {}) {
         setBoard({
             kind: 'fighting', at: Date.now(), name: battleV7.name, v7: true, test: false,
             enemies: (battleV7.enemies || []).map(e => ({ name: e.name, level: e.level })),
+            // 交战牌固定在触发楼层：开战后待战会被清掉，楼层锚点必须跟着战牌走。
+            floor: Number.isInteger(opts.floor) ? opts.floor : null,
+            sendDate: opts.sendDate ?? null,
+            raw: opts.raw ?? '',
         });
     }
     return { ok: true, state: battleV7, test: wantTest };
@@ -629,8 +651,14 @@ export function startPendingBattleV7(opts = {}) {
         enemies: p.enemies,
         friends: (Array.isArray(opts.friends) && opts.friends.length) ? opts.friends : (p.allies || []),
         name: opts.name || '遭遇战',
+        floor: Number.isInteger(p.floor) ? p.floor : opts.floor,
+        sendDate: p.sendDate ?? opts.sendDate ?? null,
+        raw: p.raw ?? opts.raw ?? '',
     });
-    if (r.ok) clearPendingEncounter();
+    if (r.ok) {
+        clearPendingEncounter();
+        persistPending(null);
+    }
     return r;
 }
 export function cardsV7() {
@@ -794,6 +822,7 @@ export function isBattling() { return isBattlingV7(); }
 
 export default {
     installCombatLink, heroFighter, suggestEnemy, isBattling, attemptFlee,
+    isLegacyAutoFleeBoard,
     // v2.17 单位来源
     partyFighters, suggestAlly,
     // v7 真实战斗页

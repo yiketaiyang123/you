@@ -483,8 +483,14 @@ export function parseBattleSignal(text, pack) {
 
 let pending = null;
 
-/** 收下一条待战遭遇（P1-5 的对战按钮读它）。 */
-export function setPendingEncounter(signal, sourceText) {
+/**
+ * 收下一条待战遭遇（P1-5 的对战按钮读它）。
+ * floor / sendDate 是触发楼层的锚点：交战牌固定在那一楼，不跟新楼层跑。
+ */
+export function setPendingEncounter(signal, sourceText, meta = {}) {
+    const floor = Number.isInteger(meta?.floor)
+        ? meta.floor
+        : (Number.isInteger(signal?.floor) ? signal.floor : null);
     pending = {
         at: Date.now(),
         enemies: (signal && signal.enemies) || [],
@@ -493,6 +499,8 @@ export function setPendingEncounter(signal, sourceText) {
         warnings: (signal && signal.warnings) || [],
         raw: (signal && signal.raw) || '',
         excerpt: String(sourceText == null ? '' : sourceText).slice(0, 400),
+        floor,
+        sendDate: meta?.sendDate ?? signal?.sendDate ?? null,
     };
     return pending;
 }
@@ -507,9 +515,51 @@ export function clearPendingEncounter() {
     return had;
 }
 
+/**
+ * 在聊天里找最后一条带合法 BATTLE_SIGNAL 的 AI 消息。
+ * 用于旧存档恢复（旧版逃跑成功会把待战清空、只留下战果牌）。
+ */
+export function findLatestBattleSignalInChat(chat, pack) {
+    if (!Array.isArray(chat)) return null;
+    for (let i = chat.length - 1; i >= 0; i--) {
+        const m = chat[i];
+        if (!m || m.is_user || m.is_system || typeof m.mes !== 'string') continue;
+        const sig = parseBattleSignal(m.mes, pack);
+        if (sig.ok) return { sig, message: m, index: i };
+    }
+    return null;
+}
+
+/**
+ * 旧版自动逃跑的精确锚点：玩家回复里带着那句「逃跑检定」，往上一楼找 BATTLE_SIGNAL。
+ * 找不到那条回复时再退回「聊天里最后一条信号」。
+ */
+export function findLegacyFleeTriggerInChat(chat, pack) {
+    if (!Array.isArray(chat)) return null;
+    let userIndex = -1;
+    for (let i = chat.length - 1; i >= 0; i--) {
+        const m = chat[i];
+        if (m && m.is_user && typeof m.mes === 'string'
+            && m.mes.includes('玩家未进入战斗') && m.mes.includes('逃跑检定：')) {
+            userIndex = i;
+            break;
+        }
+    }
+    if (userIndex >= 0) {
+        for (let i = userIndex - 1; i >= 0; i--) {
+            const m = chat[i];
+            if (!m || m.is_user || m.is_system || typeof m.mes !== 'string') continue;
+            const sig = parseBattleSignal(m.mes, pack);
+            if (sig.ok) return { sig, message: m, index: i };
+        }
+    }
+    return findLatestBattleSignalInChat(chat, pack);
+}
+
 export default {
     MARK, MAX_UNITS, MAX_COUNT, BANDS,
     tierIndex, bandOf, extractSignals, lastSignalBody,
     parseSignalBody, parseBattleSignal,
     setPendingEncounter, getPendingEncounter, clearPendingEncounter,
+    findLatestBattleSignalInChat, findLegacyFleeTriggerInChat,
 };

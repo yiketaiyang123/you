@@ -1124,9 +1124,10 @@ async function onMessageReceived() {
         if (sig.ok && deps?.canQueueBattle?.() === false) {
             toast('当前战斗尚未收战，已保留原战斗', 'warn');
         } else if (sig.ok) {
-            setPendingEncounter(sig, msg.mes);
+            // 把触发楼层一起记住：交战牌钉在这一楼，之后的新楼层不再把它带走。
+            const enc = setPendingEncounter(sig, msg.mes, { floor: msg.id, sendDate: msg.sendDate ?? null });
             // 落盘 + 让战牌进入「待战」态：刷新页面后按钮要能自己回来
-            try { deps?.onBattlePending?.(sig); } catch (_) { /* noop */ }
+            try { deps?.onBattlePending?.(enc); } catch (_) { /* noop */ }
             const names = sig.enemies.slice(0, 3).map(e => e.name + '(Lv.' + e.level + ')').join('、');
             toast('检测到战斗信号：' + sig.enemies.length + ' 名敌人 · ' + names
                 + (sig.enemies.length > 3 ? ' …' : ''), 'ok');
@@ -1249,7 +1250,14 @@ export function installPipeline(bus, eventTypes) {
     // 快速模式主触发：正文落楼即起轮次链（链内先等变量更新，再跑地图 → 基础任务）
     on(ET.MESSAGE_RECEIVED, onAssistantMessage);
     on(ET.CHARACTER_MESSAGE_RENDERED, scheduleRender);
+    on(ET.USER_MESSAGE_RENDERED, scheduleRender);
     on(ET.MESSAGE_UPDATED, scheduleRender);
+    // 删楼层 / 改楼层 / swipe 之后，触发楼层的「是否已经回复过」要重算。
+    on(ET.MESSAGE_DELETED, scheduleRender);
+    on(ET.MESSAGE_EDITED, scheduleRender);
+    on(ET.MESSAGE_SWIPED, scheduleRender);
+    on(ET.MESSAGE_SWIPE_DELETED, scheduleRender);
+    on(ET.MORE_MESSAGES_LOADED, scheduleRender);
     on(ET.GENERATION_ENDED, scheduleRender);
     // 快速模式兜底：宿主没发 MESSAGE_RECEIVED 时仍能起链（按正文去重）
     on(ET.GENERATION_ENDED, onGenerationEnded);

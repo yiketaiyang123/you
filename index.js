@@ -111,7 +111,8 @@ import {
 import {
     installCombatLink, heroFighter, suggestEnemy,
     pendingEncounter, dropPendingEncounter, feedSignal,
-    getBoard, setBoard, hydrateBoard, restorePending, persistPending, attemptFlee, isBattling,
+    getBoard, setBoard, hydrateBoard, restorePending, persistPending, isBattling,
+    isLegacyAutoFleeBoard,
     partyFighters, suggestAlly, resetCombatLink,
     startBattleV7, startPendingBattleV7, startTestBattleV7, getBattleStateV7, isBattlingV7,
     isTestBattleV7,
@@ -119,6 +120,7 @@ import {
     setV7Support, reorderV7, statV7, intentsV7, aurasV7,
     finishBattleV7, abortBattleV7, getV7Diag, stepAIV7,
 } from './core/combat_link.js';
+import { findLegacyFleeTriggerInChat, setPendingEncounter } from './core/battle_signal.js';
 import {
     installInjector, teardownInjector, getInjectorDiag, flush as flushInjections,
     queueSection, peekPending, pendingCount, compose as composeInjection,
@@ -346,26 +348,35 @@ function finishWithReportV7(opts) {
 }
 
 /**
- * 玩家没点交战牌就直接发言 → 视为尝试脱离，做一次逃跑检定。
+ * 玩家没点交战牌就直接发言 → 视为逃跑（不再掷骰、不再清待战）。
  *
- * 规则与卡内「逃跑」动作牌一致（d20 + 敏捷 > 12 + 目标敏捷），本地算。
- * 每场待战只判一次：判完打标记，避免玩家每说一句都被播一次逃跑。
+ * 交战牌固定挂在触发楼层；只要触发楼层后面又出现了消息，牌就进入「逃跑」态，
+ * 删掉回复、回到触发楼层时重新变回「进入战斗」。
+ * 这里只负责：
+ *   1. 把「视为逃跑」写进玩家这一轮消息（让正文 AI 知道没进入战斗）；
+ *   2. 触发一次重画，让牌面尽快切到「逃跑」。
  */
-function maybeAutoFlee() {
+function maybeAutoFlee(sentIndex) {
     if (settings.modules && settings.modules.COMBAT_SYSTEM === false) return { ok: false, reason: 'off' };
     const p = pendingEncounter();
     if (!p || !Array.isArray(p.enemies) || !p.enemies.length) return { ok: false, reason: 'no-signal' };
     if (isBattling() && !isTestBattleV7()) return { ok: false, reason: 'in-battle' };
-    if (p.fleeTried) return { ok: false, reason: 'tried' };
+    const floor = Number.isInteger(p.floor) ? p.floor : -1;
+    const chat = getCtx()?.chat;
+    const last = Array.isArray(chat) ? chat.length - 1 : -1;
+    const hasSentIndex = sentIndex !== undefined && sentIndex !== null && Number.isFinite(Number(sentIndex));
+    const sent = hasSentIndex ? Number(sentIndex) : last;
+    if (floor < 0 || sent <= floor) return { ok: false, reason: 'not-after' };
 
-    p.fleeTried = true;
-    try { persistPending(p); } catch (_) { /* noop */ }
-    const r = attemptFlee();
-    if (r && r.ok) {
-        try { toast(r.escape ? '未进入战斗，已尝试脱离：成功' : '未进入战斗，已尝试脱离：失败', r.escape ? 'ok' : 'warn'); } catch (_) { /* noop */ }
-        try { renderTail(); } catch (_) { /* noop */ }
+    // 只给「触发楼层后的第一条玩家消息」补逃跑说明；之后继续聊不重复贴。
+    if (hasSentIndex && sent === floor + 1) {
+        try {
+            queueSection('battle', ['玩家没有在交战楼层点击进入战斗，直接回复，本场视为逃跑，未进入战斗。']);
+        } catch (_) { /* noop */ }
+        try { toast('未点击交战入口，本次战牌视为逃跑', 'warn'); } catch (_) { /* noop */ }
     }
-    return r;
+    try { renderTail(); } catch (_) { /* noop */ }
+    return { ok: true, escaped: true, already: sent !== floor + 1 };
 }
 
 /**
@@ -413,7 +424,8 @@ const deps = {
             // 打到一半时不顶掉当前局面（测试战斗不算：它跟正文那场待战互不相干）
             if (isBattling() && !isTestBattleV7()) return;
             setBoard(null);
-            persistPending(sig);
+            // 存内存里的完整待战（含 floor / sendDate / raw 锚点），不要只存解析结果。
+            persistPending(pendingEncounter() || sig);
         } catch (_) { /* noop */ }
     },
     showBattleReport: () => {
@@ -512,7 +524,7 @@ const deps = {
         autoEnabled: () => combatAutoEnabled(),
         // 战牌状态：board() 读；board(rec) 写（'result' 可直接预览战果牌）
         board: (v) => (v === undefined ? getBoard() : setBoard(v)),
-        // 手动试一次逃跑检定（不改待战，除非成功）
+        // 手动按「直接回复」规则标记逃跑（不丢弃待战；删回复后入口会恢复）
         flee: () => maybeAutoFlee(),
         // 正文 AI 的待战信号（BATTLE_SIGNAL）
         signal: () => pendingEncounter(),
@@ -573,13 +585,35 @@ function itemSalt() {
 
 /** 读回本聊天的战牌与待战（不依赖 MVU：没 MVU 时战牌也要在）。 */
 async function hydrateBattle(scope) {
-    try {
-        combatBoard = (await storage.read(scope, 'battle_board')) || null;
-        hydrateBoard(combatBoard);
-    } catch (_) { /* noop */ }
-    try {
-        restorePending(await storage.read(scope, 'battle_pending'));
-    } catch (_) { /* noop */ }
+    let boardRec = null;
+    let pendingRec = null;
+    try { boardRec = (await storage.read(scope, 'battle_board')) || null; } catch (_) { boardRec = null; }
+    try { pendingRec = (await storage.read(scope, 'battle_pending')) || null; } catch (_) { pendingRec = null; }
+
+    // 旧版本把「没点交战牌直接回复 → 逃跑成功」写成了跟随楼层的战果牌，同时清掉了待战。
+    // 新规则下这不是战报，而是触发楼层上的「逃跑」态；用聊天里最后一条信号把待战找回来，
+    // 玩家删掉回复、回到触发楼层后还能变回「进入战斗」。找不到信号就只清掉这张旧战果牌。
+    if (isLegacyAutoFleeBoard(boardRec)) {
+        try {
+            if (!pendingRec) {
+                const chat = Array.isArray(getCtx().chat) ? getCtx().chat : [];
+                const hit = findLegacyFleeTriggerInChat(chat, getFixedPack());
+                pendingRec = hit
+                    ? setPendingEncounter(hit.sig, hit.message.mes, {
+                        floor: hit.index,
+                        sendDate: hit.message.send_date ?? null,
+                    })
+                    : null;
+            }
+            boardRec = null;
+            try { await storage.write(scope, 'battle_board', null); } catch (_) { /* noop */ }
+            try { await storage.write(scope, 'battle_pending', pendingRec); } catch (_) { /* noop */ }
+        } catch (_) { /* 迁移失败就按原样恢复 */ }
+    }
+
+    combatBoard = boardRec;
+    hydrateBoard(combatBoard);
+    try { restorePending(pendingRec); } catch (_) { /* noop */ }
     try {
         combatV7Store = (await storage.read(scope, 'combat_v7')) || null;
     } catch (_) { combatV7Store = null; }
@@ -818,14 +852,14 @@ async function boot() {
         configurePipeline(deps);
         installPipeline(host.bus, host.eventTypes ?? EVENT_TYPES);
 
-        // 未点交战牌就发言 = 视为脱离。
+        // 未点交战牌就发言 = 视为逃跑（不掷骰、不清待战；删回复后牌会回到「进入战斗」）。
         // 必须注册在注入通道【之前】：注入器在 MESSAGE_SENT 里立即 flush，
         // 晚注册就只能排到下一轮，逃跑结果贴不到这句话上。
         try {
             const ET = host.eventTypes ?? EVENT_TYPES;
             if (host.bus && typeof host.bus.on === 'function') {
-                detachFlee = host.bus.on(ET.MESSAGE_SENT || 'message_sent', () => {
-                    try { maybeAutoFlee(); } catch (e) { /* noop */ }
+                detachFlee = host.bus.on(ET.MESSAGE_SENT || 'message_sent', (sentIndex) => {
+                    try { maybeAutoFlee(sentIndex); } catch (e) { /* noop */ }
                 });
             }
         } catch (_) { /* noop */ }
@@ -993,7 +1027,7 @@ async function boot() {
                 autoEnabled: () => combatAutoEnabled(),
                 // 战牌状态：board() 读；board(rec) 写（'result' 可直接预览战果牌）
                 board: (v) => (v === undefined ? getBoard() : setBoard(v)),
-                // 手动试一次逃跑检定（不改待战，除非成功）
+                // 手动按「直接回复」规则标记逃跑（不丢弃待战；删回复后入口会恢复）
                 flee: () => maybeAutoFlee(),
                 // 正文 AI 的待战信号（BATTLE_SIGNAL）
                 signal: () => pendingEncounter(),

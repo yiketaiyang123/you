@@ -164,6 +164,10 @@ ok(!openBattleSrc.includes("switchTab('combat')"), '交战牌不再切到面板�
 ok(!openBattleSrc.includes('openPanel('), '交战牌不再打开插件面板');
 ok(index.includes('canQueueBattle'), 'index.js 提供 canQueueBattle（进行中的战斗不被新信号覆盖）');
 ok(pipe.includes('deps?.canQueueBattle?.() === false'), '管线在战斗尚未收战时保留原战斗');
+ok(pipe.includes('on(ET.MESSAGE_DELETED, scheduleRender)'), '删楼层后重画交战牌');
+ok(pipe.includes('floor: msg.id'), '战斗信号把触发楼层写入待战');
+ok(index.includes('maybeAutoFlee(sentIndex)'), '玩家回复时把消息下标交给逃跑判定');
+ok(!index.includes('attemptFlee'), '自动逃跑不再掷骰、不再清待战');
 ok(!shell.includes("'combat'"), '面板 tab 里没有 combat');
 ok(!shell.includes('renderCombat'), '面板不挂载对战页');
 ok(lab.includes('openBattleStage'), '设置页「战斗测试」是另一个入口');

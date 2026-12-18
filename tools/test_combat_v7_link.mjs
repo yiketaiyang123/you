@@ -6,7 +6,7 @@ import {
     cardsV7, playCardV7, stepAIV7, finishBattleV7, getV7Diag,
     startPendingBattleV7, startTestBattleV7, getBoard, isTestBattleV7,
 } from '../core/combat_link.js';
-import { setPendingEncounter, clearPendingEncounter } from '../core/battle_signal.js';
+import { setPendingEncounter, getPendingEncounter, clearPendingEncounter } from '../core/battle_signal.js';
 
 let pass = 0, fail = 0;
 const bad = [];
@@ -84,10 +84,16 @@ ok(snap.committed === 1, '收战只写主角生命', snap.committed);
 ok(getV7Diag().active === false, '收战后清空进行中状态');
 
 // 正文信号 → 交战牌 → 进入 v7 战斗
-setPendingEncounter({ enemies: [{ name: '雪原游魂', level: 4, attrs: { 力量: 10, 敏捷: 12, 体质: 8, 智力: 14, 精神: 14 }, hp: { cur: 500, max: 500 } }] });
+setPendingEncounter(
+    { enemies: [{ name: '雪原游魂', level: 4, attrs: { 力量: 10, 敏捷: 12, 体质: 8, 智力: 14, 精神: 14 }, hp: { cur: 500, max: 500 } }] },
+    '风雪中传来低吼。',
+    { floor: 7, sendDate: 'D7' },
+);
 const fromSig = startPendingBattleV7();
 ok(fromSig.ok && getBattleStateV7(), '从 BATTLE_SIGNAL 进入 v7 战斗', fromSig);
 ok(getV7Diag().active === true, '信号开战留下活动状态');
+ok(getBoard()?.floor === 7 && getBoard()?.sendDate === 'D7', '开战后战牌保留触发楼层锚点', getBoard());
+ok(getPendingEncounter() === null, '开战后待战被清掉，避免旧信号复活');
 finishBattleV7({ silent: true });
 clearPendingEncounter();
 

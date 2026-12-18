@@ -997,9 +997,23 @@ export function getLastCharacterMessage() {
     for (let i = chat.length - 1; i >= 0; i--) {
         const m = chat[i];
         if (m && !m.is_user && !m.is_system && typeof m.mes === 'string') {
-            return { id: i, mes: m.mes, name: String(m.name ?? '') };
+            return { id: i, mes: m.mes, name: String(m.name ?? ''), sendDate: m.send_date ?? null };
         }
     }
+    return null;
+}
+
+/** 按楼层下标找聊天 DOM（SillyTavern 的 .mes 上有 mesid；虚拟化未渲染时返回 null）。 */
+export function getMessageElementById(messageId) {
+    const id = Number(messageId);
+    if (!Number.isInteger(id) || id < 0) return null;
+    try {
+        const list = document.querySelectorAll('#chat .mes');
+        for (let i = 0; i < list.length; i++) {
+            const raw = list[i].getAttribute?.('mesid');
+            if (raw != null && raw !== '' && Number(raw) === id) return list[i];
+        }
+    } catch (_) { /* noop */ }
     return null;
 }
 
@@ -1209,6 +1223,7 @@ export default {
     getLastUserInput,
     getGenerationKey,
     getLastCharacterMessage,
+    getMessageElementById,
     getLastCharacterMessageElement,
     readAssistantReply,
     getLastUserMessage,
