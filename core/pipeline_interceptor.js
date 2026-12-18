@@ -141,10 +141,20 @@ let pendingMaintain = null;       // 队列里只保留最新一份
 let maintainPromise = null;
 let lastGate = null;              // 最近一次「等变量更新」的结果（诊断用）
 
+// 任务时间线（诊断用）：手机上再出现「地图没完成基础任务就跑了」时，
+// 把 WOA.diag().pipeline.timeline 贴出来就能看到每一步的起止时间与楼层。
+const TIMELINE_MAX = 40;
+let timeline = [];
+function mark(kind, phase, info = {}) {
+    timeline.push({ kind, phase, at: Date.now(), ...info });
+    if (timeline.length > TIMELINE_MAX) timeline = timeline.slice(-TIMELINE_MAX);
+}
+
 // 同一聊天的建图、读档和快速维护共用串行队列。事件总线不必保证监听器执行顺序。
 let sceneQueue = Promise.resolve();
 let sceneEpoch = 0;
-let activeMap = null;
+let mapSeq = 0;                 // 建图任务入队序号：用来判断「哪条建图排在本次维护之前」
+let activeMap = null;           // { seq, task } 队列里最新的一条建图任务
 let lastSignal = null;
 function sceneGuard() {
     const epoch = sceneEpoch, chat = getChatId();
@@ -163,36 +173,70 @@ function enqueueScene(work) {
     return task;
 }
 function enqueueMap(work) {
-    const task = enqueueScene(work).catch(e => {
+    const seq = ++mapSeq;
+    const task = enqueueScene(async current => {
+        const rec = { seq, start: Date.now(), end: 0, ok: null };
+        mark('map', 'start', { seq, chat: getChatId() });
+        try {
+            const r = await work(current);
+            rec.ok = r?.ok !== false;
+            return r;
+        } catch (e) {
+            rec.ok = false;
+            throw e;
+        } finally {
+            rec.end = Date.now();
+            mark('map', 'end', { seq, ok: rec.ok, ms: rec.end - rec.start });
+        }
+    }).catch(e => {
         const message = describeError(e);
         toast('地图任务失败：' + message, 'err');
         return { ok:false, message };
     });
-    activeMap = task;
-    task.then(() => { if (activeMap === task) activeMap = null; });
+    const entry = { seq, task };
+    activeMap = entry;
+    task.then(() => { if (activeMap === entry) activeMap = null; });
     return task;
 }
 async function waitForMap() {
     const current = sceneGuard();
     while (activeMap && current()) {
-        const result = await activeMap;
+        const result = await activeMap.task;
         if (!result?.ok) return false;
     }
     return current();
 }
 
 // readAssistantReply 会剥掉地图注释，必须从原始楼层取得信号。
-function mapForMessage(msg) {
+/**
+ * 只看信号、不建图（判重用）。
+ * MVU 会在变量更新时改写 chat[id].mes（剥掉状态栏、追加占位符），所以**不能拿整段 mes 当去重键**：
+ * 同一条信号在 MVU 改写前后会被当成两条 → 重复建图，而先入队的基础任务只等自己那一条。
+ */
+function peekMapSignal(msg) {
     if (!msg?.mes) return null;
     const matches = [...msg.mes.matchAll(SIGNAL_RE)];
     if (!matches.length) return null;
     const last = matches[matches.length - 1];
-    const key = JSON.stringify([getChatId(),msg.id,msg.mes]);
+    return {
+        location: String(last[1] ?? '').trim(),
+        count: matches.length,
+        tail: msg.mes.slice(last.index + last[0].length),
+    };
+}
+/** 信号的身份键：聊天 + 楼层 + 坐标链（与 mes 的其余内容无关）。 */
+function signalKey(msgId, location) {
+    return JSON.stringify([getChatId(), msgId, String(location ?? '').trim()]);
+}
+function mapForMessage(msg) {
+    const sig = peekMapSignal(msg);
+    if (!sig) return null;
+    const key = signalKey(msg.id, sig.location);
     if (lastSignal?.key === key) return lastSignal;
-    if (msg.mes.slice(last.index + last[0].length).trim()) toast('MAP_SIGNAL 之后仍有正文，已按容错处理','warn');
-    if (matches.length > 1) toast('检测到多个 MAP_SIGNAL，仅处理最后一个','warn');
-    const task = handleMapSignal(last[1].trim(), msg.mes);
-    lastSignal = {key, task, location:last[1].trim()};
+    if (sig.tail.trim()) toast('MAP_SIGNAL 之后仍有正文，已按容错处理','warn');
+    if (sig.count > 1) toast('检测到多个 MAP_SIGNAL，仅处理最后一个','warn');
+    const task = handleMapSignal(sig.location, msg.mes);
+    lastSignal = {key, task, location: sig.location};
     return lastSignal;
 }
 const maintenance = {
@@ -232,6 +276,12 @@ export function getPipelineDiag() {
         lastUserTurn: lastUserTurn ? { input: String(lastUserTurn.input || '').slice(0, 40), at: lastUserTurn.at, chatId: lastUserTurn.chatId } : null,
         mode: lastMode,
         maintenance: { ...maintenance, waitingForMap: !!activeMap },
+        chain: {
+            claimed: chainClaim ? { ...chainClaim } : null,
+            mapSeq,
+            activeMapSeq: activeMap?.seq ?? null,
+        },
+        timeline: timeline.slice(-24),
         stage: {
             length: stageCache.text.length,
             updatedAt: stageCache.at,
@@ -443,7 +493,14 @@ async function runMaintenance(settings, reply, opts, current) {
  * @returns {Promise<void>} 队列跑空的 promise（供等待用）
  */
 function scheduleMaintenance(settings, reply, opts = {}) {
-    pendingMaintain = { settings, reply, opts, barrier: opts.mapTask || activeMap, current: sceneGuard() };
+    // 入队时刻的建图序号：本任务只对「排在它之前」的建图任务负责。
+    const seqAt = mapSeq;
+    pendingMaintain = {
+        settings, reply, opts,
+        barrier: opts.mapTask || activeMap?.task || null,
+        seqAt,
+        current: sceneGuard(),
+    };
     maintenance.queued++;
     if (isMaintaining) return maintainPromise;
     isMaintaining = true;
@@ -455,14 +512,30 @@ function scheduleMaintenance(settings, reply, opts = {}) {
                 pendingMaintain = null;
                 maintenance.running = true;
                 maintenance.startedAt = Date.now();
+                let yielded = false;      // 本轮把基础任务让给了更晚的建图任务
                 try {
                     await enqueueScene(async current => {
                         const result = job.barrier ? await job.barrier : null;
                         if (!current() || !job.current()) return;
                         if (job.barrier && !result?.ok) throw new Error('建图未完成，本轮跳过维护：' + (result?.message || '未进入场所'));
-                        await runMaintenance(job.settings, job.reply, job.opts, current);
+                        // 队列里还有「比本任务更晚入队」的建图任务：绝不能在这里 await
+                        //（它排在本次工作之后，等它会死锁），本轮直接让位，交给后入队的那条链。
+                        if (activeMap && activeMap.seq > job.seqAt) {
+                            console.info('[WOA] 仍有更晚的建图任务在队列中，本轮基础任务让位');
+                            mark('daily', 'yield', { seqAt: job.seqAt, laterSeq: activeMap.seq });
+                            yielded = true;
+                            return;
+                        }
+                        mark('daily', 'start', { seqAt: job.seqAt, activeMapSeq: activeMap?.seq ?? null });
+                        const t0 = Date.now();
+                        try {
+                            await runMaintenance(job.settings, job.reply, job.opts, current);
+                        } finally {
+                            mark('daily', 'end', { ms: Date.now() - t0 });
+                        }
                     });
                     if (!job.current()) continue;
+                    if (yielded) continue;            // 让位：不算成功也不算失败
                     maintenance.lastOk = true;
                     maintenance.lastError = '';
                 } catch (e) {
@@ -550,28 +623,53 @@ async function shouldMaintain() {
  * 轮次链（v2.23，用户 2026-12-16 定序）：
  *   正文叙事 → 变量更新 → 地图与空间探索任务（没有信号就跳过）→ 世界助手基础任务
  *
- * 关键约束：宿主的事件监听器是「按注册顺序逐个 await」的，而插件在扩展 boot 时就注册、
+ * 关键约束一：宿主的事件监听器是「按注册顺序逐个 await」的，而插件在扩展 boot 时就注册、
  * MVU 是进会话后才注册 —— 插件的监听器排在 MVU 前面。所以这里**绝不能 await**：
  * 监听器立刻返回，链条在后台跑，MVU 的变量写入与楼层渲染都不会被堵住。
  * 玩家也可以随时发下一句（onAfterCommands 不再等待上一轮任务）。
+ *
+ * 关键约束二（v2.23.2 修）：宿主在流式路径里会**先发 GENERATION_ENDED（script.js:3536，不 await）
+ * 再发 MESSAGE_RECEIVED（3799）**，而插件两个事件都注册了轮次链 —— 同一轮会起两条链。
+ * 两条链各自建图、各自排基础任务，而先入队的基础任务只等自己那条建图任务，
+ * 于是「第二张图还在生成，基础任务已经开工」。所以同一楼层只允许认领一次。
  */
+const CHAIN_CLAIM_TTL = 10 * 60 * 1000;
+let chainClaim = null;            // { key, at } 已认领的楼层
+function claimTurnChain(id) {
+    const key = getChatId() + '#' + (Number.isInteger(id) ? id : 'last');
+    const now = Date.now();
+    if (chainClaim && chainClaim.key === key && now - chainClaim.at < CHAIN_CLAIM_TTL) return false;
+    chainClaim = { key, at: now };
+    return true;
+}
+/** swipe / 编辑 / 删楼层 / 切聊天之后，同一楼层允许重新起链。 */
+function resetChainClaim() { chainClaim = null; }
+
+/** 本轮正文楼层下标：事件带了就用它，否则退回到「最后一条 AI 楼层」。 */
+function resolveTurnFloor(messageId) {
+    const raw = Number(messageId);
+    if (Number.isInteger(raw) && raw >= 0) return raw;
+    const m = getLastCharacterMessage();
+    return Number.isInteger(m?.id) ? m.id : null;
+}
+
 function onAssistantMessage(messageId, type) {
     if (String(type ?? '') === 'impersonate') return;
+    const id = resolveTurnFloor(messageId);
+    if (!claimTurnChain(id)) {          // 同一楼层已经有链在跑 / 跑过
+        mark('chain', 'skip', { floor: id, reason: '同一楼层已认领' });
+        return;
+    }
+    mark('chain', 'start', { floor: id });
     const current = sceneGuard();
     Promise.resolve()
-        .then(() => runTurnChain(messageId, current))
+        .then(() => runTurnChain(id, current))
         .catch(e => console.warn('[WOA] 轮次链异常', e));
 }
 
-async function runTurnChain(messageId, current) {
+async function runTurnChain(id, current) {
     const settings = await shouldMaintain();
     if (!current() || !settings) return;
-    const raw = Number(messageId);
-    // GENERATION_ENDED 兜底通道不带楼层号：退回到「最后一条 AI 楼层」，
-    // 门闸必须知道是哪一层，否则「变量是否已落到本层」无从判断。
-    const id = Number.isInteger(raw) && raw >= 0
-        ? raw
-        : (() => { const m = getLastCharacterMessage(); return Number.isInteger(m?.id) ? m.id : null; })();
 
     // ① 等变量更新完（MVU 写完 stat_data）才动插件任务
     const gate = await waitForVariablesSettled({
@@ -579,6 +677,7 @@ async function runTurnChain(messageId, current) {
         timeoutMs: settings?.fastMode?.varGateTimeoutMs,
     });
     lastGate = { ...gate, messageId: id };
+    mark('gate', 'done', { floor: id, reason: gate.reason, waitedMs: gate.waitedMs, ok: gate.ok });
     if (!current()) return;
     if (!gate.ok) console.warn('[WOA] 变量更新未确认（' + gate.reason + '），按已落地继续');
 
@@ -590,11 +689,15 @@ async function runTurnChain(messageId, current) {
     if (msg && reply.index >= 0 && msg.id !== reply.index) return;
     if (msg && getLastCharacterMessage()?.mes !== msg.mes) return;
 
-    // ③ 地图与空间探索任务（没有 MAP_SIGNAL 就跳过）→ ④ 基础任务（排队等地图）
-    const signal = mapForMessage(msg);
-    const key = maintainKey(reply) + (signal ? ':' + signal.location : '');
+    // ③ 先判重（同一段正文只维护一次），**再**决定要不要建图。
+    //    顺序反了的话，被判重掉的那条链也已经白跑了一次地图 API。
+    const sig = peekMapSignal(msg);
+    const key = maintainKey(reply) + (sig ? ':' + sig.location : '');
     if (key === lastMaintKey) return;
     lastMaintKey = key;
+
+    // ④ 地图与空间探索任务（没有 MAP_SIGNAL 就跳过）→ ⑤ 基础任务（排在地图之后）
+    const signal = sig ? mapForMessage(msg) : null;
     await scheduleMaintenance(settings, reply, { mapTask: signal?.task, turn: lastUserTurn?.input });
 }
 
@@ -1069,7 +1172,8 @@ export async function manualMaintain() {
     if (!reply?.text) return { ok: false, message: '没有可用的正文：最后一条 AI 消息是空的' };
     const turn = getLastUserMessage()?.text ?? '';
     const msg = getLastCharacterMessage();
-    const key = maintainKey(reply) + (msg && lastSignal?.key===JSON.stringify([getChatId(),msg.id,msg.mes]) ? ':'+lastSignal.location : '');
+    const sig = peekMapSignal(msg);
+    const key = maintainKey(reply) + (sig ? ':' + sig.location : '');
     lastMaintKey = key;         // 手动跑过就不再让随后的事件重复跑同一段正文
     try {
         await scheduleMaintenance(settings, reply, { turn });
@@ -1256,10 +1360,10 @@ export function installPipeline(bus, eventTypes) {
     on(ET.USER_MESSAGE_RENDERED, scheduleRender);
     on(ET.MESSAGE_UPDATED, scheduleRender);
     // 删楼层 / 改楼层 / swipe 之后，触发楼层的「是否已经回复过」要重算。
-    on(ET.MESSAGE_DELETED, scheduleRender);
-    on(ET.MESSAGE_EDITED, scheduleRender);
-    on(ET.MESSAGE_SWIPED, scheduleRender);
-    on(ET.MESSAGE_SWIPE_DELETED, scheduleRender);
+    on(ET.MESSAGE_DELETED, () => { resetChainClaim(); scheduleRender(); });
+    on(ET.MESSAGE_EDITED, () => { resetChainClaim(); scheduleRender(); });
+    on(ET.MESSAGE_SWIPED, () => { resetChainClaim(); scheduleRender(); });
+    on(ET.MESSAGE_SWIPE_DELETED, () => { resetChainClaim(); scheduleRender(); });
     on(ET.MORE_MESSAGES_LOADED, scheduleRender);
     on(ET.GENERATION_ENDED, scheduleRender);
     // 快速模式兜底：宿主没发 MESSAGE_RECEIVED 时仍能起链（按正文去重）
@@ -1268,6 +1372,7 @@ export function installPipeline(bus, eventTypes) {
     try { installVarGate(bus); } catch (e) { console.warn('[WOA] 变量门闸安装失败', e); }
     on(ET.CHAT_CHANGED, () => {
         resetSceneQueue();
+        resetChainClaim();
         deps?.invalidateStateCache?.();
         // 切聊天后上一轮的触发凭据作废，避免加载新聊天时误维护
         lastInjection = '';
@@ -1297,6 +1402,7 @@ export function installPipeline(bus, eventTypes) {
 
 export function teardownPipeline() {
     resetSceneQueue();
+    resetChainClaim();
     detachPipeline();
     try { teardownVarGate(); } catch (_) { /* noop */ }
     if (observer) { observer.disconnect(); observer = null; }
