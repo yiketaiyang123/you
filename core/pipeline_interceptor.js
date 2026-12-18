@@ -1138,12 +1138,15 @@ async function onMessageReceived() {
             console.warn('[WOA] 战斗信号解析失败：' + (sig.errors || []).join('；') + ' · 原文 ' + sig.raw.slice(0, 200));
         }
         // 注意：新一楼没有信号时【不再】清掉待战。
-        // 用户明确要求「玩家没完成战斗之前，这张牌一直在」；待战的作废只有三个出口：
-        // 开战（startPendingBattle）、打完（finishBattle）、逃跑成功（attemptFlee）。
+        // 直接回复也不清掉待战：交战牌按「触发楼层后面还有没有消息」切成逃跑态，
+        // 删掉回复后会恢复。待战的出口只有开战、被新信号替换、手动清理。
     } catch (e) {
         console.warn('[WOA] 战斗信号处理异常', e);
     }
 
+    // 新 AI 叙事落楼：如果此时有战果牌，就把它锚到这一楼（战报跟随最新消息，
+    // 但删掉 / 重生成该楼层后能判断出旧战果失效）。
+    try { deps?.onBattleResultMessage?.(msg); } catch (_) { /* noop */ }
     deps?.renderTail?.();
 }
 

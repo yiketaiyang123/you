@@ -109,7 +109,18 @@ export function resolveBattleTriggerFloor(rec, chat) {
 export function resolveBattleCardView(board, pending, chat) {
     const list = Array.isArray(chat) ? chat : [];
     if (board && board.kind === 'result') {
-        return { html: buildBattleCardHtml(null, board), hostIndex: -1, useLastHost: true, fled: false };
+        // 战报可以跟着最新 AI 楼层走，但必须记住「当前挂在哪一层」；
+        // 该楼层被删 / 被改写后，旧战果不能贴到重新生成的叙事上。
+        const anchored = Number.isInteger(board.floor) || board.sendDate != null;
+        if (anchored) {
+            const floor = resolveBattleTriggerFloor(board, list);
+            if (floor < 0) {
+                return { html: '', hostIndex: -1, useLastHost: false, fled: false, staleResult: true };
+            }
+            return { html: buildBattleCardHtml(null, board), hostIndex: floor, useLastHost: false, fled: false, staleResult: false };
+        }
+        // 旧存档没有锚点时先维持原来的「跟最后一条 AI」行为。
+        return { html: buildBattleCardHtml(null, board), hostIndex: -1, useLastHost: true, fled: false, staleResult: false };
     }
     if (board && board.kind === 'fighting') {
         const floor = resolveBattleTriggerFloor(board, list);
@@ -213,7 +224,15 @@ export async function renderTail() {
     const ticket = ++revision;
     const host = getLastCharacterMessageElement();
     const scope = deps.getCtx?.()?.chatId;
-    try { mountCard(cardViewNow(), host, scope); } catch (e) { console.warn('[WOA] 战牌渲染失败', e); }
+    try {
+        let view = cardViewNow();
+        if (view.staleResult) {
+            // 战果锚定的 AI 楼层已经不在了（被删 / 被重新生成）：把旧战果真清掉。
+            try { deps.clearBattleResult?.(); } catch (_) { /* noop */ }
+            view = { ...view, html: '', hostIndex: -1, useLastHost: false };
+        }
+        mountCard(view, host, scope);
+    } catch (e) { console.warn('[WOA] 战牌渲染失败', e); }
     if (!host) return;
     try {
         const state = normalizeState(await deps.getState());

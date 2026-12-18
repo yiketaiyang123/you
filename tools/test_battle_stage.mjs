@@ -168,6 +168,10 @@ ok(pipe.includes('on(ET.MESSAGE_DELETED, scheduleRender)'), '删楼层后重画�
 ok(pipe.includes('floor: msg.id'), '战斗信号把触发楼层写入待战');
 ok(index.includes('maybeAutoFlee(sentIndex)'), '玩家回复时把消息下标交给逃跑判定');
 ok(!index.includes('attemptFlee'), '自动逃跑不再掷骰、不再清待战');
+ok(index.includes('onBattleResultMessage'), '新 AI 叙事会把战果牌锚到当前楼层');
+ok(index.includes('clearBattleResult'), '锚定楼层被删/重生成后可清掉旧战果');
+ok(index.includes('resolveBattleTriggerFloor(b, chat)'), '战果前移前先确认旧锚点仍有效');
+ok(pipe.includes('onBattleResultMessage'), '管线在正文落楼后更新战果锚点');
 ok(!shell.includes("'combat'"), '面板 tab 里没有 combat');
 ok(!shell.includes('renderCombat'), '面板不挂载对战页');
 ok(lab.includes('openBattleStage'), '设置页「战斗测试」是另一个入口');

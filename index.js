@@ -35,6 +35,7 @@ import {
     hasSendTextareaInput,
     isHostGenerating,
     sendUserMessage,
+    getLastCharacterMessage,
 } from './core/st_adapter.js';
 import * as storage from './core/storage_manager.js';
 import { DEFAULT_SETTINGS } from './core/api_client.js';
@@ -62,6 +63,7 @@ import {
     initTailAndMinimap,
     renderTail,
     refreshMinimap,
+    resolveBattleTriggerFloor,
 } from './ui/tail_and_minimap.js';
 import {
     installItemLink,
@@ -333,6 +335,17 @@ function combatAutoEnabled() {
 function finishWithReportV7(opts) {
     const r = finishBattleV7(opts);
     if (!r || !r.ok) return r;
+    // 战果牌先钉在当前最后一条 AI 楼层；之后每来一条新的 AI 叙事再跟着前移。
+    // 楼层被删 / 重新生成时，牌面就能凭这个锚点判断旧战果已经失效。
+    if (!r.test) {
+        try {
+            const last = getLastCharacterMessage();
+            const b = getBoard();
+            if (last && b && b.kind === 'result') {
+                setBoard({ ...b, floor: last.id, sendDate: last.sendDate ?? null });
+            }
+        } catch (_) { /* noop */ }
+    }
     if (!r.queued) {
         r.auto = { ok: false, reason: 'no-pending', note: '没有待发战报（本次未入队）' };
         return r;
@@ -426,6 +439,26 @@ const deps = {
             setBoard(null);
             // 存内存里的完整待战（含 floor / sendDate / raw 锚点），不要只存解析结果。
             persistPending(pendingEncounter() || sig);
+        } catch (_) { /* noop */ }
+    },
+    // 战果牌跟着最新 AI 叙事走，同时把锚点移到那一楼；锚定楼层被删/重生成后牌面失效。
+    onBattleResultMessage: (msg) => {
+        try {
+            if (!msg || !Number.isInteger(msg.id)) return;
+            const b = getBoard();
+            if (!b || b.kind !== 'result' || b.test) return;
+            const chat = Array.isArray(getCtx().chat) ? getCtx().chat : [];
+            // 旧锚点楼层已经被删 / 被重新生成：先清掉旧战果，不能把它挪到新楼上“续命”。
+            if (resolveBattleTriggerFloor(b, chat) < 0) { setBoard(null); return; }
+            const date = msg.sendDate ?? null;
+            if (b.floor === msg.id && (b.sendDate ?? null) === date) return;
+            setBoard({ ...b, floor: msg.id, sendDate: date });
+        } catch (_) { /* noop */ }
+    },
+    clearBattleResult: () => {
+        try {
+            const b = getBoard();
+            if (b && b.kind === 'result' && !b.test) setBoard(null);
         } catch (_) { /* noop */ }
     },
     showBattleReport: () => {
@@ -609,6 +642,16 @@ async function hydrateBattle(scope) {
             try { await storage.write(scope, 'battle_board', null); } catch (_) { /* noop */ }
             try { await storage.write(scope, 'battle_pending', pendingRec); } catch (_) { /* noop */ }
         } catch (_) { /* 迁移失败就按原样恢复 */ }
+    }
+
+    // 旧版战果牌没有楼层锚点，无法判断它对应的是哪一层叙事；删楼层 / 重发后它还会跟着
+    // 新叙事走。这里直接清掉这类旧牌（战斗记录仍在战报页），避免旧战果借尸还魂。
+    if (boardRec && boardRec.kind === 'result' && boardRec.test !== true
+        && !Number.isInteger(boardRec.floor) && boardRec.sendDate == null) {
+        try {
+            boardRec = null;
+            try { await storage.write(scope, 'battle_board', null); } catch (_) { /* noop */ }
+        } catch (_) { /* noop */ }
     }
 
     combatBoard = boardRec;
