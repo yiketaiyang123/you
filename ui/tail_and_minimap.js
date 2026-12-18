@@ -32,16 +32,6 @@ function toast(msg, type = 'info') { deps?.toast?.(msg, type); }
 export function initTailAndMinimap(d) {
     deps = d;
     document.addEventListener('click', onGlobalClick);
-    document.addEventListener('keydown', onGlobalKeydown);
-}
-
-/** 键盘也能进战斗（交战牌是 role=button，不能只响应鼠标）。 */
-function onGlobalKeydown(e) {
-    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    const card = e.target?.closest?.('[data-woa-action="battle-prep"]');
-    if (!card) return;
-    e.preventDefault();
-    deps?.openBattle?.();
 }
 
 // ---------------------------------------------------------------------------
@@ -58,84 +48,67 @@ let lastLocation='',lastChat='',lastTail;
  * 设计取向：不要做成提示条 —— 它是一张战书。暗红底 + 赤金描边 + 流光，
  * 与路牌（信息条）在视觉上必须一眼可分。
  */
-function buildBattleCardHtml(p, board) {
-    // 战果优先：打完就把牌子改成结果，点开看战报。
-    // 这样玩家不用去翻面板，也不会因为刷新把「刚打赢/打输」这件事丢掉。
-    if (board && board.kind === 'result') {
-        const outcome = String(board.outcome || (board.win ? '战斗胜利' : '战斗失败'));
-        const cls = board.escaped ? 'escape' : (board.win ? 'win' : 'lose');
-        const crest = board.escaped ? '⤺' : (board.win ? '✦' : '✖');
-        const foes = (board.enemies || []).slice(0, 3)
-            .map(e => '<b>' + esc(e.name) + '</b> Lv.' + esc(String(e.level ?? 1)))
-            .join(' · ');
-        return '<div class="woa-root woa-battlecard woa-bc-result ' + cls + '" role="button" tabindex="0"' +
-            ' aria-label="查看战报" data-woa-action="battle-report">' +
-            '<span class="woa-bc-crest"><span>' + crest + '</span></span>' +
-            '<span class="woa-bc-main">' +
-                '<span class="woa-bc-kicker">战 果</span>' +
-                '<span class="woa-bc-title">' + esc(outcome) + '</span>' +
-                '<span class="woa-bc-foes">' + (foes || '本场战斗已结算') + ' · 点击查看战报</span>' +
-            '</span>' +
-            '<span class="woa-bc-go">看战报<i>›</i></span>' +
-        '</div>';
-    }
-    // 战斗中：牌子留着，点一下回到对战界面（对战层可能只是被收起来了）
-    if (board && board.kind === 'fighting') {
-        return '<div class="woa-root woa-battlecard woa-bc-result fighting" role="button" tabindex="0"' +
-            ' aria-label="回到对战界面" data-woa-action="battle-prep">' +
-            '<span class="woa-bc-crest"><span>⚔</span></span>' +
-            '<span class="woa-bc-main">' +
-                '<span class="woa-bc-kicker">交 战</span>' +
-                '<span class="woa-bc-title">战斗进行中</span>' +
-                '<span class="woa-bc-foes">点击回到对战界面继续</span>' +
-            '</span>' +
-            '<span class="woa-bc-go">继续<i>›</i></span>' +
-        '</div>';
-    }
-
-    const foes = (p && Array.isArray(p.enemies)) ? p.enemies : [];
-    if (!foes.length) return '';
-    const shown = foes.slice(0, 3)
-        .map(e => '<b>' + esc(e.name) + '</b> Lv.' + esc(String(e.level ?? 1)))
-        .join(' · ');
-    const more = foes.length > 3 ? ' <span>等 ' + foes.length + ' 名</span>' : '';
-    return '<div class="woa-root woa-battlecard" role="button" tabindex="0"' +
-        ' aria-label="进入战斗准备" data-woa-action="battle-prep">' +
-        '<span class="woa-bc-crest"><span>⚔</span></span>' +
-        '<span class="woa-bc-main">' +
-            '<span class="woa-bc-kicker">交 战</span>' +
-            '<span class="woa-bc-title">战斗一触即发</span>' +
-            '<span class="woa-bc-foes">' + shown + more + '</span>' +
-        '</span>' +
-        '<span class="woa-bc-go">进入战斗<i>›</i></span>' +
-    '</div>';
+export function buildBattleCardHtml(p, board) {
+    const report = board?.kind === 'result', fighting = board?.kind === 'fighting';
+    const units = (report || fighting ? board : p)?.enemies;
+    const foes = Array.isArray(units) ? units.filter(Boolean) : [];
+    if (!report && !fighting && !foes.length) return '';
+    const mode = report ? (board.escaped ? 'escape' : board.win ? 'win' : 'lose') : fighting ? 'fighting' : 'pending';
+    const title = report ? board.outcome || (board.escaped ? '已脱离战斗' : board.win ? '战斗胜利' : '战斗失败')
+        : fighting ? (board.over ? '战斗待结算' : '战斗进行中') : '战斗一触即发';
+    const action = report ? '查看战报' : fighting ? (board.over ? '返回结算' : '继续战斗') : '进入战斗';
+    const label = report ? '战果' : fighting ? '交战' : foes.some(e => e.boss) ? '首领遭遇' : '敌袭';
+    const names = foes.slice(0,3).map(e => '<span>' + esc(e.name) + ' <small>Lv.' + esc(e.level ?? 1) + '</small></span>').join('');
+    return '<button type="button" class="woa-root woa-battlecard ' + mode + '" ' +
+        (report ? 'data-woa-action="battle-report"' : 'data-woa-action="battle-prep"') + '>' +
+        '<span class="woa-bc-scene" aria-hidden="true"></span>' +
+        '<svg aria-hidden="true" class="woa-bc-crest" viewBox="0 0 100 100" fill="none" stroke="currentColor">' +
+        '<circle cx="50" cy="50" r="40" stroke-dasharray="1 3.189" stroke-width="4"/>' +
+        '<path d="M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z" fill="#120e16" stroke-width="1.5"/>' +
+        '<circle cx="50" cy="50" r="32" fill="#180f16"/><circle cx="50" cy="50" r="28" opacity=".5"/>' +
+        (report ? '<path fill="currentColor" d="M50 21 56 43 71 50 56 57 50 79 44 57 29 50 44 43Z"/><path fill="#411c1c" d="m50 38 4 12-4 12-4-12Z"/>'
+        : [-45,45].map(a=>'<g transform="rotate('+a+' 50 50)" stroke="#231019" stroke-width="1.3"><path fill="currentColor" d="M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z"/><path d="M50 24V61M47 73H53"/></g>').join('')) +
+        '<path fill="#ff7542" d="M50 42 57 50 50 58 43 50Z"/></svg>' +
+        '<span class="woa-bc-main"><span class="woa-bc-kicker">' + label + (foes.length ? '　·　敌方 ' + foes.length + ' 名' : '') +
+        '</span><span class="woa-bc-title">' + esc(title) + '</span></span>' +
+        '<span class="woa-bc-go">' + action + '<span aria-hidden="true"> ›</span></span>' +
+        (names ? '<span class="woa-bc-foes">' + names + (foes.length > 3 ? '<span>另 ' + (foes.length-3) + ' 名</span>' : '') + '</span>' : '') +
+        '</button>';
 }
 
-/** 在最后一条 AI 消息底部挂载（或刷新）尾框。 */
+let activeCard, cardMarkup, cardChat, revision = 0;
+function mountCard(host, chat) {
+    const html = host ? buildBattleCardHtml(getPendingEncounter(), deps.battleBoard?.()) : '';
+    if (activeCard && (activeCard.parentNode !== host || html !== cardMarkup || chat !== cardChat)) {
+        activeCard.remove();
+        activeCard = null;
+    }
+    if (!html || activeCard) return;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    activeCard = wrap.firstElementChild;
+    cardMarkup = html;
+    cardChat = chat;
+    host.insertBefore(activeCard, Array.from(host.children).find(el => el.classList.contains('woa-tail')) || null);
+}
+
+/** 入口不依赖地图加载，旧的异步刷新不能覆盖新楼层。 */
 export async function renderTail() {
     if (!deps) return;
+    const ticket = ++revision;
+    const host = getLastCharacterMessageElement();
+    const scope = deps.getCtx?.()?.chatId;
+    try { mountCard(host, scope); } catch (e) { console.warn('[WOA] 战牌渲染失败', e); }
+    if (!host) return;
     try {
         const state = normalizeState(await deps.getState());
         const map = state.scene_mode === 'CLOSED' && state.current_map_key
             ? await loadMap(state.current_map_key)
             : null;
+        if (ticket !== revision || scope !== deps.getCtx?.()?.chatId || host !== getLastCharacterMessageElement()) return;
         const vm = getViewModel(state, map);
-        const host = getLastCharacterMessageElement();
-        if (!host) return;
-
-        // 不用 :scope（旧 WebView 支持不一），直接遍历子节点移除旧尾框/旧交战牌
         for (const child of Array.from(host.children)) {
-            if (child.classList && (child.classList.contains('woa-tail')
-                || child.classList.contains('woa-battlecard'))) child.remove();
-        }
-
-        // 交战牌先入，尾框后入 —— 顺序即视觉顺序（牌在上、路牌在下）
-        const board = (typeof deps.battleBoard === 'function') ? deps.battleBoard() : null;
-        const cardHtml = buildBattleCardHtml(getPendingEncounter(), board);
-        if (cardHtml) {
-            const card = document.createElement('div');
-            card.innerHTML = cardHtml;
-            host.appendChild(card.firstElementChild);
+            if (child.classList.contains('woa-tail')) child.remove();
         }
 
         const chat=deps.getCtx?.()?.chatId;
@@ -177,19 +150,22 @@ export async function refreshMinimap(force = false) {
 // ---------------------------------------------------------------------------
 
 function onGlobalClick(e) {
-    // 战果牌：点开看战报
-    if (e.target?.closest?.('[data-woa-action="battle-report"]')) {
-        deps?.showBattleReport?.();
-        return;
-    }
-    // 交战牌：进入战斗准备阶段（开战 + 切到战斗页）
-    const card = e.target?.closest?.('[data-woa-action="battle-prep"]');
+    const card = e.target?.closest?.('.woa-battlecard');
     if (card) {
-        const r = deps?.openBattle?.();
-        if (r && r.ok === false) {
-            // openBattle 自己会 toast 原因，这里只兜底没给原因的
-            if (!r.reason) toast('无法进入战斗', 'err');
+        if (card !== activeCard || cardChat !== deps.getCtx?.()?.chatId ||
+            card.parentNode !== getLastCharacterMessageElement() || card.disabled) return;
+        if (cardMarkup !== buildBattleCardHtml(getPendingEncounter(), deps.battleBoard?.())) {
+            renderTail();
+            return;
         }
+        card.disabled = true;
+        try {
+            if (card.dataset.woaAction === 'battle-report') deps.showBattleReport?.();
+            else deps.openBattle?.();
+        } catch (error) {
+            console.warn('[WOA] 战牌操作失败', error);
+            toast('战牌打开失败，请重试', 'err');
+        } finally { setTimeout(() => { card.disabled = false; }, 350); }
         return;
     }
     const sign = e.target?.closest?.('.woa-sign');

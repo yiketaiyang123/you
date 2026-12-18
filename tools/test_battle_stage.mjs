@@ -148,21 +148,28 @@ const index = read('index.js');
 const tail = read('ui/tail_and_minimap.js');
 const shell = read('ui/shell.js');
 const lab = read('ui/combat_lab.js');
+const pipe = read('core/pipeline_interceptor.js');
 
 ok(tail.includes('battle-prep'), '正文交战牌带 battle-prep 动作');
 ok(/data-woa-action="battle-prep"/.test(tail), '交战牌用的是 data-woa-action="battle-prep"');
+ok(tail.includes('<button type="button" class="woa-root woa-battlecard'), '交战牌是原生 button（键盘可操作）');
+ok(tail.includes('woa-bc-scene') && tail.includes('woa-bc-crest'), '交战牌带场景层与 SVG 战徽');
+ok(tail.includes('export function buildBattleCardHtml'), '交战牌构建函数可单独测试');
 ok(/openBattle\s*:\s*\(\)\s*=>/.test(index), 'index.js 有 openBattle（交战牌点下去就是它）');
-const openBattleSrc = index.slice(index.indexOf('openBattle: () => {'), index.indexOf('openBattle: () => {') + 900);
+const openBattleSrc = index.slice(index.indexOf('openBattle: () => {'), index.indexOf('openBattle: () => {') + 1400);
 ok(openBattleSrc.includes('startPendingBattleV7()'), '交战牌先读正文信号开战');
 ok(openBattleSrc.includes('openBattleStage('), '再打开对战全屏层');
+ok(openBattleSrc.includes('const live = getBattleStateV7()'), '关闭战斗界面后可点战牌回到当前战斗');
 ok(!openBattleSrc.includes("switchTab('combat')"), '交战牌不再切到面板的 combat tab');
 ok(!openBattleSrc.includes('openPanel('), '交战牌不再打开插件面板');
+ok(index.includes('canQueueBattle'), 'index.js 提供 canQueueBattle（进行中的战斗不被新信号覆盖）');
+ok(pipe.includes('deps?.canQueueBattle?.() === false'), '管线在战斗尚未收战时保留原战斗');
 ok(!shell.includes("'combat'"), '面板 tab 里没有 combat');
 ok(!shell.includes('renderCombat'), '面板不挂载对战页');
 ok(lab.includes('openBattleStage'), '设置页「战斗测试」是另一个入口');
 // 除了这两个入口与 deps 透传，不该有别处直接开对战层
 const stageCalls = (index.match(/openBattleStage\(/g) || []).length;
-ok(stageCalls >= 3 && stageCalls <= 6, 'index.js 里开对战层的地方只有交战牌 / deps / 清理', stageCalls);
+ok(stageCalls >= 2 && stageCalls <= 6, 'index.js 里开对战层的地方只有交战牌（开战与恢复共用） / deps / 清理', stageCalls);
 
 console.log(`对战全屏层：${pass} 通过 / ${fail} 失败`);
 if (fail) { bad.forEach(b => console.log('  ✗', b)); process.exit(1); }

@@ -1121,7 +1121,9 @@ async function onMessageReceived() {
     // 只解析与暂存，真正的入口（对战按钮 / 自动开战）由 P1-5 接。
     try {
         const sig = parseBattleSignal(msg.mes, getFixedPack());
-        if (sig.ok) {
+        if (sig.ok && deps?.canQueueBattle?.() === false) {
+            toast('当前战斗尚未收战，已保留原战斗', 'warn');
+        } else if (sig.ok) {
             setPendingEncounter(sig, msg.mes);
             // 落盘 + 让战牌进入「待战」态：刷新页面后按钮要能自己回来
             try { deps?.onBattlePending?.(sig); } catch (_) { /* noop */ }

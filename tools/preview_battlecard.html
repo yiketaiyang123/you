@@ -1,126 +1,28 @@
-﻿<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>交战牌预览</title>
-<link rel="stylesheet" href="../style.css">
-<style>
-    body {
-        margin: 0;
-        padding: 28px 20px 40px;
-        background: #14161c;
-        font-family: "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
-        color: #e7e9ee;
-    }
-    h2 { font-size: 13px; font-weight: 600; color: #8b93a3; letter-spacing: .14em; margin: 0 0 10px; }
-    .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
-    .col { }
-    .frame { background: #1b1d24; border-radius: 10px; padding: 16px; }
-    .mes {
-        background: rgba(28, 30, 38, .96);
-        border-radius: 10px;
-        padding: 14px 16px;
-        line-height: 1.8;
-        font-size: 14px;
-        color: #d8dae1;
-    }
-    .mes p { margin: 0 0 10px; }
-    /* 预览里用简化尾框，够看出「牌在上、路牌在下」即可 */
-    .woa-tail {
-        margin: 10px 0 2px; padding: 9px 11px;
-        border: 1px solid rgba(255,255,255,.14); border-left: 3px solid #6fb3ff;
-        border-radius: 8px; background: rgba(24,26,32,.92); font-size: 12px; line-height: 1.5;
-    }
-    .woa-tail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
-    .woa-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10px; border: 1px solid rgba(255,255,255,.2); }
-    .woa-sign { margin-right: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px;
-        border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: #cfd3dc; cursor: pointer; }
-    .woa-tail-meta, .woa-tail-summary { color: #9aa3b2; font-size: 12px; }
-</style>
-</head>
-<body>
-
-<div class="row">
-    <div class="col">
-        <h2>桌面 · 正文宽 660</h2>
-        <div class="frame" style="width:660px">
-            <div class="mes">
-                <p>剑锋出鞘的刹那，空气像被割开一道口子。对面那具灰白的骨架握紧了残破的长枪，颅骨里的幽火猛地亮了一瞬——它在打量你，也在计算从哪里下口。</p>
-                <p>葬骨回廊尽头的风停了。它没有先动，只是把枪尖抬了三寸。</p>
-
-                <div class="woa-root woa-battlecard" role="button" tabindex="0" aria-label="进入战斗准备" data-woa-action="battle-prep">
-                    <span class="woa-bc-crest"><span>⚔</span></span>
-                    <span class="woa-bc-main">
-                        <span class="woa-bc-kicker">交 战</span>
-                        <span class="woa-bc-title">战斗一触即发</span>
-                        <span class="woa-bc-foes"><b>灰骨守卫</b> Lv.3 · <b>灰骨守卫·2</b> Lv.3 · <b>腐化祭司</b> Lv.5</span>
-                    </span>
-                    <span class="woa-bc-go">进入战斗<i>›</i></span>
-                </div>
-
-                <div class="woa-root woa-tail">
-                    <div class="woa-tail-head">
-                        <span class="woa-tail-icon">📍</span>
-                        <span class="woa-tail-place">葬骨回廊</span>
-                        <span class="woa-badge">开放区域</span>
-                        <span class="woa-tail-meta">阴冷 · 12℃</span>
-                    </div>
-                    <div class="woa-tail-summary">朽骨与旧铁的味道，风从尽头灌进来。</div>
-                    <div class="woa-signs">
-                        <button type="button" class="woa-sign">往北 · 断桥</button>
-                        <button type="button" class="woa-sign">往东 · 石阶</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!DOCTYPE html><html lang="zh"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>交战入口 · 状态预览</title><style>@import "../style.css";
+body{background:#0c0e15;color:#e1dbce;margin:0 auto;padding:14px;max-width:650px;font:15px/1.8 system-ui}nav{font-size:13px;color:#dfba83}main{margin-top:16px;border-top:1px solid #393339;padding:15px 0} .at-tail{pointer-events:none}</style>
+<nav>离线预览　·　点击战牌切换状态　·　<span id="num"></span></nav>
+<main>风雪骤停。石阶上的守卫抬起头，两只雾林狼从断墙后悄然逼近。
+<div id="slot"></div><div class="woa-root woa-tail at-tail" inert><div class="at-post" data-detail="0" data-alert="">
+    <div class="at-cover"><svg class="at-scene snow " viewBox="0 0 720 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="atlas1" x2="0" y2="1"><stop offset="0" stop-color="#293c53"/><stop offset="0.36" stop-color="#73869a"/><stop offset="0.72" stop-color="#d7d5cb"/></linearGradient><radialGradient id="atlas1sun"><stop stop-color="#fff7cb"/><stop offset="1" stop-color="#ffd998" stop-opacity="0"/></radialGradient></defs>
+    <path fill="url(#atlas1)" d="M0 0h720v180H0z"/><circle cx="472" cy="57" r="96" fill="url(#atlas1sun)" opacity=".5"/><circle cx="472" cy="57" r="21" fill="#fff0c7"/>
+    
+    <path fill="#536378" d="M0 190 L0 88 L36 81 L72 62 L108 68 L144 67 L180 80 L216 96 L252 99 L288 111 L324 90 L360 109 L396 90 L432 83 L468 91 L504 85 L540 81 L576 102 L612 75 L648 70 L684 81 L720 82V190Z"/><path fill="#33475c" d="M0 190 L0 86 L36 86 L72 94 L108 102 L144 113 L180 124 L216 122 L252 105 L288 127 L324 117 L360 117 L396 135 L432 111 L468 114 L504 107 L540 109 L576 116 L612 118 L648 115 L684 102 L720 105V190Z"/>
+    <g transform="translate(482 141)" fill="#192d3d"><path d="M0 0V-48h9V0h12v-72h-5v-9h75v9h-5V0H75v-72H56v39H45v-39H32V0h68v-24h11V0Z"/></g>
+    <path fill="#132637" d="M0 104Q170 134 274 151T526 132L720 120V190H0Z"/>
+    
+    <g fill="#0c1a28"><path transform="translate(717.0532883107662 174) scale(1.0380079484997693)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(105.61538848327473 174) scale(0.7789458884712949)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(640.6282469928265 174) scale(0.8792506354660529)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(154.36612708726898 174) scale(0.3488697172514591)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(609.3085657060146 174) scale(1.0985385057988488)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(189.39337590010837 174) scale(0.797401775213698)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(678.7118897140026 174) scale(0.3178423909297158)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(171.86098713660613 174) scale(0.6723957345724858)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(684.4670947492123 174) scale(1.1699402988452132)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(136.56085713999346 174) scale(0.4506472621786384)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(683.9564745128155 174) scale(1.3521542477347601)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(39.86885899910703 174) scale(1.0726318795551482)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(610.9329281747341 174) scale(0.7654177395196843)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(35.38632204057649 174) scale(1.1152433666210566)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(645.0121478736401 174) scale(1.2040193155819165)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(16.48580819601193 174) scale(1.2420702670709065)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(694.0398062169552 174) scale(0.5797174269684807)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(162.47993524419144 174) scale(0.5584757020677641)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(683.3337437808514 174) scale(1.4126206236993744)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(92.63199692824855 174) scale(0.7536020147591469)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(625.8011566102505 174) scale(0.8383222733086538)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(169.7271299478598 174) scale(0.6815329099932259)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(694.9307837188244 174) scale(1.3498239198498156)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(182.42277782643214 174) scale(0.8017136404503731)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(594.660094588995 174) scale(0.3809860259654009)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(183.09720165329054 174) scale(0.41542022128017)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(688.1174766719341 174) scale(1.2538315004738858)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(135.41478770086542 174) scale(0.9993613206592217)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(659.2394228875637 174) scale(1.3253747480659956)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(13.32690191688016 174) scale(1.1293843603649587)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(665.2627191245556 174) scale(0.7349927893859142)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(140.72704129153863 174) scale(0.8536427174690515)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(690.0916317403316 174) scale(1.1252776903596247)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(88.47903209971264 174) scale(1.0498712903362026)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(688.5400950610638 174) scale(0.34144394719313004)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(3.0370250181294978 174) scale(1.0366896303692625)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(623.4488988816738 174) scale(0.8320442240771804)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(118.37603711755946 174) scale(0.47413416012797716)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(617.6778759658337 174) scale(0.7908135779099545)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/><path transform="translate(140.45179073000327 174) scale(0.5571533332943165)" d="M0-100L-14-61-6-64-21-38-11-41-28-10-3-14-3 0H3V-14L28-10 11-41 21-38 6-64 14-61Z"/></g>
+    
+    
+    <path class="at-fall" style="animation-delay:-0s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M433.2763713039458 0.4518318548798561l0 .2"/><path class="at-fall" style="animation-delay:-0.41s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M192.9167969338596 9.771522809751332l0 .2"/><path class="at-fall" style="animation-delay:-0.82s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M271.6367578692734 5.75197190977633l0 .2"/><path class="at-fall" style="animation-delay:-1.23s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M470.85745057091117 77.41622594650835l0 .2"/><path class="at-fall" style="animation-delay:-1.64s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M396.530119869858 91.55097736045718l0 .2"/><path class="at-fall" style="animation-delay:-2.05s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M341.88340393826365 10.13135748449713l0 .2"/><path class="at-fall" style="animation-delay:-2.46s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M457.1933843381703 53.84146342985332l0 .2"/><path class="at-fall" style="animation-delay:-2.8699999999999997s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M305.1407942734659 2.492620567791164l0 .2"/><path class="at-fall" style="animation-delay:-3.28s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M209.14796316996217 156.62771068513393l0 .2"/><path class="at-fall" style="animation-delay:-3.69s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M594.0412007085979 103.78934901673347l0 .2"/><path class="at-fall" style="animation-delay:-4.1s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M238.46244843676686 55.947271483018994l0 .2"/><path class="at-fall" style="animation-delay:-4.51s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M51.65715208277106 54.55099658574909l0 .2"/><path class="at-fall" style="animation-delay:-4.92s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M498.59343269839883 104.72265454009175l0 .2"/><path class="at-fall" style="animation-delay:-5.33s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M451.82075975462794 113.35682934615761l0 .2"/><path class="at-fall" style="animation-delay:-5.739999999999999s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M451.05445431545377 15.474337628111243l0 .2"/><path class="at-fall" style="animation-delay:-6.1499999999999995s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M347.17547541484237 82.21007119398564l0 .2"/><path class="at-fall" style="animation-delay:-6.56s" stroke="#fff" stroke-linecap="round" stroke-width="2" d="M461.16306776180863 100.42635839432478l0 .2"/></svg>
+        <div class="at-titles"><small>北境  ›  苍白山脉</small><strong>霜原遗迹</strong>
+        <span>小雪 · −4°C</span></div>
+        
     </div>
-
-    <div class="col">
-        <h2>手机 · 正文宽 360</h2>
-        <div class="frame" style="width:360px">
-            <div class="mes">
-                <p>剑锋出鞘的刹那，空气像被割开一道口子。对面那具灰白的骨架握紧了残破的长枪。</p>
-
-                <div class="woa-root woa-battlecard" role="button" tabindex="0" aria-label="进入战斗准备">
-                    <span class="woa-bc-crest"><span>⚔</span></span>
-                    <span class="woa-bc-main">
-                        <span class="woa-bc-kicker">交 战</span>
-                        <span class="woa-bc-title">战斗一触即发</span>
-                        <span class="woa-bc-foes"><b>灰骨守卫</b> Lv.3 · <b>灰骨守卫·2</b> Lv.3 · <b>腐化祭司</b> Lv.5</span>
-                    </span>
-                    <span class="woa-bc-go">进入战斗<i>›</i></span>
-                </div>
-
-                <div class="woa-root woa-tail">
-                    <div class="woa-tail-head">
-                        <span class="woa-tail-icon">📍</span>
-                        <span class="woa-tail-place">葬骨回廊</span>
-                        <span class="woa-badge">开放区域</span>
-                    </div>
-                    <div class="woa-signs"><button type="button" class="woa-sign">往北 · 断桥</button></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col">
-        <h2>悬停态（模拟）</h2>
-        <div class="frame" style="width:480px">
-            <div class="mes">
-                <div class="woa-root woa-battlecard" role="button" tabindex="0" style="transform:translateY(-1px);border-color:rgba(238,178,104,.95);box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,214,150,.18),0 10px 26px rgba(0,0,0,.55),0 0 30px rgba(238,178,104,.26)">
-                    <span class="woa-bc-crest"><span>⚔</span></span>
-                    <span class="woa-bc-main">
-                        <span class="woa-bc-kicker">交 战</span>
-                        <span class="woa-bc-title">战斗一触即发</span>
-                        <span class="woa-bc-foes"><b>霜狼</b> Lv.6 · <b>霜狼·2</b> Lv.6</span>
-                    </span>
-                    <span class="woa-bc-go">进入战斗<i>›</i></span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-</body>
-</html>
+    
+    
+    <div class="at-label">附近地点</div>
+    <div class="at-signs"><button type="button" class="woa-sign at-sign " data-woa-kind="" data-woa-target="沉霜哨塔" data-woa-text="" title=""><svg class="at-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM9 12l3-3 3 3-3 3Z"/></svg><b>沉霜哨塔</b><small>北</small></button><button type="button" class="woa-sign at-sign " data-woa-kind="" data-woa-target="雾林小径" data-woa-text="" title=""><svg class="at-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM9 12l3-3 3 3-3 3Z"/></svg><b>雾林小径</b><small>东</small></button></div>
+    
+    <button type="button" class="at-open" data-woa-action="minimap"><svg class="at-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM9 12l3-3 3 3-3 3Z"/></svg>展开区域地图　›</button></div></div></main>
+<script>const states=["<button type=\"button\" class=\"woa-root woa-battlecard pending\" data-woa-action=\"battle-prep\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><g transform=\"rotate(-45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><g transform=\"rotate(45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">首领遭遇　·　敌方 3 名</span><span class=\"woa-bc-title\">战斗一触即发</span></span><span class=\"woa-bc-go\">进入战斗<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>雾林狼·2 <small>Lv.6</small></span></span></button>","<button type=\"button\" class=\"woa-root woa-battlecard fighting\" data-woa-action=\"battle-prep\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><g transform=\"rotate(-45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><g transform=\"rotate(45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">交战　·　敌方 3 名</span><span class=\"woa-bc-title\">战斗进行中</span></span><span class=\"woa-bc-go\">继续战斗<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>雾林狼·2 <small>Lv.6</small></span></span></button>","<button type=\"button\" class=\"woa-root woa-battlecard fighting\" data-woa-action=\"battle-prep\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><g transform=\"rotate(-45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><g transform=\"rotate(45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">交战　·　敌方 3 名</span><span class=\"woa-bc-title\">战斗待结算</span></span><span class=\"woa-bc-go\">返回结算<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>雾林狼·2 <small>Lv.6</small></span></span></button>","<button type=\"button\" class=\"woa-root woa-battlecard win\" data-woa-action=\"battle-report\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M50 21 56 43 71 50 56 57 50 79 44 57 29 50 44 43Z\"/><path fill=\"#411c1c\" d=\"m50 38 4 12-4 12-4-12Z\"/><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">战果　·　敌方 3 名</span><span class=\"woa-bc-title\">战斗胜利</span></span><span class=\"woa-bc-go\">查看战报<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>雾林狼·2 <small>Lv.6</small></span></span></button>","<button type=\"button\" class=\"woa-root woa-battlecard lose\" data-woa-action=\"battle-report\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M50 21 56 43 71 50 56 57 50 79 44 57 29 50 44 43Z\"/><path fill=\"#411c1c\" d=\"m50 38 4 12-4 12-4-12Z\"/><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">战果　·　敌方 3 名</span><span class=\"woa-bc-title\">战斗失败</span></span><span class=\"woa-bc-go\">查看战报<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>雾林狼·2 <small>Lv.6</small></span></span></button>","<button type=\"button\" class=\"woa-root woa-battlecard escape\" data-woa-action=\"battle-report\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M50 21 56 43 71 50 56 57 50 79 44 57 29 50 44 43Z\"/><path fill=\"#411c1c\" d=\"m50 38 4 12-4 12-4-12Z\"/><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">战果　·　敌方 3 名</span><span class=\"woa-bc-title\">已脱离战斗</span></span><span class=\"woa-bc-go\">查看战报<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>雾林狼·2 <small>Lv.6</small></span></span></button>","<button type=\"button\" class=\"woa-root woa-battlecard pending\" data-woa-action=\"battle-prep\"><span class=\"woa-bc-scene\" aria-hidden=\"true\"></span><svg aria-hidden=\"true\" class=\"woa-bc-crest\" viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"1 3.189\" stroke-width=\"4\"/><path d=\"M50 3 62 31 94 25 73 50 94 75 62 69 50 97 38 69 6 75 27 50 6 25 38 31Z\" fill=\"#120e16\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#180f16\"/><circle cx=\"50\" cy=\"50\" r=\"28\" opacity=\".5\"/><g transform=\"rotate(-45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><g transform=\"rotate(45 50 50)\" stroke=\"#231019\" stroke-width=\"1.3\"><path fill=\"currentColor\" d=\"M50 12 55 26 53 62 66 59 62 67 53 67 53 79 55 83 50 88 45 83 47 79 47 67 38 67 34 59 47 62 45 26Z\"/><path d=\"M50 24V61M47 73H53\"/></g><path fill=\"#ff7542\" d=\"M50 42 57 50 50 58 43 50Z\"/></svg><span class=\"woa-bc-main\"><span class=\"woa-bc-kicker\">首领遭遇　·　敌方 4 名</span><span class=\"woa-bc-title\">战斗一触即发</span></span><span class=\"woa-bc-go\">进入战斗<span aria-hidden=\"true\"> ›</span></span><span class=\"woa-bc-foes\"><span>失落王庭的最后一位守誓者·阿斯特里昂 <small>Lv.21</small></span><span>霜骨守卫 <small>Lv.7</small></span><span>雾林狼 <small>Lv.6</small></span><span>另 1 名</span></span></button>"];let i=0;function draw(){slot.innerHTML=states[i];num.textContent=(i+1)+' / '+states.length}slot.onclick=()=>{i=(i+1)%states.length;draw();slot.firstChild.focus({preventScroll:true})};draw()</script></html>

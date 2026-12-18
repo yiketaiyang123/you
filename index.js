@@ -400,7 +400,13 @@ const deps = {
     //   只挂在控制台调试对象上它读不到（上一版就栽在这）。
     mvuDiag: () => ({ ...probeMvu(), ...getMvuWatchDiag() }),
     // 战牌：待战 / 战斗中 / 战果。刷新后由持久化恢复，不再靠内存。
-    battleBoard: () => getBoard(),
+    // 战斗已经分出胜负、但玩家还没在界面里收战时，牌面要显示「待结算」而不是「进行中」。
+    battleBoard: () => {
+        const b = getBoard();
+        return b?.kind === 'fighting' && getBattleStateV7()?.over ? { ...b, over: true } : b;
+    },
+    // 真实的未收战战斗不许被新信号顶掉；测试战斗与正文待战互不相干。
+    canQueueBattle: () => !getBattleStateV7() || isTestBattleV7(),
     /** 正文 AI 发来新的战斗信号：顶掉上一张战果牌，并把待战落盘（刷新后能回来）。 */
     onBattlePending: (sig) => {
         try {
@@ -427,13 +433,10 @@ const deps = {
     leave: leaveFacilityNow,
     // 交战牌点下去就是这里：开战 + 打开对战全屏层（准备阶段）
     openBattle: () => {
-        const r = startPendingBattleV7();
+        const live = getBattleStateV7();
+        const resume = live && !isTestBattleV7();
+        const r = resume ? { ok: true, state: live } : startPendingBattleV7();
         if (!r.ok) {
-            // 已经有一场在打：交战牌点下去 = 回到对战界面（对战层可能只是被收起来了）
-            if (r.reason === 'in-battle') {
-                try { openBattleStage(shellCtx, { note: '战斗进行中 · 关掉只是收起界面' }); } catch (_) { /* noop */ }
-                return r;
-            }
             const M = {
                 'no-signal': '没有待战信号（可能已经开过战了）',
                 'no-hero': '还没读到角色数据（MVU 未就绪），无法进入战斗',
@@ -443,8 +446,16 @@ const deps = {
             toast(M[r.reason] || ('无法进入战斗：' + (r.reason || '未知原因')), 'err');
             return r;
         }
-        try { openBattleStage(shellCtx, { note: '关掉只是收起界面，战斗不会丢' }); } catch (_) { /* noop */ }
-        try { renderTail(); } catch (_) { /* noop */ }
+        renderTail();
+        try {
+            const opened = openBattleStage(shellCtx, { note: '关掉只是收起界面，战斗不会丢' });
+            if (!opened?.ok) throw new Error(opened?.reason || 'stage');
+        } catch (error) {
+            console.warn('[WOA] 打开对战层失败', error);
+            toast('战斗已保留，请点战牌重新进入', 'err');
+            return { ok: false, reason: 'stage' };
+        }
+        if (resume) return r;
         toast('进入战斗准备：' + (r.state?.enemies?.length || 0) + ' 名敌人', 'ok');
         return r;
     },

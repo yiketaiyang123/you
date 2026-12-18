@@ -1116,11 +1116,13 @@ export function readPromptSlot(key) {
 export function getLastCharacterMessageElement() {
     const list = document.querySelectorAll('#chat .mes, #chat .mes[is_user="false"]');
     for (let i = list.length - 1; i >= 0; i--) {
-        if (!list[i].classList.contains('mesUser') && list[i].getAttribute('is_user') !== 'true') {
-            return list[i];
+        const el = list[i];
+        if (!el.classList.contains('mesUser') && el.getAttribute('is_user') !== 'true' &&
+            el.getAttribute('is_system') !== 'true' && !el.classList.contains('mesSystem')) {
+            return el;
         }
     }
-    return list[list.length - 1] ?? null;
+    return null;
 }
 
 /**
