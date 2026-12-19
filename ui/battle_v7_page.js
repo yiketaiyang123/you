@@ -1,4 +1,4 @@
-import { arenaArt, avatarState, feedback, flight, light, modeIndex, opening, outcome, recoil, reduced, school, setMode, theatreCSS } from './battle_theatre.js';
+import { arenaArt, avatarState, effectStep, feedback, flight, light, modeIndex, opening, outcome, recoil, reduced, school, setMode, theatreCSS } from './battle_theatre.js';
 import { realmKind, regalia, renderRealms, realmCSS } from './battle_realms.js';
 /**
  * ui/battle_v7_page.js — 真实战斗页（v7）
@@ -18,7 +18,7 @@ import { realmKind, regalia, renderRealms, realmCSS } from './battle_realms.js';
 
 import { BATTLE_V7_CSS } from './battle_v7_style.js';
 import { cardBack, backCSS } from './battle_card_back.js';
-import { runes, crest, strip, inscription, mandala, burst, runeCSS } from './battle_runes.js';
+import { effectChainOf, effectSummaryOf, effectTitleOf, runes, crest, strip, inscription, mandala, burst, runeCSS } from './battle_runes.js';
 import { battlePolish, impact } from './battle_polish.js';
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
 
@@ -55,9 +55,74 @@ const V7_EXTRA_CSS = `
   .v7c.off{opacity:.4;filter:grayscale(.6)}
   .dock-empty,.cl-dim{font-size:10px;color:#8f846f}
   .v7-note{font-size:9px;color:#8f846f;line-height:1.7}
+  /* ---------- 元素组合牌面 ---------- */
+  .field.spell-open .arena{right:32%;transition:right .28s ease-out}
+  .field.spell-open .fieldlog{opacity:0;pointer-events:none}
+  .combat-spell{position:absolute;right:10px;top:10px;bottom:10px;width:32%;min-width:210px;max-width:360px;z-index:18;
+    display:flex;flex-direction:column;gap:8px;padding:12px 12px 10px;border:1px solid color-mix(in srgb,var(--spell) 52%,transparent);
+    border-radius:10px;background:linear-gradient(180deg,rgba(10,13,25,.94),rgba(8,9,17,.82));
+    box-shadow:0 0 24px color-mix(in srgb,var(--spell) 20%,transparent),inset 0 0 24px rgba(255,255,255,.025);
+    backdrop-filter:blur(8px);overflow:hidden;animation:v7-spell-panel .35s ease-out both}
+  .combat-spell[hidden]{display:none}
+  .combat-spell-head{display:flex;align-items:baseline;gap:7px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:7px}
+  .combat-spell-head b{font:600 13px var(--f-head);color:#f7e7bf;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .combat-spell-head span{margin-left:auto;font-size:8px;color:var(--spell);white-space:nowrap}
+  .combat-spell-sub{font-size:8px;line-height:1.6;color:#9eabc1}
+  .combat-spell-elements{display:flex;flex-wrap:wrap;gap:5px}
+  .combat-spell-elements span{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;color:var(--elc);
+    border:1px solid color-mix(in srgb,var(--elc) 72%,transparent);background:color-mix(in srgb,var(--elc) 12%,transparent);font-size:9px}
+  .combat-spell-elements i{font-style:normal;font-family:var(--f-head);font-size:12px}
+  .combat-spell-chain{display:flex;flex-direction:column;gap:6px;overflow:auto;padding-right:2px}
+  .combat-spell-chain article{position:relative;padding:7px 8px 7px 11px;border-left:2px solid var(--elc);background:rgba(255,255,255,.035);border-radius:0 6px 6px 0}
+  .combat-spell-chain article.active{background:color-mix(in srgb,var(--elc) 16%,rgba(255,255,255,.04));box-shadow:0 0 16px color-mix(in srgb,var(--elc) 24%,transparent);animation:v7-effect-focus .55s ease-out both}
+  .combat-spell-chain article:before{content:"";position:absolute;left:-5px;top:10px;width:6px;height:6px;border-radius:50%;background:var(--elc);box-shadow:0 0 8px var(--elc)}
+  .combat-spell-chain b{display:block;color:#f1e2bd;font-size:9.5px;font-weight:600}
+  .combat-spell-chain small{display:block;color:var(--elc);font-size:7.5px;margin-top:2px}
+  .combat-spell-chain p{margin:3px 0 0;color:#aab3c5;font-size:8px;line-height:1.55}
+  .spell-preview-modal{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;background:rgba(4,6,14,.86);backdrop-filter:blur(10px);animation:v7-spell-fade .24s ease-out both}
+  .spell-preview-shell{width:min(980px,96vw);height:min(700px,90vh);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);overflow:hidden;border:1px solid rgba(228,194,126,.38);border-radius:14px;background:radial-gradient(circle at 28% 48%,rgba(46,91,116,.23),transparent 49%),#0a0e1b;box-shadow:0 28px 90px rgba(0,0,0,.75),0 0 44px color-mix(in srgb,var(--spell) 24%,transparent)}
+  .spell-preview-art{position:relative;display:grid;place-items:center;min-width:0;overflow:hidden;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--spell) 18%,transparent),transparent 56%)}
+  .spell-preview-art:before{content:"";position:absolute;inset:7%;border:1px solid color-mix(in srgb,var(--spell) 55%,transparent);border-radius:50%;box-shadow:0 0 30px color-mix(in srgb,var(--spell) 24%,transparent),inset 0 0 28px rgba(255,255,255,.03);animation:vr-orbit 28s linear infinite}
+  .spell-preview-art .sp-altar{position:absolute;inset:5%;display:grid;place-items:center;color:var(--spell)}
+  .spell-preview-art .vr-mandala{width:min(92%,70vh);height:min(92%,70vh);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--spell) 55%,transparent))}
+  .spell-preview-card{position:relative;width:180px;height:262px;z-index:2;border:1px solid rgba(245,214,154,.8);border-radius:10px;background:radial-gradient(ellipse at 50% 26%,color-mix(in srgb,var(--spell) 29%,transparent),transparent 56%),linear-gradient(155deg,#242238,#0c101b 64%,#201d2c);box-shadow:0 20px 40px rgba(0,0,0,.72),0 0 24px color-mix(in srgb,var(--spell) 32%,transparent);display:flex;flex-direction:column;align-items:center;padding:20px 10px 11px;animation:v7-spell-card .55s cubic-bezier(.16,.9,.3,1.1) both}
+  .spell-preview-card .sp-kicker{font:10px Georgia;letter-spacing:.26em;color:#ecd9a9}
+  .spell-preview-card .sp-sig{width:118px;height:118px;margin:8px 0 4px}
+  .spell-preview-card .sp-sig .vr-crest{width:100%;height:100%}
+  .spell-preview-card .sp-name{font:18px var(--f-head);color:#f2ddb0;letter-spacing:.12em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .spell-preview-card .sp-strip{display:flex;justify-content:center;gap:8px;height:25px;margin-top:9px}
+  .spell-preview-card .sp-strip span{display:flex;align-items:center;color:var(--elc);font:11px Georgia}
+  .spell-preview-card .sp-strip svg{width:17px;height:17px;margin-right:2px}
+  .spell-preview-card .sp-foot{margin-top:auto;color:#dec994;font-size:8px;letter-spacing:.12em}
+  .spell-preview-info{display:flex;flex-direction:column;min-width:0;padding:28px 24px 22px;background:linear-gradient(180deg,rgba(19,18,31,.96),rgba(8,10,19,.98));border-left:1px solid rgba(225,198,143,.22)}
+  .spell-preview-info header{display:flex;align-items:flex-start;gap:9px;margin-bottom:17px}
+  .spell-preview-info header b{font:20px var(--f-head);letter-spacing:.12em;color:#f2e1ba;flex:1;min-width:0}
+  .spell-preview-info header span{font-size:8px;color:#9ea5b7;letter-spacing:.12em;white-space:nowrap}
+  .spell-preview-info .combat-spell{position:static;display:flex;min-width:0;max-width:none;width:auto;flex:1;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;animation:none}
+  .spell-preview-info .combat-spell-head{display:none}
+  .spell-preview-actions{display:flex;gap:8px;margin-top:16px}
+  .spell-preview-actions button{height:38px;flex:1;border-radius:7px;font-size:10px;letter-spacing:.12em;border:1px solid rgba(229,194,122,.36);color:#e9d39e;background:rgba(229,194,122,.08)}
+  .spell-preview-actions button.primary{color:#17120b;background:linear-gradient(180deg,#f0d690,#c69b48);border-color:#f5dda0;font-weight:600}
+  .spell-preview-close{position:absolute;right:13px;top:12px;width:26px;height:26px;border-radius:50%;color:#d8c596;border:1px solid rgba(255,255,255,.18);z-index:3}
+  @keyframes v7-spell-panel{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+  @keyframes v7-spell-fade{from{opacity:0}to{opacity:1}}
+  @keyframes v7-spell-card{from{opacity:0;transform:translateY(18px) scale(.84) rotate(-3deg)}to{opacity:1;transform:none}}
+  @keyframes v7-effect-focus{0%{transform:translateX(7px);filter:brightness(1.8)}100%{transform:none;filter:none}}
   @media (max-width:860px){
     .btl{height:100%!important;min-height:0;padding-bottom:8px}
     .chr{min-height:0}
+    .spell-preview-modal{padding:7px;overflow:auto;place-items:start center}
+    .spell-preview-shell{width:100%;height:auto;min-height:calc(100dvh - 14px);grid-template-columns:1fr;grid-template-rows:minmax(380px,54vh) auto}
+    .spell-preview-art{min-height:380px}
+    .spell-preview-art .vr-mandala{width:min(90vw,52vh);height:min(90vw,52vh)}
+    .spell-preview-info{padding:18px 16px 16px;border-left:0;border-top:1px solid rgba(225,198,143,.22)}
+    .spell-preview-info header{margin-bottom:10px}
+    .spell-preview-info header b{font-size:17px}
+    .combat-spell{right:5px;left:5px;top:auto;bottom:5px;width:auto;max-width:none;min-width:0;max-height:42%;padding:9px}
+    .field.spell-open .arena{height:58%;top:0;bottom:auto}
+    .field.spell-open .arena{right:0}
+    .field.spell-open .cardwrap.in{transform:translate(-50%,-50%) scale(.66)}
+    .field.spell-open .combat-spell{animation:v7-spell-panel .3s ease-out both}
   }
 `;
 
@@ -549,6 +614,8 @@ function cardBlocked(st, unit, card) {
 }
 function cardDesc(card) {
     if (!card) return '';
+    const elementSummary = effectSummaryOf(card);
+    if (elementSummary) return stripTags(elementSummary);
     if (card.effectText) return stripTags(card.effectText);
     if (card.desc) return stripTags(card.desc);
     const bits = [];
@@ -559,6 +626,78 @@ function cardDesc(card) {
     if (card.shield > 0) bits.push(`护盾 ${card.shield}`);
     if (card.range > 1) bits.push(`范围 ×${card.range}`);
     return bits.join(' · ') || '生效';
+}
+
+function effectPanelHTML(card, rs) {
+    const effect = card?.resolvedEffect || card?.resolved || card?.effectResolved;
+    const chain = effectChainOf(card);
+    if (!effect || effect.valid === false || !chain.length) {
+        if (!rs.length) return '';
+        const text = stripTags(card?.effectText || card?.desc || inscription(rs) || '词条效果');
+        const tags = rs.map(r => `<span style="--elc:${r.color}"><i>${esc(r.name)}</i>${roman(r.lv)} ${esc(r.name)}</span>`).join('');
+        return `<div class="combat-spell-head"><b>${esc(card?.name || '词条技能')}</b><span>词条效果</span></div>`
+            + `<div class="combat-spell-sub">${esc(text)}</div><div class="combat-spell-elements">${tags}</div>`;
+    }
+    const elementsList = Array.isArray(effect.elements) ? effect.elements : rs.filter(r => r.element).map(r => ({ key: r.element, level: r.lv }));
+    const primaryColor = rs[0]?.color || '#e6c65c';
+    const elementHTML = elementsList.map((e, i) => {
+        const r = rs[i] || rs[0];
+        const c = r?.color || primaryColor;
+        return `<span style="--elc:${c}"><i>${esc(e.key || e.element || '')}</i>${roman(e.level ?? e.lv ?? 1)} ${esc(e.key || e.element || '')}元素</span>`;
+    }).join('');
+    const chainHTML = chain.map((e, i) => {
+        const r = rs[i] || rs[0];
+        const c = r?.color || primaryColor;
+        const meta = [e.tier, e.trigger, e.duration ? `持续 ${e.duration} 回合` : ''].filter(Boolean).join(' · ');
+        return `<article data-effect-id="${esc(e.effectId || '')}" style="--elc:${c}"><b>${i + 1}. ${esc(e.name || '元素效果')}</b><small>${esc(meta || e.visualId || '追加效果')}</small><p>${esc(e.summary || '')}</p></article>`;
+    }).join('');
+    const title = effectTitleOf(card);
+    return `<div class="combat-spell-head"><b>${esc(title)}</b><span>${esc(effect.style || '')}</span></div>`
+        + `<div class="combat-spell-sub">${esc(effect.summary || '元素组合效果链')}</div>`
+        + `<div class="combat-spell-elements">${elementHTML}</div>`
+        + `<div class="combat-spell-chain">${chainHTML}</div>`;
+}
+
+function spellPreviewHTML(card) {
+    const rs = runes(card);
+    const title = effectTitleOf(card);
+    const summary = effectSummaryOf(card) || cardDesc(card);
+    const panel = effectPanelHTML(card, rs) || `<div class="combat-spell-sub">${esc(summary)}</div>`;
+    const color = rs[0]?.color || '#e6c65c';
+    const elementsText = inscription(rs);
+    const isAtk = cardSlotOf(card) === 'attack';
+    const canCastDirect = ['self', 'allEnemies', 'allAllies', 'environment', 'twoEnemies', 'threeEnemies'].includes(card.targetMode);
+    return `<div class="spell-preview-shell" style="--spell:${color}">`
+        + `<button class="spell-preview-close" data-spell-close aria-label="关闭">×</button>`
+        + `<div class="spell-preview-art"><div class="sp-altar">${mandala(rs)}</div>`
+        + `<div class="spell-preview-card"><span class="sp-kicker">◇ A R C A N A ◇</span><div class="sp-sig">${crest(rs)}</div>`
+        + `<b class="sp-name">${esc(title || card.name || '未命名技能')}</b><div class="sp-strip">${strip(rs)}</div><span class="sp-foot">${esc(elementsText || (isAtk ? '攻击技能' : '动作技能'))}</span></div></div>`
+        + `<div class="spell-preview-info"><header><b>${esc(card.name || title || '技能')}</b><span>${esc(card.quality || '元素组合')}</span></header>`
+        + `<div class="combat-spell">${panel}</div><div class="spell-preview-actions">`
+        + `<button data-spell-target>${canCastDirect ? '查看后选择施放' : '关闭并选择目标'}</button>`
+        + (canCastDirect ? '<button class="primary" data-spell-cast>立即施放</button>' : '')
+        + `</div></div></div>`;
+}
+
+function openSpellPreview(card) {
+    if (!card) return;
+    closeModal();
+    const app = q('#app');
+    if (!app) return;
+    const box = document.createElement('div');
+    box.className = 'spell-preview-modal';
+    box.innerHTML = spellPreviewHTML(card);
+    app.appendChild(box);
+    box.addEventListener('click', event => {
+        event.stopPropagation();
+        const target = event.target.closest?.('[data-spell-close],[data-spell-target],[data-spell-cast]');
+        if (target?.hasAttribute('data-spell-cast')) {
+            box.remove();
+            playSelected('');
+            return;
+        }
+        if (target?.hasAttribute('data-spell-target') || target?.hasAttribute('data-spell-close') || event.target === box) box.remove();
+    });
 }
 function cardHTML(card, i, blocked, kind) {
     const isAtk = cardSlotOf(card) === 'attack';
@@ -740,6 +879,7 @@ function btlHTML(st) {
         + '</div></div></div>'
         + '<div class="cast" id="cast"><b id="castName"></b><span id="castBy"></span></div>'
         + '</div></div>'
+        + '<aside class="combat-spell" id="combatSpell" hidden></aside>'
         + '<div id="domainBar" hidden></div>'
         + '<div class="turn-flag"><b id="tfRound">第 1 回合</b><span id="tfBeat">先攻判定中</span></div>'
         + '<div class="place-tag" id="placeTag">战 场</div><div class="vig"></div>'
@@ -1160,6 +1300,15 @@ function showCard(info, full) {
         altar.style.setProperty('--vr-rate', String((U.speed || 1)*(full ? 1 : 1.6)));
         altar.innerHTML = regalia(info.realm) + mandala(info.rs);
     }
+    const field = q('#field');
+    const spellPanel = q('#combatSpell');
+    if (field && spellPanel) {
+        const panel = effectPanelHTML(info.raw, info.rs);
+        field.classList.toggle('spell-open', !!panel);
+        spellPanel.hidden = !panel;
+        spellPanel.innerHTML = panel;
+        field.style.setProperty('--spell', info.rs[0]?.color || '#e6c65c');
+    }
     setText('#fGlyph', info.glyph);
     setText('#fCost', info.cost);
     const cd = q('#fCd');
@@ -1186,6 +1335,10 @@ function hideCard() {
     const cast = q('#cast'); if (cast) cast.classList.remove('on');
     const lane = q('#lane'); if (lane) lane.classList.remove('lit');
     const svg = q('#arrowLayer'); if (svg) svg.classList.remove('dim');
+    const field = q('#field');
+    const spellPanel = q('#combatSpell');
+    if (field) field.classList.remove('spell-open');
+    if (spellPanel) { spellPanel.hidden = true; spellPanel.innerHTML = ''; }
 }
 
 /* ---------- 粒子 ---------- */
@@ -1304,6 +1457,18 @@ function rawCardOf(f, name) {
     return all.find(s => s && (s.name || s.n) === name) || null;
 }
 
+function isElementEvent(ev) {
+    return /^element(?:-|$)/.test(String(ev?.kind || ''));
+}
+
+function effectEntryFor(card, ev) {
+    const chain = effectChainOf(card);
+    if (!chain.length) return ev || {};
+    return chain.find(e => e.effectId && e.effectId === ev?.effectId)
+        || chain.find(e => e.name && e.name === ev?.name)
+        || chain[0];
+}
+
 /**
  * 一次引擎行动 = 一段演出。
  * 六段式：箭头 → 卡背 → 翻面 → 特效 → 结算 → 收场。
@@ -1318,7 +1483,7 @@ async function perform(evs, pre, post, tk, opts) {
     const name = opts.card?.name || source || first?.skill || opened?.name || '';
     const tgtIds = [];
     evs.forEach(e => {
-        if ((e.kind === 'hit' || e.kind === 'miss' || e.kind === 'effect') && e.targetId && !tgtIds.includes(e.targetId)) tgtIds.push(e.targetId);
+        if ((e.kind === 'hit' || e.kind === 'miss' || e.kind === 'effect' || isElementEvent(e)) && e.targetId && !tgtIds.includes(e.targetId)) tgtIds.push(e.targetId);
     });
     const isAtk = evs.some(e => e.kind === 'hit' || e.kind === 'miss');
     const full = U.detail !== 2 && !opts.slim && isFullActor(pre, actor);
@@ -1359,14 +1524,14 @@ async function perform(evs, pre, post, tk, opts) {
     if (U.detail === 1 && U.screen === 'btl') flight(q('#floatLayer'),from,q('#field'),school(raw,rs),rs[0]?.lv || 1,360/U.speed,U.detail,false);
     clearArrow();
     showCard({
-        source: from, rs, realm: realmKind(raw), quality: raw?.quality || raw?.q, attack: isAtk,
+        source: from, raw, rs, realm: realmKind(raw), quality: raw?.quality || raw?.q, attack: isAtk,
         fromAlly: !!(actor && actor.side === 'ally'),
         ec: raw ? qcOf(raw) : ecOf(actor ? actor.id : ''),
         glyph: (name || '技').slice(0, 1),
         cost: realmKind(raw) || (isAtk ? '攻 1' : '动 1'),
         cd: raw && raw.cd > 0 ? 'CD ' + raw.cd : '',
         name,
-        desc: inscription(rs) || (raw ? cardDesc(raw) : ''),
+        desc: effectSummaryOf(raw) || inscription(rs) || (raw ? cardDesc(raw) : ''),
         by: actor ? actor.name + ' · Lv' + num(actor.level, 1) : '',
     }, full);
     if (!await wait(full ? 600 : 280, tk)) return false;
@@ -1381,6 +1546,25 @@ async function perform(evs, pre, post, tk, opts) {
     if (!await wait(full ? 230 : 130, tk)) return false;
     q('#lane')?.classList.add('vt-release');
     let strikes = 0;
+    const playedEffects = new Set();
+    const pendingZones = [];
+    const playElementVisual = async (effectEvent, isDomain = false) => {
+        const key = `${effectEvent.effectId || effectEvent.name || 'element'}:${effectEvent.kind}:${effectEvent.targetId || ''}`;
+        if (playedEffects.has(key)) return true;
+        const entry = { ...effectEntryFor(raw, effectEvent), op: isDomain ? 'domain' : (effectEvent.kind === 'element-zone' ? 'zone' : '') };
+        const zoneTargetId = effectEvent.targetId || (effectEvent.zoneSide === 'enemy' ? tgtIds[0] : actor?.id);
+        const dest = isDomain ? q('#field') : (zoneTargetId ? avatarEl(zoneTargetId) : from);
+        if (effectStep(q('#floatLayer'), from || q('#field'), dest || q('#field'), entry, U.detail, U.speed)) {
+            const article = effectEvent.effectId
+                ? Array.from(q('#combatSpell')?.querySelectorAll('[data-effect-id]') || []).find(node => node.getAttribute('data-effect-id') === String(effectEvent.effectId))
+                : null;
+            if (article) article.classList.add('active');
+            if (!await wait((entry.op === 'zone' || entry.op === 'domain' ? 700 : 420) / U.speed, tk)) return false;
+            if (article) article.classList.remove('active');
+        }
+        playedEffects.add(key);
+        return true;
+    };
 
     // ⑥ 结算：逐事件推进血量、落战报、飘字
     for (const ev of evs) {
@@ -1390,8 +1574,23 @@ async function perform(evs, pre, post, tk, opts) {
         const before = victim ? pct(victim.hp.cur,victim.hp.max) : 0;
         const visible = U.screen === 'btl' && victim && victim.alive;
         const reaction = ['counter','assist','interrupt','thorns'].includes(ev.kind);
+        const elementEvent = isElementEvent(ev);
+        const domainEvent = ev.kind === 'aura' && ev.auraKind === 'skill';
         const type = school(reaction ? null : raw,rs,ev);
-        if (visible && (reaction || ['hit','miss','effect','guard','cover','defend'].includes(ev.kind))) {
+        if ((elementEvent || domainEvent) && U.screen === 'btl') {
+            if (elementEvent && ev.kind === 'element-zone') {
+                pendingZones.push(ev);
+            } else {
+                if (!await playElementVisual(ev, domainEvent)) return false;
+                if (elementEvent && ev.effectId) {
+                    const zones = pendingZones.filter(z => z.effectId === ev.effectId);
+                    for (const zone of zones) {
+                        if (!await playElementVisual(zone)) return false;
+                    }
+                    for (const zone of zones) pendingZones.splice(pendingZones.indexOf(zone), 1);
+                }
+            }
+        } else if (visible && (reaction || ['hit','miss','effect','guard','cover','defend'].includes(ev.kind))) {
             const dest = avatarEl(victimId);
             const origin = reaction ? avatarEl(ev.actorId) : q('#field');
             const duration = strikes++ ? 150 : full ? 350 : 210;
@@ -1452,6 +1651,9 @@ async function perform(evs, pre, post, tk, opts) {
         const hitStop = ev.crit && U.detail !== 2 && !reduced() ? (ev.grade?.rate >= 2 ? 155 : 70) : 0;
         if (!INSTANT_EVENTS[ev.kind] && !await wait((full ? 260 : 155)+hitStop,tk)) return false;
     }
+    for (const zone of pendingZones) {
+        if (!await playElementVisual(zone)) return false;
+    }
     catchUp(pre, post);
     renderChips(pre); renderAxis(pre); renderStatusBar(pre); renderDomain(pre); renderTurnFlag(pre); paintLog();
     if (!await wait(full ? 440 : 280, tk)) return false;
@@ -1509,6 +1711,7 @@ async function runAction(fn, opts) {
 
 function closeModal() {
     qa('.skdet').forEach(el => el.remove());
+    qa('.spell-preview-modal').forEach(el => el.remove());
     closeMenu();
 }
 function modal(html, qc) {
@@ -1749,10 +1952,25 @@ function reorder(u, dir) {
 
 function onClick(ev) {
     const t = ev && ev.target && ev.target.closest
-        ? ev.target.closest('[data-v7],[data-card],[data-bagcard],[data-chip],[data-tab],[data-nav],[data-st],[data-char],[data-bag],[data-mv],[data-bagitem],[data-aura],[data-sp]')
+        ? ev.target.closest('[data-v7],[data-card],[data-bagcard],[data-chip],[data-tab],[data-nav],[data-st],[data-char],[data-bag],[data-mv],[data-bagitem],[data-aura],[data-sp],[data-spell-close],[data-spell-target],[data-spell-cast]')
         : null;
     if (!t) { closeMenu(); return; }
     const st = stNow();
+
+    if (t.hasAttribute('data-spell-cast')) {
+        t.closest('.spell-preview-modal')?.remove();
+        playSelected('');
+        return;
+    }
+    if (t.hasAttribute('data-spell-target')) {
+        t.closest('.spell-preview-modal')?.remove();
+        toast('请选择目标');
+        return;
+    }
+    if (t.hasAttribute('data-spell-close')) {
+        t.closest('.spell-preview-modal')?.remove();
+        return;
+    }
 
     if (t.hasAttribute('data-sp')) {
         U.speed = clamp(Number(t.getAttribute('data-sp')) || 1, 1, 8);
@@ -1860,13 +2078,8 @@ function onClick(ev) {
         const blocked = cardBlocked(st, hero, card);
         if (blocked) { toast('这张牌现在不能用：' + blocked, 'warn'); return; }
         U.sel = { card, index: i };
-        const mode = card.targetMode;
-        if (mode === 'self' || mode === 'allEnemies' || mode === 'allAllies' || mode === 'environment'
-            || mode === 'twoEnemies' || mode === 'threeEnemies') {
-            playSelected('');
-            return;
-        }
         paint();
+        openSpellPreview(card);
         return;
     }
 

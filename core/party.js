@@ -21,6 +21,7 @@
 
 import ItemKeeper from '../src/item-keeper.js';
 import { parseItemProtocol } from '../src/lexicon_parse.js';
+import { extractElementsFromText } from '../src/element_resolver.js';
 
 /** 队伍容器的字段名。按顺序取第一个「像队伍」的。 */
 var PARTY_KEYS = [
@@ -177,6 +178,45 @@ function readEquipBase(member) {
     return { atk: atk, def: def };
 }
 
+/**
+ * 队友身上的装备对象（只读）：给战斗引擎做元素组合编译用。
+ * 保留原始字段，解析仍由 src/element_resolver.js 负责。
+ */
+function readPartyEquip(member) {
+    if (!member || typeof member !== 'object') return [];
+    var keys = ['装备', '装备栏', '穿戴', '武器', '防具', '护甲', '饰品', '首饰', 'equipment', 'equips', 'gear'];
+    var out = [], seen = {};
+    function add(name, it) {
+        if (!it || typeof it !== 'object') return;
+        var nm = String(it['名称'] || it.name || name || '').trim();
+        if (!nm || seen[nm]) return;
+        seen[nm] = 1;
+        var type = it['类型'] || it.type || it['装备类型'] || '';
+        var slot = it.slot || it['部位'] || it['装备部位'] || '';
+        out.push({
+            name: nm, quality: it['品质'] || it.quality || '',
+            type: type, slot: slot || type,
+            elements: it.elements != null ? it.elements : it['元素'],
+            effectText: it.effectText || (typeof it['效果'] === 'string' ? it['效果'] : ''),
+            desc: it['描述'] || it.desc || '',
+            fields: it,
+        });
+    }
+    keys.forEach(function (k) {
+        var v = member[k];
+        if (!v) return;
+        if (Array.isArray(v)) v.forEach(function (x) { if (x && typeof x === 'object') add(x['名称'] || x.name || '', x); });
+        else if (typeof v === 'object') {
+            Object.keys(v).forEach(function (n) {
+                var it = v[n];
+                if (it && typeof it === 'object') add(n, it);
+                else if (typeof it === 'string') add(n, { '名称': n, '效果': it });
+            });
+        } else if (typeof v === 'string') add(k, { '名称': k, '效果': v });
+    });
+    return out;
+}
+
 /** 队友背包里能从效果文本读出的消耗品 → 战斗动作牌。 */
 function readPartyItems(member) {
     if (!member || typeof member !== 'object') return [];
@@ -198,15 +238,30 @@ function readPartyItems(member) {
     });
     var out = [];
     list.forEach(function (it) {
-        var blob = [it['名称'], it['类型'], JSON.stringify(it['效果']), it['描述'], it.effectText, it.desc, JSON.stringify(it.effects || '')].join(' ');
+        var typeText = String(it['类型'] || it.type || '');
+        // 材料/半成品不进入战斗；武器、防具、饰品走装备槽，不当消耗品出牌。
+        if (/材料|半成品/.test(typeText)) return;
+        if (/武器|防具|护甲|饰品|装备/.test(typeText) && !/消耗品|道具|药品/.test(typeText)) return;
+        var effectText = it.effectText || (typeof it['效果'] === 'string' ? it['效果'] : JSON.stringify(it['效果'] || ''));
+        var blob = [it['名称'], it['类型'], effectText, it['描述'], it.desc, JSON.stringify(it.effects || '')].join(' ');
         var hm = ItemKeeper.healthMatch(blob);
         var mm = ItemKeeper.manaMatch(blob);
         var heal = Number(hm && hm[1]) || 0;
         var mp = Number((mm && (mm[1] || mm[2])) || 0);
-        if (!heal && !mp) return;
+        var elements = it.elements != null ? it.elements : (it['元素'] != null ? it['元素'] : undefined);
+        if (elements == null) {
+            var parsed = extractElementsFromText(effectText);
+            if (parsed) elements = parsed;
+        }
+        if (!heal && !mp && !elements) return;
         var name = String(it['名称'] || it.name || '').trim();
         if (!name) return;
-        out.push({ name: name, kind: 'heal', item: true, heal: heal, mp: mp, sp: 0, uses: Number(it['数量'] || it.count || 1) || 1, desc: String(it['描述'] || it.desc || ''), effectText: String(it['效果'] || it.effectText || '') });
+        out.push({
+            name: name, kind: heal || mp ? 'heal' : 'act', item: true, heal: heal, mp: mp, sp: 0,
+            uses: Number(it['数量'] || it.count || 1) || 1,
+            desc: String(it['描述'] || it.desc || ''), effectText: effectText,
+            elements: elements, fields: it,
+        });
     });
     return out;
 }
@@ -286,6 +341,10 @@ export function readSkills(member) {
         skill.domain = s.domain;
         skill.effectText = s.effectText || (typeof s['效果'] === 'string' ? s['效果'] : '');
         skill.desc = s.描述 || s.desc || '';
+        // 元素组合：原对象字段 / 元素行文本，战斗引擎统一解析为 ResolvedEffect。
+        if (s.elements != null) skill.elements = s.elements;
+        else if (s['元素'] != null) skill.elements = s['元素'];
+        skill.fields = s;
         if (Array.isArray(s.效果)) skill.effectText = s.效果.map(String).join('\n');
         else if (s.效果 && typeof s.效果==='object') skill.effectText = Object.entries(s.效果).map(([k,v])=>k+'：'+v).join('；');
         out.push(Object.assign(skill,skillFields(s)));
@@ -390,6 +449,7 @@ export function readPartyUnits(statData, pack, opt) {
             sp: readPool(pick(m, SP_KEYS)) || undefined,
             skills: readSkills(m),
             lex: readEquipLex(m),
+            equip: readPartyEquip(m),
             items: readPartyItems(m),
             // 攻击/防御/命中/闪避：卡里没写就让引擎按等级与属性算，
             // 硬编一个数反而会让「1 级随从」打出 3 级伤害。

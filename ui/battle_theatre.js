@@ -23,12 +23,12 @@ const palette={
     fire:'#ff8951',ice:'#88e4ff',wind:'#69ffd8',stone:'#ffcb77',void:'#ca91ff',
     heal:'#70ffc0',ward:'#83baff',steel:'#ffe2a0',retort:'#ff8389'
 };
-const affinity={__proto__:null,STR:'fire',AGI:'wind',CON:'stone',INT:'ice',PER:'void',力量:'fire',敏捷:'wind',体质:'stone',智力:'ice',精神:'void',灼热:'fire',锐风:'wind',磐岩:'stone',冰冷:'ice',幽冥:'void',str:'fire',agi:'wind',con:'stone',int:'ice',spi:'void',per:'void'};
+const affinity={__proto__:null,STR:'fire',AGI:'wind',CON:'stone',INT:'ice',PER:'void',力量:'fire',敏捷:'wind',体质:'stone',智力:'ice',精神:'void',灼热:'fire',锐风:'wind',磐岩:'stone',冰冷:'ice',幽冥:'void',火:'fire',风:'wind',土:'stone',水:'ice',冥:'void',str:'fire',agi:'wind',con:'stone',int:'ice',spi:'void',per:'void'};
 export function school(card,rs,ev={}) {
     if(ev.heal || card?.heal) return 'heal';
     if(ev.shield || ev.kind==='guard' || ev.kind==='cover' || ev.kind==='defend') return 'ward';
     if(['counter','assist','thorns','interrupt'].includes(ev.kind)) return 'retort';
-    const elem=rs.map(r=>affinity[r.id.split('_').at(-1)]).find(Boolean);
+    const elem=rs.map(r=>affinity[r.element] || affinity[r.id.split('_').at(-1)]).find(Boolean);
     return affinity[card?.visualElement] || affinity[card?.dmgType] || elem || affinity[card?.attr] ||
         (rs[0]?.group==='bloom'?'heal':rs[0]?.group==='ward'?'ward':'steel');
 }
@@ -188,6 +188,47 @@ export function recoil(chip,before,ev,speed,mode){
     chip.classList.add(ev.kind==='miss'?'vt-dodge':ev.heal?'vt-recover':ev.value<0?'vt-hit':'vt-aegis');
 }
 
+/**
+ * 元素效果的具体演出。visualId 决定组合母题，事件类型决定是命中、区域还是持续状态。
+ * 这里只读效果链元数据，不参与数值结算，因此即使某个新组合没有专属图形也会回退到元素主题。
+ */
+export function effectStep(layer, source, target, effect = {}, mode = 0, speed = 1) {
+    if (!layer || reduced() || mode === 2) return false;
+    const from = point(layer, source), to = point(layer, target || source);
+    if (!from || !to) return false;
+    const visual = String(effect.visualId || effect.effectId || effect.name || '');
+    const text = `${visual} ${effect.name || ''} ${effect.summary || ''}`;
+    const kind = /火|灼|燃|熔/.test(text) ? 'fire'
+        : /土|岩|磐|壁|震/.test(text) ? 'stone'
+            : /冥|幽|魂|诅|蚀|无光/.test(text) ? 'void'
+                : /风|锐|机动/.test(text) && !/水|冰|霜|寒/.test(text) ? 'wind' : 'frost';
+    const isZone = /区域|回廊|领域|法则|权柄/.test(`${effect.name || ''} ${effect.summary || ''}`)
+        || /zone|domain|law|authority|领域|法则|权柄/i.test(String(effect.op || ''));
+    const duration = (isZone ? 920 : 620) / Math.max(.5, speed);
+    const [x, y] = from, [tx, ty] = to;
+    const dx = tx - x, dy = ty - y, len = Math.max(1, Math.hypot(dx, dy));
+    const bend = Math.min(len * .28, 80);
+    const path = `M${x} ${y}Q${(x + tx) / 2 - bend * dy / len} ${(y + ty) / 2 + bend * dx / len} ${tx} ${ty}`;
+    const el = transient(layer, `vt-effect vt-effect-${kind}`, duration, 0, 0);
+    el.style.color = palette[kind === 'frost' ? 'ice' : kind];
+    const shards = Math.max(3, Math.min(8, 3 + Number(effect.tierIndex || 1)));
+    const projectile = kind === 'frost' ? many(shards, i => `<g class="vt-fx-shard" style="offset-path:path('${path}');animation-delay:${i * 46 / speed}ms"><path d="M-10 0L0-12 10 0 0 12Z" fill="currentColor" fill-opacity=".38" stroke="#e9ffff" stroke-width="1.1" transform="rotate(${i % 2 ? 24 : -24})"/><path d="M0-10V10M-8 0H8" stroke="#fff" stroke-width=".8"/></g>`).join('')
+        : kind === 'fire' ? many(shards, i => `<g class="vt-fx-shard" style="offset-path:path('${path}');animation-delay:${i * 38 / speed}ms"><path d="M-16 0Q-4-${9 + i} 13 0Q-4 ${9 + i} -16 0Z" fill="currentColor" fill-opacity=".48" stroke="#fff2cf" stroke-width=".8"/></g>`).join('')
+            : kind === 'wind' ? many(shards, i => `<g class="vt-fx-shard" style="offset-path:path('${path}');animation-delay:${i * 42 / speed}ms"><path d="M-24 0Q0-${11 + i * 2} 23 0Q0 ${11 + i * 2} -24 0Z" fill="none" stroke="currentColor" stroke-width="${1.2 + i % 2}"/></g>`).join('')
+                : kind === 'stone' ? many(shards, i => `<g class="vt-fx-shard" style="offset-path:path('${path}');animation-delay:${i * 54 / speed}ms"><path d="M-9-6L4-11 12 2 2 10-11 5Z" fill="currentColor" fill-opacity=".45" stroke="#fff0c2" stroke-width=".7"/></g>`).join('')
+                    : many(shards, i => `<g class="vt-fx-shard" style="offset-path:path('${path}');animation-delay:${i * 48 / speed}ms"><path d="M-14 0Q0-${12 + i} 14 0Q0 ${12 + i} -14 0Z" fill="currentColor" fill-opacity=".34" stroke="#eadbff" stroke-width=".8"/></g>`).join('');
+    const zone = isZone ? `<g class="vt-fx-zone" transform="translate(${tx} ${ty})"><circle r="20"/><circle r="42"/><circle r="65"/><path d="M-76 0H76M0-76V76"/><path d="M-54-54L54 54M54-54L-54 54"/></g>` : '';
+    const impactMark = `<g class="vt-fx-impact" transform="translate(${tx} ${ty})">${kind === 'frost' ? '<path d="M0-25L7-7 25 0 7 7 0 25-7 7-25 0-7-7Z"/>' : '<circle r="24"/><circle r="8"/>'}</g>`;
+    el.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${Math.max(1, layer.clientWidth)} ${Math.max(1, layer.clientHeight)}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${path}" class="vt-fx-track"/>${projectile}${zone}${impactMark}</svg>`;
+    const caption = document.createElement('b');
+    caption.className = 'vt-effect-caption';
+    caption.textContent = `${effect.tier || ''} ${effect.name || '元素效果'}`.trim();
+    caption.style.left = `${tx}px`;
+    caption.style.top = `${ty}px`;
+    el.appendChild(caption);
+    return true;
+}
+
 
 export const theatreCSS=`
 #v7-root{--tempo:1;--spell:#e4bb73}
@@ -278,6 +319,18 @@ export const theatreCSS=`
 .vt-shock{width:170vmax;height:170vmax;translate:-50% -50%;background:radial-gradient(circle,transparent 3%,#f6bc5930 5%,#07081770 22%);animation:vt-wave var(--life) both}
 .vt-shock svg{position:absolute;left:50%;top:50%;overflow:visible}
 @keyframes vt-wave{from{scale:.68;opacity:1}to{scale:1;opacity:0}}
+.vt-effect{inset:0;width:100%;height:100%;overflow:visible;z-index:9;filter:drop-shadow(0 0 7px currentColor)}
+.vt-effect svg{position:absolute;inset:0;overflow:visible}
+.vt-fx-track{stroke:currentColor;stroke-width:1.2;stroke-dasharray:3 12;opacity:.34;animation:vt-track var(--life) linear both}
+.vt-fx-shard{position:absolute;left:0;top:0;offset-anchor:0 0;offset-rotate:auto;animation:vt-effect-flight calc(var(--life) * .72) cubic-bezier(.18,.75,.3,1) both}
+.vt-fx-impact{transform-origin:0 0;stroke:#fff7d0;stroke-width:1.4;opacity:0;animation:vt-effect-impact calc(var(--life) * .5) ease-out .26s both}
+.vt-fx-zone{transform-origin:0 0;stroke:currentColor;stroke-width:1.2;stroke-dasharray:4 6;opacity:0;animation:vt-zone-in calc(var(--life) * .82) ease-out .32s both}
+.vt-effect-caption{position:absolute;white-space:nowrap;transform:translate(-50%,27px);font:600 11px var(--f-ui);color:#fff4ce;text-shadow:0 1px 5px #05060b,0 0 10px currentColor;background:#0c1020d9;border:1px solid currentColor;padding:3px 8px;border-radius:5px;letter-spacing:.04em;animation:vt-caption calc(var(--life) * .8) ease-out both}
+@keyframes vt-effect-flight{0%{offset-distance:0%;opacity:0;scale:.45}12%{opacity:1}82%{opacity:1}100%{offset-distance:100%;opacity:0;scale:1.05}}
+@keyframes vt-effect-impact{0%{opacity:0;scale:.25}24%{opacity:1}100%{opacity:0;scale:1.8}}
+@keyframes vt-zone-in{0%{opacity:0;scale:.28;rotate:-18deg}30%{opacity:.95}100%{opacity:0;scale:1;rotate:24deg}}
+@keyframes vt-track{0%{stroke-dashoffset:38;opacity:0}24%{opacity:.55}100%{stroke-dashoffset:-52;opacity:0}}
+@keyframes vt-caption{0%{opacity:0;translate:-50% 15px}18%{opacity:1;translate:-50% 27px}82%{opacity:1}100%{opacity:0;translate:-50% 12px}}
 #floatLayer{overflow:hidden}
 #floatLayer .dmg{z-index:5}
 #floatLayer .dmg.crit{font-size:clamp(26px,4vw,52px);color:#ffe792}

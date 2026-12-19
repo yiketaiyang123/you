@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const itemDoc = fs.readFileSync(path.join(root, 'docs', '物品技能生成协议.md'), 'utf8');
+const itemDoc = fs.readFileSync(path.join(root, 'docs', '物品技能生成协议_修订版.md'), 'utf8');
 const m = itemDoc.match(/```text\r?\n(<物品技能生成协议>[\s\S]*?<\/物品技能生成协议>)\r?\n```/);
 if (!m) {
     console.error('找不到 <物品技能生成协议> 注入段');

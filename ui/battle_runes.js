@@ -51,7 +51,51 @@ const groups = {
 const colors = {rupture:'#ff865e',bind:'#c599ff',ward:'#76c6ff',bloom:'#65f5ae',echo:'#ffb75f',sight:'#ffe593',curse:'#fa77a7'};
 const family = new Map(Object.entries(groups).flatMap(([f,str])=>str.split(' ').map(h=>[h,f])));
 const roman = ['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
+
+// 元素组合使用与旧词条相同的星纹容器，元素节点和等级直接来自 ResolvedEffect。
+// 这样战斗牌、技能预览、战报演出都只依赖同一份解析结果。
+const elementVisuals = {
+    '火': { color:'#ff8951', group:'rupture', path:'M0 0Q-9-8 0-21Q-2-12 5-10Q9-3 0 0Z', ray:'M0 0L-4-10 0-22 4-10Z' },
+    '风': { color:'#69ffd8', group:'sight', path:'M-5 0Q-1-15 13-19Q3-11 3 0Z', ray:'M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19' },
+    '土': { color:'#ffcb77', group:'ward', path:'M-4-2L-6-13 0-19 6-13 4-2ZM0-19V-2', ray:'M0 0L-8-12 0-23 8-12Z' },
+    '水': { color:'#88e4ff', group:'bind', path:'M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19', ray:'M0 0Q-10-10 0-24Q10-10 0 0Z' },
+    '冥': { color:'#ca91ff', group:'curse', path:'M0 0Q-12-8 1-22Q-3-8 6-6Z', ray:'M0 0C-16-8 12-18-2-26C17-17-12-9 0 0Z' },
+};
+
+function resolvedEffectOf(card) {
+    return card?.resolvedEffect || card?.resolved || card?.effectResolved || null;
+}
+
+function elementEntriesOf(card) {
+    const effect = resolvedEffectOf(card);
+    const list = Array.isArray(effect?.elements) ? effect.elements
+        : Array.isArray(card?.elements) ? card.elements : [];
+    return list.filter(Boolean).map((e, i) => ({
+        key: e.key || e.element || e.name || e.type || '',
+        level: Number(e.level ?? e.lv ?? e.grade ?? 1) || 1,
+        index: i,
+    })).filter(e => elementVisuals[e.key]);
+}
+
+function elementRunes(card) {
+    const effect = resolvedEffectOf(card);
+    const elementsList = elementEntriesOf(card);
+    if (!elementsList.length || effect?.valid === false) return [];
+    const chain = Array.isArray(effect?.effectChain) ? effect.effectChain : [];
+    return elementsList.map((e, i) => {
+        const v = elementVisuals[e.key];
+        const linked = chain[i] || chain[chain.length - 1] || {};
+        return {
+            order: i, line: i, id: `element_${e.key}_${i}`, name: e.key, element: e.key,
+            lv: Math.max(1, Math.min(6, e.level)), hook: 'element', group: v.group,
+            path: v.path, color: v.color, ray: v.ray,
+            effectId: linked.effectId || '', visualId: linked.visualId || effect?.visualId || '',
+        };
+    });
+}
 export function runes(card) {
+    const elementRs = elementRunes(card);
+    if (elementRs.length) return elementRs;
     const d = card?.domain;
     const source = d?.entries?.length ? d.entries : card?.lex;
     const out = [];
@@ -91,6 +135,21 @@ export function crest(rs) {
 }
 export function inscription(rs) {
     return rs.map(r=>r.name+' '+roman[r.lv]).join(' · ');
+}
+
+export function effectChainOf(card) {
+    const effect = resolvedEffectOf(card);
+    return Array.isArray(effect?.effectChain) ? effect.effectChain.filter(Boolean) : [];
+}
+export function effectTitleOf(card) {
+    const effect = resolvedEffectOf(card);
+    return effect?.valid === false ? '元素组合未识别' : (effect?.name || card?.name || '元素效果');
+}
+export function effectSummaryOf(card) {
+    const effect = resolvedEffectOf(card);
+    if (effect?.valid === false) return effect.error || '元素组合未识别';
+    const chain = effectChainOf(card);
+    return effect?.summary || chain.map(e => e.summary).filter(Boolean).join(' · ') || '';
 }
 export function strip(rs) {
     return rs.map(r=>`<span style="color:${r.color}" title="${r.name} ${r.lv}级">${svg(icon(r,2.35))}${roman[r.lv]}</span>`).join('');

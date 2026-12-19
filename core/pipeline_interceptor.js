@@ -1360,10 +1360,15 @@ export function installPipeline(bus, eventTypes) {
     on(ET.USER_MESSAGE_RENDERED, scheduleRender);
     on(ET.MESSAGE_UPDATED, scheduleRender);
     // 删楼层 / 改楼层 / swipe 之后，触发楼层的「是否已经回复过」要重算。
-    on(ET.MESSAGE_DELETED, () => { resetChainClaim(); scheduleRender(); });
-    on(ET.MESSAGE_EDITED, () => { resetChainClaim(); scheduleRender(); });
-    on(ET.MESSAGE_SWIPED, () => { resetChainClaim(); scheduleRender(); });
-    on(ET.MESSAGE_SWIPE_DELETED, () => { resetChainClaim(); scheduleRender(); });
+    // 先注册统一重绘，再清除楼层去重状态。scheduleRender 自带合并，删楼层不会重复重画。
+    on(ET.MESSAGE_DELETED, scheduleRender);
+    on(ET.MESSAGE_DELETED, resetChainClaim);
+    on(ET.MESSAGE_EDITED, scheduleRender);
+    on(ET.MESSAGE_EDITED, resetChainClaim);
+    on(ET.MESSAGE_SWIPED, scheduleRender);
+    on(ET.MESSAGE_SWIPED, resetChainClaim);
+    on(ET.MESSAGE_SWIPE_DELETED, scheduleRender);
+    on(ET.MESSAGE_SWIPE_DELETED, resetChainClaim);
     on(ET.MORE_MESSAGES_LOADED, scheduleRender);
     on(ET.GENERATION_ENDED, scheduleRender);
     // 快速模式兜底：宿主没发 MESSAGE_RECEIVED 时仍能起链（按正文去重）

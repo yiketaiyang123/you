@@ -214,6 +214,8 @@ export function heroFighter() {
         skills: (snap.skills && snap.skills.length) ? snap.skills : (h.skills || []),
         // 消耗品也进卡池（v2.7）：从背包里按可结算数值筛出来的
         items: Array.isArray(snap.items) ? snap.items : [],
+        // 武器/防具/饰品的元素组合：由战斗引擎编译成持有者常驻效果（不占行动槽）
+        equip: Array.isArray(snap.equip) ? snap.equip.slice() : [],
     };
 }
 
@@ -266,6 +268,7 @@ function normalizeAlly(spec) {
         mods: Array.isArray(s.mods) ? s.mods.slice() : [],
         lex: Array.isArray(s.lex) ? s.lex.slice() : (Array.isArray(s.equipLex) ? s.equipLex.slice() : []),
         items: Array.isArray(s.items) ? s.items.slice() : [],
+        equip: Array.isArray(s.equip) ? s.equip.slice() : [],
     };
     if (s.mp && Number(s.mp.max) > 0) out.mp = { cur: Number(s.mp.cur), max: Number(s.mp.max) };
     if (s.sp && Number(s.sp.max) > 0) out.sp = { cur: Number(s.sp.cur), max: Number(s.sp.max) };
@@ -309,6 +312,7 @@ export function suggestAlly(spec) {
         mods: Array.isArray(s.mods) ? s.mods.slice() : [],
         lex: Array.isArray(s.lex) ? s.lex.slice() : [],
         items: Array.isArray(s.items) ? s.items.slice() : [],
+        equip: Array.isArray(s.equip) ? s.equip.slice() : [],
     };
 }
 
@@ -399,6 +403,7 @@ export function suggestEnemy(spec) {
         skills: s.skills || [],
         items: Array.isArray(s.items) ? s.items.slice() : [],
         lex: Array.isArray(s.lex) ? s.lex.slice() : [],
+        equip: Array.isArray(s.equip) ? s.equip.slice() : [],
         _coef: coef,
     };
 }
@@ -471,6 +476,7 @@ function toV7Unit(spec, side, pos) {
         lex: Array.isArray(s.lex) ? s.lex.slice() : [],
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
         items: Array.isArray(s.items) ? s.items.slice() : [],
+        equip: Array.isArray(s.equip) ? s.equip.slice() : [],
         fromCard: s.fromCard === true,
         fromAI: s.fromAI === true,
     };

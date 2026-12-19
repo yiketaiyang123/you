@@ -17,6 +17,7 @@
  */
 import { pickLexicon, attrHint, QUALITY_LEVEL } from './lexicon_pick.js';
 import { parseItemProtocol } from './lexicon_parse.js';
+import { extractElementsFromText } from './element_resolver.js';
 
 const ItemKeeper = (function () {
     'use strict';
@@ -1342,6 +1343,17 @@ const ItemKeeper = (function () {
         var mm = blob.match(MANA_RE) || [];
         var mp = Number(mm[1] || mm[2]) || 0;
         var lex = Array.isArray(rec && rec.lex) ? rec.lex.slice() : [];
+        // 元素组合：优先取物品自身的「元素」字段，其次从效果行里读「元素：…」
+        var elements = null;
+        if (it['元素'] != null) elements = it['元素'];
+        else if (it.elements != null) elements = it.elements;
+        else if (rec && rec.elements != null) elements = rec.elements;
+        if (elements == null) {
+            var parsedElements = extractElementsFromText(effTxt);
+            if (parsedElements) elements = parsedElements;
+        }
+        var quality = (rec && rec.quality) || it['品质'] || it.quality || '';
+        var tags = it['标签'] != null ? it['标签'] : it.tags;
         var dmg = 0, dmgType = '';
         var dm;
         ITEM_DMG_RE.lastIndex = 0;
@@ -1361,9 +1373,24 @@ const ItemKeeper = (function () {
                 uses: countOf(it),
                 desc: descTxt,
                 effectText: effTxt,
+                ...(elements != null ? { elements: elements } : {}),
+                ...(quality ? { quality: quality } : {}),
+                ...(tags != null ? { tags: tags } : {}),
             };
         }
-        if (!heal && !mp) return null;
+        if (!heal && !mp && elements == null) return null;
+        if (!heal && !mp) {
+            return {
+                name: name, kind: 'act', item: true,
+                elements: elements,
+                ...(quality ? { quality: quality } : {}),
+                ...(tags != null ? { tags: tags } : {}),
+                lex: lex,
+                uses: countOf(it),
+                desc: descTxt,
+                effectText: effTxt,
+            };
+        }
         return {
             name: name, kind: 'heal', item: true,
             heal: heal, mp: mp, sp: 0,
@@ -1371,6 +1398,9 @@ const ItemKeeper = (function () {
             uses: countOf(it),
             desc: descTxt,
             effectText: effTxt,
+            ...(elements != null ? { elements: elements } : {}),
+            ...(quality ? { quality: quality } : {}),
+            ...(tags != null ? { tags: tags } : {}),
         };
     }
 

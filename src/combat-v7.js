@@ -20,6 +20,10 @@ import { LEXICON, LEXICON_BY_ID, resolveLexRef, valueAt, usableAt } from './lexi
 import {
     TIER_COEF as CORE_TIER_COEF, poolsFor, attrReduceRate, armorReduceRate,
 } from './core_numbers.js';
+import { resolveElements, cardElementInfo } from './element_resolver.js';
+import { ELEMENT_BY_KEY, ELEMENT_TO_ATTRIBUTE } from './element_data.js';
+import { normalizeCoreFunction } from './element_effects.js';
+import { resolvedError } from './resolved_effect.js';
 
 export const V7_VERSION = '1.0';
 export const BEATS_PER_ROUND = 1;       // v7：一个单位一回合只行动一次
@@ -154,6 +158,109 @@ function prepareSkill(skill) {
         domain: { kind, name: skill.name, lv: DOMAIN_LV[kind], entries } };
 }
 
+/* ============================ 元素效果接入 ============================ */
+
+function inferCardKind(c) {
+    if (!c) return 'atk';
+    return c.kind || (num(c.power) > 0 ? 'atk'
+        : c.heal > 0 ? 'heal'
+            : c.slotCost === 'action' ? 'act' : 'atk');
+}
+
+function textOfCardSpec(c) {
+    if (!c || typeof c !== 'object') return '';
+    const parts = [];
+    const add = v => {
+        if (v == null) return;
+        if (typeof v === 'string') parts.push(v);
+        else if (Array.isArray(v)) parts.push(v.map(String).join(' '));
+        else if (typeof v === 'object') parts.push(JSON.stringify(v));
+    };
+    ['tags', 'tag', 'type', 'effectText', 'desc', 'raw', 'elementsText', 'name'].forEach(k => add(c[k]));
+    return parts.join(' ');
+}
+
+function coreFunctionOfSpec(c, kind) {
+    if (!c) return '功能';
+    const explicit = c.coreFunction ?? c.core_function ?? c['核心功能'];
+    if (explicit != null && explicit !== '') return normalizeCoreFunction(explicit);
+    const m = textOfCardSpec(c).match(/核心功能\s*[:：]\s*(伤害|治疗|控制|增益|减益|功能)/);
+    if (m) return m[1];
+    if (kind === 'heal') return '治疗';
+    if (kind === 'atk' || kind === 'basic') return '伤害';
+    const m2 = textOfCardSpec(c).match(/(控制|减益|增益|治疗|功能)/);
+    return m2 ? m2[1] : '功能';
+}
+
+function equipCarrierOf(item) {
+    if (!item || typeof item !== 'object') return 'accessory';
+    const parts = [item.slot, item.slotName, item.equipSlot, item.type, item.类型, item['部位']]
+        .filter(v => v != null && v !== '').map(String);
+    const t = parts.join(' ');
+    if (/武器|weapon|主手|副手|剑|刀|枪|斧|锤|弓|法杖|杖/i.test(t)) return 'weapon';
+    if (/防具|护甲|armor|甲|衣|盾|盔|靴|手套|头/i.test(t)) return 'armor';
+    if (/饰品|accessory|戒|项链|护符|徽章|首饰|玉佩/i.test(t)) return 'accessory';
+    return 'accessory';
+}
+
+function cardCarrierOf(c, kind) {
+    if (!c) return 'action';
+    if (c.passive) return 'passive';
+    if (c.item) return 'consumable';
+    if (kind === 'atk' || kind === 'basic') return 'attack';
+    return 'action';
+}
+
+/** 把一个卡牌/技能/装备规格解析成 ResolvedEffect；失败返回统一错误对象。 */
+export function resolveSpecToEffect(c, owner, elements, carrierOverride) {
+    if (!c) return resolvedError('缺少卡牌数据');
+    const kind = inferCardKind(c);
+    const carrier = carrierOverride || cardCarrierOf(c, kind);
+    const coreFunction = coreFunctionOfSpec(c, kind);
+    const targetMode = normalizeTarget(c);
+    const q = String(c.quality || c.q || '').trim();
+    const attribute = c.attribute || c.associatedAttribute
+        || (c.attr ? ATTR_CN[attrKey(c.attr)] : undefined);
+    try {
+        return resolveElements({
+            elements,
+            attribute,
+            rarity: q,
+            coreFunction,
+            carrier,
+            targetMode,
+            domainOption: c.domainOption ?? c.domainChoice,
+            lawOption: c.lawOption ?? c.lawChoice,
+            authorityOption: c.authorityOption ?? c.authorityChoice,
+            promotion: c.promotion ?? c.rank,
+        });
+    } catch (err) {
+        return resolvedError(err && err.message ? err.message : String(err));
+    }
+}
+
+function attachResolvedSpec(spec, owner, carrierOverride) {
+    if (!spec || typeof spec !== 'object') return spec;
+    if (spec.resolvedEffect) return spec;
+    const info = cardElementInfo(spec);
+    if (!info.has) return spec;
+    const eff = info.elements
+        ? resolveSpecToEffect(spec, owner, info.elements, carrierOverride)
+        : resolvedError(info.error || '无法解析元素文本');
+    return { ...spec, resolvedEffect: eff, hasElementData: true };
+}
+
+/** 把卡牌上的元素解析结果挂到单位身上，刷新后直接复用，不重新解析正文。 */
+function attachResolvedList(list, owner, carrierOverride, equipMode) {
+    return (Array.isArray(list) ? list : []).map(s => {
+        if (!s || typeof s !== 'object') return s;
+        const carrier = equipMode ? equipCarrierOf(s) : carrierOverride;
+        const r = attachResolvedSpec(s, owner, carrier);
+        if (r && r.resolvedEffect && !r.hasElementData) return { ...r, hasElementData: true };
+        return r;
+    });
+}
+
 export function createFighter(spec = {}) {
     const level = clamp(Math.round(num(spec.level, 1)), 1, 99);
     // HP / MP / SP 上限：调用方给了就用给的；没给才照《角色生成》换算
@@ -163,6 +270,12 @@ export function createFighter(spec = {}) {
     const hpMax = pool(spec.hp && spec.hp.max, auto.hp);
     const mpMax = pool(spec.mp && spec.mp.max, auto.mp);
     const spMax = pool(spec.sp && spec.sp.max, auto.sp);
+    const rawSkills = [
+        ...(Array.isArray(spec.skills) ? spec.skills : []),
+        ...(Array.isArray(spec.passiveSkills) ? spec.passiveSkills.map(s => (s && typeof s === 'object' ? { passive: true, ...s } : s)) : []),
+    ];
+    const rawEquip = Array.isArray(spec.equip) ? spec.equip.slice()
+        : (Array.isArray(spec.equipment) ? spec.equipment.slice() : []);
     const f = {
         id: String(spec.id || spec.name || ('u' + Math.random().toString(36).slice(2, 7))),
         name: String(spec.name || '无名者'),
@@ -179,13 +292,18 @@ export function createFighter(spec = {}) {
         mp: { cur: clamp(num(spec.mp && spec.mp.cur, mpMax), 0, mpMax), max: mpMax },
         sp: { cur: clamp(num(spec.sp && spec.sp.cur, spMax), 0, spMax), max: spMax },
         shield: Math.max(0, num(spec.shield)),
-        lex: normalizeLex([...(Array.isArray(spec.lex)?spec.lex:[]), ...(Array.isArray(spec.skills)?spec.skills:[]).filter(s=>s?.passive && !s.craftOnly).flatMap(s=>s.lex || [])]),
+        lex: normalizeLex([...(Array.isArray(spec.lex)?spec.lex:[]), ...rawSkills.filter(s=>s?.passive && !s.craftOnly).flatMap(s=>s.lex || [])]),
         // 装备光环（§7.1）：只有武器能带，拿在身上就生效、无需释放。
         // 每条记 src（装备实例名），auraId = 持有者 + 装备实例 + 词条位。
         auraLex: normalizeAuraLex(spec.auraLex),
         status: [],
-        skills: Array.isArray(spec.skills) ? spec.skills.filter(s=>!s?.passive && !s?.craftOnly).map(prepareSkill) : [],
+        skills: rawSkills.filter(s => s && !s.passive && !s.craftOnly).map(prepareSkill),
+        passiveSkills: rawSkills.filter(s => s && s.passive && !s.craftOnly).slice(),
+        // 装备/武器/防具/饰品的元素组合：只编译成持有者的常驻效果，不占行动槽。
+        equip: rawEquip,
         items: Array.isArray(spec.items) ? spec.items.slice() : [],
+        elementEffects: [],
+        elementTriggers: { onHit: [], onAttacked: [] },
         // 单位来源标记（v2.17）：卡内队友 / AI 临时友方。
         // 收战只写主角一个人，UI 也要靠它区分「卡里的人」和「AI 现编的人」。
         boss: spec.boss === true || spec.isBoss === true,
@@ -203,6 +321,12 @@ export function createFighter(spec = {}) {
         intentCard: '',
     };
     f.alive = f.hp.cur > 0;
+    // 元素解析结果挂在卡牌上随战斗存档一起保存；刷新后不重掷、不重解析正文。
+    f.skills = attachResolvedList(f.skills, f, null);
+    f.items = attachResolvedList(f.items, f, 'consumable');
+    f.passiveSkills = attachResolvedList(f.passiveSkills, f, 'passive');
+    f.equip = attachResolvedList(f.equip, f, null, true);
+    compileElementPassives(f);
     return f;
 }
 
@@ -295,6 +419,7 @@ function firstLex(unit, hooks) {
 const TARGET_MAP = [
     [/^自身$/, 'self'],
     [/^单体友方$/, 'ally'],
+    [/^2名友方$|^2个友方$/, 'twoAllies'],
     [/^全体友方$|^友方全体$/, 'allAllies'],
     [/^单体敌方$/, 'enemy'],
     [/^全体敌方$|^敌方全体$/, 'allEnemies'],
@@ -322,7 +447,7 @@ export function normalizeTarget(spec = {}) {
     return 'enemy';
 }
 function targetCount(mode) {
-    if (mode === 'twoEnemies') return 2;
+    if (mode === 'twoEnemies' || mode === 'twoAllies') return 2;
     if (mode === 'threeEnemies') return 3;
     if (mode === 'allEnemies' || mode === 'allAllies') return Infinity;
     return 1;
@@ -367,9 +492,7 @@ function normalizeCard(input, owner) {
     const c = typeof input === 'string' ? { name: input } : Object.assign({}, input);
     const name = String(c.name || c.n || '').trim();
     if (!name) return null;
-    const kind = c.kind || (num(c.power) > 0 ? 'atk'
-        : c.heal > 0 ? 'heal'
-            : c.slotCost === 'action' ? 'act' : 'atk');
+    const kind = inferCardKind(c);
     const pat = damagePatternFrom(c);
     const targetMode = normalizeTarget(c);
     const rawRange = parseRange(c);
@@ -378,6 +501,16 @@ function normalizeCard(input, owner) {
     const costRaw = c.cost != null ? c.cost : (c.base && c.base.cost);
     const costMp = c.item && kind==='heal' ? 0 : Number(c.mp != null ? c.mp : (costRaw && typeof costRaw === 'object' ? costRaw.mp : costRaw)) || 0;
     const costSp = Number(c.sp != null ? c.sp : (costRaw && typeof costRaw === 'object' ? costRaw.sp : 0)) || 0;
+    const elementInfo = cardElementInfo(c);
+    let resolvedEffect = c.resolvedEffect || null;
+    if (!resolvedEffect && elementInfo.has) {
+        resolvedEffect = elementInfo.elements
+            ? resolveSpecToEffect(c, owner, elementInfo.elements)
+            : resolvedError(elementInfo.error || '无法解析元素文本');
+    }
+    const hasElementData = elementInfo.has || !!c.resolvedEffect;
+    const elementAttrKey = elementInfo.elements && elementInfo.elements[0]
+        ? ELEMENT_BY_KEY[elementInfo.elements[0].key].attrKey : null;
     return {
         ...c,
         name,
@@ -399,10 +532,12 @@ function normalizeCard(input, owner) {
         targetMode,
         targetCount: targetCount(targetMode),
         range,
-        attr: c.attr || (c.mainAttr) || null,
+        attr: c.attr || (c.mainAttr) || elementAttrKey || null,
         dmgType: c.dmgType || null,
         lex: normalizeLex(c.lex).map(x => ({ ...x, entry: LEXICON_BY_ID.get(x.id) })).filter(x => x.entry),
         ownerId: owner ? owner.id : '',
+        resolvedEffect,
+        hasElementData,
     };
 }
 export function cardsOf(unit) {
@@ -418,6 +553,15 @@ export function cardsOf(unit) {
     if (!out.some(c => c.basic)) out.push(normalizeCard({ name: '普通攻击', kind: 'atk', basic: true, power: 0 }, unit));
     if (!out.some(c => c.kind === 'defend')) out.push(normalizeCard({ name: '防御', kind: 'defend', target: 'self' }, unit));
     return out;
+}
+
+/** 将元素卡编译为可供 UI、战斗日志和战斗执行层复用的解析结果。 */
+export function resolveCardEffect(card, owner = null) {
+    if (!card || typeof card !== 'object') return null;
+    const info = cardElementInfo(card);
+    if (!info.has) return card.resolvedEffect || null;
+    if (!info.elements) return resolvedError(info.error || '无法解析元素文本');
+    return resolveSpecToEffect(card, owner, info.elements);
 }
 
 /* ============================ 战斗状态 ============================ */
@@ -442,6 +586,7 @@ export function createBattle(opts = {}) {
         events: [],
         itemUses: [],
         auras: [],
+        zones: [],
         // 我方战果统计（结算面板用）：造成/承受/治疗/命中数/出手数/最重一击/出牌数
         stat: { dealt: 0, taken: 0, heal: 0, hit: 0, all: 0, best: 0, acts: 0 },
         over: false,
@@ -608,7 +753,8 @@ function addStatus(unit, s) {
 /** 普通驱散：光环驱不掉（§7.10 第 2 条）。 */
 function removeStatus(unit, id) {
     if (!unit) return;
-    unit.status = unit.status.filter(s => s.id !== id || s.aura);
+    // 光环、常驻被动（装备/武器/防具/饰品编译出来的）都不吃普通驱散。
+    unit.status = unit.status.filter(s => s.id !== id || s.aura || s.permanent || s.elementDomain);
 }
 function tickStatus(st, unit) {
     if (!unit || !unit.alive) return;
@@ -621,19 +767,24 @@ function tickStatus(st, unit) {
             applyHp(unit, -dmg);
             dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
         }
+        if (s.dotFlat > 0) {
+            const dmg = Math.max(1, Math.round(num(s.dotFlat)));
+            applyHp(unit, -dmg);
+            dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
+        }
         if (s.healPct > 0) {
-            const heal = Math.max(1, Math.round(unit.hp.max * s.healPct / 100));
+            const heal = Math.max(1, Math.round(unit.hp.max * s.healPct / 100 * (1 - healReduceOf(unit))));
             applyHp(unit, heal);
         }
         if (s.shieldPct > 0) {
             applyShield(unit, unit.hp.max * s.shieldPct / 100);
         }
-        if (s.regen > 0) applyHp(unit, Math.max(1, Math.round(s.regen)));
+        if (s.regen > 0) applyHp(unit, Math.max(1, Math.round(s.regen * (1 - healReduceOf(unit)))));
         // 格挡/偏斜是「按次」消耗，由受击时扣；不要被回合开始提前扣掉。
         // 光环状态两者都不扣：只认载体（§7.10 第 1 条）。
-        if (!s.perHit && !s.aura) s.turns = Math.max(0, num(s.turns) - 1);
+        if (!s.perHit && !s.aura && !s.permanent) s.turns = Math.max(0, num(s.turns) - 1);
     });
-    unit.status = unit.status.filter(s => s.aura || s.turns > 0);
+    unit.status = unit.status.filter(s => s.aura || s.permanent || s.turns > 0);
     if (unit.status.some(s => s.id === 'shield')) {
         // 护盾状态到期时清空护盾池
     } else if (!lexRefs(unit).some(x => x.entry.hook === 'shield')) {
@@ -711,13 +862,16 @@ export function removeAura(st, auraId, silent) {
     allFighters(st).forEach(f => {
         f.status = (f.status || []).filter(s => s.auraId !== auraId);
     });
+    // 元素领域挂出的区域也随领域一起消散。
+    if (Array.isArray(st.zones)) st.zones = st.zones.filter(z => !z || z.auraId !== auraId);
     st.auras = (st.auras || []).filter(a => a.auraId !== auraId);
     // 同名光环只显示最高级。原载体消失时，从仍在场的载体恢复被覆盖的词条。
     if (aura) {
-        const affected = new Set(aura.entries.map(x => x.id));
+        const entries = Array.isArray(aura.entries) ? aura.entries : [];
+        const affected = new Set(entries.map(x => x.id));
         for (const other of st.auras) {
             if (other.side !== aura.side || !findFighter(st, other.ownerId)?.alive) continue;
-            for (const { id, lv } of other.entries) {
+            for (const { id, lv } of (Array.isArray(other.entries) ? other.entries : [])) {
                 if (!affected.has(id)) continue;
                 for (const unit of sideOf(st, other.side, true)) {
                     if (unit.status.some(s => s.aura && s.lexId === id && s.lv >= lv)) continue;
@@ -750,6 +904,546 @@ export function checkAuras(st) {
     });
     dead.forEach(a => removeAura(st, a.auraId, false));
     return dead.length;
+}
+
+/* ============================ 元素组合战斗 ============================ */
+
+function attrKeyOfAttribute(name) {
+    if (!name) return 'str';
+    if (ATTR_CN[name]) return name;
+    return { 力量: 'str', 敏捷: 'agi', 体质: 'con', 智力: 'int', 精神: 'spi', per: 'spi' }[name] || name;
+}
+function statusArmorPenPct(unit) {
+    // 旧词条状态带 lexId，已经由 lexSum / firstLex 计入，不能重复相加。
+    return (unit && unit.status || []).reduce((a, s) => a + (s && !s.lexId ? num(s.armorPenPct) : 0), 0);
+}
+function statusThornsPct(unit) {
+    return (unit && unit.status || []).reduce((a, s) => a + (s && !s.lexId ? num(s.thornsPct) : 0), 0);
+}
+function statusCounterDmg(unit) {
+    return (unit && unit.status || []).reduce((a, s) => a + (s && !s.lexId ? num(s.counterDmg) : 0), 0);
+}
+function healReduceOf(unit) {
+    const pct = (unit && unit.status || []).reduce((a, s) => a + num(s && s.healReducePct), 0);
+    return clamp(pct, 0, 90) / 100;
+}
+
+/** 把武器/防具/饰品/被动技能的元素组合编译成持有者的常驻效果与触发器。 */
+export function compileElementPassives(f) {
+    if (!f) return f;
+    f.elementTriggers = { onHit: [], onAttacked: [] };
+    f.elementEffects = [];
+    const sources = [];
+    (f.passiveSkills || []).forEach(s => {
+        if (s && s.resolvedEffect && s.resolvedEffect.valid !== false) {
+            sources.push({ name: s.name || '被动', eff: s.resolvedEffect, carrier: 'passive' });
+        }
+    });
+    (f.equip || []).forEach(s => {
+        if (s && s.resolvedEffect && s.resolvedEffect.valid !== false) {
+            sources.push({ name: s.name || s.equipmentName || '装备', eff: s.resolvedEffect, carrier: s.resolvedEffect.carrier || 'accessory' });
+        }
+    });
+    for (const src of sources) {
+        const eff = src.eff;
+        for (const entry of (eff.effectChain || [])) {
+            for (let i = 0; i < (entry.ops || []).length; i++) {
+                const op = entry.ops[i];
+                if (!op || !op.when || op.when === 'now') continue;
+                const meta = {
+                    effectId: entry.effectId, effectName: entry.name, tier: entry.tier,
+                    tierIndex: entry.tierIndex, levelSum: entry.levelSum, style: entry.style,
+                    attribute: eff.attribute || '', contestBonus: num(entry.numbers && entry.numbers.contestBonus),
+                    sourceName: src.name, carrier: src.carrier,
+                };
+                if (op.when === 'static') {
+                    const sid = ['elem-static', src.name, entry.tierIndex, op.id || i,
+                        op.mods ? Object.keys(op.mods).join('') : (op.thornsPct != null ? 't' : (op.counterDmg != null ? 'c' : ''))].join(':');
+                    const st = {
+                        id: sid, name: op.name || '元素常驻', sign: 'pos', turns: 2, t: 2,
+                        permanent: true, lv: entry.tierIndex || 1,
+                    };
+                    if (op.mods) st.mods = { ...op.mods };
+                    if (op.thornsPct != null) st.thornsPct = op.thornsPct;
+                    if (op.counterDmg != null) st.counterDmg = op.counterDmg;
+                    addStatus(f, st);
+                    f.elementEffects.push({ ...meta, when: 'static', opId: op.id || '', statusId: sid });
+                } else if (op.when === 'onHit' || op.when === 'onAttacked') {
+                    const trigger = { ...meta, when: op.when, op, opIndex: i };
+                    f.elementTriggers[op.when].push(trigger);
+                    f.elementEffects.push({ ...meta, when: op.when, opId: op.id || '', opKind: op.op });
+                }
+            }
+        }
+    }
+    return f;
+}
+
+export function elementDomainSpecOf(card) {
+    if (!card || !card.resolvedEffect) return null;
+    const d = card.resolvedEffect.domain;
+    if (!d || !d.eligible || !d.rank) return null;
+    return d;
+}
+function elementDomainAuraId(owner, spec) {
+    return ['skill', owner.id, 'element-domain', spec.element || '', spec.rank || '', spec.name || ''].join(':');
+}
+
+function dealElementDamage(st, actor, target, amount, meta = {}) {
+    if (!st || !target || !target.alive || !(num(amount) > 0)) return 0;
+    const base = Math.max(1, Math.round(num(amount)));
+    const absorbed = absorbShield(target, base, 0);
+    const real = applyHp(target, -(base - absorbed));
+    const dealt = Math.max(0, -real);
+    if (actor) statDamage(st, actor, target, dealt);
+    const label = meta.name || meta.effectName || '元素效果';
+    pushLine(st, `${actor ? actor.name : '领域'}对${target.name}触发【${label}】追加 ${dealt} 点${absorbed ? `（护盾吸收 ${absorbed}）` : ''}`);
+    pushEvent(st, {
+        kind: 'element-damage', actorId: actor ? actor.id : '', actor: actor ? actor.name : '',
+        targetId: target.id, target: target.name, skill: meta.skill || '', effectId: meta.effectId || '',
+        name: label, tier: meta.tier || '', tierIndex: meta.tierIndex || 0, style: meta.style || '',
+        value: -dealt, absorbed, source: meta.source || '',
+    });
+    return dealt;
+}
+
+function elementContest(st, actor, target, op, meta = {}) {
+    const casterKey = attrKeyOfAttribute(meta.attribute);
+    const resistKey = attrKey(op.resistAttr || 'con');
+    const bonus = num(meta.contestBonus, 0);
+    const salt = ['element', meta.effectId || '', meta.opId || op.id || op.name || '', actor.id, target.id, st.round, st.beat].join(':');
+    const mine = rngFor(st, 'element-contest:' + salt).d20() + finalAttr(actor, casterKey) + bonus;
+    const theirs = rngFor(st, 'element-resist:' + salt).d20() + finalAttr(target, resistKey) + num(statMods(target).resist);
+    const pass = mine >= theirs;
+    pushLine(st, `${actor.name}对${target.name}的【${op.name || '元素控制'}】属性对抗：${mine} 对 ${theirs}［${pass ? '成功' : '被抵抗'}］`);
+    pushEvent(st, {
+        kind: 'element-contest', actorId: actor.id, actor: actor.name, targetId: target.id, target: target.name,
+        skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '',
+        pass, mine, theirs, bonus, d20: mine - finalAttr(actor, casterKey) - bonus, d20Target: theirs - finalAttr(target, resistKey) - num(statMods(target).resist),
+    });
+    return { pass, mine, theirs };
+}
+
+function applyElementStatusFromOp(st, actor, victim, op, meta = {}) {
+    if (!victim || !victim.alive) return null;
+    const base = {
+        id: op.id || 'elem-status',
+        name: op.name || '元素状态',
+        sign: op.sign || (op.op === 'mark' ? 'neg' : 'pos'),
+        turns: Math.max(1, Math.round(num(op.turns, 2))),
+        lv: meta.tierIndex || 1,
+        element: op.element || '',
+    };
+    if (op.mods) base.mods = { ...op.mods };
+    if (op.dotFlat != null) base.dotFlat = op.dotFlat;
+    if (op.armorPenPct != null) base.armorPenPct = op.armorPenPct;
+    if (op.healReducePct != null) base.healReducePct = op.healReducePct;
+    if (op.thornsPct != null) base.thornsPct = op.thornsPct;
+    if (op.counterDmg != null) base.counterDmg = op.counterDmg;
+    if (op.actions != null) base.stunActions = op.actions;
+    if (meta.domainAuraId) {
+        base.auraId = meta.domainAuraId;
+        base.elementDomain = true;
+    }
+    let status;
+    if (op.chill) {
+        const old = victim.status.find(s => s && s.id === 'elem-chill');
+        if (old) {
+            old.stacks = Math.min(3, num(old.stacks, 1) + 1);
+            old.turns = Math.max(num(old.turns, 0), base.turns);
+            old.t = old.turns;
+            if (base.mods) old.mods = { ...(old.mods || {}), ...base.mods };
+            if (meta.domainAuraId) { old.auraId = meta.domainAuraId; old.elementDomain = true; }
+            pushLine(st, `${victim.name}的【寒意】叠加到 ${old.stacks} 层`);
+            pushEvent(st, { kind: 'element-status', actorId: actor ? actor.id : '', targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: '寒意', stacks: old.stacks, turns: old.turns });
+            return old;
+        }
+        base.stacks = 1;
+    }
+    status = addStatus(victim, base);
+    pushLine(st, `${victim.name}${base.sign === 'neg' ? '被施加' : '获得'}【${base.name}】${base.turns}回合`);
+    pushEvent(st, {
+        kind: 'element-status', actorId: actor ? actor.id : '', actor: actor ? actor.name : '',
+        targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '',
+        name: base.name, turns: base.turns, stacks: status ? status.stacks : undefined,
+    });
+    return status;
+}
+
+function createElementZone(st, actor, op, meta = {}) {
+    if (!Array.isArray(st.zones)) st.zones = [];
+    const zone = {
+        zoneId: [meta.effectId || 'zone', actor.id, st.round, st.beat, op.id || 'z'].join(':'),
+        name: op.name || '元素区域',
+        ownerId: actor.id, ownerName: actor.name, side: actor.side,
+        turns: Math.max(1, Math.round(num(op.turns, 2))),
+        ops: (op.ops || []).map(x => ({ ...x })),
+        zoneSide: op.zoneSide === 'ally' ? 'ally' : 'enemy',
+        effectId: meta.effectId || '', source: (meta.card && meta.card.name) || '',
+        attribute: meta.attribute || '', contestBonus: num(meta.contestBonus, 0),
+        auraId: meta.domainAuraId || '',
+    };
+    st.zones.push(zone);
+    pushLine(st, `${actor.name}布置【${zone.name}】（持续 ${zone.turns} 回合）`);
+    pushEvent(st, { kind: 'element-zone', actorId: actor.id, actor: actor.name, skill: zone.source, name: zone.name, effectId: zone.effectId, turns: zone.turns, zoneSide: zone.zoneSide });
+    return zone;
+}
+
+function applyElementOp(st, actor, target, op, meta = {}) {
+    if (!op) return;
+    if (op.when && op.when !== 'now') return;
+    if (!actor) return;
+    const to = op.to || 'target';
+    const victim = to === 'self' ? actor : target;
+    switch (op.op) {
+        case 'dot':
+        case 'status':
+        case 'debuff':
+        case 'mark':
+            if (!victim || !victim.alive) return;
+            applyElementStatusFromOp(st, actor, victim, op, meta);
+            return;
+        case 'buff': {
+            if (!victim || !victim.alive) return;
+            const stt = {
+                id: op.id || 'elem-buff', name: op.name || '元素增益', sign: 'pos',
+                turns: Math.max(1, Math.round(num(op.turns, 2))), lv: meta.tierIndex || 1,
+            };
+            if (op.mods) stt.mods = { ...op.mods };
+            if (op.thornsPct != null) stt.thornsPct = op.thornsPct;
+            if (op.counterDmg != null) stt.counterDmg = op.counterDmg;
+            if (meta.domainAuraId) { stt.auraId = meta.domainAuraId; stt.elementDomain = true; }
+            addStatus(victim, stt);
+            pushLine(st, `${victim.name}获得【${stt.name}】${stt.turns}回合`);
+            pushEvent(st, { kind: 'element-buff', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: stt.name, turns: stt.turns });
+            return;
+        }
+        case 'control': {
+            if (!victim || !victim.alive) return;
+            const c = elementContest(st, actor, victim, op, { ...meta, opId: op.id, opName: op.name });
+            if (!c.pass) {
+                pushLine(st, `${victim.name}抵抗了【${op.name || '元素控制'}】`);
+                return;
+            }
+            applyElementStatusFromOp(st, actor, victim, { ...op, sign: 'neg' }, meta);
+            return;
+        }
+        case 'shield': {
+            if (!victim) return;
+            const amt = applyShield(victim, op.amount, op.turns || 2, { name: op.name || '元素护盾', auraId: meta.domainAuraId });
+            pushLine(st, `${victim.name}获得【${op.name || '元素护盾'}】${amt} 点护盾`);
+            pushEvent(st, { kind: 'element-shield', actorId: actor.id, targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '元素护盾', value: amt, turns: op.turns || 2 });
+            return;
+        }
+        case 'heal': {
+            if (!victim) return;
+            const raw = Math.round(num(op.amount) * (1 - healReduceOf(victim)));
+            const cap = Math.round(victim.hp.max * clamp(num(op.capPct, 100), 0, 100) / 100);
+            const real = Math.max(0, applyHp(victim, Math.min(raw, cap)));
+            statHeal(st, victim, real);
+            pushLine(st, `${victim.name}受到【${op.name || '元素治疗'}】回复 ${real} 点生命`);
+            pushEvent(st, { kind: 'element-heal', actorId: actor.id, targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '元素治疗', value: real });
+            return;
+        }
+        case 'healOverTime': {
+            if (!victim) return;
+            const s = addStatus(victim, {
+                id: op.id || 'elem-regen', name: op.name || '持续治疗', sign: 'pos',
+                turns: Math.max(1, Math.round(num(op.turns, 2))), regen: Math.max(1, Math.round(num(op.amount, 1))),
+                lv: meta.tierIndex || 1, ...(meta.domainAuraId ? { auraId: meta.domainAuraId, elementDomain: true } : {}),
+            });
+            pushLine(st, `${victim.name}获得【${s.name}】${s.turns}回合`);
+            pushEvent(st, { kind: 'element-regen', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: s.name, value: s.regen, turns: s.turns });
+            return;
+        }
+        case 'cleanse': {
+            if (!victim) return;
+            const n = Math.max(1, Math.round(num(op.count, 1)));
+            const negs = (victim.status || []).filter(s => s && s.sign === 'neg' && !s.aura && !s.permanent && !s.elementDomain);
+            const removed = negs.slice(0, n);
+            const ids = new Set(removed);
+            victim.status = victim.status.filter(s => !ids.has(s));
+            if (removed.length) {
+                pushLine(st, `${victim.name}净化了${removed.map(s => `【${s.name}】`).join('')}`);
+                pushEvent(st, { kind: 'element-cleanse', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', value: removed.length });
+            }
+            return;
+        }
+        case 'resource': {
+            if (!victim) return;
+            let pool = op.resource === 'mp' || op.resource === 'sp' ? op.resource : (victim.sp.max > 0 ? 'sp' : 'mp');
+            if (!victim[pool] || !(victim[pool].max > 0)) return;
+            const cap = Math.floor(victim[pool].max * 0.20);
+            const gain = Math.min(Math.max(1, Math.round(num(op.amount, 0))), cap);
+            const before = victim[pool].cur;
+            victim[pool].cur = clamp(before + gain, 0, victim[pool].max);
+            const real = victim[pool].cur - before;
+            pushLine(st, `${victim.name}回复 ${real} 点${pool.toUpperCase()}`);
+            pushEvent(st, { kind: 'element-resource', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', pool, value: real });
+            return;
+        }
+        case 'charge': {
+            if (!victim) return;
+            const s = addStatus(victim, {
+                id: 'elem-charge', name: op.name || '蓄势', sign: 'pos', turns: Math.max(1, Math.round(num(op.turns, 2))),
+                lv: meta.tierIndex || 1, charge: Math.max(1, Math.round(num(op.amount, 0))),
+                ...(meta.domainAuraId ? { auraId: meta.domainAuraId, elementDomain: true } : {}),
+            });
+            pushLine(st, `${victim.name}获得【${s.name}】${s.charge} 点`);
+            pushEvent(st, { kind: 'element-charge', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: s.name, value: s.charge });
+            return;
+        }
+        case 'damage': {
+            if (!victim) return;
+            dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || meta.name, source: 'op' });
+            return;
+        }
+        case 'execute': {
+            if (!victim || !victim.alive || !(victim.hp.max > 0)) return;
+            if ((victim.hp.cur / victim.hp.max) * 100 > num(op.thresholdPct, 30)) return;
+            dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || '斩杀', source: 'execute' });
+            return;
+        }
+        case 'bounce': {
+            if (!victim) return;
+            const foes = sideOf(st, actor.side === 'ally' ? 'enemy' : 'ally', true)
+                .filter(f => f !== victim && f !== actor).slice(0, Math.max(1, num(op.maxTargets, 2)));
+            foes.forEach(f => dealElementDamage(st, actor, f, op.amount, { ...meta, name: op.name || '弹射', source: 'bounce' }));
+            return;
+        }
+        case 'zone':
+            createElementZone(st, actor, op, meta);
+            return;
+        default:
+            return;
+    }
+}
+
+/** 按 1.2 → 1.2.3 → … 顺序结算一张卡的元素效果链（每个目标调用一次）。 */
+function runElementChain(st, actor, target, card, opts = {}) {
+    const eff = card && card.resolvedEffect;
+    if (!eff || eff.valid === false || !Array.isArray(eff.effectChain) || !eff.effectChain.length) return null;
+    if (card.skipElementChain && !opts.force) return null;
+    const attribute = eff.attribute || '';
+    let direct = 0;
+    for (const entry of eff.effectChain) {
+        if (!entry) continue;
+        const meta = {
+            card, entry, effectId: entry.effectId, name: entry.name, tier: entry.tier,
+            tierIndex: entry.tierIndex, style: entry.style, levelSum: entry.levelSum,
+            attribute: entry.attribute || attribute, contestBonus: num(entry.numbers && entry.numbers.contestBonus),
+            domainAuraId: opts.domainAuraId || '', skill: card.name || '',
+        };
+        if (opts.canDealDamage !== false && target && target.alive && num(entry.numbers && entry.numbers.directDamage) > 0) {
+            direct += dealElementDamage(st, actor, target, entry.numbers.directDamage, { ...meta, name: entry.name, source: 'direct' });
+            if (!target.alive) break;
+        }
+        for (let i = 0; i < (entry.ops || []).length; i++) {
+            const op = entry.ops[i];
+            if (!op) continue;
+            if (op.when && op.when !== 'now') continue;
+            if (op.op === 'zone' && opts.once) {
+                const zk = 'zone:' + entry.effectId + ':' + (op.id || 'zone');
+                if (opts.once.has(zk)) continue;
+                opts.once.add(zk);
+            } else if (op.to === 'self' && opts.once) {
+                const sk = 'self:' + entry.effectId + ':' + (op.id || i);
+                if (opts.once.has(sk)) continue;
+                opts.once.add(sk);
+            }
+            applyElementOp(st, actor, target, op, { ...meta, opId: op.id, opIndex: i });
+        }
+        pushLine(st, `${actor.name}触发元素组合【${entry.tier} ${entry.name}】`);
+        pushEvent(st, {
+            kind: 'element', actorId: actor.id, actor: actor.name,
+            targetId: target ? target.id : '', target: target ? target.name : '',
+            skill: card.name || '', effectId: entry.effectId, name: entry.name, tier: entry.tier,
+            tierIndex: entry.tierIndex, style: entry.style, levelSum: entry.levelSum,
+            directDamage: num(entry.numbers && entry.numbers.directDamage), source: 'chain',
+        });
+        if (target && !target.alive) break;
+    }
+    return { direct };
+}
+
+/** 常驻/触发型元素效果（武器、防具、饰品、被动）。 */
+function runUnitElementTriggers(st, owner, opponent, when, meta = {}) {
+    if (!owner || !owner.elementTriggers) return;
+    const list = owner.elementTriggers[when];
+    if (!Array.isArray(list) || !list.length) return;
+    for (const t of list) {
+        if (!t || !t.op) continue;
+        const m = {
+            card: meta.card, effectId: t.effectId || '', name: t.effectName || t.op.name || '',
+            tier: t.tier || '', tierIndex: t.tierIndex || 1, style: t.style || '',
+            levelSum: t.levelSum || 0, attribute: t.attribute || '',
+            contestBonus: num(t.contestBonus), skill: t.sourceName || t.effectName || '元素被动',
+            opId: t.op.id, opIndex: t.opIndex || 0,
+        };
+        applyElementOp(st, owner, opponent, { ...t.op, when: 'now' }, m);
+        pushEvent(st, {
+            kind: 'element-trigger', actorId: owner.id, actor: owner.name,
+            targetId: opponent ? opponent.id : '', target: opponent ? opponent.name : '',
+            effectId: t.effectId || '', name: t.effectName || '', when,
+            op: t.op.op, sourceName: t.sourceName || '',
+        });
+    }
+}
+
+/** 领域/法则/权柄：三条（或更多）前缀效果全部转为群体对象，并挂持续规则。 */
+function applyElementDomain(st, owner, card, spec, opts = {}) {
+    const auraId = spec.auraId || elementDomainAuraId(owner, spec);
+    if ((st.auras || []).some(a => a.auraId === auraId)) removeAura(st, auraId, true);
+    const eff = card.resolvedEffect || {};
+    const aura = {
+        auraId, kind: 'skill', elementDomain: true,
+        ownerId: owner.id, ownerName: owner.name,
+        name: spec.name || eff.name || '领域',
+        source: card.name, side: owner.side, entries: [],
+        rank: spec.rank, element: spec.element,
+        ruleMods: Array.isArray(spec.ruleMods) ? spec.ruleMods.map(r => ({ ...r })) : [],
+        choice: spec.choice || null, options: spec.options || null,
+        duration: spec.duration || '施法者存活期间',
+        effectId: eff.effectId || '',
+        effectChain: (eff.effectChain || []).map(e => ({
+            effectId: e.effectId, name: e.name, tier: e.tier, tierIndex: e.tierIndex,
+            levelSum: e.levelSum, style: e.style, group: true, summary: e.summary,
+            ops: (e.ops || []).map(o => ({ ...o })),
+        })),
+        rulePower: spec.ruleMods && spec.ruleMods[0] ? num(spec.ruleMods[0].power) : 0,
+    };
+    if (!Array.isArray(st.auras)) st.auras = [];
+    st.auras.push(aura);
+    const friendly = eff.friendlyTarget === true || ['治疗', '增益'].includes(eff.coreFunction);
+    const groupSide = friendly ? owner.side : (owner.side === 'ally' ? 'enemy' : 'ally');
+    const targets = sideOf(st, groupSide, true);
+    const once = new Set();
+    targets.forEach(t => {
+        if (!t || !t.alive) return;
+        runElementChain(st, owner, t, card, { once, canDealDamage: true, domainAuraId: auraId, force: true });
+    });
+    pushLine(st, `${owner.name}展开【${aura.name}】—— ${targets.length} 名${groupSide === 'enemy' ? '敌方' : '友方'}成为群体对象`);
+    pushEvent(st, {
+        kind: 'element-domain', auraId, name: aura.name, ownerId: owner.id, owner: owner.name,
+        side: owner.side, element: spec.element, rank: spec.rank, groupSide, count: targets.length,
+        choice: spec.choice || null, ruleMods: aura.ruleMods,
+    });
+    return aura;
+}
+
+/** 每回合开始结算元素领域改写的基础战斗规则。 */
+function applyElementDomainRules(st) {
+    if (!st || !Array.isArray(st.auras) || !st.auras.length) return;
+    st.auras.filter(a => a.elementDomain && Array.isArray(a.ruleMods)).forEach(aura => {
+        if (aura._lastRuleRound === st.round) return;
+        aura._lastRuleRound = st.round;
+        const owner = findFighter(st, aura.ownerId);
+        if (!owner || !owner.alive) return;
+        const base = aura.ruleMods.find(r => r.source === 'domain') || aura.ruleMods[0] || {};
+        const flag = base.flag;
+        const power = Math.max(1, num(base.power, num(aura.rulePower, 1)));
+        const foes = sideOf(st, owner.side === 'ally' ? 'enemy' : 'ally', true);
+        const allies = sideOf(st, owner.side, true);
+        if (flag === 'chillOnAction') {
+            foes.forEach(foe => {
+                applyElementStatusFromOp(st, owner, foe, {
+                    op: 'status', id: 'elem-chill', name: '寒意', element: '水', sign: 'neg', chill: true,
+                    turns: 2, mods: { init: -1, eva: -1 }, when: 'now',
+                }, { effectId: aura.auraId, name: aura.name, tier: '', attribute: '智力', domainAuraId: aura.auraId });
+                const chill = (foe.status || []).find(s => s && s.id === 'elem-chill');
+                if (chill && num(chill.stacks, 1) >= 2) {
+                    const c = elementContest(st, owner, foe, { name: '寒意冻结', resistAttr: 'con' }, { effectId: aura.auraId, name: aura.name, attribute: '智力', contestBonus: 0 });
+                    if (c.pass) {
+                        chill.stacks = 0;
+                        applyElementStatusFromOp(st, owner, foe, {
+                            op: 'status', id: 'elem-freeze', name: '冻结', sign: 'neg', actions: 1, turns: 2, when: 'now',
+                        }, { effectId: aura.auraId, name: aura.name, tier: '', attribute: '智力', domainAuraId: aura.auraId });
+                    }
+                }
+            });
+            pushLine(st, `${aura.name}：敌方行动积累寒意`);
+        } else if (flag === 'burnSpread') {
+            const source = foes.find(f => (f.status || []).some(s => s && s.id === 'elem-burn'));
+            if (source) {
+                const src = source.status.find(s => s && s.id === 'elem-burn');
+                const target = foes.find(f => f !== source && !(f.status || []).some(s => s && s.id === 'elem-burn'));
+                if (src && target) {
+                    applyElementStatusFromOp(st, owner, target, {
+                        op: 'dot', id: 'elem-burn', name: '灼烧', element: '火', sign: 'neg',
+                        dotFlat: Math.max(1, Math.round(num(src.dotFlat, 1) / 2)), turns: 2, when: 'now',
+                    }, { effectId: aura.auraId, name: '灼烧传播', attribute: '力量', domainAuraId: aura.auraId });
+                    pushLine(st, `${aura.name}：灼烧向相邻目标传播`);
+                }
+            }
+        } else if (flag === 'rockArmor') {
+            const amt = Math.max(1, Math.round(power * 0.10));
+            allies.forEach(ally => applyShield(ally, amt, 2, { name: '岩甲', auraId: aura.auraId }));
+            pushLine(st, `${aura.name}：友方获得 ${amt} 点岩甲`);
+        } else if (flag === 'windMomentum') {
+            allies.forEach(ally => addStatus(ally, {
+                id: 'elem-windmark', name: '风势', sign: 'pos', turns: 2, t: 2,
+                mods: { hit: 1, eva: 1 }, lv: 1, auraId: aura.auraId, elementDomain: true,
+            }));
+            pushLine(st, `${aura.name}：友方获得风势`);
+        } else if (flag === 'soulEcho') {
+            foes.forEach(foe => {
+                const n = (foe.status || []).filter(s => s && (s.sign === 'neg' || s.id === 'elem-curse' || s.id === 'elem-burn' || s.id === 'elem-chill')).length;
+                if (!n) return;
+                const dmg = Math.max(1, Math.round(power * 0.05 * n));
+                dealElementDamage(st, owner, foe, dmg, { effectId: aura.auraId, name: '灵魂回响', tier: '', style: '' });
+            });
+            pushLine(st, `${aura.name}：负面状态转为灵魂回响`);
+        }
+    });
+}
+
+/** 每回合开始触发仍存活的元素区域（动作技能布置的区域）。 */
+function tickElementZones(st) {
+    if (!Array.isArray(st.zones) || !st.zones.length) return;
+    st.zones.slice().forEach(z => {
+        const owner = findFighter(st, z.ownerId);
+        if (!owner || !owner.alive) { z.turns = 0; return; }
+        const side = z.zoneSide === 'ally' ? z.side : (z.side === 'ally' ? 'enemy' : 'ally');
+        const targets = sideOf(st, side, true);
+        (z.ops || []).forEach(op => {
+            targets.forEach(t => {
+                if (!t.alive) return;
+                applyElementOp(st, owner, t, { ...op, when: 'now' }, {
+                    effectId: z.effectId || '', name: z.name, tier: '', tierIndex: 1, levelSum: 0,
+                    style: '', attribute: z.attribute || '', contestBonus: num(z.contestBonus),
+                    domainAuraId: z.auraId || '', skill: z.source || z.name,
+                });
+            });
+        });
+        z.turns = num(z.turns, 0) - 1;
+    });
+    st.zones = st.zones.filter(z => {
+        const o = findFighter(st, z.ownerId);
+        return z.turns > 0 && o && o.alive;
+    });
+}
+
+/** 回合开始时消耗一次冻结，当前单位本回合两个槽全部视为已用。 */
+function consumeFreezeOnActivation(st, f) {
+    if (!f || !f.alive) return;
+    const s = (f.status || []).find(x => x && num(x.stunActions) > 0);
+    if (!s) return;
+    s.stunActions = num(s.stunActions) - 1;
+    f.status = (f.status || []).filter(x => x !== s || num(x.stunActions) > 0);
+    f.slots = { attack: true, action: true };
+    pushLine(st, `${f.name}因【${s.name || '冻结'}】跳过本回合行动`);
+    pushEvent(st, { kind: 'freeze', actorId: f.id, actor: f.name, skill: s.name || '冻结', word: '跳过行动', value: 0 });
+}
+
+/** 收战时清掉所有元素领域、区域与临时元素状态（不碰旧词条体系）。 */
+export function cleanupElementEffects(st) {
+    if (!st) return;
+    (st.auras || []).filter(a => a && a.elementDomain).map(a => a.auraId).forEach(id => removeAura(st, id, true));
+    st.zones = [];
+    allFighters(st).forEach(f => {
+        f.status = (f.status || []).filter(s => s && !s.elementDomain && !String(s.id || '').startsWith('elem-'));
+        if (f.elementTriggers) f.elementTriggers = { onHit: [], onAttacked: [] };
+    });
 }
 
 /** 领域技能识别：领域 / 法则 / 权柄（§7.1 §7.7）。 */
@@ -795,11 +1489,17 @@ export function beginRound(st) {
     // §9 ⓪：回合开始先检查所有光环载体是否有效，失效的当场移除
     checkAuras(st);
     allFighters(st, true).forEach(f => tickStatus(st, f));
+    // 持续伤害可能把光环载体打死：当场清理元素领域
+    checkAuras(st);
+    // 元素领域规则（火焰传播 / 岩甲 / 寒意 / 灵魂回响）与区域效果
+    applyElementDomainRules(st);
+    tickElementZones(st);
     st.order = orderRound(st);
     // 敌方意图每回合重算；放在 tickStatus 之后，状态变化会影响牌的可用性
     refreshIntents(st);
     st.activeId = st.order[0] ? st.order[0].id : '';
     resetSlots(st);
+    consumeFreezeOnActivation(st, currentFighter(st));
     const names = st.order.map(f => f.name).join(' › ');
     pushLine(st, '回合 ' + st.round);
     if (names) pushLine(st, '行动顺序：' + names);
@@ -834,6 +1534,7 @@ function nextTurn(st) {
     st.activeId = f.id;
     f.slots = { attack: false, action: false };
     f.guard = 0;
+    consumeFreezeOnActivation(st, f);
     st.phase = 'turn';
     return st;
 }
@@ -857,6 +1558,13 @@ export function canUseSlot(st, unit, slot) {
 /** 牌本身能不能用（资源 / 冷却 / 次数），与「是不是当前行动者」无关。算敌方意图时要用。 */
 function cardPlayable(st, unit, card) {
     if (!unit || !card) return { ok: false, reason: '无牌' };
+    // 声明了元素但解析失败的卡不能按普通攻击放行（可解释性硬规则）。
+    if (card.hasElementData || card.elements) {
+        if (!card.resolvedEffect || card.resolvedEffect.valid === false) {
+            const why = card.resolvedEffect && card.resolvedEffect.error ? `：${card.resolvedEffect.error}` : '';
+            return { ok: false, reason: '元素组合未识别' + why };
+        }
+    }
     if (card.uses > 0 && num(unit.uses[card.name]) >= card.uses) return { ok: false, reason: '本场次数已用完' };
     if (card.cd > 0 && num(unit.cd[card.name]) > st.round) return { ok: false, reason: '冷却中' };
     if (unit.mp.cur < card.cost.mp) return { ok: false, reason: 'MP 不足' };
@@ -875,11 +1583,11 @@ function legalTargets(st, actor, card) {
     const mode = card.targetMode;
     if (mode === 'self') return [actor];
     if (mode === 'environment') return [];
-    const ally = mode === 'ally' || mode === 'allAllies';
+    const ally = mode === 'ally' || mode === 'allAllies' || mode === 'twoAllies';
     const pool = sideOf(st, ally ? actor.side : (actor.side === 'ally' ? 'enemy' : 'ally'), true)
         .slice().sort((a, b) => a.pos - b.pos);
     if (mode === 'allAllies' || mode === 'allEnemies') return pool;
-    const take = mode === 'twoEnemies' ? 2 : mode === 'threeEnemies' ? 3 : 1;
+    const take = (mode === 'twoEnemies' || mode === 'twoAllies') ? 2 : mode === 'threeEnemies' ? 3 : 1;
     // v7：单体/指向技能的可选池是前 3 名存活，不是只准选第 1 名。
     return pool.slice(0, take === 1 ? FRONT_LIMIT : Math.min(take, FRONT_LIMIT));
 }
@@ -949,7 +1657,7 @@ function damageBase(actor, target, card, grade, targetCount) {
     base *= (1 - clamp(statMods(target).dmgIn, 0, 95) / 100);
     base += lexSum(actor, 'flat_dmg') + cardLexSum(card, 'flat_dmg');
     // ⑤ 破甲 → 护甲减免（防御 / (防御 + 2000)，协议没有上限夹）
-    const pen = clamp(lexSum(actor, 'armor_pen') + cardLexSum(card, 'armor_pen'), 0, 100);
+    const pen = clamp(lexSum(actor, 'armor_pen') + cardLexSum(card, 'armor_pen') + statusArmorPenPct(target), 0, 100);
     const def = Math.max(0, target.def * (1 - pen / 100));
     const armorRate = armorReduceRate(def);
     base *= (1 - armorRate);
@@ -984,7 +1692,7 @@ function reduceByStatus(target, base) {
     // 状态按次消耗；被动常驻与光环都不消耗（光环只认载体，§7.10 第 1 条）
     if (ref.item && ref.item.lexId && !ref.item.aura) {
         ref.item.turns = Math.max(0, num(ref.item.turns) - 1);
-        target.status = target.status.filter(x => x.aura || x.turns > 0);
+        target.status = target.status.filter(x => x.aura || x.permanent || x.turns > 0);
     }
     return { base: base - cut, name: ref.entry.name, pct, cut };
 }
@@ -998,11 +1706,15 @@ function applyHp(unit, delta) {
     if (unit.hp.cur <= 0) kill(unit);
     return unit.hp.cur - before;
 }
-function applyShield(unit, amount) {
+function applyShield(unit, amount, turns = 2, opts = {}) {
     const n = Math.max(0, Math.round(num(amount)));
     if (!n) return 0;
     unit.shield = Math.round(unit.shield + n);
-    addStatus(unit, { id: 'shield', name: '护盾', turns: 2, t: 2 });
+    const t = Math.max(1, Math.round(num(turns, 2)));
+    addStatus(unit, {
+        id: 'shield', name: (opts && opts.name) || '护盾', turns: t, t,
+        ...(opts && opts.auraId ? { auraId: opts.auraId, elementDomain: true } : {}),
+    });
     return n;
 }
 function absorbShield(unit, dmg, ignorePct) {
@@ -1048,9 +1760,10 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
 }
 function applyDirectEffect(st, actor, target, card, targets, includeSelf = false) {
     let healed = 0, shielded = 0;
+    const healMul = 1 - healReduceOf(target);
     if (card.item && card.kind==='heal' && card.mp>0) target.mp.cur = Math.min(target.mp.max, target.mp.cur + Number(card.mp));
     if (card.heal > 0) {
-        const amount = Math.round(card.heal * (card.item ? 1 : 1));
+        const amount = Math.round(card.heal * healMul);
         const real = applyHp(target, amount);
         healed += Math.max(0, real);
     }
@@ -1058,7 +1771,7 @@ function applyDirectEffect(st, actor, target, card, targets, includeSelf = false
     card.lex.forEach(ref => {        if (!ref.entry) return;
         if (ref.target === '自身' && !includeSelf) return;
         if (ref.entry.hook === 'heal') {
-            const v = Math.round(target.hp.max * statusValue(ref.entry, ref.lv) / 100);
+            const v = Math.round(target.hp.max * statusValue(ref.entry, ref.lv) / 100 * healMul);
             healed += Math.max(0, applyHp(target, v));
         } else if (ref.entry.hook === 'shield') {
             shielded += applyShield(target, target.hp.max * statusValue(ref.entry, ref.lv) / 100);
@@ -1088,7 +1801,7 @@ function coverFor(st, target, actor) {
     return best ? { unit: best, pct: clamp(pct, 0, 100) } : null;
 }
 
-function attackOne(st, actor, target, card, targetCount) {
+function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
     // §7.9 ③：每击开始前检查光环载体，失效的当场移除
     checkAuras(st);
     const sure = hasLex(actor, 'sure_hit') || card.lex.some(x => x.entry && x.entry.hook === 'sure_hit');
@@ -1105,9 +1818,18 @@ function attackOne(st, actor, target, card, targetCount) {
     statSwing(st, actor, true);
     let totalDealt = 0;
     let last = null;
+    // 蓄势：下一次攻击把蓄势值并进基础伤害，用后即消耗（只并第一段）。
+    let chargeBonus = 0;
+    const chargeStatus = (actor.status || []).find(s => s && num(s.charge) > 0);
+    if (chargeStatus) {
+        chargeBonus = num(chargeStatus.charge);
+        actor.status = (actor.status || []).filter(s => s !== chargeStatus);
+        pushEvent(st, { kind: 'element-charge-use', actorId: actor.id, actor: actor.name, targetId: target.id, target: target.name, value: chargeBonus });
+    }
     for (let h = 0; h < card.hits; h++) {
         const d = damageBase(actor, target, card, hv.grade, targetCount);
         let base = d.base;
+        if (h === 0 && chargeBonus > 0) base += chargeBonus;
         // 据守：挡到自己下一次行动前
         if (target.guard > 0) {
             const cut = base * 0.5;
@@ -1157,7 +1879,7 @@ function attackOne(st, actor, target, card, targetCount) {
         });
         if (!target.alive) break;
         // 反震
-        const thornsPct = lexSum(target, 'thorns');
+        const thornsPct = lexSum(target, 'thorns') + statusThornsPct(target);
         if (thornsPct > 0) {
             const back = Math.max(1, Math.round(base * thornsPct / 100));
             applyHp(actor, -back);
@@ -1166,14 +1888,26 @@ function attackOne(st, actor, target, card, targetCount) {
             pushEvent(st, { kind: 'thorns', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name, skill: '反震', value: -back });
         }
     }
+    // 元素组合效果链：与基础倍率共用这一次命中结果；控制类在链内另做属性对抗。
+    if (target.alive) {
+        const eff = card.resolvedEffect;
+        const hasChain = !card.skipElementChain && eff && eff.valid !== false
+            && Array.isArray(eff.effectChain) && eff.effectChain.length > 0;
+        if (hasChain) runElementChain(st, actor, target, card, { ...elementOpts, canDealDamage: true });
+        if (target.alive) runUnitElementTriggers(st, actor, target, 'onHit', { card });
+        if (target.alive) runUnitElementTriggers(st, target, actor, 'onAttacked', { card });
+    }
     // 命中后：反击
     const counter = firstLex(target, 'counter');
-    if (counter && target.alive) {
-        const dmg = num(valueAt(counter.entry, counter.lv));
-        applyHp(actor, -dmg);
-        statDamage(st, target, actor, dmg);
-        pushLine(st, `${target.name}［反击］${actor.name}受到−${dmg}点`);
-        pushEvent(st, { kind: 'counter', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name, skill: '反击', value: -dmg });
+    const statusCounter = statusCounterDmg(target);
+    if ((counter || statusCounter > 0) && target.alive) {
+        const dmg = (counter ? num(valueAt(counter.entry, counter.lv)) : 0) + statusCounter;
+        if (dmg > 0) {
+            applyHp(actor, -dmg);
+            statDamage(st, target, actor, dmg);
+            pushLine(st, `${target.name}［反击］${actor.name}受到−${dmg}点`);
+            pushEvent(st, { kind: 'counter', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name, skill: '反击', value: -dmg });
+        }
     }
     // 协同：同侧其他存活单位的 assist
     const helpers = sideOf(st, actor.side, true).filter(f => f !== actor);
@@ -1279,10 +2013,13 @@ export function playCard(st, actor, cardInput, targetIds) {
     if (!usable.ok) return { ok: false, reason: usable.reason, card: card.name };
     // 领域 / 法则 / 权柄：每角色同时只能存在 1 个（§7.7）。已有**别的**领域时直接拒绝，不提供替换；
     // 同一个领域重复施放按刷新处理（§7.7「升级是原地升阶，不是新增」）。
-    const domain = domainSpecOf(card);
+    const elementDomain = elementDomainSpecOf(card);
+    const domain = elementDomain ? null : domainSpecOf(card);
     let domainAuraId = '';
-    if (domain) {
-        domainAuraId = ['skill', f.id, card.name, domain.entries.map(x => String(x.id)).join('+')].join(':');
+    if (domain || elementDomain) {
+        domainAuraId = domain
+            ? ['skill', f.id, card.name, domain.entries.map(x => String(x.id)).join('+')].join(':')
+            : elementDomainAuraId(f, elementDomain);
         const mine = (st.auras || []).filter(a => a.kind === 'skill' && a.ownerId === f.id);
         const clash = mine.find(a => a.auraId !== domainAuraId);
         if (clash) {
@@ -1307,6 +2044,9 @@ export function playCard(st, actor, cardInput, targetIds) {
     st.actions += 1;
     f.turnCount += 1;
     statAct(st, f);
+    // 群体领域的效果链由 applyElementDomain 统一结算，普通出牌路径不再重复结算一次。
+    if (elementDomain) card.skipElementChain = true;
+    const elementOnce = new Set();
 
     // 领域技能：施放即把词条挂成全体光环（§7.9 ①），不按回合计时
     if (domain) {
@@ -1345,7 +2085,7 @@ export function playCard(st, actor, cardInput, targetIds) {
             if (pd && pd.blocked) return;
             const direct = applyDirectEffect(st, f, target, card, targets);
             if (isAttack) {
-                attackOne(st, f, target, card, targets.length);
+                attackOne(st, f, target, card, targets.length, { once: elementOnce });
             } else {
                 pushLine(st, `${f.name}对${target.name}使用${card.name}［生效］`);
                 pushEvent(st, {
@@ -1353,19 +2093,33 @@ export function playCard(st, actor, cardInput, targetIds) {
                     skill: card.name, word: '生效', value: direct.healed, heal: direct.healed,
                     shield: direct.shielded, qty: targets.length,
                 });
+                if (!card.skipElementChain) {
+                    runElementChain(st, f, target, card, { once: elementOnce, canDealDamage: false });
+                }
             }
         });
-        if (st.events.length === beforeEvents) {
+        // 环境牌没有目标对象，但动作技能的区域/标记仍然要落地。
+        if (!targets.length && card.targetMode === 'environment' && !card.skipElementChain) {
+            runElementChain(st, f, null, card, { once: elementOnce, canDealDamage: false });
+        }
+        if (st.events.length === beforeEvents && !elementDomain) {
             pushLine(st, `${f.name}使用${card.name}［未产生效果］`);
             pushEvent(st, { kind: 'none', actorId: f.id, actor: f.name, skill: card.name, word: '未产生效果', value: 0 });
         }
+    }
+    let openedDomain = null;
+    if (elementDomain && !st.over) {
+        openedDomain = applyElementDomain(st, f, card, { ...elementDomain, auraId: domainAuraId });
     }
     checkEnd(st);
     // §9 ⑫：死者是光环载体时立即移除该光环
     checkAuras(st);
     // 两槽都用完 -> 自动下一位；否则保留给玩家选另一槽
     if (!st.over && f.slots.attack && f.slots.action) nextTurn(st);
-    return { ok: true, card: card.name, slot, targets: targets.map(t => t.id), state: st, aura: domain ? domain.name : '' };
+    return {
+        ok: true, card: card.name, slot, targets: targets.map(t => t.id), state: st,
+        aura: elementDomain ? ((openedDomain && openedDomain.name) || elementDomain.name || '') : (domain ? domain.name : ''),
+    };
 }
 
 /** 测试/UI 用：跳过当前单位剩余槽。 */
@@ -1440,10 +2194,11 @@ function aiTargetIds(st, f, card) {
     const legal = legalTargets(st, f, card);
     if (!legal.length) return [];
     const ratio = u => (u.hp.max > 0 ? u.hp.cur / u.hp.max : 1);
-    if (card.targetMode === 'ally') {
-        // 友方指向（治疗/增益）：给血量比例最低的
-        const t = legal.slice().sort((a, b) => ratio(a) - ratio(b))[0];
-        return t ? [t.id] : [];
+    if (card.targetMode === 'ally' || card.targetMode === 'twoAllies') {
+        // 友方指向（治疗/增益）：给血量比例最低的（2 名友方取最低的两个）
+        const list = legal.slice().sort((a, b) => ratio(a) - ratio(b));
+        const take = card.targetMode === 'twoAllies' ? 2 : 1;
+        return list.slice(0, take).map(t => t.id);
     }
     if (f.side === 'ally') {
         const support = (st.support || {})[f.id];
@@ -1530,6 +2285,8 @@ export function finish(st, outcome) {
     const foes = (st.enemies || []).filter(f => f && f.alive).map(f => f.name);
     if (foes.length) pushLine(st, '敌方存活: ' + foes.join('、'));
     pushEvent(st, { kind: 'over', outcome: st.outcome });
+    // 收战：清理所有战斗内元素领域、区域与临时元素状态（旧词条体系不动）
+    cleanupElementEffects(st);
     return st;
 }
 export function checkEnd(st) {
@@ -1555,4 +2312,6 @@ export default {
     autoAct, runAuto, finish, checkEnd, report, refreshIntents,
     lexRefs, attrBonus, statMods,
     applyAura, removeAura, checkAuras,
+    resolveCardEffect,
+    resolveSpecToEffect, elementDomainSpecOf, compileElementPassives, cleanupElementEffects,
 };

@@ -65,7 +65,7 @@ ok(realParsed.lex.some(x => x.id === 'CHECKUP_STR' && x.lv === 2), '真实输出
 ok(realVal.ok, '真实输出结构校验通过', realVal.issues);
 
 console.log('[5] 生成物漂移');
-const itemDoc = fs.readFileSync(new URL('../docs/物品技能生成协议.md', import.meta.url), 'utf8');
+const itemDoc = fs.readFileSync(new URL('../docs/物品技能生成协议_修订版.md', import.meta.url), 'utf8');
 const inject = itemDoc.match(/```text\r?\n(<物品技能生成协议>[\s\S]*?<\/物品技能生成协议>)\r?\n```/);
 ok(!!inject, '文档里仍有注入段');
 ok(inject && inject[1] === ITEM_PROTOCOL, 'src/protocols.js 与文档注入段一致（改文档后要跑 build:protocols）');
