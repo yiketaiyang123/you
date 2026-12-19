@@ -20,6 +20,7 @@ import {
 } from '../src/lexicon_build.js';
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
 import { attrsForLevel, poolsFor, EQUIP_ATKDEF, EQUIP_HP, EQUIP_CHECK } from '../src/core_numbers.js';
+import { resolveElements } from '../src/element_resolver.js';
 
 /** 与 core/combat_link.js 的 MAX_ALLIES 一致：超出会被接线层按顺序截断。 */
 const MAX_ALLIES = 5;
@@ -155,6 +156,25 @@ function makeSkillSpec() {
         lines: [],
     };
 }
+function makeElementSkillSpec() {
+    return {
+        elementSkill: true, name: '霜暴回廊', kind: 'act', quality: '稀有', target: '全体敌方',
+        coreFunction: '控制', attribute: '敏捷', elements: [{ key: '风', level: 3 }, { key: '水', level: 3 }, { key: '水', level: 2 }],
+        costMp: 12, costSp: 0, cd: 0, uses: 0,
+    };
+}
+function resolveElementTestCard(spec) {
+    const carrier = spec.kind === 'atk' ? 'attack' : spec.kind === 'passive' ? 'passive' : 'action';
+    try {
+        const effect = resolveElements({ elements: spec.elements, rarity: spec.quality, attribute: spec.attribute, coreFunction: spec.coreFunction, carrier, targetMode: spec.target });
+        return { ...spec, resolvedEffect: effect, hasElementData: true, power: spec.kind === 'atk' ? 180 : 0, pct: spec.kind === 'atk' ? 1 : 0 };
+    } catch (err) { return { ok: false, error: err?.message || String(err) }; }
+}
+function elementSkillValidation(spec) {
+    const card = resolveElementTestCard(spec);
+    if (card.ok === false) return { ok: false, errors: [card.error], count: spec.elements?.length || 0, lines: 0 };
+    return { ok: card.resolvedEffect?.valid !== false, errors: card.resolvedEffect?.valid === false ? [card.resolvedEffect.error || '元素组合未识别'] : [], count: spec.elements.length, lines: card.resolvedEffect?.effectChain?.length || 0 };
+}
 function resetLab() {
     LAB.uid = 0;
     LAB.allies = [makeUnit('ally', 1, true)];
@@ -199,9 +219,9 @@ function fieldNum(label, key, f, value, opt = {}) {
 }
 
 function renderSkill(u, spec, i) {
-    const v = validateBuild(spec);
+    const v = spec.elementSkill ? elementSkillValidation(spec) : validateBuild(spec);
     const kindLabel = (KINDS.find(k => k[0] === spec.kind) || ['', '技能'])[1];
-    const lines = effectLinesOf(spec);
+    const lines = spec.elementSkill ? (resolveElementTestCard(spec).resolvedEffect?.effectChain || []).map(e => `${e.tier} ${e.name}｜${e.summary}`) : effectLinesOf(spec);
     return `<div class="cl-skill">
       <b>${esc(spec.name || '（未命名技能）')}</b>
       <span class="cl-tag">${esc(kindLabel)} · ${esc(spec.quality)}</span>
@@ -368,6 +388,7 @@ function renderUnit(u) {
       ${head}${attrs}${stats}
       <div class="cl-row"><b style="font-size:11.5px">技能</b>
         <button type="button" class="wx-btn sm" data-cl="skill-open" data-key="${esc(u.key)}" data-i="-1">＋ 加技能</button>
+        <button type="button" class="wx-btn sm" data-cl="element-skill-add" data-key="${esc(u.key)}">＋ 添加元素组合技能</button>
       </div>
       ${skills}${builder}
     </section>`;
@@ -380,7 +401,7 @@ function renderBody() {
     return `<div class="cl-root">
       <p class="cl-note">本地测试台：这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
         默认角色按正常天赋、同品质中位武器/防具生成（含防具 HP）；技能和道具为空，由你添加。
-        技能按《物品技能生成协议》用词条拼：总词缀数 = 品质等级（普通 1 … 神话 6），一句效果最多 2 条词缀；生成器会紧凑排版。</p>
+        技能按当前元素组合协议生成：品质决定元素槽位（普通 1 … 神话 6），元素等级使用Ⅰ–Ⅵ，组合效果由战斗引擎解析。旧词条组装器仍保留用于兼容性测试。</p>
       ${msg}
       <div class="cl-sec">
         <h4>我方（${LAB.allies.length} / ${MAX_ALLIES}）
@@ -469,6 +490,14 @@ function collectUnits() {
         if (sp > 0) out.sp = { cur: sp, max: sp };
         const tag = (u.isHero ? '主角' : (u.side === 'ally' ? '队友' : '敌人')) + '「' + out.name + '」';
         u.skills.forEach((spec, i) => {
+            if (spec.elementSkill) {
+                const card = resolveElementTestCard(spec);
+                if (card.ok === false || card.resolvedEffect?.valid === false) {
+                    errors.push(tag + '的元素技能「' + (spec.name || ('#' + (i + 1))) + '」：' + (card.error || card.resolvedEffect?.error || '元素组合未识别'));
+                } else if (spec.kind === 'passive') out.lex.push(...(card.resolvedEffect.effectChain || []).flatMap(() => []));
+                else out.skills.push(card);
+                return;
+            }
             const r = buildSkill(spec);
             if (!r.ok) { errors.push(tag + '的技能「' + (spec.name || ('#' + (i + 1))) + '」：' + r.errors[0]); return; }
             if (r.passive) out.lex.push(...r.lex);
@@ -527,6 +556,15 @@ function onClick(ev) {
         const cap = side === 'ally' ? MAX_ALLIES : MAX_ENEMIES;
         if (list.length >= cap) { setMsg('err', (side === 'ally' ? '我方' : '敌方') + '最多 ' + cap + ' 个'); paint(); return; }
         list.push(makeUnit(side, list.length + 1, false));
+        paint(); return;
+    }
+    if (k === 'element-skill-add') {
+        const u = unitByKey(key);
+        if (!u) return;
+        const spec = makeElementSkillSpec();
+        spec.name = u.side === 'enemy' ? '霜骨回响' : '霜暴回廊';
+        u.skills.push(spec);
+        setMsg('ok', '已添加合法元素组合技能「' + spec.name + '」');
         paint(); return;
     }
     if (k === 'unit-del') {
