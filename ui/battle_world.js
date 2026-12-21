@@ -61,7 +61,19 @@ export function mountWorld(field,session){
  const atlas=new Image();atlas.src=atlasURL;
  sheet.textContent=styleText;bg.className='sky-ground';canvas.className='sky-fx';caption.className='sky-caption';
  bg.append(ground,caption);field.append(bg,canvas);board.append(sheet);board.classList.add('sky-mode');
- let w=0,h=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,cast=null;
+ let w=0,h=0,dw=0,dh=0,offX=0,offY=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,rawProject=null,cast=null;
+ // The battle is a fixed scene. When the fight opens we lock the battlefield
+ // window it was laid out for (dw×dh); every camera shot, sprite height and
+ // backdrop is computed in that design space. Resizing the browser later only
+ // reveals/crops around its centre — it never changes pitch, focal length,
+ // sprite size or stretches a texture. (Reloading may fit a new window once.)
+ function lockDesign(){
+   if(dw&&dh)return true;
+   const r=field.getBoundingClientRect(),W=Math.round(r.width),H=Math.round(r.height);
+   if(!W||!H)return false;
+   dw=W;dh=H;
+   return true;
+ }
  const records=new Map(),fields=new Map();
  const portrait=document.createElement('img');
  portrait.style.cssText='position:absolute;bottom:0;right:0;width:23%;height:43%;object-fit:contain;object-position:bottom right;pointer-events:none;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)';
@@ -99,10 +111,10 @@ export function mountWorld(field,session){
   viewport:()=>({W:w,H:h,over:frame?.over,light:session.reduced()})});
  let key='',shot='',moving=0,origin=null,focus=null,lock=false,swing=0,moveMs=420;
  function compose(){
-   if(!w||!h||!focus)return;
-   const signature=focus.key+'|'+w+'x'+h;
+   if(!focus||!lockDesign())return;
+   const signature=focus.key+'|'+dw+'x'+dh;
    if(key===signature)return;
-   const next=frameShot(w,h,focus.actor,focus.targets,[...records.values()].map(r=>r.target),focus.enemy,focus.support);
+   const next=frameShot(dw,dh,focus.actor,focus.targets,[...records.values()].map(r=>r.target),focus.enemy,focus.support);
    key=signature;
    if(!next)return;
    // No teleporting or blinking cuts: every change is a crane move. Small
@@ -142,20 +154,27 @@ export function mountWorld(field,session){
        pose.focal*=1-.085*lift;
      }
    }
-   project=lens(w,h,pose);
+   rawProject=lens(dw,dh,pose);
+   offX=(w-dw)/2;offY=(h-dh)/2;
+   project=p=>{const q=rawProject(p);q.x+=offX;q.y+=offY;return q};
  }
  function floor(t){
   const name=String(session.location()||''),k=locations.findIndex(([,rx])=>rx.test(name));
   bg.dataset.place=locations[k]?.[0]||'';
   g.fillStyle='#171e31';g.fillRect(0,0,w,h);
   if(atlas.naturalWidth&&k>=0){
-    // The distant matte is a thin horizon band; the higher HD-2D camera shows
-    // mostly ground, so the painted skyline must not cover the far rank.
-    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=Math.max(36,h*.17);
+    // Backdrop tiles are cut at the locked design size (never stretched with
+    // the window) and repeated outwards from the centre. Growing the window
+    // reveals more scenery tiles + projected rings; shrinking crops them.
+    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=Math.max(36,dh*.17);
     const shift=Math.sin(pose.yaw)*.038+pose.x*.002;
-    const crop=Math.max(320,Math.min(660,cut*w/dy));
-    g.drawImage(atlas,x+(764-crop)*(.5+shift*4),y,crop,cut,0,0,w,dy);
-    g.drawImage(atlas,x+52+shift*530,y+cut,660,508-cut,0,dy,w,h-dy);
+    const crop=Math.max(320,Math.min(660,cut*dw/dy));
+    const bw=dw*764/crop,cx=w/2,top=offY;
+    for(let tx=cx-bw/2;tx<w;tx+=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),top,Math.ceil(bw)+1,dy);
+    for(let tx=cx-bw/2-bw;tx+bw>0;tx-=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),top,Math.ceil(bw)+1,dy);
+    const tw=Math.max(1,Math.round(dw)),th=Math.max(1,Math.round(dh-dy)),gx=offX,gy=offY+dy;
+    for(let ty=gy;ty<h;ty+=th)for(let tx=gx;tx<w;tx+=tw)g.drawImage(atlas,x+52+shift*530,y+cut,660,508-cut,Math.round(tx),ty,tw,th+1);
+    for(let tx=gx-tw;tx+tw>0;tx-=tw)for(let ty=gy;ty<h;ty+=th)g.drawImage(atlas,x+52+shift*530,y+cut,660,508-cut,Math.round(tx),ty,tw,th+1);
     g.fillStyle='#070d2490';g.fillRect(0,0,w,h);
   }
   const point=(a,r)=>project([r*Math.cos(a),0,r*Math.sin(a)]);
@@ -177,11 +196,12 @@ export function mountWorld(field,session){
   const dt=Math.min(55,now-last);
   if(dt<30&&!cast&&!moving)return;
   last=now;
-  if(w!==field.clientWidth||h!==field.clientHeight){
-   w=field.clientWidth;h=field.clientHeight;
-   for(const el of [ground,canvas]){el.width=w;el.height=h}
+  const fr=field.getBoundingClientRect();
+  if(w!==fr.width||h!==fr.height){
+   w=fr.width;h=fr.height;
+   for(const el of [ground,canvas]){el.width=Math.max(1,Math.round(w));el.height=Math.max(1,Math.round(h))}
   }
-  if(!w||!h||!focus)return;
+  if(!w||!h||!focus||!lockDesign())return;
   compose();
   const fast=session.reduced(),f=fast?1:1-Math.exp(-dt*session.speed()*.012);
   advance(dt,fast);
@@ -189,10 +209,10 @@ export function mountWorld(field,session){
   const opposite=[project([0,0,-10]).x,project([0,0,10]).x];
   for(const {el,point,target,draw,u} of records.values()){
     for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
-    const p=project(point);let r=spriteSize(w,h,p);const {x,y}=p;
+    const p=project(point);let r=spriteSize(dw,dh,p);const {x,y}=p;
     // Legal targets keep a comfortable finger-sized sprite even in the back rank.
     const role=el.dataset.role||'';
-    if(role==='target'||role==='link')r=Math.max(r,Math.min(46,w*.13));
+    if(role==='target'||role==='link')r=Math.max(r,Math.min(46,dw*.13));
     const clipped=p.depth<1||x+r<0||x-r>w||y+18<0||y-r-30>h;
     el.style.visibility=clipped?'hidden':'visible';
     el.tabIndex=clipped?-1:0;
@@ -202,7 +222,7 @@ export function mountWorld(field,session){
     el.dataset.depth=p.depth>17?'far':'near';
     const friendly=u.side==='ally';
     const dx=opposite[friendly?0:1]-x;
-    if(Math.abs(dx)>w*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
+    if(Math.abs(dx)>dw*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
     el.style.setProperty('--body',r*.83+'px');
     el.style.setProperty('--label',Math.max(26,r*1.1)+'px');
     c.fillStyle='#0807199c';c.beginPath();c.ellipse(x,y,r*.39,r*.105,0,0,tau);c.fill();
@@ -220,6 +240,7 @@ export function mountWorld(field,session){
 
  function sync(st,allowed,friendly=[]){
    frame=st;
+   lockDesign();
    const keep=new Set(),aliveSide=list=>list.filter(u=>u.alive).sort((a,b)=>a.pos-b.pos);
    const actorIsEnemy=(st.enemies||[]).some(u=>String(u.id)===String(st.activeId));
    const friends=new Set((friendly||[]).map(String));

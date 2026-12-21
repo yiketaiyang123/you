@@ -68,6 +68,16 @@ for(const [w,h] of [[315,365],[770,315],[348,386]]){
     ok(lowActor,w+'×'+h+' 出手者位于画面下半部');
 }
 
+// 固定场景：真正的战斗世界（战斗测试与正式遭遇战共用）在打开时锁定设计尺寸，
+// 之后窗口只做居中裁剪/多露，不再重算镜头或人物大小。
+const worldSrc=readFileSync(new URL('../ui/battle_world.js',import.meta.url),'utf8');
+ok(worldSrc.includes('function lockDesign()'),'战斗世界有固定设计尺寸锁定');
+ok(worldSrc.includes('frameShot(dw,dh'),'镜头解算使用锁定的设计尺寸');
+ok(!worldSrc.includes('frameShot(w,h'),'镜头不再随实际战场窗口尺寸重算');
+ok(worldSrc.includes('spriteSize(dw,dh'),'人物像素高度使用锁定的设计尺寸');
+ok(worldSrc.includes('offX=(w-dw)/2;offY=(h-dh)/2'),'实际窗口只产生居中偏移');
+ok(/g\.drawImage\(atlas[\s\S]{0,4000}?for\(let tx=/.test(worldSrc),'背景贴图按设计尺寸切块平铺，不随窗口拉伸');
+
 /* ---------- 最小假 DOM ---------- */
 function makeEl(tag) {
     const el = {
