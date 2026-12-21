@@ -1,0 +1,18 @@
+{
+  "set": "element-sigils-v1",
+  "style": "astral-codex neon linework",
+  "background": "transparent",
+  "assets": [
+    {"id":"fire","name":"火","file":"element-sigil-fire.png","palette":["#FF5A24","#FFB347","#FFF0A6"],"core":"三焰火种"},
+    {"id":"water","name":"水","file":"element-sigil-water.png","palette":["#00D7F5","#59E9FF","#E6FBFF"],"core":"潮汐水滴"},
+    {"id":"wind","name":"风","file":"element-sigil-wind.png","palette":["#19D7E5","#7DEFFF","#F2FFFF"],"core":"三叶旋流"},
+    {"id":"earth","name":"土","file":"element-sigil-earth.png","palette":["#D39A35","#F3C86A","#FFF0B0"],"core":"晶岩山核"},
+    {"id":"void","name":"冥界/虚无","file":"element-sigil-void.png","palette":["#6A42B8","#9D6BFF","#E6D8FF"],"core":"蚀月黑 orb"}
+  ],
+  "recommendedUse": {
+    "cardBadge": "40-56px",
+    "skillCenter": "96-144px",
+    "largePreview": "220-360px",
+    "blend": "screen or plus-lighter on dark card surfaces"
+  }
+}

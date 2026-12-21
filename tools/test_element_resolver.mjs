@@ -270,7 +270,8 @@ const attrOf = key => ELEMENT_TO_ATTRIBUTE[key[0]];
 
 /* ---------- [8] 基础边界与失败占位 ---------- */
 {
-    const single = resolveElements({ elements: 'Ⅲ火', rarity: '普通', coreFunction: '伤害', carrier: 'attack' });
+    eq(resolveOrError({elements:'Ⅲ火',rarity:'普通'}).ok,false);
+    const single = resolveElements({ elements: 'Ⅰ火', rarity: '普通', coreFunction: '伤害', carrier: 'attack' });
     eq(single.valid, true);
     eq(single.effectChain.length, 0);
     eq(single.name, '元素基础效果');

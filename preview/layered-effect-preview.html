@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>元素效果章纹叠层预览</title>
+<style>
+:root { --accent:#67dfff; --accent2:#d8b36a; --bg:#080d1c; --panel:#111829; --text:#f7e8be; }
+*{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 40%,#15243a 0,#080d1c 58%,#050813 100%);color:var(--text);font-family:Georgia,"Microsoft YaHei",serif;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.shell{width:min(1180px,96vw);height:min(760px,94vh);display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:center}
+.stage{position:relative;height:100%;min-height:560px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(216,179,106,.24);border-radius:18px;background:radial-gradient(circle at center,rgba(30,54,76,.34),rgba(5,10,22,.2) 58%,rgba(5,8,16,.55));box-shadow:0 0 70px rgba(60,170,220,.1) inset}
+.starfield{position:absolute;inset:0;opacity:.42;background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#b8eaff 1px,transparent 1px);background-size:88px 88px,131px 131px;background-position:10px 24px,42px 62px}
+.stack{position:relative;width:min(590px,74vw);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--accent) 24%,transparent))}
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;mix-blend-mode:screen}
+.layer.outer{opacity:.4;animation:spin 34s linear infinite}
+.layer.circleA{opacity:.62;animation:spinRev 25s linear infinite}
+.layer.circleB{opacity:.42;transform:scale(.78);animation:spin 18s linear infinite reverse}
+.layer.effect{opacity:.86;transform:scale(.52);animation:pulse 3.8s ease-in-out infinite,spinRev 20s linear infinite}
+.layer.effect2{opacity:.55;transform:scale(.36);animation:spin 13s linear infinite}
+.layer.element{opacity:.96;transform:scale(.22);animation:breathe 3.4s ease-in-out infinite}
+.card{position:absolute;width:210px;height:330px;border:1px solid rgba(239,214,156,.72);border-radius:15px;background:linear-gradient(145deg,rgba(28,27,39,.96),rgba(11,14,25,.95));box-shadow:0 0 0 4px rgba(13,16,28,.65),0 0 34px color-mix(in srgb,var(--accent) 18%,transparent);display:flex;flex-direction:column;align-items:center;padding:28px 17px 18px;text-align:center}
+.card .kicker{font-size:11px;letter-spacing:5px;color:#dfc88e;margin-bottom:18px}.card .mini{width:92px;height:92px;object-fit:contain;opacity:.95;margin:8px 0 15px;filter:drop-shadow(0 0 12px var(--accent))}.card h1{font-size:22px;font-weight:500;letter-spacing:4px;margin:0 0 16px}.card .line{width:80%;height:1px;background:linear-gradient(90deg,transparent,var(--accent2),transparent);margin-bottom:13px}.card .meta{font-family:Arial,sans-serif;font-size:12px;color:#b9e8f4;letter-spacing:2px}.controls{border:1px solid rgba(216,179,106,.28);border-radius:16px;background:rgba(13,18,32,.78);padding:20px;box-shadow:0 12px 50px rgba(0,0,0,.25)}.controls h2{font-size:19px;font-weight:500;margin:0 0 5px}.controls p{font-size:12px;color:#9aa9c4;line-height:1.6;margin:0 0 18px}.controls label{display:block;font-size:12px;color:#d8c48f;margin:14px 0 7px}.controls select{width:100%;padding:10px 12px;border-radius:9px;border:1px solid rgba(141,215,239,.25);background:#0a1020;color:#e9f8ff;font-size:14px}.legend{margin-top:18px;border-top:1px solid rgba(255,255,255,.09);padding-top:14px;color:#b6c2d8;font:12px/1.7 Arial,sans-serif}.legend b{color:#f0deb0;font-weight:500}.hint{margin-top:14px;color:#7f92ae;font:11px/1.6 Arial,sans-serif}
+@keyframes spin{to{transform:rotate(360deg)}} @keyframes spinRev{to{transform:rotate(-360deg)}} @keyframes pulse{0%,100%{filter:drop-shadow(0 0 8px var(--accent));opacity:.72}50%{filter:drop-shadow(0 0 24px var(--accent));opacity:1}} @keyframes breathe{0%,100%{transform:scale(.21);opacity:.78}50%{transform:scale(.24);opacity:1}}
+@media(max-width:900px){body{overflow:auto}.shell{grid-template-columns:1fr;height:auto;padding:20px}.stage{height:620px}.controls{margin-bottom:20px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="stage"><div class="starfield"></div><div class="stack">
+    <img class="layer outer" src="../assets/element-magic-circles/magic-circle-water.png" alt="outer magic circle" />
+    <img class="layer circleA" id="circleA" src="../assets/element-magic-circles/magic-circle-water.png" alt="element magic circle" />
+    <img class="layer circleB" id="circleB" src="../assets/element-magic-circles/magic-circle-wind.png" alt="secondary circle" />
+    <img class="layer effect" id="effect" src="../assets/effect-sigils/effect-sigil-control.png" alt="effect sigil" />
+    <img class="layer effect2" id="effect2" src="../assets/effect-sigils/effect-sigil-pursuit.png" alt="secondary effect sigil" />
+    <img class="layer element" id="element" src="../assets/element-sigils/element-sigil-water.png" alt="element sigil" />
+    <div class="card"><div class="kicker">ARCANA</div><img class="mini" id="mini" src="../assets/element-sigils/element-sigil-water.png" alt="element" /><h1 id="cardTitle">霜暴回廊</h1><div class="line"></div><div class="meta" id="cardMeta">水 IV · 风 IV · 控制</div></div>
+  </div></section>
+  <aside class="controls"><h2>元素效果叠层预览</h2><p>每一层都可独立旋转、缩放与呼吸发光。卡牌中央保持清晰，法阵作为动态背景持续运行。</p>
+    <label for="elementSelect">元素层</label><select id="elementSelect"><option value="water">水 · 凝霜</option><option value="fire">火 · 炽焰</option><option value="wind">风 · 裂空</option><option value="earth">土 · 撼岳</option><option value="void">冥 · 幽泉</option></select>
+    <label for="effectSelect">主效果章纹</label><select id="effectSelect"><option value="control">控制</option><option value="damage">伤害</option><option value="heal">治疗</option><option value="guard">护盾</option><option value="pursuit">追击</option><option value="mobility">机动</option><option value="weaken">削弱</option><option value="curse">诅咒</option><option value="counter">反制</option></select>
+    <label for="assistSelect">辅助效果章纹</label><select id="assistSelect"><option value="pursuit">追击</option><option value="control">控制</option><option value="damage">伤害</option><option value="guard">护盾</option><option value="mobility">机动</option><option value="weaken">削弱</option><option value="curse">诅咒</option><option value="counter">反制</option><option value="heal">治疗</option></select>
+    <div class="legend"><b>叠层顺序</b><br>外环法阵 → 元素法阵 → 辅助效果 → 主效果 → 元素核心 → 卡牌信息<br><br><b>动画节奏</b><br>外环 34s · 元素环 25s · 主效果 20s · 辅助效果 13s · 核心 3.4s 呼吸</div><div class="hint">这是实现方向预览，实际接入时可从技能数据的 effectId 与元素列表自动换图。</div>
+  </aside>
+</div>
+<script>
+const root=document.documentElement; const elSel=document.getElementById('elementSelect'); const efSel=document.getElementById('effectSelect'); const asSel=document.getElementById('assistSelect');
+const colors={water:'#67dfff',fire:'#ff9d4a',wind:'#7defff',earth:'#f3c86a',void:'#b66bff'};
+const names={water:'水',fire:'火',wind:'风',earth:'土',void:'冥'};
+function update(){const e=elSel.value, f=efSel.value, a=asSel.value; root.style.setProperty('--accent',colors[e]); document.getElementById('circleA').src=`../assets/element-magic-circles/magic-circle-${e}.png`; document.getElementById('circleB').src=`../assets/element-magic-circles/magic-circle-${e==='water'?'wind':e}.png`; document.getElementById('effect').src=`../assets/effect-sigils/effect-sigil-${f}.png`; document.getElementById('effect2').src=`../assets/effect-sigils/effect-sigil-${a}.png`; document.getElementById('element').src=`../assets/element-sigils/element-sigil-${e}.png`; document.getElementById('mini').src=`../assets/element-sigils/element-sigil-${e}.png`; document.getElementById('cardTitle').textContent=`${names[e]}${f==='control'?'霜暴':f==='damage'?'裂界':'之印'}`; document.getElementById('cardMeta').textContent=`${names[e]} IV · ${f} · ${a}`;}
+[elSel,efSel,asSel].forEach(x=>x.addEventListener('change',update)); update();
+</script>
+</body>
+</html>

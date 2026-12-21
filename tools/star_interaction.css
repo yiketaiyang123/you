@@ -1,0 +1,307 @@
+/* 星纹技能牌交互试演。外框沿用交战的深色金线，卡面沿用星纹展示的卡牌与元素章纹语言。 */
+:root{color-scheme:dark;--ink:#e9dfcc;--gold:#d9bd8a;--gold2:#f2d7a3;--line:#3b3340;--panel:#12141d;--panel2:#171923;--muted:#958c80}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#080a11;color:var(--ink);font:14px/1.55 "Microsoft YaHei",sans-serif}
+button{font:inherit}
+.app{height:100vh;display:flex;flex-direction:column;min-height:600px;background:radial-gradient(ellipse at 55% 0%,#141829 0,#090c14 48%,#07090f 100%)}
+.appbar{flex:0 0 58px;display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid #3a322b;background:linear-gradient(180deg,#12141d,#0d1018);position:relative;z-index:4}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{color:#f2d49c;font-size:20px;line-height:1;text-shadow:0 0 12px #f2d49c66}
+.brand b{display:block;font:20px/1.1 SimSun,serif;letter-spacing:4px;color:#f2d7a3}
+.brand small{display:block;margin-top:3px;font:10px Georgia,"Microsoft YaHei";letter-spacing:2px;color:#9e9180;white-space:nowrap}
+.app-tabs{display:flex;gap:4px;margin:0 auto;padding:3px;border:1px solid #3d3440;border-radius:9px;background:#0b0d15}
+.app-tabs button{appearance:none;border:0;background:transparent;color:#a9a090;padding:7px 20px;border-radius:6px;cursor:pointer;font-size:13px;letter-spacing:1px;transition:background .18s,color .18s}
+.app-tabs button:hover{color:#ffe4a1}
+.app-tabs button[aria-selected="true"]{color:#211b16;background:linear-gradient(105deg,#b99461,#ffe9b7 52%,#caa16b);box-shadow:0 0 18px #d4ad6d2c}
+.app-note{font-size:11px;color:#79715f;letter-spacing:1px;white-space:nowrap}
+.view{flex:1 1 0;min-height:0}
+.view[hidden]{display:none!important}
+
+/* ------------------------------ 交战界面 ------------------------------ */
+.battle-view{padding:12px 20px 10px;display:flex;flex-direction:column;gap:10px;overflow:auto;background:radial-gradient(ellipse at 50% 40%,#171626 0,#0c0e17 56%,#080a10 100%)}
+.battle-toolbar{display:flex;align-items:center;gap:14px;min-height:34px}
+.bt-brand{font:15px Georgia,"Microsoft YaHei";letter-spacing:2px;color:#d9be92;display:flex;align-items:center;gap:7px}
+.bt-brand i{width:6px;height:6px;border-radius:50%;background:#f0c67e;box-shadow:0 0 9px #f0c67e}
+.bt-hint{font-size:12px;color:#8f887d;margin-left:4px}
+.bt-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.round-pill{font:11px Georgia,"Microsoft YaHei";color:#dbc698;border:1px solid #5f4f38;border-radius:5px;padding:4px 10px;background:#16151b}
+.ghost-btn{appearance:none;border:1px solid #66543a;background:#15141a;color:#d8c19a;border-radius:5px;padding:5px 12px;cursor:pointer;font-size:12px}
+.ghost-btn:hover{color:#ffe6b6;border-color:#b7965d;background:#232027}
+
+.battlefield{position:relative;flex:1 1 auto;height:auto;min-height:265px;max-height:440px;border:1px solid #3a322b;border-radius:9px;overflow:hidden;background:#090c15;box-shadow:inset 0 0 60px #0009}
+.arena-art{position:absolute;inset:0;pointer-events:none}
+.arena-art svg{display:block;width:100%;height:100%}
+.turn-badge{position:absolute;top:10px;right:12px;text-align:right;line-height:1.35;color:#e8cc96;z-index:2}
+.turn-badge b{display:block;font:13px SimSun,serif;letter-spacing:2px}
+.turn-badge span{font-size:10px;color:#b0a084;letter-spacing:1px}
+.enemies{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-start;gap:14px;z-index:3}
+.enemy-card{appearance:none;display:flex;align-items:center;gap:9px;width:232px;min-height:66px;padding:7px 12px 7px 9px;border:1px solid #443a4d;border-radius:8px;background:linear-gradient(180deg,#1c1b25,#111019);color:#eee0c4;text-align:left;cursor:pointer;box-shadow:0 7px 18px #0008;position:relative;transition:border-color .18s,box-shadow .18s,opacity .18s,transform .18s}
+.enemy-card:hover{border-color:#8a7052}
+.enemy-card.targetable{border-color:#e9b276;box-shadow:0 0 0 1px #e9b27666,0 0 22px #ffb06930,0 8px 22px #000a;transform:translateY(-1px)}
+.enemy-card.dead{opacity:.4;filter:grayscale(.85)}
+.enemy-ava{flex:0 0 auto;width:45px;height:45px;border-radius:50%;display:grid;place-items:center;border:2px solid #9b744b;background:radial-gradient(circle at 40% 35%,#4a2c34,#21151e);color:#ffe2b5;font:22px SimSun,serif;box-shadow:0 0 10px #dd986633}
+.enemy-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.enemy-top{display:flex;align-items:baseline;gap:8px}
+.enemy-top b{font-size:14px;color:#f6e7c8;letter-spacing:1px;white-space:nowrap}
+.enemy-top em{font-style:normal;font-size:10px;color:#a69a87;margin-left:auto;white-space:nowrap}
+.enemy-bar-row{display:flex;align-items:center;gap:6px}
+.bar{position:relative;flex:1 1 auto;height:6px;border-radius:4px;background:#0b0b11;overflow:hidden;display:block}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#478b67,#81d39c);transition:width .35s ease}
+.bar.mp i{background:linear-gradient(90deg,#37669d,#6bc2e8)}
+.bar.sp i{background:linear-gradient(90deg,#789458,#d4c26f)}
+.bar.hp i{background:linear-gradient(90deg,#427d63,#8bd6a3)}
+.hero-card .bar{height:5px}
+.enemy-hp{font:10px Georgia,"Microsoft YaHei";color:#c4b69d;min-width:30px;text-align:right}
+.enemy-tags{font-size:10px;color:#d4b68b;min-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enemy-meta{font-size:9px;color:#8e7f6e;letter-spacing:1px}
+.hero-card{appearance:none;position:absolute;left:clamp(18px,20%,250px);bottom:12px;z-index:3;display:flex;align-items:center;gap:11px;width:min(300px,44vw);min-height:62px;padding:7px 12px 7px 8px;border:1px solid #8a7046;border-radius:9px;background:linear-gradient(180deg,#1c1b25,#111019);color:#f0e1c4;text-align:left;cursor:pointer;box-shadow:0 8px 20px #0009,0 0 22px #e5b15d20;transition:border-color .18s,box-shadow .18s}
+.hero-card:hover{border-color:#d4ad6e}
+.hero-card.targetable{border-color:#9bf0bc;box-shadow:0 0 0 1px #9bf0bc66,0 0 24px #6ce8a050,0 8px 20px #0009}
+.hero-ava{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid #b6925d;background:radial-gradient(circle at 40% 35%,#344749,#111a20);color:#e5f5e7;font:22px SimSun,serif;box-shadow:0 0 10px #8fdfd733}
+.hero-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.hero-top{display:flex;align-items:baseline;gap:8px}
+.hero-top b{font:14px SimSun,serif;color:#ffe4b0;letter-spacing:1px}
+.hero-top em{font-style:normal;font-size:10px;color:#9e9b93;margin-left:auto}
+.hero-no{flex:0 0 auto;font:11px Georgia,"Microsoft YaHei";color:#b8a98e;border-left:1px solid #443a2d;padding-left:8px}
+.hero-shield{font-size:10px;color:#8fe6d6;min-height:12px;white-space:nowrap}
+.hero-bar-row{display:flex;align-items:center;gap:6px;font:10px Georgia,"Microsoft YaHei";color:#a69b8e}
+.hero-bar-row>i{font-style:normal;width:15px;color:#9e927f}
+.hero-bar-row .bar{flex:1 1 auto}
+.hero-num{min-width:56px;text-align:right;font-size:10px;color:#c3b9a8}
+.status-bar{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:31px;padding:5px 12px;border:1px solid #2c2831;border-radius:5px;background:#0e1017;color:#a59d8e;font-size:11px;overflow:hidden}
+.status-bar b{color:#d4c09a;font-weight:normal}
+.status-bar span:last-child{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:68%}
+
+.dock{flex:0 0 auto;border:1px solid #342d38;border-radius:8px;background:linear-gradient(180deg,#13141d,#0e1017);padding:10px 12px 10px;min-height:0}
+.dock-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;min-height:29px}
+.dock-tabs{display:flex;gap:5px}
+.dock-tabs button{appearance:none;border:1px solid #484155;border-radius:5px;background:#171822;color:#b3a99a;padding:4px 12px;font-size:12px;cursor:pointer;letter-spacing:1px}
+.dock-tabs button em{font-style:normal;font-size:10px;color:#8e867b;margin-left:3px}
+.dock-tabs button[aria-selected="true"]{color:#173021;border-color:#9ddbb0;background:linear-gradient(180deg,#7ac899,#3f9266)}
+.dock-tabs button[aria-selected="true"] em{color:#173021}
+.dock-hint{margin-left:auto;text-align:right;font-size:11px;color:#b9a68a;line-height:1.45}
+.dock-main{display:flex;align-items:stretch;gap:14px;min-width:0}
+.hand{flex:1 1 0;min-width:0;display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding:2px 3px 8px;scrollbar-width:thin;scrollbar-color:#6c5b48 transparent}
+.hand::-webkit-scrollbar{height:6px}
+.hand::-webkit-scrollbar-thumb{background:#5d4e3e;border-radius:4px}
+.detail-panel{flex:0 0 370px;min-width:290px;max-height:245px;overflow-y:auto;border:1px solid #39313e;border-radius:9px;background:#0e1018;padding:12px 14px 13px;scrollbar-width:thin;scrollbar-color:#6c5b48 transparent}
+.detail-panel::-webkit-scrollbar{width:6px}
+.detail-panel::-webkit-scrollbar-thumb{background:#5d4e3e;border-radius:4px}
+.battle-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 2px;font-size:10px;color:#6f6a64;letter-spacing:.5px}
+.floor-note{white-space:nowrap}
+
+/* ------------------------------ 星纹卡面 ------------------------------ */
+.vr-crest{display:block;overflow:visible;pointer-events:none;width:100%;height:100%}
+.star-card-btn{appearance:none;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:initial;cursor:pointer;flex:0 0 auto;width:146px;position:relative;display:block;border-radius:13px;transition:transform .18s ease}
+.star-card-btn:hover{transform:translateY(-3px)}
+.star-card-btn:focus-visible{outline:2px solid #ffe4a1;outline-offset:4px}
+.star-card-btn[aria-pressed="true"] .star-card{box-shadow:0 0 0 2px #ffe2a1,0 0 34px color-mix(in srgb,var(--rune) 62%,transparent),0 20px 50px #000c}
+.star-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;overflow:hidden;width:100%;container-type:inline-size;aspect-ratio:.65;padding:16px;border-radius:13px;border:1px solid #f7daa2;outline:1px solid #d0b27d99;outline-offset:-7px;box-shadow:0 20px 50px #000c,0 0 40px color-mix(in srgb,var(--rune) 26%,transparent);background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--rune) 24%,#101320),transparent 60%),linear-gradient(150deg,#2e2631,#101321 54%,#211c26)}
+.star-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff9d726,transparent 58%);transform:translateX(-120%);animation:star-glint .9s .25s both}
+.star-card .sc-crest{display:block;width:78%;height:auto;aspect-ratio:1;flex:0 0 auto}
+.star-card .sc-crest .vr-crest{display:block;width:100%;height:100%}
+.star-card .vr-spin{transform-origin:0 0;animation:vr-orbit 24s linear infinite}
+.star-card .sc-kicker{font:12px Georgia,"Microsoft YaHei",serif;letter-spacing:2px;color:#ebd5ac;white-space:nowrap;max-width:100%;line-height:1}
+.star-card .sc-name{display:block;font:700 24px/1.2 SimSun,serif;letter-spacing:3px;color:#ffe8b6;white-space:nowrap;max-width:100%;text-align:center}
+.star-card .sc-name.long{font-size:clamp(11px,6.8cqw,19px);letter-spacing:clamp(0px,.36cqw,1px)}
+.star-card .sc-insc{display:block;color:#ebd5ac;font:11px Georgia,"Microsoft YaHei";letter-spacing:2px;white-space:nowrap;max-width:100%;line-height:1.2}
+.star-card .vr-strip{position:static;top:auto;left:auto;display:flex;justify-content:center;align-items:center;width:100%;min-height:22px;flex-wrap:nowrap;white-space:nowrap;gap:clamp(0px,.7cqw,2px);line-height:1;height:auto}
+.star-card .vr-strip span{display:flex;align-items:center;flex:0 0 auto;font:clamp(10px,4.65cqw,13px) Georgia;line-height:1;gap:1px;white-space:nowrap;min-width:0}
+.star-card .vr-strip svg{display:block;width:clamp(14px,6.8cqw,19px);height:clamp(14px,6.8cqw,19px);max-width:none}
+.star-card .vr-strip[data-n="5"]{gap:1px}
+.star-card .vr-strip[data-n="5"] span{font-size:clamp(9px,4.1cqw,11px)}
+.star-card .vr-strip[data-n="5"] svg{width:clamp(12.5px,5.6cqw,15px);height:clamp(12.5px,5.6cqw,15px)}
+.star-card .vr-strip[data-n="6"]{gap:0}
+.star-card .vr-strip[data-n="6"] span{font-size:clamp(8px,3.65cqw,10px)}
+.star-card .vr-strip[data-n="6"] svg{width:clamp(10.5px,4.85cqw,13.5px);height:clamp(10.5px,4.85cqw,13.5px)}
+@container (max-width:154px){
+  .star-card .sc-insc{display:none}
+}
+@container (max-width:150px){
+  .star-card{padding:12px}
+  .star-card .sc-kicker{font-size:8px;letter-spacing:.6px}
+  .star-card .sc-name{font-size:18px;letter-spacing:2px}
+  .star-card .vr-strip span{gap:0}
+  .star-card .vr-strip[data-n="5"] svg,.star-card .vr-strip[data-n="6"] svg{width:9.5px;height:9.5px}
+  .star-card .vr-strip[data-n="5"] span,.star-card .vr-strip[data-n="6"] span{font-size:7.5px}
+}
+@container (max-width:112px){
+  .star-card .vr-strip[data-n="4"] svg,.star-card .vr-strip[data-n="5"] svg,.star-card .vr-strip[data-n="6"] svg{width:7px;height:7px}
+  .star-card .vr-strip[data-n="4"] span,.star-card .vr-strip[data-n="5"] span,.star-card .vr-strip[data-n="6"] span{font-size:6.5px}
+}
+@keyframes vr-orbit{to{transform:rotate(360deg)}}
+@keyframes star-glint{to{transform:translateX(120%)}}
+
+/* ------------------------------ 选中文字明细 ------------------------------ */
+.detail-empty{padding:6px 3px;color:#b3a892;font-size:13px;line-height:1.7}
+.detail-empty small{display:block;margin-bottom:6px;color:#d9bd8a;letter-spacing:2px;font:11px Georgia,"Microsoft YaHei";}
+.detail-empty p{margin:0}
+.detail-empty .hint2{color:#7e7888;font-size:11px;margin-top:8px}
+.detail-empty b{color:#f2d8a7;font-weight:600}
+.sel-top{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.sel-type{flex:0 0 auto;min-width:60px;text-align:center;border:1px solid;border-radius:4px;padding:2px 6px;font:10px Georgia,"Microsoft YaHei";letter-spacing:1px;line-height:1.6}
+.sel-type.atk{color:#ffb086;border-color:#b66041;background:#2a1b18}
+.sel-type.act{color:#ffe0a1;border-color:#8a6d42;background:#211d17}
+.sel-title-wrap{min-width:0}
+.sel-name{font:700 19px/1.3 SimSun,serif;color:#ffe8b6;letter-spacing:1px;overflow-wrap:anywhere}
+.sel-sub{font-size:11px;color:#b3a28b;margin-top:2px}
+.sel-elements{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:7px 0}
+.sel-k{font-size:10px;color:#9b8c75;border:1px solid #3b3541;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.el-line{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;min-width:0}
+.el-token{font-weight:600;white-space:nowrap}
+.el-line .dot{font-style:normal;color:#665b4c}
+.sel-facts{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:10px;color:#8c8378;margin-bottom:6px}
+.sel-chain{display:flex;flex-direction:column;gap:0}
+.chain-row{border-left:2px solid #76614888;padding:5px 0 7px 10px;margin:7px 0}
+.chain-head{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.tier{font:10px Georgia;color:#d9c69f;border:1px solid #6d5b45;border-radius:4px;padding:0 5px;line-height:1.55}
+.chain-head b{font-size:13px;color:#ffe6b2;font-weight:600;letter-spacing:.5px}
+.chain-head em{font-style:normal;margin-left:auto;font-size:10px;color:#a39786;white-space:nowrap}
+.chain-sum{margin:4px 0;color:#c4b7a2;font-size:12px;line-height:1.55}
+.op-list{list-style:none;margin:4px 0 3px;padding:0;display:flex;flex-direction:column;gap:2px}
+.op-list li{display:flex;gap:7px;flex-wrap:wrap;font-size:11px;line-height:1.5}
+.op-list b{color:#e7d1a4;font-weight:600;min-width:62px}
+.op-list span{color:#a7b2bf}
+.chain-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:10px;color:#8b8275;margin-top:2px}
+.chain-roll{font-size:10px;color:#7f8796;margin-top:2px;line-height:1.45}
+.dim{color:#7e7888;font-size:12px}
+
+/* ------------------------------ 角色卡界面 ------------------------------ */
+.role-view{padding:22px 28px 28px;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#1a1728 0,#0e101a 50%,#080a11 100%)}
+.role-shell{max-width:1420px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.role-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.role-title-row h1{font:28px SimSun,serif;letter-spacing:5px;color:#f2d7a3;margin:2px 0 0}
+.role-title-row small{display:block;font:11px Georgia,"Microsoft YaHei";letter-spacing:3px;color:#9f917f}
+.role-title-row p{margin:0;color:#a69b8c;font-size:12px;text-align:right}
+.role-layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:16px;align-items:stretch}
+.profile-card{border:1px solid #514538;border-radius:11px;background:linear-gradient(160deg,#1e1b27,#11131c 70%);padding:18px 16px;display:flex;flex-direction:column;gap:14px;box-shadow:0 18px 40px #0006}
+.profile-head{display:flex;align-items:center;gap:12px}
+.profile-ava{width:68px;height:68px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;border:2px solid #b08c59;outline:1px solid #b08c5966;outline-offset:4px;background:radial-gradient(circle at 40% 35%,#33454b,#101820);color:#e4f3e6;font:34px SimSun,serif;box-shadow:0 0 18px #8fdfd72e}
+.profile-name b{display:block;font:22px SimSun,serif;color:#ffe6b3;letter-spacing:2px}
+.profile-name span{display:block;color:#a99e8d;font-size:11px;margin-top:3px}
+.profile-name em{display:inline-block;font-style:normal;color:#e3c58f;border:1px solid #7d6747;border-radius:4px;padding:0 6px;font-size:10px;margin-top:4px;margin-right:4px}
+.prof-lb{font:10px Georgia,"Microsoft YaHei";letter-spacing:2px;color:#a08f75;margin-bottom:4px}
+.prof-bars{display:flex;flex-direction:column;gap:6px}
+.prof-bar{display:grid;grid-template-columns:24px minmax(0,1fr) 70px;gap:7px;align-items:center;font:10px Georgia,"Microsoft YaHei";color:#a9a08f}
+.prof-bar b{font-weight:normal}
+.prof-bar .bar{height:6px}
+.prof-bar em{font-style:normal;text-align:right;color:#c5b8a3;font-size:10px}
+.attr-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.attr-tile{border:1px solid #39313d;border-radius:5px;background:#11121b;text-align:center;padding:5px 0 4px}
+.attr-tile span{display:block;font-size:10px;color:#968a7a}
+.attr-tile b{display:block;font:15px Georgia;color:#ecd5a4}
+.profile-note{font-size:11px;line-height:1.65;color:#8d8170;border-top:1px solid #322c38;padding-top:10px;margin-top:auto}
+.skills-panel{border:1px solid #433a33;border-radius:11px;background:linear-gradient(160deg,#171720,#10121a 70%);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 40px #0006}
+.skills-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.skills-head h2{font:20px SimSun,serif;letter-spacing:3px;color:#f2d7a3;margin:0}
+.skills-head .cnt{font-size:11px;color:#8f8575;margin-left:4px}
+.role-filters{display:flex;gap:5px;margin-left:auto}
+.role-filters button{appearance:none;border:1px solid #403746;border-radius:999px;background:#11131b;color:#a79b8b;padding:3px 11px;font-size:11px;cursor:pointer}
+.role-filters button[aria-pressed="true"]{color:#211b16;border-color:#d7b87e;background:linear-gradient(105deg,#b99461,#ffe9b7 52%,#caa16b)}
+.role-dock{display:flex;align-items:flex-start;gap:16px;min-width:0}
+.role-hand{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(3,156px);gap:12px;justify-content:center;align-content:start}
+.role-hand .star-card-btn{width:156px}
+.role-detail{flex:0 0 350px;min-width:280px;max-height:521px;min-height:300px;overflow-y:auto;border:1px solid #39313e;border-radius:9px;background:#0e1018;padding:12px 14px 14px;scrollbar-width:thin;scrollbar-color:#6c5b48 transparent}
+.role-detail::-webkit-scrollbar{width:6px}
+.role-detail::-webkit-scrollbar-thumb{background:#5d4e3e;border-radius:4px}
+
+/* ------------------------------ 星纹展示层 ------------------------------ */
+.star-modal{position:fixed;inset:0;z-index:80;background:#080a12}
+.star-modal[hidden]{display:none}
+.star-modal-inner{display:grid;grid-template-columns:minmax(0,1fr) 390px;width:100vw;height:100vh;height:100dvh}
+.star-visual{min-width:0;min-height:0;overflow:hidden;background:#080a12;position:relative}
+.star-visual iframe{display:block;width:100%;height:100%;border:0;background:#080a12;pointer-events:none}
+.star-side{min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid #514638;background:linear-gradient(150deg,#1b1924 0,#0e1018 68%,#090b12)}
+.star-side-top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:16px 18px 10px;border-bottom:1px solid #2f2a35}
+.star-back{appearance:none;border:1px solid #6c573c;border-radius:5px;background:#14141b;color:#e0c694;padding:5px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.star-back:hover{border-color:#c09b60;color:#fff0ca}
+.star-kicker{margin-left:auto;text-align:right;font:10px Georgia,"Microsoft YaHei";letter-spacing:2px;color:#918676;line-height:1.45}
+.star-side-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 20px 14px;scrollbar-width:thin;scrollbar-color:#6c5b48 transparent}
+.star-side-body::-webkit-scrollbar{width:6px}
+.star-side-body::-webkit-scrollbar-thumb{background:#5d4e3e;border-radius:4px}
+.star-side-foot{flex:0 0 auto;border-top:1px solid #2d2832;padding:10px 20px;color:#7d756a;font-size:10px;letter-spacing:1px;line-height:1.55}
+.star-side-body .sel-name{font-size:24px}
+.star-side-body .sel-top{margin-bottom:10px}
+.star-side-body .chain-row{padding-bottom:9px;margin:9px 0}
+.star-side-body .chain-sum{font-size:12.5px}
+.star-side-body .op-list li{font-size:11.5px}
+
+/* ------------------------------ 提示与响应式 ------------------------------ */
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,16px);z-index:100;max-width:min(620px,86vw);padding:8px 16px;border:1px solid #806a4a;border-radius:7px;background:#15151ee8;color:#ffe4b0;font-size:12px;box-shadow:0 10px 30px #000b;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){
+  *,*:after{animation:none!important;transition:none!important}
+  .toast{transition:none}
+}
+@media(max-width:1180px){
+  .role-layout{grid-template-columns:236px minmax(0,1fr)}
+  .role-hand{grid-template-columns:repeat(3,140px)}
+  .role-hand .star-card-btn{width:140px}
+  .role-detail{flex-basis:310px;min-width:260px}
+  .app-note{display:none}
+}
+@media(max-width:1100px){
+  .role-layout{grid-template-columns:1fr}
+  .profile-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px 18px;align-items:center}
+  .profile-head{grid-column:1}
+  .prof-bars{grid-column:2;grid-row:1/3}
+  .attr-grid{grid-column:1/-1}
+  .profile-note{grid-column:1/-1;margin-top:0}
+  .role-hand{grid-template-columns:repeat(3,146px)}
+  .role-hand .star-card-btn{width:146px}
+  .role-detail{flex-basis:300px;min-width:280px}
+}
+@media(max-width:900px){
+  .battle-view{padding:10px 12px 8px}
+  .battlefield{height:280px}
+  .enemy-card{width:205px;min-height:62px}
+  .enemies{gap:8px}
+  .hero-card{left:14px;bottom:10px;width:270px}
+  .detail-panel{flex-basis:310px;min-width:250px}
+  .role-view{padding:16px 14px 22px}
+  .role-hand{grid-template-columns:repeat(3,146px)}
+  .role-hand .star-card-btn{width:146px}
+  .role-detail{flex-basis:300px}
+}
+@media(max-width:700px){
+  .appbar{gap:8px;padding:0 12px;flex-wrap:wrap;height:auto;min-height:54px;padding-top:6px;padding-bottom:6px}
+  .brand small{display:none}
+  .brand b{font-size:17px}
+  .app-tabs{margin-left:auto}
+  .app-tabs button{padding:6px 11px;font-size:12px}
+  .bt-hint{display:none}
+  .battle-view{padding:8px 8px 6px}
+  .enemy-card{width:180px;padding:6px 8px}
+  .enemy-ava{width:36px;height:36px;font-size:18px}
+  .enemy-top b{font-size:12px}
+  .enemy-meta{display:none}
+  .enemy-card{min-height:56px}
+  .hero-card{width:230px;left:8px;bottom:7px;gap:7px;padding:6px}
+  .hero-ava{width:36px;height:36px;font-size:18px}
+  .hero-no{display:none}
+  .round-pill{display:none}
+  .turn-badge span{display:none}
+  .status-bar span:last-child{max-width:55%}
+  .dock{padding:8px}
+  .dock-head{align-items:flex-start;gap:6px}
+  .dock-hint{font-size:10px;max-width:50%}
+  .dock-tabs button{padding:4px 8px}
+  .dock-main{flex-direction:column;gap:8px}
+  .hand{padding-bottom:4px}
+  .detail-panel{flex:0 0 auto;width:100%;min-width:0;max-height:230px}
+  .star-card-btn{width:132px}
+  .battle-footer{display:none}
+  .role-title-row{display:block}
+  .role-title-row p{text-align:left;margin-top:6px}
+  .profile-card{display:flex}
+  .role-hand{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center}
+  .role-hand .star-card-btn{width:auto;max-width:165px}
+  .role-dock{flex-direction:column}
+  .role-detail{flex:0 0 auto;width:100%;min-width:0;max-height:none;min-height:0}
+  .star-modal-inner{grid-template-columns:1fr;grid-template-rows:minmax(300px,56vh) minmax(0,1fr)}
+  .star-side{border-left:0;border-top:1px solid #514638}
+  .star-side-top{padding:10px 14px 8px}
+  .star-side-body{padding:10px 14px}
+  .star-side-foot{padding:8px 14px}
+}

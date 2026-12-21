@@ -1,0 +1,22 @@
+{
+  "set": "effect-sigils-v1",
+  "purpose": "functional effect badges for skill cards",
+  "background": "transparent",
+  "assets": [
+    {"id":"damage","name":"伤害","file":"effect-sigil-damage.png","palette":["#FF5A24","#FFB347","#FFF0A6"]},
+    {"id":"heal","name":"治疗","file":"effect-sigil-heal.png","palette":["#42E88A","#8DFFB8","#F1FFF5"]},
+    {"id":"guard","name":"护盾","file":"effect-sigil-guard.png","palette":["#D39A35","#F3C86A","#FFF0B0"]},
+    {"id":"pursuit","name":"追击","file":"effect-sigil-pursuit.png","palette":["#48CFFF","#9BEAFF","#F2FFFF"]},
+    {"id":"control","name":"控制","file":"effect-sigil-control.png","palette":["#72DFFF","#7E8CFF","#F2FFFF"]},
+    {"id":"mobility","name":"机动","file":"effect-sigil-mobility.png","palette":["#19D7C5","#7DEFFF","#F2FFFF"]},
+    {"id":"weaken","name":"削弱","file":"effect-sigil-weaken.png","palette":["#A33C74","#D86A8D","#FFE0C2"]},
+    {"id":"curse","name":"诅咒","file":"effect-sigil-curse.png","palette":["#6A42B8","#B66BFF","#F0D8FF"]},
+    {"id":"counter","name":"反制","file":"effect-sigil-counter.png","palette":["#A7A9D6","#E8C66A","#FFFFFF"]}
+  ],
+  "recommendedUse": {
+    "badge": "32-48px",
+    "cardCenter": "64-96px",
+    "blend": "screen or plus-lighter",
+    "composition": "functional sigil as primary layer, element sigil as secondary layer"
+  }
+}

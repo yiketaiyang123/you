@@ -82,7 +82,7 @@ function cardOf(st, actor, name) {
 {
     const hero = mkHero({
         skills: [{
-            name: '土盾', kind: 'act', quality: '优良', elements: 'Ⅲ土 Ⅲ土',
+            name: '土盾', kind: 'act', quality: '优良', elements: 'Ⅱ土 Ⅱ土',
             target: '自身', tags: ['体质', '自身', '核心功能：增益'],
         }],
     });
@@ -93,7 +93,7 @@ function cardOf(st, actor, name) {
     eq(card.resolvedEffect.carrier, 'action');
     eq(card.resolvedEffect.effectChain.every(e => e.numbers.directDamage === 0), true);
     eq(playCard(st, h, card).ok, true);
-    eq(h.shield, 488);
+    eq(h.shield, 85);
     eq(st.enemies[0].hp.cur, before);
     eq(st.events.some(e => e.kind === 'hit' || e.kind === 'element-damage'), false);
     ok(h.status.some(s => s.id === 'shield' && s.name === '元素护盾'));
@@ -130,7 +130,7 @@ function cardOf(st, actor, name) {
 {
     const hero = mkHero({
         skills: [{
-            name: '风阵', kind: 'act', quality: '优良', elements: 'Ⅲ风 Ⅲ水',
+            name: '风阵', kind: 'act', quality: '优良', elements: 'Ⅱ风 Ⅱ水',
             target: '3名敌方', tags: ['敏捷', '3名敌方', '核心功能：控制'],
         }],
     });
@@ -143,7 +143,7 @@ function cardOf(st, actor, name) {
     eq(st.zones[0].ops.map(o => o.op).includes('control'), true);
     const before = st.enemies[0].hp.cur;
     beginRound(st);
-    ok(findFighter(st, 'e1').status.some(s => s.id === 'elem-slow'), '区域在下一回合开始触发');
+    ok(findFighter(st, 'e1').status.some(s => s.id === 'elem-zone-slow'), '区域在下一回合开始触发');
     eq(st.enemies[0].hp.cur, before, '区域不为动作技能补即时伤害');
     eq(st.zones.length, 1, '区域持续 2 回合，第一次触发后剩 1');
     eq(st.zones[0].turns, 1);
@@ -155,14 +155,14 @@ function cardOf(st, actor, name) {
 {
     const hero = mkHero({
         equip: [
-            { name: '烈风刃', slot: 'weapon', type: '武器', quality: '优良', elements: 'Ⅲ火 Ⅲ风' },
-            { name: '岩甲', slot: 'armor', type: '防具', quality: '优良', elements: 'Ⅲ土 Ⅲ土' },
-            { name: '护符', slot: 'accessory', type: '饰品', quality: '优良', elements: 'Ⅲ风 Ⅲ土' },
+            { name: '烈风刃', slot: 'weapon', type: '武器', quality: '优良', elements: 'Ⅱ火 Ⅱ风' },
+            { name: '岩甲', slot: 'armor', type: '防具', quality: '优良', elements: 'Ⅱ土 Ⅱ土' },
+            { name: '护符', slot: 'accessory', type: '饰品', quality: '优良', elements: 'Ⅱ风 Ⅱ土' },
         ],
         passiveSkills: [
-            { name: '灼心', passive: true, quality: '优良', elements: 'Ⅲ火 Ⅲ火' },
+            { name: '灼心', passive: true, quality: '优良', elements: 'Ⅱ火 Ⅱ火' },
         ],
-        skills: [attackCard({ name: '烈斩', elements: 'Ⅲ火 Ⅲ风', quality: '优良', target: '单体敌方', tags: ['力量', '单体敌方', '核心功能：伤害'] })],
+        skills: [attackCard({ name: '烈斩', elements: 'Ⅱ火 Ⅱ风', quality: '优良', target: '单体敌方', tags: ['力量', '单体敌方', '核心功能：伤害'] })],
     });
     const st = battle(hero, [mkEnemy(1)]);
     const h = st.allies[0];
@@ -269,7 +269,7 @@ function cardOf(st, actor, name) {
 {
     const hero = mkHero({
         skills: [{
-            name: '冰封', kind: 'act', quality: '优良', elements: 'Ⅲ水 Ⅲ水',
+            name: '冰封', kind: 'act', quality: '优良', elements: 'Ⅱ水 Ⅱ水',
             target: '单体敌方', tags: ['智力', '单体敌方', '核心功能：控制'],
         }],
     });
@@ -290,17 +290,17 @@ function cardOf(st, actor, name) {
 {
     const hero = mkHero({
         skills: [
-            { name: '激励', kind: 'act', quality: '优良', elements: 'Ⅲ火 Ⅲ火', target: '自身', tags: ['力量', '自身', '核心功能：增益'] },
+            { name: '激励', kind: 'act', quality: '优良', elements: 'Ⅱ火 Ⅱ火', target: '自身', tags: ['力量', '自身', '核心功能：增益'] },
         ],
     });
     const st = battle(hero, [mkEnemy(1)]);
     const h = st.allies[0];
     eq(playCard(st, h, cardOf(st, h, '激励')).ok, true);
     const charge = h.status.find(s => s.id === 'elem-charge');
-    ok(charge && charge.charge === 135, '750 × 0.18 = 135');
+    ok(charge && charge.charge === 23, '130 × 0.18 = 23');
     eq(playCard(st, h, cardOf(st, h, '普通攻击'), ['e1']).ok, true);
     eq(h.status.some(s => s.id === 'elem-charge'), false);
-    ok(st.events.some(e => e.kind === 'element-charge-use' && e.value === 135));
+    ok(st.events.some(e => e.kind === 'element-charge-use' && e.value === 23));
 }
 
 /* ---------- [11] 治疗 / 净化 / 资源回复 ---------- */
@@ -308,7 +308,7 @@ function cardOf(st, actor, name) {
     const hero = mkHero({
         hp: { cur: 1000, max: 500000 }, sp: { cur: 100, max: 500 },
         skills: [{
-            name: '回春', kind: 'act', quality: '优良', elements: 'Ⅲ水 Ⅲ水',
+            name: '回春', kind: 'act', quality: '优良', elements: 'Ⅱ水 Ⅱ水',
             target: '自身', tags: ['智力', '自身', '核心功能：治疗'],
         }],
     });

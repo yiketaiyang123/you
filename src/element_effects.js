@@ -165,7 +165,7 @@ export function numbersFor({ tier, levelSum, style, targetCount, coreFunction, c
     const heal = Math.round(budget * 0.45 * targetCoef);
     const healOverTime = Math.round(budget * 0.10);
     const controlTurns = levelSum <= 5 ? 1 : (levelSum <= 17 ? 2 : 3);
-    const contestBonus = clamp(Math.floor(levelSum / 12) + styleContestModifier(style), -1, 8);
+    const contestBonus = clamp(Math.floor(levelSum / 12) + styleContestModifier(style), -1, rank ? (rank==='权柄'?4:2) : 8);
     const resource = Math.round(budget * 0.20);
     const charge = Math.round(budget * 0.18);
     const markTurns = 2 + Math.floor(levelSum / 12);

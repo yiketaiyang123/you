@@ -1,0 +1,1069 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星纹典藏 · 元素技能试演</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d15;color:#ede5d4;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{min-height:100svh;display:grid;grid-template-columns:1fr 390px;max-width:1650px;margin:auto}
+@media(min-width:851px){main{height:100svh}aside{max-height:100svh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#5b4d3f transparent}}
+section{position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;padding:30px 5%;background:radial-gradient(ellipse at 50% 47%,#262337,#101423 55%,#080b13)}
+header,footer,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}
+header{font:20px Georgia,SimSun;letter-spacing:4px;color:#f2d7a3}
+small{font:12px Georgia,'Microsoft YaHei';letter-spacing:2px;color:#ac9f8d}
+aside{padding:36px 28px;background:linear-gradient(150deg,#1d1c27,#0e101a);border-left:1px solid #514638}
+h1,h2,p{margin:0}h1{font:30px SimSun;letter-spacing:4px;margin:10px 0 22px}p{color:#aea9ac;font-size:13px}
+button,select{color:#e7ddc9;background:#151622;border:1px solid #45424b;padding:9px 12px;border-radius:5px;font:inherit;cursor:pointer}
+button:hover,button.active,select:focus{color:#ffe4a1;border-color:#b7965d;background:#342d28}
+nav button{font-size:13px;flex:1 0 42%}
+.row{margin:10px 0;flex-wrap:nowrap}.row select:first-child{flex:1;min-width:0}.row button{color:#bdb2a3}
+#slots{margin:22px 0 12px}#add{width:100%;border-style:dashed;font-size:13px;margin-bottom:20px}#add:disabled{opacity:.4}
+#play{color:#231d1a;background:linear-gradient(105deg,#d1ac74,#ffedbe,#cea568);padding:10px 28px;border:none;font-weight:bold}
+#stage{position:relative;min-height:520px;display:grid;place-items:center}
+#stage .vr-mandala{width:100%;height:100%;position:absolute;inset:0;z-index:-1}
+#card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;overflow:hidden;width:var(--cw,clamp(195px,24vw,280px));container-type:inline-size;aspect-ratio:.65;padding:16px;border-radius:13px;border:1px solid #f7daa2;outline:1px solid #d0b27d99;outline-offset:-7px;box-shadow:0 20px 50px #000c,0 0 55px color-mix(in srgb,var(--rune) 30%,transparent);background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--rune) 24%,#101320),transparent 60%),linear-gradient(150deg,#2e2631,#101321 54%,#211c26);animation:deal .75s cubic-bezier(.18,.77,.24,1) both}
+#card:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#fff9d74d,transparent 58%);animation:glint .8s .38s both}
+#card .vr-crest{width:78%;height:auto;aspect-ratio:1}#card .vr-spin{animation:vr-orbit 24s linear infinite}
+h2{font:700 24px SimSun;letter-spacing:3px;color:#ffe8b6}
+#card .vr-strip{position:static;justify-content:center;width:100%;height:auto;min-height:22px;flex-wrap:nowrap;white-space:nowrap;gap:clamp(0px,.7cqw,2px);line-height:1}
+#card .vr-strip span{flex:0 0 auto;font-size:clamp(10px,4.65cqw,13px);line-height:1;gap:1px;white-space:nowrap}
+#card .vr-strip svg{width:clamp(14px,6.8cqw,19px);height:clamp(14px,6.8cqw,19px)}
+#card .vr-strip[data-n="5"]{gap:1px}
+#card .vr-strip[data-n="5"] span{font-size:clamp(9px,4.1cqw,11px)}
+#card .vr-strip[data-n="5"] svg{width:clamp(12.5px,5.6cqw,15px);height:clamp(12.5px,5.6cqw,15px)}
+#card .vr-strip[data-n="6"]{gap:0}
+#card .vr-strip[data-n="6"] span{font-size:clamp(8px,3.65cqw,10px)}
+#card .vr-strip[data-n="6"] svg{width:clamp(10.5px,4.85cqw,13.5px);height:clamp(10.5px,4.85cqw,13.5px)}
+#card h2{white-space:nowrap;font-size:clamp(18px,8.6cqw,24px)}
+#card h2.long{font-size:clamp(11px,6.8cqw,19px);letter-spacing:clamp(0px,.36cqw,1px)}
+#card .vr-insc{white-space:nowrap;max-width:100%}
+#card[data-n="5"] .vr-insc,#card[data-n="6"] .vr-insc{font-size:clamp(8px,3.6cqw,10px);letter-spacing:0}
+#card small{color:#ebd5ac;font-size:clamp(9px,4.4cqw,11px)}
+#card>small{white-space:nowrap;letter-spacing:clamp(.6px,.72cqw,2px);line-height:1}
+@container (max-width:150px){
+#card>small{font-size:8px;letter-spacing:.6px}
+#card .vr-strip span{gap:0}
+#card .vr-strip[data-n="5"] svg,#card .vr-strip[data-n="6"] svg{width:9.5px;height:9.5px}
+#card .vr-strip[data-n="5"] span,#card .vr-strip[data-n="6"] span{font-size:7.5px}
+}
+/* 窄卡（平板/手机）：铭文与条带里元素等级重复，空间不足时先收起铭文，保住单行 */
+@container (max-width:154px){
+#card .vr-insc{display:none}
+}
+@container (max-width:112px){
+#card .vr-strip[data-n="4"] svg,#card .vr-strip[data-n="5"] svg,#card .vr-strip[data-n="6"] svg{width:7px;height:7px}
+#card .vr-strip[data-n="4"] span,#card .vr-strip[data-n="5"] span,#card .vr-strip[data-n="6"] span{font-size:6.5px}
+}
+#stars{position:absolute;inset:0;pointer-events:none;z-index:-2}
+#stars i{position:absolute;width:2px;height:2px;background:#fff8d9;box-shadow:0 0 6px 1px #ffdf8b;animation:twinkle 4s infinite alternate}
+#note{margin-top:16px;min-height:52px;color:#d1c1a0;font-size:13px}
+@keyframes deal{from{transform:perspective(850px) rotateY(-86deg) scale(.64);opacity:.2}}
+@keyframes glint{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@keyframes twinkle{from{opacity:.08}to{opacity:.8;transform:translateY(-18px)}}
+@media(max-width:850px){main{display:block}section{padding:18px}#stage{min-height:440px}header small{display:none}aside{padding:24px}#card{width:var(--cw,172px)}h2{font-size:19px}footer small{font-size:10px}#card h2.long{font-size:clamp(10.5px,6.8cqw,15px);letter-spacing:clamp(0px,.36cqw,1px)}}
+@media(prefers-reduced-motion:reduce){*,*:after{animation:none!important}}
+
+#stage{--vr-rate:1;cursor:pointer}
+#stage .vr-mandala{animation:none}
+#stage .vr-mandala{transition:filter .5s ease,transform .5s ease}
+#stage.expanded .vr-mandala .vr-spin{animation-duration:7s}
+#stage.expanded .vr-mandala .vr-reverse{animation-duration:10s}
+#stage.expanded .vr-mandala{filter:drop-shadow(0 0 12px var(--rune,#e9bd82));transform:scale(1.06)}
+#stage.expanded #card{box-shadow:0 20px 50px #000c,0 0 80px color-mix(in srgb,var(--rune) 60%,transparent);transform:scale(1.035)}
+/* 章纹不再靠缩小法阵来让位：卡牌宽度由 fitStage() 按卡面与节点的间距自适应 */
+#stage.cast .vr-mandala{animation:legacy-cast .9s ease-out both}
+#stage.cast #card{animation:legacy-card-cast .9s cubic-bezier(.18,.77,.24,1.2) both}
+#stage.cast .vr-mandala .vr-petal{animation-duration:.38s}
+@keyframes legacy-cast{0%{opacity:.5;transform:scale(.78) rotate(-9deg)}55%{opacity:1;transform:scale(1.12) rotate(4deg)}100%{opacity:1;transform:scale(1.05) rotate(0)}}
+@keyframes legacy-card-cast{0%{transform:scale(.92) translateY(13px)}55%{transform:scale(1.08) translateY(-12px);filter:drop-shadow(0 0 28px var(--rune))}100%{transform:scale(1.03) translateY(0)}}
+#card h2{max-width:100%;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+#card .vr-insc{font-size:clamp(9px,3.95cqw,11px);letter-spacing:1px;color:#ebd5ac}
+#slots{margin:14px 0 8px}
+.slot-line{color:#c8bda6;font-size:13px;letter-spacing:1px;margin-bottom:10px}
+.slot-line i{font-style:normal;color:#776e62;margin:0 3px}
+.slot-line span{white-space:nowrap}
+.chain-item{border-left:2px solid #8b7c6070;padding:6px 0 6px 11px;margin:9px 0;transition:opacity .18s ease}
+.chain-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.chain-head b{width:17px;height:17px;display:inline-grid;place-items:center;border-radius:50%;background:#2a2633;border:1px solid #7c6a52;color:#f2d49a;font:11px Georgia,serif}
+.chain-head span{color:#fff2cf;font-size:13px}
+.chain-head em{font-style:normal;color:#8fdff9;font-size:11px;margin-left:auto}
+.chain-item p{margin:3px 0 0;color:#b9b0a0;font-size:12px;line-height:1.55}
+.chain-item small{display:block;margin-top:3px;color:#8e8792;font-size:11px;line-height:1.45}
+#note{color:#d1c1a0;font-size:12px;line-height:1.7}
+#note span{color:#8e8792}
+.legacy-link{color:#e8ca89;text-decoration:none;border-bottom:1px solid #8b755655}
+.legacy-link:hover{color:#fff2cf}
+@media(max-width:850px){#stage.expanded .vr-mandala{transform:scale(1.02)}}
+</style>
+<main><section><header>✧ 星纹典藏<small>THE ASTRAL CODEX</small></header><div id="stars"></div><div id="stage"></div><footer><small id="summary"></small><button id="play">✦　再次施放</button></footer></section>
+<aside><small>WORLD OPTIMIZER　/　V7</small><h1>元素技能试演</h1><nav></nav><div id="slots"></div><p>用旧版星纹卡面与法阵渲染当前元素技能；元素图标按 assets/element-sigils 的中央元素核重画成矢量线稿，不再贴 PNG。内圈元素节点保留配方与等级，外圈断开的效果残环上换成该词条点亮的效果图标（assets/effect-sigils：伤害、治疗、追击、控制、机动等），按组合效果自动替换；卡牌宽度按环上章纹自动让位，不压章纹。</p><p>当前元素视觉分组：火-破、风-视、土-守、水-缚、冥-咒。旧版还有 bloom（治疗/绿）和 echo（反震/反击/橙）两组，目前没有元素对应，因此不会自动点亮。</p><p><a class="legacy-link" href="./词条试演.html">对照旧版词条试演</a></p><div id="note"></div></aside></main>
+<script type="module">
+/**
+ * src/lexicon_data.js — 战斗词条库（唯一数据源）
+ * ============================================================================
+ * 口径：`docs/战斗词条表.md` **v1.10 · 61 条**（用户 2026-12-13 定稿）。
+ * 旧引擎里的 EFFECT_IDS(13) / MOD_KEYS(12) / FLAT_RANGES / CHECK_RANGES 全部**作废**，
+ * 那些是废案，不保留兼容。任何数值只认这份文件。
+ *
+ *   六类对抗词条  30 条（断江 / 乱星 / 镇天 / 蚀海 / 拒潮 / 汲川，各 5 元素）
+ *   检定加值      10 条（五维 检定+ / 检定−）
+ *   非五维词条    21 条（伤害穿透 4 · 战斗检定 7 · 生存减伤 7 · 触发 2 · 必中 1）
+ *
+ * 本文件是纯数据 + 纯函数，不碰宿主、不碰 DOM、不调 AI。
+ */
+
+const LEXICON_VERSION = 'v1.10';
+
+/* ---------------- 两套点数曲线（§2） ---------------- */
+
+/** 层级系数（伤害缩放；七层是神国区间，普通物品不触及）。 */
+const TIER_COEF = [2.0, 2.8, 4.0, 8.0, 15.0, 35.0, 80.0];
+
+/** 伤害点数曲线（§2，直接进伤害）。索引 0 = 1 级。 */
+const DMG_POINTS = [5, 20, 55, 130, 320, 750];
+
+/** 检定点数曲线（§2，d20 加值）。索引 0 = 1 级。 */
+const CHECK_POINTS = [2, 3, 5, 7, 10, 14];
+
+/** 属性 ↔ 元素（§3）。 */
+const ATTR_ELEM = {
+    str: { el: '灼热', pre: '燎原', cn: '力量' },
+    agi: { el: '锐风', pre: '裂空', cn: '敏捷' },
+    con: { el: '磐岩', pre: '撼岳', cn: '体质' },
+    int: { el: '冰冷', pre: '凝霜', cn: '智力' },
+    per: { el: '幽冥', pre: '幽泉', cn: '精神' },
+};
+
+/**
+ * 装备/被动属性词条的品质档（《战斗词条表》§1.5.3）。
+ * 技能/道具上的同名效果仍按词条等级取 valueAt，不走这张表。
+ * 普通/优良没有任何装备检定加成。
+ */
+const EQUIP_ATTR_HOOKS = new Set(['check_up', 'hit_up', 'eva_up', 'init_up', 'resist_up']);
+const EQUIP_ATTR_BANDS = {
+    3: { hit: [1, 2], eva: [1, 2], check: [1, 2], init: [1, 2], resist: [1, 2] },
+    4: { hit: [3, 5], eva: [3, 5], check: [1, 3], init: [1, 4], resist: [2, 3] },
+    5: { hit: [6, 8], eva: [6, 8], check: [3, 4], init: [3, 7], resist: [4, 5] },
+    6: { hit: [8, 10], eva: [8, 10], check: [5, 6], init: [5, 10], resist: [6, 8] },
+};
+const EQUIP_ATTR_KEYS = {
+    check_up: 'check', hit_up: 'hit', eva_up: 'eva', init_up: 'init', resist_up: 'resist',
+};
+
+/** 某属性词条在某品质下的装备/被动可用区间；不可用返回 null。 */
+function equipAttrRange(entry, qualityLv) {
+    const key = EQUIP_ATTR_KEYS[entry && entry.hook];
+    const row = EQUIP_ATTR_BANDS[Number(qualityLv)];
+    return key && row && row[key] ? row[key].slice() : null;
+}
+
+/** 生成侧用的确定性取值：取区间中位。 */
+function equipAttrValue(entry, qualityLv) {
+    const range = equipAttrRange(entry, qualityLv);
+    return range ? Math.round((range[0] + range[1]) / 2) : null;
+}
+
+/* ---------------- 词条类型 / 符号 ---------------- */
+
+/** attr = 属性类（常驻）· status = 状态类（必须写时机+持续）· stack = 攻击附加（常驻） */
+const TYPES = ['attr', 'status', 'stack'];
+
+/* ============================================================================
+   一、六类对抗词条（30 = 6 组 × 5 元素）
+   ============================================================================ */
+
+const COUNTER_GROUPS = [
+    {
+        key: 'duanjiang', name: '断江', hook: 'interrupt_action',
+        verb: '敌方执行［动作］时', lvMin: 4, lvMax: 6,
+        values: { 4: 500, 5: 1200, 6: 2000 }, unit: 'dmg',
+        type: 'status', sign: 'neg',
+        note: '敌方尝试执行［动作］行为时，须与施法者进行一次属性对抗。失败则该次动作被打断，并受到一次罚伤。六级额外：对抗检定 +5。',
+    },
+    {
+        key: 'luanxing', name: '乱星', hook: 'disrupt_attack',
+        verb: '敌方执行［攻击］时', lvMin: 4, lvMax: 6,
+        values: { 4: 500, 5: 1200, 6: 2000 }, unit: 'dmg',
+        type: 'status', sign: 'neg', missRate: 0.5,
+        note: '敌方尝试执行［攻击］行为时，须与施法者进行一次属性对抗。失败则该次攻击 50% 落空，并受到一次罚伤。六级额外：对抗检定 +5。',
+    },
+    {
+        key: 'zhentian', name: '镇天', hook: 'suppress_both',
+        verb: '敌方执行［动作］或［攻击］时', lvMin: 5, lvMax: 6,
+        values: { 5: 1200, 6: 2400 }, unit: 'dmg',
+        type: 'status', sign: 'neg', missRate: 0.5,
+        note: '敌方尝试执行［动作］或［攻击］时，须与施法者进行一次属性对抗。失败：动作被打断（攻击则 50% 落空），并受到一次罚伤。六级额外：对抗检定 +5。约束：镇天不与断江、乱星并存。',
+        conflictsWith: ['duanjiang', 'luanxing'],
+    },
+    {
+        key: 'shihai', name: '蚀海', hook: 'dot_pct',
+        verb: '命中后持续侵蚀', lvMin: 3, lvMax: 6,
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 }, unit: 'pct_hp',
+        turns: { 3: 2, 4: 3, 5: 3, 6: 4 },
+        type: 'status', sign: 'neg', slots: ['weapon', 'skill'],
+        note: '每回合按目标最大生命的百分比持续掉血；持续回合按等级。六级额外：对抗检定 +5。附带的具体负面状态由插件随机。',
+    },
+    {
+        key: 'juchao', name: '拒潮', hook: 'guard_shield',
+        verb: '敌方攻击施法者时', lvMin: 5, lvMax: 6,
+        values: { 5: 35, 6: 50 }, unit: 'pct_hp',
+        type: 'status', sign: 'pos',
+        onGuardBuff: { str: '坚固', agi: '闪避+', con: '格挡', int: '偏斜', per: '抵抗+' },
+        buffTurns: 2, maxTrigger: 3,
+        note: '敌方对施法者发起［攻击］时须对抗；成功则攻击被打断、获得相当于最大生命百分比的护盾、并获得附带正面状态（持续 2 回合）。六级额外：对抗检定 +5。每场最多触发 3 次；只挡攻击不挡动作。',
+    },
+    {
+        key: 'jichuan', name: '汲川', hook: 'guard_heal',
+        verb: '敌方攻击施法者时', lvMin: 5, lvMax: 6,
+        values: { 5: 28, 6: 40 }, unit: 'pct_hp',
+        type: 'status', sign: 'pos',
+        onGuardBuff: { str: '坚固', agi: '闪避+', con: '格挡', int: '偏斜', per: '抵抗+' },
+        buffTurns: 2, maxTrigger: 3,
+        note: '与拒潮同构，把护盾换成真实回复。每场最多触发 3 次；只挡攻击不挡动作。',
+    },
+];
+
+const ATTR_KEYS = ['str', 'agi', 'con', 'int', 'per'];
+
+const counterEntries = [];
+for (const g of COUNTER_GROUPS) {
+    for (const attr of ATTR_KEYS) {
+        const e = ATTR_ELEM[attr];
+        counterEntries.push({
+            id: g.key.toUpperCase() + '_' + attr.toUpperCase(),
+            name: e.pre + g.name,
+            cat: 'counter',
+            group: g.key,
+            groupName: g.name,
+            type: g.type,
+            sign: g.sign,
+            hook: g.hook,
+            slots: g.slots || ['skill'],
+            attr,
+            vs: attr,
+            el: e.el,
+            lvMin: g.lvMin,
+            lvMax: g.lvMax,
+            unit: g.unit,
+            values: { ...g.values },
+            turns: g.turns ? { ...g.turns } : undefined,
+            missRate: g.missRate,
+            onGuardBuff: g.onGuardBuff ? g.onGuardBuff[attr] : undefined,
+            buffTurns: g.buffTurns,
+            maxTrigger: g.maxTrigger,
+            conflictsWith: g.conflictsWith ? [...g.conflictsWith] : undefined,
+            note: g.note,
+            doc: '§4',
+        });
+    }
+}
+
+/* ============================================================================
+   二、检定加值（10 = 五维 × 正负）
+   ============================================================================ */
+
+const checkEntries = [];
+for (const attr of ATTR_KEYS) {
+    const cn = ATTR_ELEM[attr].cn;
+    checkEntries.push({
+        id: 'CHECKUP_' + attr.toUpperCase(),
+        name: cn + '检定+',
+        cat: 'check', group: 'check_up', groupName: '检定+',
+        type: 'attr', sign: 'pos', hook: 'check_up',
+        slots: ['weapon', 'skill', 'armor', 'accessory'],
+        attr, vs: attr, el: ATTR_ELEM[attr].el,
+        lvMin: 2, lvMax: 6, unit: 'pt',
+        values: { 2: 3, 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: cn + '检定加值（属性类，写［常驻］）。',
+        doc: '§5',
+    });
+    checkEntries.push({
+        id: 'CHECKDOWN_' + attr.toUpperCase(),
+        name: cn + '检定-',
+        cat: 'check', group: 'check_down', groupName: '检定-',
+        type: 'status', sign: 'neg', hook: 'check_down',
+        slots: ['weapon', 'skill'],
+        attr, vs: attr, el: ATTR_ELEM[attr].el,
+        lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: cn + '检定减值（负面状态，必须写时机+持续）。',
+        doc: '§5',
+    });
+}
+
+/* ============================================================================
+   三、非五维词条（21 条）
+   ============================================================================ */
+
+const otherEntries = [
+    /* §6.1 伤害与穿透（4） */
+    {
+        id: 'FLAT_DMG', name: '额外固定伤害', cat: 'other', group: 'dmg',
+        type: 'stack', sign: 'pos', hook: 'flat_dmg',
+        slots: ['weapon', 'skill'], lvMin: 1, lvMax: 6, unit: 'pt',
+        values: { 1: 5, 2: 20, 3: 55, 4: 130, 5: 320, 6: 750 },
+        note: '直接进伤害的固定点数（走伤害点数曲线）。', doc: '§6.1',
+    },
+    {
+        id: 'TRUE_DMG', name: '真实伤害', cat: 'other', group: 'dmg',
+        type: 'stack', sign: 'pos', hook: 'true_dmg',
+        slots: ['skill'], lvMin: 4, lvMax: 6, unit: 'pt',
+        values: { 4: 80, 5: 190, 6: 450 },
+        note: '无视减免与抗性的真实伤害。', doc: '§6.1',
+    },
+    {
+        id: 'IGNORE_SHIELD', name: '忽盾', cat: 'other', group: 'dmg',
+        type: 'stack', sign: 'pos', hook: 'ignore_shield',
+        slots: ['weapon', 'skill'], lvMin: 4, lvMax: 6, unit: 'pct',
+        values: { 4: 40, 5: 70, 6: 100 },
+        note: '按百分比无视目标护盾。', doc: '§6.1',
+    },
+    {
+        id: 'ARMOR_PEN', name: '破甲', cat: 'other', group: 'dmg',
+        type: 'stack', sign: 'pos', hook: 'armor_pen',
+        slots: ['weapon', 'skill'], lvMin: 3, lvMax: 6, unit: 'pct',
+        values: { 3: 15, 4: 25, 5: 35, 6: 50 },
+        note: '按百分比削减目标防御。', doc: '§6.1',
+    },
+
+    /* §6.2 战斗检定（7） */
+    {
+        id: 'HIT_UP', name: '命中+', cat: 'other', group: 'check',
+        type: 'attr', sign: 'pos', hook: 'hit_up',
+        slots: ['weapon', 'skill'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '命中检定加值。', doc: '§6.2',
+    },
+    {
+        id: 'HIT_DOWN', name: '命中-', cat: 'other', group: 'check',
+        type: 'status', sign: 'neg', hook: 'hit_down',
+        slots: ['skill'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '命中检定减值（负面）。', doc: '§6.2',
+    },
+    {
+        id: 'EVA_UP', name: '闪避+', cat: 'other', group: 'check',
+        type: 'attr', sign: 'pos', hook: 'eva_up',
+        slots: ['skill', 'armor', 'accessory'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '闪避检定加值。', doc: '§6.2',
+    },
+    {
+        id: 'EVA_DOWN', name: '闪避-', cat: 'other', group: 'check',
+        type: 'status', sign: 'neg', hook: 'eva_down',
+        slots: ['weapon', 'skill'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '闪避检定减值（负面）。', doc: '§6.2',
+    },
+    {
+        id: 'INIT_UP', name: '先攻+', cat: 'other', group: 'check',
+        type: 'attr', sign: 'pos', hook: 'init_up',
+        slots: ['weapon', 'skill'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '先攻加值（排序权）。表内没有先攻−词条。', doc: '§6.2',
+    },
+    {
+        id: 'RESIST_UP', name: '抵抗+', cat: 'other', group: 'check',
+        type: 'attr', sign: 'pos', hook: 'resist_up',
+        slots: ['armor', 'accessory', 'skill'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '状态抵抗加值。', doc: '§6.2',
+    },
+    {
+        id: 'RESIST_DOWN', name: '抵抗-', cat: 'other', group: 'check',
+        type: 'status', sign: 'neg', hook: 'resist_down',
+        slots: ['skill'], lvMin: 3, lvMax: 6, unit: 'pt',
+        values: { 3: 5, 4: 7, 5: 10, 6: 14 },
+        note: '状态抵抗减值（负面）。', doc: '§6.2',
+    },
+
+    /* §6.3 生存与减伤（7） */
+    {
+        id: 'HEAL', name: '回复', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'heal',
+        slots: ['skill', 'accessory'], lvMin: 1, lvMax: 6, unit: 'pct_hp',
+        values: { 1: 10, 2: 15, 3: 20, 4: 28, 5: 38, 6: 50 },
+        note: '按最大生命百分比回复。', doc: '§6.3',
+    },
+    {
+        id: 'SHIELD', name: '护盾', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'shield',
+        slots: ['skill'], lvMin: 1, lvMax: 6, unit: 'pct_hp',
+        values: { 1: 12, 2: 18, 3: 26, 4: 36, 5: 48, 6: 62 },
+        note: '按最大生命百分比生成护盾，先于生命扣除。', doc: '§6.3',
+    },
+    {
+        id: 'FORTIFY', name: '坚固', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'fortify',
+        slots: ['skill'], lvMin: 1, lvMax: 6, unit: 'pct',
+        values: { 1: 3, 2: 5, 3: 8, 4: 12, 5: 17, 6: 24 },
+        note: '限时状态，减伤百分比；装备不得携带。', doc: '§6.3',
+    },
+    {
+        id: 'BLOCK', name: '格挡', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'block',
+        slots: ['skill'], lvMin: 2, lvMax: 6, unit: 'pct',
+        values: { 2: 45, 3: 55, 4: 65, 5: 72, 6: 80 },
+        note: '按次格挡，按百分比减伤；必须写「N 次受击」。', doc: '§6.3',
+    },
+    {
+        id: 'DEFLECT', name: '偏斜', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'deflect',
+        slots: ['skill'], lvMin: 2, lvMax: 6, unit: 'pct',
+        values: { 2: 45, 3: 55, 4: 65, 5: 72, 6: 80 },
+        note: '按次偏斜，按百分比减伤；必须写「N 次受击」。', doc: '§6.3',
+    },
+    {
+        id: 'THORNS', name: '反震', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'thorns',
+        slots: ['skill', 'armor'], lvMin: 2, lvMax: 6, unit: 'pct',
+        values: { 2: 10, 3: 16, 4: 24, 5: 34, 6: 45 },
+        note: '受击时按对方伤害的百分比反弹。', doc: '§6.3',
+    },
+    {
+        id: 'COVER', name: '援护', cat: 'other', group: 'survive',
+        type: 'status', sign: 'pos', hook: 'cover',
+        slots: ['skill'], lvMin: 3, lvMax: 6, unit: 'pct',
+        values: { 3: 20, 4: 30, 5: 40, 6: 50 },
+        note: '替同屏可见的友方承担伤害的百分比。', doc: '§6.3',
+    },
+
+    /* §6.4 触发（2） */
+    {
+        id: 'COUNTER', name: '反击', cat: 'other', group: 'trigger',
+        type: 'status', sign: 'pos', hook: 'counter',
+        slots: ['skill'], lvMin: 3, lvMax: 6, unit: 'dmg',
+        values: { 3: 55, 4: 130, 5: 320, 6: 750 },
+        note: '被攻击后对攻击者进行一次固定点数的反击。', doc: '§6.4',
+    },
+    {
+        id: 'ASSIST', name: '协同', cat: 'other', group: 'trigger',
+        type: 'status', sign: 'pos', hook: 'assist',
+        slots: ['skill'], lvMin: 3, lvMax: 6, unit: 'dmg',
+        values: { 3: 55, 4: 130, 5: 320, 6: 750 },
+        note: '同屏友方攻击同一目标时追加固定点数伤害。', doc: '§6.4',
+    },
+
+    /* §6.5 必中（1） */
+    {
+        id: 'SURE_HIT', name: '绝对命中', cat: 'other', group: 'sure',
+        type: 'stack', sign: 'pos', hook: 'sure_hit',
+        slots: ['skill'], lvMin: 6, lvMax: 6, unit: 'flag',
+        values: { 6: 1 },
+        note: '该次攻击必定命中，跳过命中检定（等级只有 6）。', doc: '§6.5',
+    },
+];
+
+/* ============================================================================
+   四、汇总与查询
+   ============================================================================ */
+
+const LEXICON = [...counterEntries, ...checkEntries, ...otherEntries];
+
+const LEXICON_BY_ID = new Map(LEXICON.map(e => [e.id, e]));
+const LEXICON_BY_NAME = new Map(LEXICON.map(e => [e.name, e]));
+
+/** 引擎和卡面共用同一份名称、ID 与等级判定。 */
+function resolveLexRef(input) {
+    const key = String(typeof input === 'string' ? input : input?.id || input?.name || '').trim();
+    const entry = LEXICON_BY_ID.get(key) || LEXICON_BY_NAME.get(key);
+    const lv = Number(input?.lv ?? 1);
+    if (!entry || !Number.isInteger(lv) || !usableAt(entry, lv)) return null;
+    const out = { id: entry.id, lv };
+    const raw = input && typeof input === 'object' ? input.value : undefined;
+    const explicit = Number(raw);
+    if (raw != null && raw !== '' && Number.isFinite(explicit)) out.value = explicit;
+    return out;
+}
+
+/** 按组取词条。 */
+function byGroup(group) {
+    return LEXICON.filter(e => e.group === group);
+}
+
+/** 取某等级的值；该等级无值（未解锁）返回 null。 */
+function valueAt(entry, level) {
+    if (!entry || !entry.values) return null;
+    const v = entry.values[level];
+    return typeof v === 'number' ? v : null;
+}
+
+/** 该等级是否可用。 */
+function usableAt(entry, level) {
+    return !!entry && level >= entry.lvMin && level <= entry.lvMax && valueAt(entry, level) !== null;
+}
+
+/** 该词条能否出现在某部位。 */
+function fitsSlot(entry, slot) {
+    if (!entry) return false;
+    const s = entry.slots || [];
+    return s.includes(slot) || s.includes('any');
+}
+
+/** 同一物品内是否冲突（如 镇天 vs 断江）。 */
+function conflicts(a, b) {
+    if (!a || !b) return false;
+    const list = a.conflictsWith || [];
+    return list.includes(b.group);
+}
+
+/** 引擎必须实现的结算点（hook）。combat-keeper 缺任一个都算未落地。 */
+const HOOKS = [...new Set(LEXICON.map(e => e.hook))].sort();
+
+/** 自检：数量、区间、值齐备、id 唯一。返回问题数组，空数组即通过。 */
+function assertLexicon() {
+    const errs = [];
+    const expect = { counter: 30, check: 10, other: 21 };
+    const cnt = { counter: 0, check: 0, other: 0 };
+    const ids = new Set();
+    for (const e of LEXICON) {
+        cnt[e.cat] = (cnt[e.cat] || 0) + 1;
+        if (ids.has(e.id)) errs.push('重复 id: ' + e.id);
+        ids.add(e.id);
+        if (!e.name) errs.push('缺 name: ' + e.id);
+        if (!TYPES.includes(e.type)) errs.push('type 非法: ' + e.id);
+        if (!e.hook) errs.push('缺 hook: ' + e.id);
+        if (!(e.lvMin >= 1 && e.lvMax <= 6 && e.lvMin <= e.lvMax)) errs.push('等级区间非法: ' + e.id);
+        for (let lv = e.lvMin; lv <= e.lvMax; lv++) {
+            if (valueAt(e, lv) === null) errs.push('缺 ' + lv + ' 级值: ' + e.id);
+        }
+        for (const lv of Object.keys(e.values || {})) {
+            const n = Number(lv);
+            if (n < e.lvMin || n > e.lvMax) errs.push('值越界: ' + e.id + ' @' + lv);
+        }
+    }
+    for (const k of Object.keys(expect)) {
+        if (cnt[k] !== expect[k]) errs.push(k + ' 数量 ' + cnt[k] + ' ≠ ' + expect[k]);
+    }
+    if (LEXICON.length !== 61) errs.push('总数 ' + LEXICON.length + ' ≠ 61');
+    return errs;
+}
+
+export default {
+    LEXICON_VERSION, LEXICON, LEXICON_BY_ID, LEXICON_BY_NAME, HOOKS,
+    TIER_COEF, DMG_POINTS, CHECK_POINTS, ATTR_ELEM, EQUIP_ATTR_HOOKS, equipAttrRange, equipAttrValue,
+    byGroup, valueAt, usableAt, fitsSlot, conflicts, assertLexicon,
+};
+
+
+/* ===== next module ===== */
+
+
+
+// Paths use a shared 48-unit seal. Only trusted dictionary data enters SVG.
+const marks = {
+    interrupt_action:'M-15 14L-5 1H-14L8-17 2-4H15L-6 17 0 4H-5',
+    disrupt_attack:'M0-18L4-5 17-8 7 2 13 15 0 8-13 15-7 2-17-8-4-5Z',
+    suppress_both:'M-16-12L-9 0 0-16 9 0 16-12 12 7H-12ZM-11 12H11M0 7V17',
+    dot_pct:'M0-17C-4-7-14 0-12 8S5 22 11 9Q16 0 0-17ZM-6 5Q0 17 6 4Q5-2 0 3',
+    guard_shield:'M0-16L15-10 12 6 0 17-12 6-15-10ZM-10-1Q-5-6 0-1T10-1M0 1V11',
+    guard_heal:'M-15 5Q-5 13 0 6T15 5Q13 16 0 17T-15 5M0-17V1M-9-8H9',
+    check_up:'M-14 7L0-9 14 7M-9 13L0 3 9 13M0-16V-10',
+    check_down:'M-14-7L0 9 14-7M-9-13L0-3 9-13M0 16V10',
+    flat_dmg:'M-15 15L3-10 16-16 10-3ZM-13 1L-1 13M-16 16L-7 7',
+    true_dmg:'M0-19L5-3 16 0 5 3 0 19-5 3-16 0-5-3ZM-11-11L11 11M11-11L-11 11',
+    ignore_shield:'M-6 11L-13 5-15-10 0-16 6-13M14-6L12 6 0 17M-16 16L16-16H5M16-16V-5',
+    armor_pen:'M-14-10L0-16 14-10 11 6 0 16-11 6ZM3-16L-5 0H4L-1 15M-16 0H-9M9 0H16',
+    hit_up:'M-16 0Q0-20 16 0Q0 20-16 0ZM0-15V15M-5 0H5',
+    hit_down:'M-16 0Q0-20 16 0Q0 20-16 0ZM-13 14L13-14',
+    eva_up:'M-17 10Q-6-15 16-14Q10 0-7 3M-9 10Q4 10 11 4M-4 15L4 14',
+    eva_down:'M-17-9Q-6 13 16 13Q10 0-7-3M-9-10Q4-10 11-4M0-15V15',
+    init_up:'M-16-10L-3 0-16 10M-4-13L11 0-4 13M16-14V14',
+    resist_up:'M0-17L14-8V8L0 17-14 8V-8ZM-8 0L0-8 8 0 0 8Z',
+    resist_down:'M0-17L14-8V8L0 17-14 8V-8ZM-8 0H8',
+    heal:'M0 17Q-20 2-14-8Q-7-16 0-6Q7-16 14-8Q20 2 0 17ZM0-3V9M-6 3H6',
+    shield:'M0-17L15-10 12 6 0 17-12 6-15-10ZM0-12V11L8 4 10-7Z',
+    fortify:'M-15 14V-11H-9V-5H-3V-11H3V-5H9V-11H15V14ZM-4 14V4Q0-2 4 4V14',
+    block:'M-13-11L13 11M13-11L-13 11M-14 4L-6 13M14 4L6 13M-16-1V-15H-3M16-1V-15H3',
+    deflect:'M-15 10Q0 10 8-12L-3-8M8-12L13-2M-12-9L13 14',
+    thorns:'M-16 7L-13-9-6 0 0-17 6 0 13-9 16 7 0 16ZM-6 5L0 10 6 5',
+    cover:'M0-17L16-7 12 8 0 17-12 8-16-7ZM-10 3L0-6 10 3M-6 8L0 3 6 8',
+    counter:'M-13-1A14 14 0 1 1-7 12M-17-10L-13 0-3-5M-5 6L9-8',
+    assist:'M-16 0L-6-10 4 0-6 10ZM-4 0L6-10 16 0 6 10Z',
+    sure_hit:'M0-13A13 13 0 1 1-.1-13M0-19V-6M0 19V6M-19 0H-6M19 0H6M0-3L3 0 0 3-3 0Z',
+};
+const elements = {
+    str:['#ff7144','M0 0Q-9-8 0-21Q-2-12 5-10Q9-3 0 0Z'],
+    agi:['#66f5ce','M-5 0Q-1-15 13-19Q3-11 3 0Z'],
+    con:['#ffc35a','M-4-2L-6-13 0-19 6-13 4-2ZM0-19V-2'],
+    int:['#83deff','M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19'],
+    per:['#c69aff','M0 0Q-12-8 1-22Q-3-8 6-6Z'],
+};
+const groups = {
+    rupture:'armor_pen ignore_shield true_dmg flat_dmg',
+    bind:'interrupt_action disrupt_attack suppress_both dot_pct',
+    ward:'guard_shield shield block fortify deflect cover resist_up',
+    bloom:'heal guard_heal',
+    echo:'thorns counter assist',
+    sight:'hit_up sure_hit init_up eva_up check_up',
+    curse:'hit_down eva_down check_down resist_down',
+};
+const colors = {rupture:'#ff865e',bind:'#c599ff',ward:'#76c6ff',bloom:'#65f5ae',echo:'#ffb75f',sight:'#ffe593',curse:'#fa77a7'};
+const family = new Map(Object.entries(groups).flatMap(([f,str])=>str.split(' ').map(h=>[h,f])));
+const roman = ['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
+
+/* ---------- 词条效果图标（assets/effect-sigils → 矢量线稿）与组合效果归类 ---------- */
+const FX = {
+    damage: { label: '伤害', color: '#ff8a4c', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M0 -20L3.14 -7.58L14.14 -14.14L7.58 -3.14L20 0L7.58 3.14L14.14 14.14L3.14 7.58L0 20L-3.14 7.58L-14.14 14.14L-7.58 3.14L-20 0L-7.58 -3.14L-14.14 -14.14L-3.14 -7.58Z"/><path d="M0 -7.4L2.52 -2.52 7.4 0 2.52 2.52 0 7.4 -2.52 2.52 -7.4 0 -2.52 -2.52Z" fill="currentColor" fill-opacity=".3"/></g></g>` },
+    heal: { label: '治疗', color: '#5fe89e', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M0 16C-16 6-20-1-20-7-20-14-11-18-5-12-2-9-1-6 0-3 1-6 2-9 5-12 10-18 20-14 20-7 20-1 16 6 0 16Z"/><path d="M0-4V-16M0-11Q-4-13-5-17M0-11Q4-13 5-17"/><path d="M-1 17Q-11 15-16 6Q-6 8-1 17ZM1 17Q11 15 16 6Q6 8 1 17Z"/></g></g>` },
+    guard: { label: '护盾', color: '#f3c86a', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M0-20L15-14 13-1C12 8 6 13 0 16-6 13-12 8-13-1L-15-14Z"/><path d="M0-16V-5M-11-7L0-1 11-7M-10 3L0 8.6 10 3"/></g></g>` },
+    pursuit: { label: '追击', color: '#59d8ff', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M-16 9Q-23 0-16-10" stroke-dasharray="1.4 2.6"/><circle cx="-17.6" cy="8" r="1.5" fill="currentColor" stroke="none"/><circle cx="-20" cy="0" r="1.5" fill="currentColor" stroke="none"/><circle cx="-17.4" cy="-8.4" r="1.5" fill="currentColor" stroke="none"/><path d="M-5-10L2-13 9-10 2-7Z"/><path d="M-11-1L-1-4.8 13 0-1 4.8Z"/><path d="M-4 10L2 7 8 10 2 13Z"/></g></g>` },
+    control: { label: '控制', color: '#8fa6ff', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M0-20L5-13 3-6-3-6-5-13ZM0-20V-6M-10-8L-7-14-5-8-7-4ZM10-8L7-14 5-8 7-4Z"/><rect x="-6.4" y="1" width="12.8" height="11" rx="2.2"/><path d="M-4 1V-2.4A4 4 0 0 1 4-2.4V1"/><circle cy="5.4" r="1.3" fill="currentColor" stroke="none"/><path d="M0 6V8.8"/></g></g>` },
+    mobility: { label: '机动', color: '#3fe0cc', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M6-14L9.6-2.4 22 0 9.6 2.4 6 14 2.4 2.4-12 0 2.4-2.4Z" fill="currentColor" fill-opacity=".12"/><path d="M-20-9.5H-8M-22-3.2H-7M-20 3.2H-9M-17 9.5H-8" stroke-width="1.4"/><path d="M-9-16Q3-19 13-12.4M-13 15.6Q-1 19.4 11 12.6" stroke-width="1" opacity=".75"/></g></g>` },
+    weaken: { label: '削弱', color: '#e57ba0', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M0-20L14-14 12-1C11 8 5 13 0 16-5 13-11 8-12-1L-14-14Z"/><path d="M0-20L-2.8-12 2-6-3 1 1 7-1 16"/><path d="M-5 18.4L0 22.4 5 18.4" stroke-width="1.5"/></g></g>` },
+    curse: { label: '诅咒', color: '#b77bff', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><circle cy="1" r="8.4"/><ellipse cy="1" rx="13.8" ry="4.6" transform="rotate(-24 0 1)" stroke-dasharray="3.2 1.7" stroke-width="1.3"/><path transform="translate(0 -13) scale(1.05)" d="M0 0C-4.4-3.4-3.2-7.4 0-11.4 1-7.4 5.4-6.2 3.4-1.4 2.4.6 1 1.4 0 0Z" fill="currentColor" fill-opacity=".18"/><path transform="translate(-8.6 10.4) rotate(128) scale(.8)" d="M0 0C-4.4-3.4-3.2-7.4 0-11.4 1-7.4 5.4-6.2 3.4-1.4 2.4.6 1 1.4 0 0Z" fill="currentColor" fill-opacity=".18"/><path transform="translate(8.6 10.4) rotate(-128) scale(.8)" d="M0 0C-4.4-3.4-3.2-7.4 0-11.4 1-7.4 5.4-6.2 3.4-1.4 2.4.6 1 1.4 0 0Z" fill="currentColor" fill-opacity=".18"/><path d="M-14.5 -13.6L-13.62 -11.88 -11.9 -11 -13.62 -10.12 -14.5 -8.4 -15.38 -10.12 -17.1 -11 -15.38 -11.88Z" fill="currentColor" stroke="none"/><path d="M14.5 -13.6L15.38 -11.88 17.1 -11 15.38 -10.12 14.5 -8.4 13.62 -10.12 11.9 -11 13.62 -11.88Z" fill="currentColor" stroke="none"/></g></g>` },
+    counter: { label: '反制', color: '#ecd08a', body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle r="30.4" stroke-width=".9"/><circle r="27.2" stroke-width=".38" opacity=".55"/><path transform="rotate(45)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(135)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(225)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><path transform="rotate(315)" d="M11.07 -32.15A34 34 0 0 1 32.15 -11.07" stroke-width=".85" opacity=".7"/><g transform="rotate(0) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(90) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(180) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="rotate(270) translate(0 -34.2)"><path d="M0 -6L1.15 -1.15 3.4 0 1.15 1.15 0 6 -1.15 1.15 -3.4 0 -1.15 -1.15Z" fill="currentColor" fill-opacity=".22" stroke-width=".7"/></g><g transform="scale(.98)" stroke-width="1.7"><path d="M-10.77 13.79A17.5 17.5 0 0 1 -12.59 -12.16" stroke-width="1.3"/><g transform="rotate(-46) translate(0 -17.5)"><path d="M-3.2-3.4L3.4 0-3.2 3.4Z" fill="currentColor" fill-opacity=".4"/></g><path d="M10.77 -13.79A17.5 17.5 0 0 1 12.59 12.16" stroke-width="1.3"/><g transform="rotate(134) translate(0 -17.5)"><path d="M-3.2-3.4L3.4 0-3.2 3.4Z" fill="currentColor" fill-opacity=".4"/></g><path d="M-16 13L16-13M-16-13L16 13" stroke-width="1.8"/><path d="M-12.4 8.2L-8.2 11.8M8.2 8.2L12.4 11.8M-12.4-8.2L-8.2-11.8M8.2-8.2L12.4-11.8" stroke-width="1.4"/><path d="M-17.5 14.5L-13 17.5M13 17.5L17.5 14.5M-17.5-14.5L-13-17.5M13-17.5L17.5-14.5" stroke-width="1.6"/><path d="M0 -7.4L2.22 -2.22 7.4 0 2.22 2.22 0 7.4 -2.22 2.22 -7.4 0 -2.22 -2.22Z" fill="currentColor" fill-opacity=".32"/></g></g>` },
+};
+// 六组试演组合点亮的效果类型（与效果图鉴归类一致）
+const COMBO_FX = {
+    '霜暴回廊': ['damage', 'pursuit', 'control', 'mobility', 'weaken'],
+    '雷焰霜行': ['damage', 'pursuit', 'control', 'mobility'],
+    '冰岩守潮': ['heal', 'guard', 'control', 'counter'],
+    '凝霜领域': ['control'],
+    '无光权柄': ['damage', 'control', 'weaken', 'curse'],
+    '燎原·裂空终权': ['damage', 'pursuit', 'control', 'mobility', 'weaken', 'curse', 'counter'],
+};
+const FX_HINTS = [
+    ['heal', /治疗|恢复|回复|愈合/],
+    ['guard', /护盾|减伤|格挡|招架|护甲/],
+    ['pursuit', /追击|弹射|连击|连斩|追猎/],
+    ['control', /控制|减速|禁锢|冻结|眩晕|封锁|区域/],
+    ['mobility', /机动|闪避|位移|疾行|跳跃/],
+    ['weaken', /削弱|降低|灼烧|易伤|破甲|衰减/],
+    ['curse', /诅咒|咒|持续伤害|侵蚀/],
+    ['counter', /反制|反震|反击|反伤/],
+    ['damage', /伤害|爆发|灼烧|烈焰|雷焰/],
+];
+function fxFor(title, effect) {
+    const key = Object.keys(COMBO_FX).find(k => String(title || '').includes(k));
+    if (key) return COMBO_FX[key].slice();
+    const d = effect || {};
+    const text = [d.name, d.style, d.coreFunction, d.summary, ...(Array.isArray(d.effectChain) ? d.effectChain.map(e => (e.name || '') + (e.summary || '')) : [])].filter(Boolean).join(' ');
+    const out = FX_HINTS.filter(([, re]) => re.test(text)).map(([id]) => id);
+    return out.length ? out : ['damage'];
+}
+
+
+// 元素组合使用与旧词条相同的星纹容器，元素节点和等级直接来自 ResolvedEffect。
+// 这样战斗牌、技能预览、战报演出都只依赖同一份解析结果。
+const elementVisuals = {
+    // 元素纹章：按素材元素核重画成矢量线稿——火焰、旋风涡纹、晶岩山、水滴涡纹、蚀月星。
+    // shift 是包围盒中心的微调；icon() 先把路径移到原点再缩放。
+    '火': { color:'#ff8951', group:'rupture', path:'M1 -12 C3 -7 8 -4 8 1 C8 6 4 10 -1 12 C-6 10 -9 6 -9 1 C-9 -3 -5 -6 -3 -9 C-3 -6 -3 -3 -1 -1 C0 -4 0 -8 1 -12 Z M1 -3 C3 1 2 5 0 8 C-2 5 -2 1 1 -3 Z M-9 2 C-12 4 -12 7 -10 9 M8 2 C11 4 11 7 9 9', shift:[0.5, 0], ray:'M0 0L-4-10 0-22 4-10Z' },
+    '风': { color:'#69ffd8', group:'sight', path:'M0 0 C3 -1 4 -4 2 -6 C0 -8 -4 -7 -5 -4 C-7 -1 -5 3 -2 4 C2 6 7 4 8 0 C9 -5 5 -9 0 -10 C-6 -11 -11 -6 -11 0', size:1.1, shift:[1.423, 2.672], ray:'M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19' },
+    '土': { color:'#ffcb77', group:'ward', path:'M0 -12 L5 -4 L4 7 L0 10 L-4 7 L-5 -4 Z M-5 -4 L0 0 L5 -4 M0 -12 V0 L4 7 M0 0 L-4 7 M-10 8 L-7 0 L-3 8 Z M10 8 L7 0 L3 8 Z', shift:[0, 1], ray:'M0 0L-8-12 0-23 8-12Z' },
+    '水': { color:'#88e4ff', group:'bind', path:'M0 -12 C-2 -7 -8 -2 -8 3 C-8 8 -4 11 0 11 C4 11 8 8 8 3 C8 -2 2 -7 0 -12 Z M-4 4 C-2 0 2 -1 4 2 C5 4 4 6 2 7 C0 8 -2 7 -3 5 C-4 3 -2 2 0 3', shift:[0, 0.5], ray:'M0 0Q-10-10 0-24Q10-10 0 0Z' },
+    '冥': { color:'#ca91ff', group:'curse', path:'M2 -11 A11 11 0 1 0 2 11 A9 9 0 1 1 2 -11 Z M5 -3.5 L7.5 0 L5 3.5 L2.5 0 Z', shift:[0.75, 0], ray:'M0 0C-16-8 12-18-2-26C17-17-12-9 0 0Z' },
+};
+
+function resolvedEffectOf(card) {
+    return card?.resolvedEffect || card?.resolved || card?.effectResolved || null;
+}
+
+function elementEntriesOf(card) {
+    const effect = resolvedEffectOf(card);
+    const list = Array.isArray(effect?.elements) ? effect.elements
+        : Array.isArray(card?.elements) ? card.elements : [];
+    return list.filter(Boolean).map((e, i) => ({
+        key: e.key || e.element || e.name || e.type || '',
+        level: Number(e.level ?? e.lv ?? e.grade ?? 1) || 1,
+        index: i,
+    })).filter(e => elementVisuals[e.key]);
+}
+
+function elementRunes(card) {
+    const effect = resolvedEffectOf(card);
+    const elementsList = elementEntriesOf(card);
+    if (!elementsList.length || effect?.valid === false) return [];
+    const chain = Array.isArray(effect?.effectChain) ? effect.effectChain : [];
+    return elementsList.map((e, i) => {
+        const v = elementVisuals[e.key];
+        const linked = chain[i] || chain[chain.length - 1] || {};
+        return {
+            order: i, line: i, id: `element_${e.key}_${i}`, name: e.key, element: e.key,
+            lv: Math.max(1, Math.min(6, e.level)), hook: 'element', group: v.group,
+            path: v.path, shift: v.shift, size: v.size, color: v.color, ray: v.ray,
+            effectId: linked.effectId || '', visualId: linked.visualId || effect?.visualId || '',
+        };
+    });
+}
+function runes(card) {
+    const elementRs = elementRunes(card);
+    if (elementRs.length) return elementRs;
+    const d = card?.domain;
+    const source = d?.entries?.length ? d.entries : card?.lex;
+    const out = [];
+    const lines=String(card?.effectText || '').split(/\r?\n/).filter(Boolean);
+    for (const x of Array.isArray(source) ? source : []) {
+        const ref = resolveLexRef(x);
+        if (!ref || out.some(y=>y.id===ref.id)) continue;
+        const {id,lv} = ref;
+        const e = LEXICON_BY_ID.get(id);
+        const f = family.get(e.hook);
+        const el = elements[e.attr] || elements[e.id.split('_').at(-1).toLowerCase()];
+        const line=lines.findIndex(text=>text.includes('级'+e.name+'］') || text.includes('级'+e.name+']'));
+        out.push({order:out.length,line:line<0 ? -1 : line,id:e.id, name:e.name, lv, hook:e.hook, group:f, path:marks[e.hook],
+            color:el?.[0] || colors[f], ray:el?.[1] || elements[{ward:'con',bloom:'agi',bind:'per',rupture:'str',sight:'int',echo:'con',curse:'per'}[f]][1]});
+    }
+    return out.sort((a,b)=>b.lv-a.lv || a.id.localeCompare(b.id));
+}
+const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i,i*360/n)).join('');
+const svg = (body,cls='',vb='-50 -50 100 100')=>`<svg aria-hidden="true" class="${cls}" viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+const icon = (r,k=1)=>`<path d="${r.path}" transform="scale(${k * (r.size || 1)})${r.shift ? ` translate(${r.shift[0]} ${r.shift[1]})` : ''}" stroke-width="2.2"/>`;
+function seal(r) {
+    const n = r.lv + 3;
+    return `<g style="color:${r.color}"><circle r="25"/>${repeat(n,(_,a)=>`<path transform="rotate(${a}) translate(0 -26)" d="${r.ray}" fill="currentColor" fill-opacity=".18"/>`)}
+    ${r.lv>=2?'<circle r="38" stroke-dasharray="1 4"/>':''}
+    ${r.lv>=3?'<circle r="45" stroke-width=".65"/>':''}
+    ${r.lv>=4?repeat(n,(_,a)=>`<path transform="rotate(${a+180/n})" d="M-7-32L0-46 7-32"/>`):''}
+    ${r.lv>=5?'<circle r="49" stroke-dasharray="11 3 1 3"/>':''}
+    ${r.lv===6?'<path d="M0-48L42 24H-42ZM0 48L42-24H-42Z" opacity=".65"/>':''}</g>`;
+}
+
+function crest(rs) {
+    if (!rs.length) return '';
+    const r=rs[0];
+    return svg(`<g class="vr-spin">${seal(r)}</g>`+
+        `<g style="color:${r.color}">${icon(r,1.08)}</g>`+
+        repeat(rs.length,(i,a)=>`<g transform="rotate(${a}) translate(0 -38) rotate(${-a})" style="color:${rs[i].color}"><circle r="9" fill="#100f18"/>${icon(rs[i],.38)}</g>`),'vr-crest');
+}
+function inscription(rs) {
+    return rs.length>=5
+        ? rs.map(r=>r.name+roman[r.lv]).join('·')
+        : rs.map(r=>r.name+' '+roman[r.lv]).join(' · ');
+}
+
+function effectChainOf(card) {
+    const effect = resolvedEffectOf(card);
+    return Array.isArray(effect?.effectChain) ? effect.effectChain.filter(Boolean) : [];
+}
+function effectTitleOf(card) {
+    const effect = resolvedEffectOf(card);
+    return effect?.valid === false ? '元素组合未识别' : (effect?.name || card?.name || '元素效果');
+}
+function effectSummaryOf(card) {
+    const effect = resolvedEffectOf(card);
+    if (effect?.valid === false) return effect.error || '元素组合未识别';
+    const chain = effectChainOf(card);
+    return effect?.summary || chain.map(e => e.summary).filter(Boolean).join(' · ') || '';
+}
+function strip(rs) {
+    return rs.map(r=>`<span style="color:${r.color}" title="${r.name} ${r.lv}级">${svg(icon(r,2.35))}${roman[r.lv]}</span>`).join('');
+}
+// Every affix contributes a separate petal and trajectory, even with equal levels.
+const trails = {
+    rupture:'M0 0L-4-22 0-57 4-22Z',
+    bind:'M0 0Q-26-15 0-41Q26-15 0 0M0-9Q20-25 0-46Q-20-25 0-9',
+    ward:'M0-6L-10-18-8-36 0-43 8-36 10-18Z',
+    bloom:'M0 0Q-24-34 0-43Q24-34 0 0M0 0V-37',
+    echo:'M-5-7L8-21 0-21 10-44-9-19 0-19Z',
+    sight:'M0 0V-50M-8-33L0-44 8-33M-5-24L0-31 5-24',
+    curse:'M0 0C-29-11 19-21-4-44C24-21-14-11 0 0Z',
+};
+// The engine flattens the original effect lines in order. Recover explicit
+// boundaries when available, otherwise keep adjacent pairs together.
+function effectRows(rs) {
+    const rows=[];
+    for (const r of [...rs].sort((a,b)=>a.order-b.order)) {
+        const last=rows.at(-1);
+        if (!last || last.length===2 || last[0].line!==r.line) rows.push([r]);
+        else last.push(r);
+    }
+    return rows;
+}
+function fusion(rs) {
+    const has=g=>rs.some(r=>r.group===g);
+    const designs=[];
+    if (has('ward') && has('bloom')) designs.push(repeat(8,(_,a)=>`<path transform="rotate(${a})" d="M0 0Q-32-22 0-46Q32-22 0 0" stroke="#8effcc" fill="#8effcc12"/>`));
+    if (has('rupture') && (has('sight') || has('bind'))) designs.push(repeat(4,(_,a)=>`<path transform="rotate(${a+45})" d="M-8-42L0-55 8-42M0-55V-21" stroke="#ffcf8b"/>`));
+    if (has('echo') && has('ward')) designs.push(repeat(12,(_,a)=>`<path transform="rotate(${a})" d="M-8-38L0-51 8-38 0-42Z" fill="#ffa56166"/>`));
+    if (has('bind') && (has('curse') || rs.filter(x=>x.group==='bind').length>1)) designs.push(repeat(3,(_,a)=>`<ellipse transform="rotate(${a})" rx="22" ry="48" stroke-dasharray="5 2" stroke="#baaaff"/>`));
+    // One band per distinct resonance. Keep the previously drawn bands faint.
+    return designs.map((d,i)=>`<g transform="scale(${[.99,.86,.73,.60][i]})"><g class="vr-resonance" style="--beat:${i}">${d}</g></g>`).join('');
+}
+/* ---------- 外圈：词条效果残环（效果章纹 + 长短不一的断弧，不闭合） ---------- */
+const FX_R = 52.5, FX_MED = 6.5, FX_NODE_R = 38.5;
+// 每枚效果章纹拖出的弧尾占比（弧长 / 到下一枚章纹的可用跨度），0 = 完全留空。
+// 长短交错、有断有续，保留残环的缺口与碎弧。
+const FX_TAILS = [.80, .30, .56, 0, .68, .40, .22, .50];
+const FX_SHARDS = [0, .16, 0, .30, 0, .15, .22, .10];
+const fxp = (deg, r = FX_R) => {
+    const a = deg * Math.PI / 180;
+    return [r * Math.sin(a), -r * Math.cos(a)].map(v => v.toFixed(2)).join(' ');
+};
+function fxOrbit(list, accent, nEl) {
+    if (!list.length) return '';
+    const N = list.length >= 4 ? list.length : 4;
+    const items = Array.from({ length: N }, (_, i) => list[i % list.length]);
+    // 起始角自动避开内圈元素节点的方位，防止章纹相互压叠
+    let base = 0, best = -1;
+    for (let b = 0; b < 360; b += 0.5) {
+        let min = 999;
+        for (let i = 0; i < N; i++) for (let j = 0; j < Math.max(1, nEl); j++) {
+            const c = (b + i * 360 / N) - (90 + j * 360 / Math.max(1, nEl));
+            const d = Math.abs(((c % 360) + 540) % 360 - 180);
+            if (d < min) min = d;
+        }
+        if (min > best) { best = min; base = b; }
+    }
+    const gap = Math.asin(Math.min(1, (FX_MED + 1.0) / FX_R)) * 180 / Math.PI;
+    const seg = (fx, s, e, w, beat, op) => {
+        if (e - s < .05) return '';
+        const d = `M${fxp(s)}A${FX_R} ${FX_R} 0 ${e - s > 180 ? 1 : 0} 1 ${fxp(e)}`;
+        return `<g style="color:${fx.color}"><path class="vr-fxglow" d="${d}" stroke="currentColor" stroke-width="${(w * 3.1).toFixed(2)}" opacity="${op === 1 ? '.13' : '.09'}"/><path class="vr-fxarc" style="--beat:${beat};--op:${op}" d="${d}" stroke="currentColor" stroke-width="${w}"/></g>`;
+    };
+    let arcs = '', meds = '';
+    for (let i = 0; i < N; i++) {
+        const fx = FX[items[i]], step = 360 / N;
+        const a0 = base + i * step, a1 = a0 + gap, a2 = a0 + step - gap, span = a2 - a1;
+        const tail = FX_TAILS[i % FX_TAILS.length];
+        if (tail > 0) arcs += seg(fx, a1, a1 + span * tail, .82, i, .92);
+        // 长缺口前留一小截碎弧，像断掉的环片
+        const shard = FX_SHARDS[i % FX_SHARDS.length];
+        if (shard > 0 && tail < .72) arcs += seg(fx, a2 - span * (.03 + shard), a2 - span * .03, .6, i + .4, .58);
+    }
+    for (let i = 0; i < N; i++) {
+        const deg = base + i * 360 / N, fx = FX[items[i]];
+        meds += `<g transform="rotate(${deg.toFixed(2)}) translate(0 ${-FX_R}) rotate(${(-deg).toFixed(2)})" style="color:${fx.color}"><g class="vr-fx" style="--i:${i}"><circle r="${FX_MED}" fill="#0c101d"/><g transform="scale(.185)">${fx.body}</g></g></g>`;
+    }
+    return `<g class="vr-fxring" data-base="${base}" data-n="${N}">${arcs}${meds}</g>`;
+}
+function mandala(rs, fxList = []) {
+    if (!rs.length) return '';
+    const count=rs.length;
+    const petals=repeat(count,(i,a)=>{
+        const r=rs[i];
+        const n=count===1 ? 6 : count===2 ? 4 : 2;
+        return `<g style="color:${r.color};--delay:${i*38}ms" transform="rotate(${a/n})">${repeat(n,(_,b)=>
+            `<g transform="rotate(${b})"><g class="vr-petal">
+            <path d="${trails[r.group]}" transform="scale(1 ${.72+r.lv*.061})" fill="currentColor" fill-opacity=".11" stroke-width=".46"/>
+            ${repeat(r.lv,j=>`<path transform="translate(0 ${-13-j*4})" d="M-1 0L0-2 1 0 0 2Z" fill="currentColor" stroke="none"/>`)}
+            <path d="${r.ray}" transform="translate(0 -40) scale(.55)" stroke-width="1"/>
+            </g></g>`)}</g>`;
+    });
+    const nodes=repeat(count,(i,a)=>{
+        const r=rs[i];
+        return `<g transform="rotate(${a+90}) translate(0 ${-FX_NODE_R}) rotate(${-a-90})" style="color:${r.color}">
+            <g class="vr-node"><circle r="7.7" fill="#0c101d" stroke-width=".4"/>${icon(r,.31)}
+            ${repeat(r.lv,(_,b)=>`<circle transform="rotate(${b})" cy="-7.7" r=".85" fill="currentColor" stroke="none"/>`)}</g></g>`;
+    });
+    return svg(`<g stroke-width=".34" color="#f9dc9b"><g class="vr-spin"><circle r="45"/><circle r="46" stroke-dasharray=".3 2.11" stroke-width="1.4"/><circle r="36"/>${fusion(rs)}</g><g class="vr-reverse">${petals}</g>${nodes}${fxOrbit(fxList, rs[0].color, count)}</g>`,'vr-mandala','-54 -54 108 108');
+}
+
+
+function burst(layer, avatar, rs, speed=1) {
+    if (!layer || !avatar || !rs.length || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const b=avatar.getBoundingClientRect(), o=layer.getBoundingClientRect();
+    const el=document.createElement('div');
+    el.className='vr-burst';
+    el.style.cssText=`left:${b.left+b.width/2-o.left}px;top:${b.top+b.height/2-o.top}px;--duration:${700/speed}ms;--size:${72+rs[0].lv*15}px`;
+    el.innerHTML=svg(repeat(rs.length,(i,a)=>{
+        const r=rs[i];
+        return `<g transform="rotate(${a})" style="color:${r.color}">${repeat(Math.min(r.lv+2,Math.ceil(18/rs.length)),(_,b)=>`<g transform="rotate(${b+i*17})"><path transform="scale(.42 ${.4+r.lv*.09})" d="${trails[r.group]}" stroke-width="1.2" fill="currentColor" fill-opacity=".18"/></g>`)}</g>`;
+    })+icon(rs[0]),'vr-rays');
+    el.style.color=rs[0].color;
+    el.onanimationend=e=>{if(e.target===el) el.remove();};
+    while (layer.querySelectorAll('.vr-burst').length>=6) layer.querySelector('.vr-burst').remove();
+    layer.appendChild(el);
+}
+const runeCSS=`
+.vr-crest,.vr-mandala,.vr-rays{display:block;overflow:visible;pointer-events:none;width:100%;height:100%}
+.vr-pair,.vr-resonance{transform-origin:0 0;animation:vr-combine calc(235ms / var(--vr-rate,1)) calc((140ms + var(--beat)*245ms) / var(--vr-rate,1)) ease-out both}
+@keyframes vr-combine{0%{opacity:0;transform:scale(.78)}45%{opacity:1;transform:scale(1)}100%{opacity:.38;transform:scale(1)}}
+.vr-pair{animation-name:vr-link}
+@keyframes vr-link{0%{opacity:0;transform:scale(.8)}65%{opacity:1;transform:scale(1.02)}100%{opacity:.86;transform:scale(1)}}
+.vr-spin,.vr-reverse,.vr-node,.vr-petal,.vr-fx{transform-origin:0 0}
+.vr-mandala .vr-spin,.flipcard .vr-spin,.v7c:is(.on,:hover) .vr-spin{animation:vr-orbit 16s linear infinite}
+.vr-reverse{animation:vr-orbit 19s linear infinite reverse}
+.vr-node{animation:vr-open .5s cubic-bezier(.17,.82,.25,1.4) both}
+.vr-fx{animation:vr-open .55s calc(90ms + var(--i)*55ms) cubic-bezier(.17,.82,.25,1.35) both;filter:drop-shadow(0 0 1.4px currentColor)}
+.vr-fxarc{animation:vr-fxdraw .6s calc(var(--beat)*60ms) ease-out both}
+@keyframes vr-fxdraw{from{opacity:0}to{opacity:var(--op,.92)}}
+.vr-petal{animation:vr-open .55s var(--delay) cubic-bezier(.17,.82,.25,1.25) both}
+.vr-crest{filter:drop-shadow(0 0 4px var(--rune,#f2cf81))}
+.v7c .v7c-sig.vr-small{outline:none;border:0;background:none}
+.v7c .vr-small .vr-crest{width:36px;height:36px;margin:-3px}
+.v7c:has(.vr-small){background:radial-gradient(ellipse at 50% 23%,color-mix(in srgb,var(--rune) 22%,transparent),transparent 49%),linear-gradient(150deg,#272534,#11131f 55%,#211e27)}
+.vr-altar{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.vr-mandala{width:min(94%,65vh);height:min(94%,65vh);filter:drop-shadow(0 0 4px #e9bd8270);animation:vr-arrive .6s ease-out both}
+.lane:not(.lit) .vr-altar{display:none}
+.lane:has(.vr-mandala):before{display:none}
+#frontFace:has(.vr-crest){background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--rune) 28%,transparent),transparent 54%),linear-gradient(150deg,#242137,#0c0f18 64%,#201c26);box-shadow:inset 0 0 0 3px #12121b,inset 0 0 0 4px rgba(var(--ec),.58),0 0 26px rgba(var(--ec),.52)}
+#frontFace:has(.vr-crest) .f-sig{width:66%;height:auto;aspect-ratio:1;top:32%;transform:translate(-50%,-50%);border:none}
+#frontFace:has(.vr-crest) .f-glyph{display:none}
+#frontFace:has(.vr-crest) .f-nm{top:58%;bottom:auto;line-height:1.2;padding:0 6%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#frontFace:has(.vr-crest) .f-desc{top:81%;bottom:4%;font-size:clamp(7px,1vh,10px);line-height:1.45}
+.vr-strip{position:absolute;top:69%;left:5%;width:90%;display:flex;justify-content:center;gap:3%;height:9%}
+.vr-strip span{display:flex;align-items:center;font:10px Georgia;min-width:0}
+.vr-strip svg{width:14px;max-width:70%;height:100%}
+.vr-burst{position:absolute;width:var(--size);height:var(--size);pointer-events:none;animation:vr-impact var(--duration) ease-out both;filter:drop-shadow(0 0 4px currentColor)}
+@keyframes vr-impact{0%{transform:translate(-50%,-50%) scale(.14) rotate(-25deg);opacity:0}18%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.24) rotate(12deg);opacity:0}}
+@keyframes vr-orbit{to{transform:rotate(360deg)}}
+@keyframes vr-arrive{from{opacity:0;transform:scale(.48) rotate(-24deg)}to{opacity:1;transform:scale(1)}}
+@keyframes vr-open{from{opacity:0;transform:scale(.1)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.vr-mandala *,.vr-crest *,.vr-mandala{animation:none!important}}
+
+/* Size the spell against the actual play area, including embedded previews. */
+:host{min-height:0;min-width:0}
+#v7-root,#app,.stage,.scr,.btl,.mid,.field,.line,.dock,.dock-wrap,.dock-pool,.statusbar,.ctrl{min-width:0}
+#app,.btl{min-height:0}
+.arena{container:spell / size;display:block}
+.arena .lane{position:absolute;inset:0;display:block}
+.arena .vr-altar{display:block;position:absolute;inset:0;margin:auto;width:80%;height:80%;max-width:100%;max-height:100%}
+.arena .vr-mandala{display:block;width:100%;height:100%}
+@supports (width:1cqh){
+ .arena .vr-altar{width:min(75cqw,75cqh);height:min(75cqw,75cqh)}
+}
+.arena .lane:not(.lit) .vr-altar{display:none}
+.arena .lane.lit .halo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.arena .cast{display:none}
+.arena .flipcard{transform-origin:center}
+.arena .cardwrap.in{transition-timing-function:ease-out}
+.arena .cardwrap.pre,.arena .cardwrap.out{--fromY:0px!important}
+.mid .fieldlog{transition:opacity .14s}
+.mid.v7-casting .fieldlog,.mid.v7-casting .turn-flag,.mid.v7-casting .place-tag{opacity:0;pointer-events:none}
+.mid.v7-casting .fieldlog{visibility:hidden}
+@container spell (max-height:410px) or (max-width:410px){.arena .flipcard{scale:.86}}
+@container spell (max-height:330px) or (max-width:330px){.arena .flipcard{scale:.68}}
+@container spell (max-height:270px) or (max-width:270px){.arena .flipcard{scale:.54}}
+@container spell (max-height:216px) or (max-width:216px){.arena .flipcard{scale:.43}}
+@container spell (max-height:170px) or (max-width:170px){.arena .flipcard{scale:.34}}
+@media(max-width:860px){
+ .arena .cardwrap .flipcard{zoom:1.14}
+ .btl{padding:4px max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:4px}
+ .btl>.line{display:flex;align-items:center;width:min(100%,396px);gap:3px}
+ .btl .line-hd{position:static;transform:none;flex:0 0 15px;line-height:1.25}
+ .btl .line-hd b{width:1em;font-size:10px}
+ .btl .chips{min-width:0;flex:1;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px}
+ .btl .chip{scroll-snap-align:start}
+ .btl .chip.a,.btl .chip.e{flex:0 0 clamp(93px,calc((100% - 8px)/3),118px);min-width:0;gap:4px}
+ .btl .c-m,.btl .c-n b,.btl .dock-tip{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .btl .dock-pool{overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+ .dock-pool .v7c{flex-shrink:0;scroll-snap-align:start}
+ .btl .dock-tabs{flex:none}
+ .btl .dock-tabs button,.btl .ctrl-btn,.btl .ctrl-grp button{font-size:11px;letter-spacing:0;min-height:30px;padding:0 5px}
+ .btl .ctrl-grp button{width:30px}
+ .btl .ctrl{height:auto;padding:3px;gap:4px}
+ .btl .fieldlog{width:46%;padding-top:34px;justify-content:safe flex-end}
+ .btl .dock .v7c-nm{font-size:10px}
+ .btl .dock .v7c-desc{font-size:9px}
+ .btl .dock .v7c-ft{font-size:8.5px}
+}
+@media(max-width:520px){
+ .btl .ctrl{display:grid;grid-template-columns:1.25fr 1fr 1fr}
+ .btl .ctrl-prog,.btl .c-n em{display:none}
+ .btl .ctrl-grp{padding:0;gap:1px}
+ .btl .ctrl-grp button{flex:1;min-width:0;width:auto}
+ .btl .ctrl-btn{padding:0 2px;min-width:0}
+ .btl .fieldlog{width:65%}
+ .btl .chip .av{width:24px;height:24px;flex-basis:24px}
+ .btl .v7c .v7c-sig.vr-small{margin-bottom:4px}
+ .btl .dock-pool .v7c{width:96px}
+}
+@media(max-height:720px){
+ .btl .dock{padding:3px;gap:2px}
+ .btl .dock-pool .v7c{min-height:0;height:102px;padding:18px 4px 4px}
+ .btl .dock-pool .v7c-desc{display:none}
+ .btl .dock-pool .v7c-nm{margin-top:3px;height:2.4em}
+ .btl .dock-pool .v7c-sig{width:23px;height:23px;flex-basis:23px}
+ .btl .dock-pool .vr-small .vr-crest{width:28px;height:28px}
+ .btl .chip.e,.btl .chip.a{height:52px}
+ .btl .statusbar{min-height:24px;padding:2px 5px}
+}
+@media(max-height:590px){
+ .btl{overflow-y:auto;overscroll-behavior:contain}
+ .btl>.mid{min-height:118px}
+ .btl .dock-pool .v7c{height:76px;padding-top:16px}
+ .btl .dock-pool .v7c-ft{display:none}
+ .btl .dock-pool .v7c-nm{height:1.3em}
+}
+@media(max-height:500px) and (min-width:560px){
+ .btl{display:grid;grid-template-columns:minmax(0,1fr) 202px;grid-template-rows:auto minmax(132px,1fr) auto auto;gap:3px;padding:3px 5px}
+ .btl>.line,.btl>.mid,.btl>.statusbar{grid-column:1}
+ .btl>.dock{grid-column:2;grid-row:1/4;min-height:0}
+ .btl>.ctrl{grid-column:1/3;grid-row:4}
+ .btl>.mid{min-height:0}
+ .btl .dock-wrap{min-height:0;flex:1}
+ .btl .dock-pool{flex-wrap:wrap;overflow-y:auto;max-height:100%;align-content:start}
+ .btl .dock-pool .v7c{width:calc(50% - 4px)}
+ .btl .dock-nav,.btl .dock-tip{display:none}
+ .btl>.statusbar{grid-column:2;grid-row:3;align-self:end}
+ .btl>.dock{grid-row:1/3}
+}
+
+`;
+
+
+/* ===== page ===== */
+
+
+document.head.appendChild(document.createElement('style')).textContent=runeCSS;
+const DATA=[{"title":"霜暴回廊","quality":"稀有","effect":{"type":"ResolvedEffect","valid":true,"name":"霜暴回廊","tier":"1.2.3","style":"远程机动","coreFunction":"控制","summary":"1.2 霜暴：冰刃命中后弹射至相邻目标。每次弹射伤害递减并降低闪避。；1.2.3 霜暴回廊：形成移动冰风区域，敌人在区域内行动时受到减速。","levelSum":8,"slotCount":3,"elements":[{"key":"风","level":3},{"key":"水","level":3},{"key":"水","level":2}],"rank":null,"visualId":"element.风水水","effectChain":[{"effectId":"element.风水.2","name":"霜暴","tier":"1.2","tierIndex":2,"levelSum":6,"style":"远程机动","summary":"冰刃命中后弹射至相邻目标。每次弹射伤害递减并降低闪避。","trigger":"使用时","roll":"属性对抗：d20+施法者关联属性+组合修正 vs d20+目标属性+抵抗修正","duration":2,"visualId":"element.风水"},{"effectId":"element.风水水.3","name":"霜暴回廊","tier":"1.2.3","tierIndex":3,"levelSum":8,"style":"远程机动","summary":"形成移动冰风区域，敌人在区域内行动时受到减速。","trigger":"使用时","roll":"属性对抗：d20+施法者关联属性+组合修正 vs d20+目标属性+抵抗修正","duration":2,"visualId":"element.风水水"}]}},{"title":"雷焰霜行","quality":"稀有","effect":{"type":"ResolvedEffect","valid":true,"name":"雷焰霜行","tier":"1.2.3","style":"机动法术","coreFunction":"伤害","summary":"1.2 烈风：命中后提高下一次攻击命中，并附加灼热追击。；1.2.3 雷焰霜行：元素伤害在目标间跳跃，最后目标获得灼烧和减速。","levelSum":9,"slotCount":3,"elements":[{"key":"火","level":3},{"key":"风","level":3},{"key":"水","level":3}],"rank":null,"visualId":"element.火风水","effectChain":[{"effectId":"element.火风.2","name":"烈风","tier":"1.2","tierIndex":2,"levelSum":6,"style":"机动爆发","summary":"命中后提高下一次攻击命中，并附加灼热追击。","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":2,"visualId":"element.火风"},{"effectId":"element.火风水.3","name":"雷焰霜行","tier":"1.2.3","tierIndex":3,"levelSum":9,"style":"机动法术","summary":"元素伤害在目标间跳跃，最后目标获得灼烧和减速。","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":2,"visualId":"element.火风水"}]}},{"title":"冰岩守潮","quality":"史诗","effect":{"type":"ResolvedEffect","valid":true,"name":"冰岩守潮","tier":"1.2.3.4","style":"重装反制·远程控制","coreFunction":"治疗","summary":"1.2 厚岳：命中后获得短暂减伤。受到下一次攻击时积累震势，震势达到阈值后反震。；1.2.3 冰岩封域：生成冰岩区域，敌人进入时受到减速并面对体质对抗。；1.2.3.4 冰岩守潮：护盾破裂时施加寒意和击退","levelSum":16,"slotCount":4,"elements":[{"key":"土","level":4},{"key":"土","level":4},{"key":"水","level":4},{"key":"水","level":4}],"rank":null,"visualId":"element.土土水水","effectChain":[{"effectId":"element.土土.2","name":"厚岳","tier":"1.2","tierIndex":2,"levelSum":8,"style":"重装近战","summary":"命中后获得短暂减伤。受到下一次攻击时积累震势，震势达到阈值后反震。","trigger":"使用时","roll":"自动生效（区域内控制另做 d20 属性对抗）","duration":2,"visualId":"element.土土"},{"effectId":"element.土土水.3","name":"冰岩封域","tier":"1.2.3","tierIndex":3,"levelSum":12,"style":"防守封锁","summary":"生成冰岩区域，敌人进入时受到减速并面对体质对抗。","trigger":"使用时","roll":"自动生效（区域内控制另做 d20 属性对抗）","duration":2,"visualId":"element.土土水"},{"effectId":"element.土土水水.4","name":"冰岩守潮","tier":"1.2.3.4","tierIndex":4,"levelSum":16,"style":"重装反制·远程控制","summary":"护盾破裂时施加寒意和击退","trigger":"使用时","roll":"自动生效（区域内控制另做 d20 属性对抗）","duration":3,"visualId":"element.土土水水"}]}},{"title":"凝霜领域","quality":"史诗","effect":{"type":"ResolvedEffect","valid":true,"name":"凝霜领域","tier":"1.2.3.4","style":"远程控制","coreFunction":"控制","summary":"1.2 霜痕：命中后施加寒意。寒意叠加到 2 层时造成短暂减速。；1.2.3 凝霜天幕：施加冻结积层。积层满后冻结 1 次行动，冻结后积层清空。；1.2.3.4 凝霜领域：敌方行动会积累寒意，寒意满层时冻结一次行动","levelSum":16,"slotCount":4,"elements":[{"key":"水","level":4},{"key":"水","level":4},{"key":"水","level":4},{"key":"水","level":4}],"rank":"领域","visualId":"element.水水水水","effectChain":[{"effectId":"element.水水.2","name":"霜痕","tier":"1.2","tierIndex":2,"levelSum":8,"style":"远程法术","summary":"命中后施加寒意。寒意叠加到 2 层时造成短暂减速。","trigger":"领域生效时（群体）","roll":"属性对抗：d20+施法者关联属性+组合修正 vs d20+目标属性+抵抗修正（上限+2/+4）","duration":"施法者存活期间","visualId":"element.水水"},{"effectId":"element.水水水.3","name":"凝霜天幕","tier":"1.2.3","tierIndex":3,"levelSum":12,"style":"远程控制","summary":"施加冻结积层。积层满后冻结 1 次行动，冻结后积层清空。","trigger":"领域生效时（群体）","roll":"属性对抗：d20+施法者关联属性+组合修正 vs d20+目标属性+抵抗修正（上限+2/+4）","duration":"施法者存活期间","visualId":"element.水水水"},{"effectId":"element.水水水水.4","name":"凝霜领域","tier":"1.2.3.4","tierIndex":4,"levelSum":16,"style":"远程控制","summary":"敌方行动会积累寒意，寒意满层时冻结一次行动","trigger":"领域生效时（群体）","roll":"属性对抗：d20+施法者关联属性+组合修正 vs d20+目标属性+抵抗修正（上限+2/+4）","duration":"施法者存活期间","visualId":"element.水水水水"}]}},{"title":"无光权柄","quality":"神话","effect":{"type":"ResolvedEffect","valid":true,"name":"无光权柄","tier":"1.2.3.4.5.6","style":"诅咒续航","coreFunction":"减益","summary":"1.2 魇印：命中后施加灵魂印记。印记期间目标受到持续幽冥伤害，目标死亡时返还少量资源。；1.2.3 九幽沉魂：灵魂印记转化为沉魂层。沉魂层降低抵抗，达到阈值后延迟目标一次行动。；1.2.3.4 九幽领域：敌方负面状态不会立即消失，结束时转化为一次灵魂回响；1.2.3.4.5 轮回法则：敌方负面状态结束时生成灵魂回响，回响降低目标抵抗或返还施法者资源。；1.2.3.4.5.6 无光权柄：灵魂印记、沉魂和幻惑可以共享持续时间，敌方死亡时负面状态向附近目标转移。","levelSum":36,"slotCount":6,"elements":[{"key":"冥","level":6},{"key":"冥","level":6},{"key":"冥","level":6},{"key":"冥","level":6},{"key":"冥","level":6},{"key":"冥","level":6}],"rank":"权柄","visualId":"element.冥冥冥冥冥冥","effectChain":[{"effectId":"element.冥冥.2","name":"魇印","tier":"1.2","tierIndex":2,"levelSum":12,"style":"诅咒术式","summary":"命中后施加灵魂印记。印记期间目标受到持续幽冥伤害，目标死亡时返还少量资源。","trigger":"权柄生效时（群体）","roll":"自动生效；控制/反制类另做 d20 属性对抗（上限+2/+4）","duration":"施法者存活期间","visualId":"element.冥冥"},{"effectId":"element.冥冥冥.3","name":"九幽沉魂","tier":"1.2.3","tierIndex":3,"levelSum":18,"style":"诅咒术式","summary":"灵魂印记转化为沉魂层。沉魂层降低抵抗，达到阈值后延迟目标一次行动。","trigger":"权柄生效时（群体）","roll":"自动生效；控制/反制类另做 d20 属性对抗（上限+2/+4）","duration":"施法者存活期间","visualId":"element.冥冥冥"},{"effectId":"element.冥冥冥冥.4","name":"九幽领域","tier":"1.2.3.4","tierIndex":4,"levelSum":24,"style":"诅咒续航","summary":"敌方负面状态不会立即消失，结束时转化为一次灵魂回响","trigger":"权柄生效时（群体）","roll":"自动生效；控制/反制类另做 d20 属性对抗（上限+2/+4）","duration":"施法者存活期间","visualId":"element.冥冥冥冥"},{"effectId":"element.冥冥冥冥冥.5","name":"轮回法则","tier":"1.2.3.4.5","tierIndex":5,"levelSum":30,"style":"诅咒续航","summary":"敌方负面状态结束时生成灵魂回响，回响降低目标抵抗或返还施法者资源。","trigger":"权柄生效时（群体）","roll":"自动生效；控制/反制类另做 d20 属性对抗（上限+2/+4）","duration":"施法者存活期间","visualId":"element.冥冥冥冥冥"},{"effectId":"element.冥冥冥冥冥冥.6","name":"无光权柄","tier":"1.2.3.4.5.6","tierIndex":6,"levelSum":36,"style":"诅咒续航","summary":"灵魂印记、沉魂和幻惑可以共享持续时间，敌方死亡时负面状态向附近目标转移。","trigger":"权柄生效时（群体）","roll":"自动生效；控制/反制类另做 d20 属性对抗（上限+2/+4）","duration":"施法者存活期间","visualId":"element.冥冥冥冥冥冥"}]}},{"title":"燎原·裂空终权","quality":"神话","effect":{"type":"ResolvedEffect","valid":true,"name":"燎原·裂空终权","tier":"1.2.3.4.5.6","style":"近战爆发·机动连击","coreFunction":"伤害","summary":"1.2 蒸焰：命中后产生灼热蒸汽，降低目标治疗效果。；1.2.3 灰潮蚀界：灼烧、冻结积层和灵魂印记互相转化，形成持续侵蚀。；1.2.3.4 炽潮幻界：灼烧、冻结和幻惑按顺序触发；1.2.3.4.5 燎原·裂空天律：灼烧扩散为主，叠加位移残影；形成跨目标传播或反制链。；1.2.3.4.5.6 燎原·裂空终权：灼烧扩散为主，叠加位移残影；形成全场循环，并在满足条件时触发终结效果。","levelSum":34,"slotCount":6,"elements":[{"key":"火","level":6},{"key":"水","level":6},{"key":"冥","level":5},{"key":"风","level":6},{"key":"土","level":5},{"key":"火","level":6}],"rank":null,"visualId":"element.火火风土水冥","effectChain":[{"effectId":"element.火水.2","name":"蒸焰","tier":"1.2","tierIndex":2,"levelSum":12,"style":"元素爆发","summary":"命中后产生灼热蒸汽，降低目标治疗效果。","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":2,"visualId":"element.火水"},{"effectId":"element.火水冥.3","name":"灰潮蚀界","tier":"1.2.3","tierIndex":3,"levelSum":17,"style":"远程诅咒","summary":"灼烧、冻结积层和灵魂印记互相转化，形成持续侵蚀。","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":2,"visualId":"element.火水冥"},{"effectId":"element.火风水冥.4","name":"炽潮幻界","tier":"1.2.3.4","tierIndex":4,"levelSum":23,"style":"近战爆发·机动连击","summary":"灼烧、冻结和幻惑按顺序触发","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":2,"visualId":"element.火风水冥"},{"effectId":"element.火风土水冥.5","name":"燎原·裂空天律","tier":"1.2.3.4.5","tierIndex":5,"levelSum":28,"style":"近战爆发·机动连击","summary":"灼烧扩散为主，叠加位移残影；形成跨目标传播或反制链。","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":3,"visualId":"element.火风土水冥"},{"effectId":"element.火火风土水冥.6","name":"燎原·裂空终权","tier":"1.2.3.4.5.6","tierIndex":6,"levelSum":34,"style":"近战爆发·机动连击","summary":"灼烧扩散为主，叠加位移残影；形成全场循环，并在满足条件时触发终结效果。","trigger":"基础命中后","roll":"共用命中 d20：d20+命中+修正-闪避-修正","duration":3,"visualId":"element.火火风土水冥"}]}}];
+const NOTE_PREFIX="素材元素核 → 矢量元素图标";
+const ROMAN=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
+const $=s=>document.querySelector(s);
+let active=0,expanded=false;
+const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+// 卡牌尺寸自适应：保证卡牌矩形不压住任何一枚章纹（内圈元素节点 + 外圈效果章纹）。
+// 星纹以 min(stageW, stageH) 为边长居中绘制，u 为每 SVG 单位的像素数；二分求最大可行卡宽。
+function fitStage(){
+ const stage=$('#stage'); if(!stage) return;
+ const sr=stage.getBoundingClientRect(); if(!sr.width||!sr.height) return;
+ const sq=Math.min(sr.width,sr.height), u=sq/108;
+ const ring=stage.querySelector('.vr-fxring');
+ const n=stage.querySelectorAll('.vr-node').length||1;
+ const fxN=ring?Number(ring.dataset.n)||0:0, base=ring?Number(ring.dataset.base)||0:0;
+ const pts=[];
+ for(let i=0;i<n;i++){
+  const a=(i*360/n)*Math.PI/180;
+  pts.push({x:FX_NODE_R*u*Math.cos(a), y:FX_NODE_R*u*Math.sin(a), r:8.7*u});
+ }
+ for(let i=0;i<fxN;i++){
+  const a=(base+i*360/fxN)*Math.PI/180;
+  pts.push({x:FX_R*u*Math.sin(a), y:-FX_R*u*Math.cos(a), r:FX_MED*u});
+ }
+ const pad=Math.max(4,u*1.2);
+ const fits=w=>{
+  const hw=w/2, hh=w/0.65/2;
+  return pts.every(p=>{
+   const dx=Math.max(Math.abs(p.x)-hw,0), dy=Math.max(Math.abs(p.y)-hh,0);
+   return Math.hypot(dx,dy)>=p.r+pad;
+  });
+ };
+ const lo=sr.width<=850?124:132;
+ let hi=Math.max(lo, Math.min(280, window.innerWidth*0.24));
+ if(!fits(lo)){ stage.style.setProperty('--cw',lo+'px'); return; }
+ let a=lo,b=hi;
+ for(let k=0;k<20;k++){ const m=(a+b)/2; if(fits(m)) a=m; else b=m; }
+ stage.style.setProperty('--cw',Math.floor(a)+'px');
+}
+function render(){
+ const item=DATA[active],d=item.effect;
+ const rs=runes({name:item.title,resolvedEffect:d,elements:d.elements});
+ const rune=rs[0]?.color||'#f2cf81';
+ document.documentElement.style.setProperty('--rune',rune);
+ const stage=$('#stage');
+ stage.innerHTML=mandala(rs, fxFor(item.title, d))+'<div id="card" data-n="'+rs.length+'" style="--rune:'+rune+'"><small>◇　A R C A N A　◇</small>'+crest(rs)+'<h2'+(String(item.title).length>6?' class="long"':'')+'>'+esc(item.title)+'</h2><div class="vr-strip" data-n="'+rs.length+'">'+strip(rs)+'</div><small class="vr-insc">'+esc(inscription(rs))+'</small></div>';
+ stage.classList.toggle('expanded',expanded);
+ stage.classList.toggle('many',rs.length>=5);
+ fitStage();
+ const chain=Array.isArray(d.effectChain)?d.effectChain:[];
+ $('#summary').textContent=rs.length+' 枚元素　·　最高 '+ROMAN[Math.max(...rs.map(r=>r.lv),0)]+' 级　·　'+item.quality+(d.rank?' · '+d.rank:'');
+ $('#slots').innerHTML='<div class="slot-line">'+rs.map(r=>'<span style="color:'+r.color+'">'+esc(r.name)+' '+ROMAN[r.lv]+'</span>').join('<i>·</i>')+'</div>'+chain.map((e,i)=>'<div class="chain-item"><div class="chain-head"><b>'+(i+1)+'</b><span>'+esc(e.name)+'</span><em>'+esc(e.tier)+' · '+e.levelSum+' 级</em></div><p>'+esc(e.summary)+'</p><small>'+esc(e.trigger||'')+(e.roll?' · '+esc(e.roll):'')+'</small></div>').join('');
+ $('#note').innerHTML='<span>'+esc(NOTE_PREFIX)+'</span><br>'+rs.length+' 枚元素 · '+chain.length+' 段效果链 · '+esc(d.style||'')+(d.rank?' · '+esc(d.rank):'');
+ stage.querySelector('#card').onclick=ev=>{ev.stopPropagation();expanded=!expanded;stage.classList.toggle('expanded',expanded)};
+}
+function cast(){
+ expanded=true;render();
+ const stage=$('#stage');stage.classList.add('expanded','cast');
+ const rows=[...document.querySelectorAll('#slots .chain-item')];
+ rows.forEach(r=>{r.style.opacity='.35';r.style.transition='opacity .18s'});
+ rows.forEach((r,i)=>setTimeout(()=>{rows.forEach(x=>x.style.opacity='.35');r.style.opacity='1'},140+i*280));
+ setTimeout(()=>{rows.forEach(r=>r.style.opacity='1');stage.classList.remove('cast')},140+rows.length*280+950);
+}
+$('#stars').innerHTML=Array.from({length:110},(_,i)=>'<i style="left:'+(i*61.8%100)+'%;top:'+(i*i*3.17%100)+'%;animation-delay:-'+(i%8)+'s"></i>').join('');
+for(const [i,item] of DATA.entries()){
+ const b=document.createElement('button');b.textContent=item.title;b.onclick=()=>{active=i;expanded=false;document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');render()};$('nav').append(b);
+}
+$('#play').onclick=cast;
+$('#stage').onclick=()=>{expanded=!expanded;$('#stage').classList.toggle('expanded',expanded)};
+addEventListener('resize',()=>requestAnimationFrame(fitStage));
+const initial=Math.min(DATA.length-1,Math.max(0,(Number((location.hash||'').replace('#',''))||1)-1));
+document.querySelectorAll('nav button')[initial].click();
+
+</script></html>

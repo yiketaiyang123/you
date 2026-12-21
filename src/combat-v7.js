@@ -16,12 +16,13 @@
  * 边界：纯计算，不碰 DOM / MVU / AI。结果通过 events + lines 返回。
  */
 
+import { realmRules } from './realm_rules.js';
 import { LEXICON, LEXICON_BY_ID, resolveLexRef, valueAt, usableAt } from './lexicon_data.js';
 import {
     TIER_COEF as CORE_TIER_COEF, poolsFor, attrReduceRate, armorReduceRate,
 } from './core_numbers.js';
 import { resolveElements, cardElementInfo } from './element_resolver.js';
-import { ELEMENT_BY_KEY, ELEMENT_TO_ATTRIBUTE } from './element_data.js';
+import { ELEMENT_BY_KEY, ELEMENT_TO_ATTRIBUTE, RARITY_SLOTS } from './element_data.js';
 import { normalizeCoreFunction } from './element_effects.js';
 import { resolvedError } from './resolved_effect.js';
 
@@ -160,8 +161,55 @@ function prepareSkill(skill) {
 
 /* ============================ 元素效果接入 ============================ */
 
+// 基础词条仅使用自己的等级，不占元素槽。旧卡未声明时沿用原效果。
+export const ACTION_VALUES = {
+    预攻:[8,12,16,22,30,40], 援护:[10,15,20,30,40,50],
+    治疗:[5,8,12,16,21,28], 迅捷:[2,4,6,8,11,14], 招架:[12,18,25,32,40,50],
+};
+export function actionAffix(c) {
+    let input = c.basicAffix ?? c.baseAffix ?? c['基础词条'] ?? c.fields?.['基础词条'];
+    if (input == null) {
+        for (const text of [c.effectText,c['效果'],c.fields?.['效果'],c.raw,c.desc]) {
+            const lines=String(text||'').match(/基础词条[ \t]*[:：][^\r\n]*/g);
+            if(!lines)continue;
+            if(lines.length!==1)return {error:'动作技能只能有一条基础词条'};
+            input=lines[0].replace(/^基础词条[ \t]*[:：]/,'').trim();
+            break;
+        }
+    }
+    if(input==null)return null;
+    const m = typeof input === 'object' ? [null,input.lv??input.level,input.name] :
+        String(input).trim().match(/^[［【\[]?\s*([ⅠⅡⅢⅣⅤⅥ1-6])\s*(预攻|援护|治疗|迅捷|招架)\s*[］】\]]?$/);
+    const lv = Number(m?.[1]) || ' ⅠⅡⅢⅣⅤⅥ'.indexOf(String(m?.[1]));
+    const name=m?.[2], value=ACTION_VALUES[name]?.[lv-1];
+    return value ? {name,lv,value} : {error:'基础词条须为一条Ⅰ至Ⅵ级动作词条'};
+}
+function useAffix(st, f, card, targets) {
+    const a=card.basicAffix;
+    if(!a)return;
+    const {name,lv,value}=a;
+    const recipients=['援护','治疗'].includes(name)?targets:[f];
+    for(const t of recipients){
+        const s={id:'action-'+name,sign:'pos',lv,name,turns:2};
+        let healed=0;
+        if(name==='治疗'){
+            healed=applyHp(st, t,Math.round(t.hp.max*value/100*(1-healReduceOf(st, t))));
+            statHeal(st,t,healed);
+        }else{
+            if(name==='援护') Object.assign(s,{id:'cover-from:'+f.id,coverFrom:f.id,coverPct:value});
+            if(name==='预攻') s.preAttack=value;
+            if(name==='迅捷') s.mods={init:value};
+            if(name==='招架') s.parry=value;
+            addStatus(t,s);
+        }
+        pushLine(st,f.name+' · '+name+' → '+t.name+' '+(name==='治疗'?'+'+healed:name==='迅捷'?'先攻 +'+value:value+'%'));
+        pushEvent(st,{kind:'action-affix',actorId:f.id,targetId:t.id,name,level:lv,skill:card.name,amount:value,heal:healed,value:healed});
+    }
+}
+
 function inferCardKind(c) {
     if (!c) return 'atk';
+    if(!c.kind && actionAffix(c))return 'act';
     return c.kind || (num(c.power) > 0 ? 'atk'
         : c.heal > 0 ? 'heal'
             : c.slotCost === 'action' ? 'act' : 'atk');
@@ -218,7 +266,7 @@ export function resolveSpecToEffect(c, owner, elements, carrierOverride) {
     const carrier = carrierOverride || cardCarrierOf(c, kind);
     const coreFunction = coreFunctionOfSpec(c, kind);
     const targetMode = normalizeTarget(c);
-    const q = String(c.quality || c.q || '').trim();
+    const q = String(c.quality || c.q || c.rarity || '').trim();
     const attribute = c.attribute || c.associatedAttribute
         || (c.attr ? ATTR_CN[attrKey(c.attr)] : undefined);
     try {
@@ -239,8 +287,14 @@ export function resolveSpecToEffect(c, owner, elements, carrierOverride) {
     }
 }
 
+function exceedsQuality(spec){
+    const limit=RARITY_SLOTS[String(spec.quality||spec.q||spec.rarity||'').trim()];
+    if(!limit)return false;
+    return [spec.resolvedEffect?.elements,cardElementInfo(spec).elements].some(list=>Array.isArray(list)&&list.some(e=>e.level>limit));
+}
 function attachResolvedSpec(spec, owner, carrierOverride) {
     if (!spec || typeof spec !== 'object') return spec;
+    if(exceedsQuality(spec))return {...spec,resolvedEffect:resolvedError('元素等级超过品质上限')};
     if (spec.resolvedEffect) return spec;
     const info = cardElementInfo(spec);
     if (!info.has) return spec;
@@ -431,7 +485,7 @@ const TARGET_MAP = [
 export function normalizeTarget(spec = {}) {
     const raw = String(spec.target || spec.targetMode || '').trim();
     const en = {
-        self: 'self', ally: 'ally', allAllies: 'allAllies', enemy: 'enemy',
+        self: 'self', ally: 'ally', twoAllies: 'twoAllies', allAllies: 'allAllies', enemy: 'enemy',
         allEnemies: 'allEnemies', twoEnemies: 'twoEnemies', threeEnemies: 'threeEnemies',
         environment: 'environment',
     };
@@ -442,6 +496,8 @@ export function normalizeTarget(spec = {}) {
     if (spec.aoe) return /友|ally/i.test(raw) ? 'allAllies' : 'allEnemies';
     for (const [re, mode] of TARGET_MAP) if (re.test(raw)) return mode;
     if (spec.self) return 'self';
+    // 旧存档中未指定施用对象的自用药水，不能推断成指向队友的治疗牌。
+    if (!raw && spec.item && (spec.kind === 'heal' || spec.heal > 0)) return 'self';
     if (spec.kind === 'defend' || spec.kind === 'flee') return 'self';
     if (spec.kind === 'heal' || spec.heal > 0) return 'ally';
     return 'enemy';
@@ -503,6 +559,7 @@ function normalizeCard(input, owner) {
     const costSp = Number(c.sp != null ? c.sp : (costRaw && typeof costRaw === 'object' ? costRaw.sp : 0)) || 0;
     const elementInfo = cardElementInfo(c);
     let resolvedEffect = c.resolvedEffect || null;
+    if(exceedsQuality(c)) resolvedEffect=resolvedError('元素等级超过品质上限');
     if (!resolvedEffect && elementInfo.has) {
         resolvedEffect = elementInfo.elements
             ? resolveSpecToEffect(c, owner, elementInfo.elements)
@@ -515,6 +572,7 @@ function normalizeCard(input, owner) {
         ...c,
         name,
         kind,
+        basicAffix: actionAffix(c),
         speed: c.speed || c.costSlot || (kind === 'atk' ? 'attack' : 'action'),
         power: num(c.power || (c.base && c.base.power)),
         absoluteDamage: Math.max(0, num(c.absoluteDamage)),
@@ -758,38 +816,42 @@ function removeStatus(unit, id) {
 }
 function tickStatus(st, unit) {
     if (!unit || !unit.alive) return;
+    if(unit.soulDue<=st.round){kill(unit);realms.onDeath(st,unit);pushLine(st,unit.name+'魂影消散');return}
+    let dotLoss=0;
     const dotLines = [];
     const before = unit.hp.cur;
     unit.status.slice().forEach(s => {
         if (!s) return;
         if (s.dotPct > 0) {
             const dmg = Math.max(1, Math.round(unit.hp.max * s.dotPct / 100));
-            applyHp(unit, -dmg);
+            dotLoss-=applyHp(st, unit, -dmg);
             dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
         }
         if (s.dotFlat > 0) {
             const dmg = Math.max(1, Math.round(num(s.dotFlat)));
-            applyHp(unit, -dmg);
+            dotLoss-=applyHp(st, unit, -dmg);
             dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
         }
         if (s.healPct > 0) {
-            const heal = Math.max(1, Math.round(unit.hp.max * s.healPct / 100 * (1 - healReduceOf(unit))));
-            applyHp(unit, heal);
+            const heal = Math.max(1, Math.round(unit.hp.max * s.healPct / 100 * (1 - healReduceOf(st, unit))));
+            applyHp(st, unit, heal);
         }
         if (s.shieldPct > 0) {
             applyShield(unit, unit.hp.max * s.shieldPct / 100);
         }
-        if (s.regen > 0) applyHp(unit, Math.max(1, Math.round(s.regen * (1 - healReduceOf(unit)))));
+        if (s.regen > 0) applyHp(st, unit, Math.max(1, Math.round(s.regen * (1 - healReduceOf(st, unit)))));
         // 格挡/偏斜是「按次」消耗，由受击时扣；不要被回合开始提前扣掉。
         // 光环状态两者都不扣：只认载体（§7.10 第 1 条）。
-        if (!s.perHit && !s.aura && !s.permanent) s.turns = Math.max(0, num(s.turns) - 1);
+        if (!s.stunActions && !s.perHit && !s.aura && !s.permanent) s.turns = Math.max(0, num(s.turns) - 1);
     });
+    const expired=unit.status.filter(s=>!s.aura&&!s.permanent&&s.turns<=0);
     unit.status = unit.status.filter(s => s.aura || s.permanent || s.turns > 0);
     if (unit.status.some(s => s.id === 'shield')) {
         // 护盾状态到期时清空护盾池
     } else if (!lexRefs(unit).some(x => x.entry.hook === 'shield')) {
         unit.shield = 0;
     }
+    realms.expiry(st,unit,expired,dotLoss);
     if (dotLines.length) dotLines.forEach(l => pushLine(st, l));
     if (unit.hp.cur !== before && unit.hp.cur <= 0) kill(unit);
 }
@@ -923,9 +985,9 @@ function statusThornsPct(unit) {
 function statusCounterDmg(unit) {
     return (unit && unit.status || []).reduce((a, s) => a + (s && !s.lexId ? num(s.counterDmg) : 0), 0);
 }
-function healReduceOf(unit) {
+function healReduceOf(st, unit) {
     const pct = (unit && unit.status || []).reduce((a, s) => a + num(s && s.healReducePct), 0);
-    return clamp(pct, 0, 90) / 100;
+    return 1-(1-clamp(pct,0,90)/100)*realms.healFactor(st,unit);
 }
 
 /** 把武器/防具/饰品/被动技能的元素组合编译成持有者的常驻效果与触发器。 */
@@ -979,6 +1041,23 @@ export function compileElementPassives(f) {
     return f;
 }
 
+// Configure the learned copy. Never mutate the template or another fighter's card.
+export function chooseRealm(st,owner,skill,choices){
+    if(!owner||!allFighters(st).includes(owner)||st.over||owner.uses[skill])return false;
+    const index=owner.skills.findIndex(c=>c.name===skill);
+    const card=owner.skills[index],domain=card?.resolvedEffect?.domain;
+    if(!domain?.eligible)return false;
+    const updated={...card};
+    for(const [level,options] of Object.entries(domain.options)){
+        if(!options.some(o=>o.name===choices[level]))return false;
+        updated[level+'Option']=choices[level];
+    }
+    const result=resolveCardEffect(updated,owner);
+    if(!result?.valid)return false;
+    owner.skills[index]={...updated,resolvedEffect:result,realmChosen:true};
+    return true;
+}
+
 export function elementDomainSpecOf(card) {
     if (!card || !card.resolvedEffect) return null;
     const d = card.resolvedEffect.domain;
@@ -991,9 +1070,10 @@ function elementDomainAuraId(owner, spec) {
 
 function dealElementDamage(st, actor, target, amount, meta = {}) {
     if (!st || !target || !target.alive || !(num(amount) > 0)) return 0;
-    const base = Math.max(1, Math.round(num(amount)));
+    const base = realms.mitigate(st,target,Math.max(1,Math.round(num(amount))));
     const absorbed = absorbShield(target, base, 0);
-    const real = applyHp(target, -(base - absorbed));
+    if(absorbed)realms.broken(st,target,actor,absorbed);
+    const real = applyHp(st, target, -(base - absorbed));
     const dealt = Math.max(0, -real);
     if (actor) statDamage(st, actor, target, dealt);
     const label = meta.name || meta.effectName || '元素效果';
@@ -1002,7 +1082,7 @@ function dealElementDamage(st, actor, target, amount, meta = {}) {
         kind: 'element-damage', actorId: actor ? actor.id : '', actor: actor ? actor.name : '',
         targetId: target.id, target: target.name, skill: meta.skill || '', effectId: meta.effectId || '',
         name: label, tier: meta.tier || '', tierIndex: meta.tierIndex || 0, style: meta.style || '',
-        value: -dealt, absorbed, source: meta.source || '',
+        value: -dealt, absorbed, source: meta.source || '', fromId:meta.fromId,hop:meta.hop,
     });
     return dealt;
 }
@@ -1010,7 +1090,7 @@ function dealElementDamage(st, actor, target, amount, meta = {}) {
 function elementContest(st, actor, target, op, meta = {}) {
     const casterKey = attrKeyOfAttribute(meta.attribute);
     const resistKey = attrKey(op.resistAttr || 'con');
-    const bonus = num(meta.contestBonus, 0);
+    const bonus = num(meta.contestBonus, 0) - (op.id==='elem-stagger'&&realms.active(st,target,'土').some(a=>realms.has(a,'不动'))?4:0);
     const salt = ['element', meta.effectId || '', meta.opId || op.id || op.name || '', actor.id, target.id, st.round, st.beat].join(':');
     const mine = rngFor(st, 'element-contest:' + salt).d20() + finalAttr(actor, casterKey) + bonus;
     const theirs = rngFor(st, 'element-resist:' + salt).d20() + finalAttr(target, resistKey) + num(statMods(target).resist);
@@ -1060,7 +1140,14 @@ function applyElementStatusFromOp(st, actor, victim, op, meta = {}) {
         }
         base.stacks = 1;
     }
+    const oldBurn=base.id==='elem-burn'&&victim.status.find(s=>s.id===base.id);
+    const layers=oldBurn?.stacks??(oldBurn?1:0);
     status = addStatus(victim, base);
+    if(base.id==='elem-burn'&&realms.active(st,victim,'火',true).some(realms.law)){
+        status.stacks=Math.min(3,layers+1);
+        status.burnUnit=Math.max(status.burnUnit||0,base.dotFlat||0);
+        status.dotFlat=status.burnUnit*status.stacks;
+    }
     pushLine(st, `${victim.name}${base.sign === 'neg' ? '被施加' : '获得'}【${base.name}】${base.turns}回合`);
     pushEvent(st, {
         kind: 'element-status', actorId: actor ? actor.id : '', actor: actor ? actor.name : '',
@@ -1137,9 +1224,9 @@ function applyElementOp(st, actor, target, op, meta = {}) {
         }
         case 'heal': {
             if (!victim) return;
-            const raw = Math.round(num(op.amount) * (1 - healReduceOf(victim)));
+            const raw = Math.round(num(op.amount) * (1 - healReduceOf(st, victim)));
             const cap = Math.round(victim.hp.max * clamp(num(op.capPct, 100), 0, 100) / 100);
-            const real = Math.max(0, applyHp(victim, Math.min(raw, cap)));
+            const real = Math.max(0, applyHp(st, victim, Math.min(raw, cap)));
             statHeal(st, victim, real);
             pushLine(st, `${victim.name}受到【${op.name || '元素治疗'}】回复 ${real} 点生命`);
             pushEvent(st, { kind: 'element-heal', actorId: actor.id, targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '元素治疗', value: real });
@@ -1159,7 +1246,7 @@ function applyElementOp(st, actor, target, op, meta = {}) {
         case 'cleanse': {
             if (!victim) return;
             const n = Math.max(1, Math.round(num(op.count, 1)));
-            const negs = (victim.status || []).filter(s => s && s.sign === 'neg' && !s.aura && !s.permanent && !s.elementDomain);
+            const negs = (victim.status || []).filter(s => s && s.sign === 'neg' && !s.aura && !s.permanent && !s.elementDomain && realms.cleanse(st,victim,s));
             const removed = negs.slice(0, n);
             const ids = new Set(removed);
             victim.status = victim.status.filter(s => !ids.has(s));
@@ -1206,9 +1293,15 @@ function applyElementOp(st, actor, target, op, meta = {}) {
         }
         case 'bounce': {
             if (!victim) return;
-            const foes = sideOf(st, actor.side === 'ally' ? 'enemy' : 'ally', true)
-                .filter(f => f !== victim && f !== actor).slice(0, Math.max(1, num(op.maxTargets, 2)));
-            foes.forEach(f => dealElementDamage(st, actor, f, op.amount, { ...meta, name: op.name || '弹射', source: 'bounce' }));
+            const order=sideOf(st,victim.side,true).sort((a,b)=>a.pos-b.pos);
+            let at=order.indexOf(victim);
+            const direction=at+1<order.length?1:-1;
+            for(let hop=1;at>=0&&hop<=Math.min(2,op.maxTargets??2);hop++){
+                const prev=order[at], next=order[at+=direction];
+                if(!next?.alive)break;
+                dealElementDamage(st,actor,next,Math.max(1,Math.round(op.amount*.8**(hop-1))),
+                    {...meta,name:'弹射',source:'bounce',fromId:prev.id,hop});
+            }
             return;
         }
         case 'zone':
@@ -1228,6 +1321,8 @@ function runElementChain(st, actor, target, card, opts = {}) {
     let direct = 0;
     for (const entry of eff.effectChain) {
         if (!entry) continue;
+        pushEvent(st,{kind:'prefix-start',actorId:actor.id,targetId:target?.id,skill:card.name,effectId:entry.effectId,
+            tier:entry.tier,name:entry.name,tierIndex:entry.tierIndex,elements:entry.elements});
         const meta = {
             card, entry, effectId: entry.effectId, name: entry.name, tier: entry.tier,
             tierIndex: entry.tierIndex, style: entry.style, levelSum: entry.levelSum,
@@ -1251,6 +1346,7 @@ function runElementChain(st, actor, target, card, opts = {}) {
                 if (opts.once.has(sk)) continue;
                 opts.once.add(sk);
             }
+            if(target&&!target.alive)break;
             applyElementOp(st, actor, target, op, { ...meta, opId: op.id, opIndex: i });
         }
         pushLine(st, `${actor.name}触发元素组合【${entry.tier} ${entry.name}】`);
@@ -1331,71 +1427,9 @@ function applyElementDomain(st, owner, card, spec, opts = {}) {
     return aura;
 }
 
-/** 每回合开始结算元素领域改写的基础战斗规则。 */
-function applyElementDomainRules(st) {
-    if (!st || !Array.isArray(st.auras) || !st.auras.length) return;
-    st.auras.filter(a => a.elementDomain && Array.isArray(a.ruleMods)).forEach(aura => {
-        if (aura._lastRuleRound === st.round) return;
-        aura._lastRuleRound = st.round;
-        const owner = findFighter(st, aura.ownerId);
-        if (!owner || !owner.alive) return;
-        const base = aura.ruleMods.find(r => r.source === 'domain') || aura.ruleMods[0] || {};
-        const flag = base.flag;
-        const power = Math.max(1, num(base.power, num(aura.rulePower, 1)));
-        const foes = sideOf(st, owner.side === 'ally' ? 'enemy' : 'ally', true);
-        const allies = sideOf(st, owner.side, true);
-        if (flag === 'chillOnAction') {
-            foes.forEach(foe => {
-                applyElementStatusFromOp(st, owner, foe, {
-                    op: 'status', id: 'elem-chill', name: '寒意', element: '水', sign: 'neg', chill: true,
-                    turns: 2, mods: { init: -1, eva: -1 }, when: 'now',
-                }, { effectId: aura.auraId, name: aura.name, tier: '', attribute: '智力', domainAuraId: aura.auraId });
-                const chill = (foe.status || []).find(s => s && s.id === 'elem-chill');
-                if (chill && num(chill.stacks, 1) >= 2) {
-                    const c = elementContest(st, owner, foe, { name: '寒意冻结', resistAttr: 'con' }, { effectId: aura.auraId, name: aura.name, attribute: '智力', contestBonus: 0 });
-                    if (c.pass) {
-                        chill.stacks = 0;
-                        applyElementStatusFromOp(st, owner, foe, {
-                            op: 'status', id: 'elem-freeze', name: '冻结', sign: 'neg', actions: 1, turns: 2, when: 'now',
-                        }, { effectId: aura.auraId, name: aura.name, tier: '', attribute: '智力', domainAuraId: aura.auraId });
-                    }
-                }
-            });
-            pushLine(st, `${aura.name}：敌方行动积累寒意`);
-        } else if (flag === 'burnSpread') {
-            const source = foes.find(f => (f.status || []).some(s => s && s.id === 'elem-burn'));
-            if (source) {
-                const src = source.status.find(s => s && s.id === 'elem-burn');
-                const target = foes.find(f => f !== source && !(f.status || []).some(s => s && s.id === 'elem-burn'));
-                if (src && target) {
-                    applyElementStatusFromOp(st, owner, target, {
-                        op: 'dot', id: 'elem-burn', name: '灼烧', element: '火', sign: 'neg',
-                        dotFlat: Math.max(1, Math.round(num(src.dotFlat, 1) / 2)), turns: 2, when: 'now',
-                    }, { effectId: aura.auraId, name: '灼烧传播', attribute: '力量', domainAuraId: aura.auraId });
-                    pushLine(st, `${aura.name}：灼烧向相邻目标传播`);
-                }
-            }
-        } else if (flag === 'rockArmor') {
-            const amt = Math.max(1, Math.round(power * 0.10));
-            allies.forEach(ally => applyShield(ally, amt, 2, { name: '岩甲', auraId: aura.auraId }));
-            pushLine(st, `${aura.name}：友方获得 ${amt} 点岩甲`);
-        } else if (flag === 'windMomentum') {
-            allies.forEach(ally => addStatus(ally, {
-                id: 'elem-windmark', name: '风势', sign: 'pos', turns: 2, t: 2,
-                mods: { hit: 1, eva: 1 }, lv: 1, auraId: aura.auraId, elementDomain: true,
-            }));
-            pushLine(st, `${aura.name}：友方获得风势`);
-        } else if (flag === 'soulEcho') {
-            foes.forEach(foe => {
-                const n = (foe.status || []).filter(s => s && (s.sign === 'neg' || s.id === 'elem-curse' || s.id === 'elem-burn' || s.id === 'elem-chill')).length;
-                if (!n) return;
-                const dmg = Math.max(1, Math.round(power * 0.05 * n));
-                dealElementDamage(st, owner, foe, dmg, { effectId: aura.auraId, name: '灵魂回响', tier: '', style: '' });
-            });
-            pushLine(st, `${aura.name}：负面状态转为灵魂回响`);
-        }
-    });
-}
+const realms=realmRules({find:findFighter,side:sideOf,near:adjacentAllies,damage:dealElementDamage,
+    shield:applyShield,hp:applyHp,status:addStatus,contest:elementContest,line:pushLine,event:pushEvent});
+function applyElementDomainRules(st){realms.roundStart(st)}
 
 /** 每回合开始触发仍存活的元素区域（动作技能布置的区域）。 */
 function tickElementZones(st) {
@@ -1426,6 +1460,7 @@ function tickElementZones(st) {
 /** 回合开始时消耗一次冻结，当前单位本回合两个槽全部视为已用。 */
 function consumeFreezeOnActivation(st, f) {
     if (!f || !f.alive) return;
+    realms.start(st,f);
     const s = (f.status || []).find(x => x && num(x.stunActions) > 0);
     if (!s) return;
     s.stunActions = num(s.stunActions) - 1;
@@ -1558,6 +1593,13 @@ export function canUseSlot(st, unit, slot) {
 /** 牌本身能不能用（资源 / 冷却 / 次数），与「是不是当前行动者」无关。算敌方意图时要用。 */
 function cardPlayable(st, unit, card) {
     if (!unit || !card) return { ok: false, reason: '无牌' };
+    const a=card.basicAffix;
+    if(a){
+        if(a.error)return {ok:false,reason:a.error};
+        if(cardSlot(card)!=='action'||card.item||card.passive)return {ok:false,reason:'仅动作技能可用基础词条'};
+        if(a.name==='援护'&&card.targetMode!=='ally')return {ok:false,reason:'援护只能指定相邻友方'};
+        if(a.name==='治疗'&&!['self','ally','twoAllies','allAllies'].includes(card.targetMode))return {ok:false,reason:'治疗目标须为自身或友方'};
+    }
     // 声明了元素但解析失败的卡不能按普通攻击放行（可解释性硬规则）。
     if (card.hasElementData || card.elements) {
         if (!card.resolvedEffect || card.resolvedEffect.valid === false) {
@@ -1572,21 +1614,39 @@ function cardPlayable(st, unit, card) {
     return { ok: true };
 }
 
-function cardUsable(st, unit, card) {
+export function cardUsable(st, unit, card) {
     const playable = cardPlayable(st, unit, card);
     if (!playable.ok) return playable;
     if (!canUseSlot(st, unit, cardSlot(card))) return { ok: false, reason: '本回合该槽已用' };
     return { ok: true };
 }
 
-function legalTargets(st, actor, card) {
+// 阵亡后按当前存活站序补位，首尾不相接。与前排射程、镜头可见性无关。
+export function adjacentAllies(st, actor) {
+    if (!actor?.alive) return [];
+    const line = sideOf(st, actor.side, true).sort((a,b) => a.pos - b.pos);
+    const i = line.findIndex(f => f.id === actor.id);
+    return i < 0 ? [] : [line[i-1], line[i+1]].filter(Boolean);
+}
+export function needsNeighbor(card) {
+    if (normalizeTarget(card) !== 'ally') return false;
+    const basic = card.basicAffix ?? card.baseAffix ?? card['基础词条'];
+    return card.kind === 'heal' || card.heal > 0 || card.base?.heal > 0 ||
+        card.resolvedEffect?.coreFunction === '治疗' || coreFunctionOfSpec(card, card.kind) === '治疗' ||
+        /治疗|援护/.test(basic?.name ?? basic ?? '') ||
+        (card.lex || []).some(x => x.target !== '自身' &&
+            ['heal','cover'].includes((x.entry || LEXICON_BY_ID.get(x.id))?.hook));
+}
+export function legalTargets(st, actor, card) {
     const mode = card.targetMode;
     if (mode === 'self') return [actor];
     if (mode === 'environment') return [];
+    if (needsNeighbor(card)) return adjacentAllies(st, actor);
     const ally = mode === 'ally' || mode === 'allAllies' || mode === 'twoAllies';
     const pool = sideOf(st, ally ? actor.side : (actor.side === 'ally' ? 'enemy' : 'ally'), true)
         .slice().sort((a, b) => a.pos - b.pos);
     if (mode === 'allAllies' || mode === 'allEnemies') return pool;
+    if(mode==='enemy')return realms.optionLock(st,actor,pool.slice(0,FRONT_LIMIT));
     const take = (mode === 'twoEnemies' || mode === 'twoAllies') ? 2 : mode === 'threeEnemies' ? 3 : 1;
     // v7：单体/指向技能的可选池是前 3 名存活，不是只准选第 1 名。
     return pool.slice(0, take === 1 ? FRONT_LIMIT : Math.min(take, FRONT_LIMIT));
@@ -1699,11 +1759,13 @@ function reduceByStatus(target, base) {
 
 /* ============================ 效果 ============================ */
 
-function applyHp(unit, delta) {
+function applyHp(st, unit, delta) {
     if (!unit) return 0;
+    if(!unit.alive)return 0;
+    if(delta<=-unit.hp.cur&&realms.rescue(st,unit))delta=1-unit.hp.cur;
     const before = unit.hp.cur;
     unit.hp.cur = clamp(before + delta, 0, unit.hp.max);
-    if (unit.hp.cur <= 0) kill(unit);
+    if (unit.hp.cur <= 0) { kill(unit); realms.onDeath(st,unit); }
     return unit.hp.cur - before;
 }
 function applyShield(unit, amount, turns = 2, opts = {}) {
@@ -1760,11 +1822,11 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
 }
 function applyDirectEffect(st, actor, target, card, targets, includeSelf = false) {
     let healed = 0, shielded = 0;
-    const healMul = 1 - healReduceOf(target);
+    const healMul = 1 - healReduceOf(st, target);
     if (card.item && card.kind==='heal' && card.mp>0) target.mp.cur = Math.min(target.mp.max, target.mp.cur + Number(card.mp));
     if (card.heal > 0) {
         const amount = Math.round(card.heal * healMul);
-        const real = applyHp(target, amount);
+        const real = applyHp(st, target, amount);
         healed += Math.max(0, real);
     }
     if (card.shield > 0) shielded += applyShield(target, Math.round(card.shield));
@@ -1772,9 +1834,16 @@ function applyDirectEffect(st, actor, target, card, targets, includeSelf = false
         if (ref.target === '自身' && !includeSelf) return;
         if (ref.entry.hook === 'heal') {
             const v = Math.round(target.hp.max * statusValue(ref.entry, ref.lv) / 100 * healMul);
-            healed += Math.max(0, applyHp(target, v));
+            healed += Math.max(0, applyHp(st, target, v));
         } else if (ref.entry.hook === 'shield') {
             shielded += applyShield(target, target.hp.max * statusValue(ref.entry, ref.lv) / 100);
+        } else if (ref.entry.hook === 'cover' && card.targetMode === 'ally' && target !== actor) {
+            // 定向援护绑定施法者，不能让受援者反过来替其他人承伤。
+            const s = statusFromEntry(ref.entry, ref.lv, ref.turns || 2);
+            if (s) {
+                addStatus(target, { ...s, id: 'cover-from:' + actor.id, lexId: null, coverFrom: actor.id });
+                pushLine(st, actor.name + '援护' + target.name);
+            }
         } else if (ref.entry.hook === 'sure_hit') {
             // 作为本次攻击附加，后面命中用
         } else if (['flat_dmg', 'true_dmg', 'armor_pen', 'ignore_shield'].includes(ref.entry.hook)) {
@@ -1790,12 +1859,12 @@ function applyDirectEffect(st, actor, target, card, targets, includeSelf = false
 /* ============================ 攻击 ============================ */
 
 function coverFor(st, target, actor) {
-    const allies = sideOf(st, target.side, true).filter(f => f !== target);
+    const allies = adjacentAllies(st, target);
     let best = null, pct = 0;
     allies.forEach(f => {
         const ref = firstLex(f, 'cover');
-        if (!ref) return;
-        const v = num(valueAt(ref.entry, ref.lv));
+        const directed = target.status.find(s => s.coverFrom === f.id);
+        const v = Math.max(ref ? num(valueAt(ref.entry, ref.lv)) : 0, num(directed?.coverPct));
         if (v > pct) { pct = v; best = f; }
     });
     return best ? { unit: best, pct: clamp(pct, 0, 100) } : null;
@@ -1805,7 +1874,9 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
     // §7.9 ③：每击开始前检查光环载体，失效的当场移除
     checkAuras(st);
     const sure = hasLex(actor, 'sure_hit') || card.lex.some(x => x.entry && x.entry.hook === 'sure_hit');
+    const evaded=realms.prepare(st,actor,target,card,targetCount===1);
     const hv = sure ? { d20: 0, total: 999, grade: { rate: 1, word: '必中' }, atkHit: actor.hit, defEva: 0 } : hitValue(st, actor, target, card);
+    if(!sure&&evaded)hv.grade={rate:0,word:'失手'};
     if (!sure && hv.grade.rate <= 0) {
         statSwing(st, actor, false);
         pushLine(st, `${actor.name}对${target.name}使用${card.name}［d20 ${hv.d20} + 命中 ${hv.atkHit} − 闪避 ${hv.defEva} = ${hv.total}，失手］`);
@@ -1829,6 +1900,13 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
     for (let h = 0; h < card.hits; h++) {
         const d = damageBase(actor, target, card, hv.grade, targetCount);
         let base = d.base;
+        base*=1+num(elementOpts.preAttack)/100;
+        const parry=target.status.find(s=>s.parry);
+        if(parry){
+            base*=1-parry.parry/100;
+            removeStatus(target,parry.id);
+            pushLine(st,target.name+'招架减伤 '+parry.parry+'%');
+        }
         if (h === 0 && chargeBonus > 0) base += chargeBonus;
         // 据守：挡到自己下一次行动前
         if (target.guard > 0) {
@@ -1845,6 +1923,8 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
         // 真实伤害不参与减免、不参与援护，最后单独加
         const trueDmg = lexSum(actor, 'true_dmg') + cardLexSum(card, 'true_dmg');
         base += trueDmg;
+        if((card.dmgType==='灼热'||card.resolvedEffect?.elements?.some(e=>e.key==='火'))&&realms.active(st,actor,'火').some(realms.law))
+            base+=Math.round(base*.05*armorReduceRate(target.def));
         base = Math.max(1, Math.round(base));
         // 援护：同侧有「援护」的友方替目标承担一部分
         const cov = coverFor(st, target, actor);
@@ -1853,7 +1933,7 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
             covered = Math.max(0, Math.round(base * cov.pct / 100));
             base -= covered;
             if (covered > 0) {
-                applyHp(cov.unit, -covered);
+                applyHp(st, cov.unit, -covered);
                 statDamage(st, actor, cov.unit, covered);
                 pushLine(st, `${cov.unit.name}［援护］替${target.name}承担 ${covered} 点`);
                 pushEvent(st, {
@@ -1863,8 +1943,10 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
             }
         }
         const ignore = lexSum(actor, 'ignore_shield') + cardLexSum(card, 'ignore_shield');
+        base=realms.mitigate(st,target,base);
         const absorbed = absorbShield(target, base, ignore);
-        let real = applyHp(target, -(base - absorbed));
+        if(absorbed)realms.broken(st,target,actor,absorbed);
+        let real = applyHp(st, target, -(base - absorbed));
         totalDealt += Math.max(0, -real);
         statDamage(st, actor, target, Math.abs(real));
         last = { base, absorbed, real, d, red, trueDmg, covered };
@@ -1882,7 +1964,7 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
         const thornsPct = lexSum(target, 'thorns') + statusThornsPct(target);
         if (thornsPct > 0) {
             const back = Math.max(1, Math.round(base * thornsPct / 100));
-            applyHp(actor, -back);
+            applyHp(st, actor, -back);
             statDamage(st, target, actor, back);
             pushLine(st, `${target.name}［反震］${actor.name}受到−${back}点`);
             pushEvent(st, { kind: 'thorns', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name, skill: '反震', value: -back });
@@ -1903,7 +1985,7 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
     if ((counter || statusCounter > 0) && target.alive) {
         const dmg = (counter ? num(valueAt(counter.entry, counter.lv)) : 0) + statusCounter;
         if (dmg > 0) {
-            applyHp(actor, -dmg);
+            applyHp(st, actor, -dmg);
             statDamage(st, target, actor, dmg);
             pushLine(st, `${target.name}［反击］${actor.name}受到−${dmg}点`);
             pushEvent(st, { kind: 'counter', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name, skill: '反击', value: -dmg });
@@ -1915,7 +1997,7 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
         const a = firstLex(f, 'assist');
         if (!a) return;
         const dmg = num(valueAt(a.entry, a.lv));
-        applyHp(target, -dmg);
+        applyHp(st, target, -dmg);
         statDamage(st, f, target, dmg);
         pushLine(st, `${f.name}［协同］追加 ${dmg}`);
         pushEvent(st, { kind: 'assist', actorId: f.id, actor: f.name, targetId: target.id, target: target.name, skill: '协同', value: -dmg });
@@ -1958,7 +2040,7 @@ function preDefend(st, actor, target, card, isAttack) {
             const pct = num(valueAt(e, ref.lv));
             const amount = Math.round(target.hp.max * pct / 100);
             if (e.hook === 'guard_shield') applyShield(target, amount);
-            else applyHp(target, amount);
+            else applyHp(st, target, amount);
             if (e.onGuardBuff) {
                 const be = guardBuffStatus(e.onGuardBuff, ref.lv);
                 if (be) addStatus(target, statusFromEntry(be, ref.lv, 2));
@@ -1975,7 +2057,7 @@ function preDefend(st, actor, target, card, isAttack) {
             const c = contest(st, e, ref.lv, target, actor, 'interrupt');
             if (!c.pass) continue;
             const dmg = num(valueAt(e, ref.lv));
-            applyHp(actor, -dmg);
+            applyHp(st, actor, -dmg);
             const miss = rngFor(st, 'miss:' + target.id + ':' + actor.id).next() < 0.5;
             pushLine(st, `${target.name}以【${e.name}】${miss ? '令攻击落空' : '干扰'}${actor.name}［对抗 ${c.mine}:${c.theirs}］，罚伤 ${dmg}`);
             pushEvent(st, {
@@ -1988,7 +2070,7 @@ function preDefend(st, actor, target, card, isAttack) {
             const c = contest(st, e, ref.lv, target, actor, 'interrupt');
             if (!c.pass) continue;
             const dmg = num(valueAt(e, ref.lv));
-            applyHp(actor, -dmg);
+            applyHp(st, actor, -dmg);
             pushLine(st, `${target.name}以【${e.name}】打断${actor.name}的${card.name}［对抗 ${c.mine}:${c.theirs}］，罚伤 ${dmg}`);
             pushEvent(st, {
                 kind: 'interrupt', actorId: target.id, actor: target.name, targetId: actor.id,
@@ -2060,6 +2142,8 @@ export function playCard(st, actor, cardInput, targetIds) {
         });
     }
 
+    const actionStart=st.events.length;
+    useAffix(st,f,card,targets);
     if (card.kind === 'defend') {
         f.guard = 1;
         pushLine(st, `${f.name}据守［减伤五成］`);
@@ -2078,6 +2162,8 @@ export function playCard(st, actor, cardInput, targetIds) {
         if (selfLex.length) {
             applyDirectEffect(st, f, f, { ...card, lex: selfLex, heal: 0, shield: 0, mp: 0 }, [f], true);
         }
+        const prep=isAttack&&f.status.find(s=>s.preAttack);
+        if(prep)removeStatus(f,prep.id);
         targets.forEach(target => {
             if (st.over) return;
             // 防守方对抗（攻击/动作）
@@ -2085,7 +2171,7 @@ export function playCard(st, actor, cardInput, targetIds) {
             if (pd && pd.blocked) return;
             const direct = applyDirectEffect(st, f, target, card, targets);
             if (isAttack) {
-                attackOne(st, f, target, card, targets.length, { once: elementOnce });
+                attackOne(st, f, target, card, targets.length, { once: elementOnce, preAttack:prep?.preAttack });
             } else {
                 pushLine(st, `${f.name}对${target.name}使用${card.name}［生效］`);
                 pushEvent(st, {
@@ -2111,6 +2197,7 @@ export function playCard(st, actor, cardInput, targetIds) {
     if (elementDomain && !st.over) {
         openedDomain = applyElementDomain(st, f, card, { ...elementDomain, auraId: domainAuraId });
     }
+    realms.after(st,f,card,targets,st.events.slice(actionStart));
     checkEnd(st);
     // §9 ⑫：死者是光环载体时立即移除该光环
     checkAuras(st);
@@ -2134,7 +2221,8 @@ export function skipTurn(st) {
 /* ============================ AI ============================ */
 
 function aiPick(st, f, slot) {
-    const list = cardsOf(f).filter(c => cardSlot(c) === slot && cardPlayable(st, f, c).ok);
+    const list = cardsOf(f).filter(c => cardSlot(c) === slot && cardPlayable(st, f, c).ok
+        && (!needsNeighbor(c) || adjacentAllies(st, f).length));
     if (!list.length) return null;
     if (slot === 'attack') {
         // 意图是确定的预告：预告的牌还可用就严格按预告出；
@@ -2148,7 +2236,7 @@ function aiPick(st, f, slot) {
     }
     // 动作槽：满血不浪费治疗；同名状态还长着（>1 回合或光环常驻）就不重复上
     const useful = list.filter(c => {
-        if (c.heal > 0 && f.hp.max > 0 && f.hp.cur / f.hp.max >= 0.92) return false;
+        if (c.heal > 0 && !legalTargets(st, f, c).some(t => t.hp.cur < t.hp.max * .92)) return false;
         const dup = (c.lex || []).some(x => x.entry && (f.status || []).some(s =>
             s.lexId === x.entry.id && (s.aura || num(s.turns) > 1)));
         return !dup;
@@ -2307,8 +2395,8 @@ export function report(st) {
 
 export default {
     V7_VERSION, GRADES, FRONT_LIMIT, DEF_K, DOMAIN_LV, EQUIP_AURA_LV,
-    createFighter, createBattle, allFighters, sideOf, findFighter, currentFighter,
-    beginRound, endTurn, skipTurn, currentOrderInfo, cardsOf, playCard,
+    ACTION_VALUES, actionAffix, chooseRealm, createFighter, createBattle, allFighters, sideOf, findFighter, currentFighter,
+    beginRound, endTurn, skipTurn, currentOrderInfo, cardsOf, playCard, legalTargets, cardUsable, needsNeighbor, adjacentAllies,
     autoAct, runAuto, finish, checkEnd, report, refreshIntents,
     lexRefs, attrBonus, statMods,
     applyAura, removeAura, checkAuras,

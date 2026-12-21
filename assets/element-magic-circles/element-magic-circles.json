@@ -1,0 +1,19 @@
+{
+  "set": "element-magic-circles-v1",
+  "purpose": "skill-card rotating magic-circle overlays",
+  "background": "transparent",
+  "assets": [
+    {"id":"fire","name":"火","file":"magic-circle-fire.png","rotation":"clockwise","duration":"18s"},
+    {"id":"water","name":"水","file":"magic-circle-water.png","rotation":"counterclockwise","duration":"24s"},
+    {"id":"wind","name":"风","file":"magic-circle-wind.png","rotation":"clockwise","duration":"15s"},
+    {"id":"earth","name":"土","file":"magic-circle-earth.png","rotation":"counterclockwise","duration":"32s"},
+    {"id":"void","name":"冥界/虚无","file":"magic-circle-void.png","rotation":"clockwise","duration":"28s"}
+  ],
+  "recommendedLayering": {
+    "blend": "screen or plus-lighter",
+    "opacity": "0.72-0.92",
+    "size": "72-92% of skill-card art area",
+    "center": "keep transparent for the skill icon or element sigil"
+  },
+  "cssExample": ".skill-card__magic-circle { animation: magic-circle-spin 22s linear infinite; transform-origin: 50% 50%; } @keyframes magic-circle-spin { to { transform: rotate(360deg); } }"
+}

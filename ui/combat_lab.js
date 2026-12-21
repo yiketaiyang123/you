@@ -4,9 +4,18 @@
  * 摆一场想测的战斗，然后点「进入对战界面」：
  *   · 我方：主角 + 队友（最多 5 人），等级 / 五维 / HP·MP·SP / 攻防命中闪避都能改
  *   · 敌方：数量随意（最多 8 个），每个都能单独设实力与技能
- *   · 技能：按《物品技能生成协议》用词条拼 —— 词条数 = 品质等级，一条效果行最多 2 条，
- *           效果句数 = ⌈词条数 ÷ 2⌉（神话 6 条 = 3 句）。规则全部由 src/lexicon_build.js 判，
- *           这里只负责摆界面，不另写一份规则。
+ *   · 技能（当前协议 · 元素组合）：进入运行时元素编辑面板，可选名称、攻击/动作/被动、
+ *     品质普通–神话、关联属性、核心功能、目标、真实威力/消耗，逐槽选五元素与等级；
+ *     动作技能必须且只能选一条基础词条（预攻/援护/治疗/迅捷/招架 + Ⅰ–Ⅵ）。
+ *     「随机填充」快速产出合法样例，但仍可编辑保存；所有字段用正式 resolveElements /
+ *     actionAffix 校验，失败给出可读原因、不提交。
+ *   · 装备：每个角色有自己的已生成装备清单与选择（武器/防具/饰品槽，各槽最多一件），
+ *     可生成 / 编辑 / 移除 / 更换；基础攻防与资源在结算时折算进角色，饰品五维检定走
+ *     引擎的 check_up 词条；元素组合走引擎的 equip 数组（常驻/触发），不生成领域/权柄/额外技能。
+ *   · 道具（消耗品）：每个角色可生成并选择，调数量与本场次数；作为一次性卡进入真实卡池，
+ *     用后次数递增扣减；元素组合不给消耗品追加直接攻击伤害。基础数值只支持引擎真实可结算的
+ *     伤害 / HP 回复 / MP 回复与纯功能（SP 回复现有引擎无字段，会被明确拒绝）。
+ *   · 旧版词缀组装器（61 词缀）保留在明确的「旧版兼容测试」入口，不再称当前协议。
  *
  * 隔离（用户定：完全隔离）：
  *   对战读的是这里配的数据，**不读角色面板**；开出来的测试战斗不写 MVU、
@@ -20,14 +29,14 @@ import {
 } from '../src/lexicon_build.js';
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
 import { attrsForLevel, poolsFor, EQUIP_ATKDEF, EQUIP_HP, EQUIP_CHECK } from '../src/core_numbers.js';
-import { resolveElements } from '../src/element_resolver.js';
+import * as EL from './combat_lab_elements.js';
 
 /** 与 core/combat_link.js 的 MAX_ALLIES 一致：超出会被接线层按顺序截断。 */
 const MAX_ALLIES = 5;
 const MAX_ENEMIES = 8;
 
-const ATTRS = [['str', '力量'], ['agi', '敏捷'], ['con', '体质'], ['int', '智力'], ['spi', '精神']];
-const KINDS = [['atk', '攻击技'], ['act', '动作技'], ['passive', '被动']];
+const ATTRS = EL.ATTR_LIST;
+const KINDS = EL.SKILL_KINDS;
 
 const LAB = {
     root: null,
@@ -35,10 +44,15 @@ const LAB = {
     close: null,
     allies: [],
     enemies: [],
-    builder: null,     // { key, index, spec }
-    msg: null,         // { type:'err'|'ok', text }
+    builder: null,        // { key, index, mode:'element'|'legacy', spec }
+    equipBuilder: null,   // { key, index, spec }
+    itemBuilder: null,    // { key, index, spec }
+    msg: null,            // { type:'err'|'ok', text }
     uid: 0,
+    seed: 1,
 };
+
+function nextSeed() { LAB.seed += 1; return LAB.seed; }
 
 /* ------------------------------------------------------------------ 工具 */
 
@@ -56,10 +70,33 @@ function clampInt(v, lo, hi, d) {
 function unitByKey(key) {
     return LAB.allies.concat(LAB.enemies).find(u => u && u.key === key) || null;
 }
+function unitTag(u) {
+    return (u.isHero ? '主角' : (u.side === 'ally' ? '队友' : '敌人')) + '「' + String(u.name || '') + '」';
+}
+function selHtml(cl, f, list, cur, extraAttr = '') {
+    const opts = list.map(o => {
+        const val = Array.isArray(o) ? o[0] : o;
+        const lab = Array.isArray(o) ? o[1] : o;
+        return `<option value="${esc(val)}"${String(val) === String(cur) ? ' selected' : ''}>${esc(lab)}</option>`;
+    }).join('');
+    return `<select data-cl="${esc(cl)}" data-f="${esc(f)}"${extraAttr}>${opts}</select>`;
+}
+function numHtml(cl, f, value, opt = {}) {
+    const step = opt.step ? ` step="${opt.step}"` : '';
+    const min = opt.min != null ? ` min="${opt.min}"` : '';
+    const max = opt.max != null ? ` max="${opt.max}"` : '';
+    return `<input type="number" data-cl="${esc(cl)}" data-f="${esc(f)}" value="${esc(value)}"${step}${min}${max}>`;
+}
+function textHtml(cl, f, value) {
+    return `<input type="text" data-cl="${esc(cl)}" data-f="${esc(f)}" value="${esc(value)}">`;
+}
+function lineList(lines, cls) {
+    return (lines || []).filter(Boolean).map(l => `<div class="${cls}">${esc(l)}</div>`).join('');
+}
 
 const CSS_ID = 'cl-css';
 const CSS = `
-.wx-modal.cl-wide{max-width:min(880px,96vw);max-height:92vh;display:flex;flex-direction:column;padding:14px 16px}
+.wx-modal.cl-wide{max-width:min(940px,96vw);max-height:92vh;display:flex;flex-direction:column;padding:14px 16px}
 .wx-modal.cl-wide .wx-modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px}
 .cl-note{font-size:11px;color:var(--wx-sub);margin:0 0 10px;line-height:1.75}
 .cl-sec{margin:0 0 14px}
@@ -73,7 +110,7 @@ const CSS = `
   background:var(--wx-surface);color:var(--wx-text);padding:0 6px;font-size:11.5px;min-width:0}
 .cl-f>input[type=number]{width:64px}
 .cl-f>input[type=text]{width:92px}
-.cl-row{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}
+.cl-row{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0;align-items:center}
 .cl-skill{border:1px dashed var(--wx-line);border-radius:8px;padding:6px 8px;margin:5px 0;background:var(--wx-surface)}
 .cl-skill b{font-size:12px}
 .cl-tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:999px;
@@ -88,6 +125,7 @@ const CSS = `
 .cl-lex select{height:26px;border:1px solid var(--wx-line);border-radius:7px;
   background:var(--wx-surface);color:var(--wx-text);font-size:11.5px;max-width:250px}
 .cl-need{font-size:11px;padding:4px 8px;border-radius:7px;background:var(--wx-blue-soft);color:var(--wx-blue);margin:6px 0}
+.cl-legacy{border-top:1px dashed var(--wx-line);margin-top:8px;padding-top:7px}
 .cl-err{font-size:11px;color:#B3261E;background:#FDECEA;border-radius:7px;padding:5px 8px;margin:5px 0;line-height:1.65}
 .cl-warn{font-size:11px;color:#8A6D1F;background:#FBF3DF;border-radius:7px;padding:5px 8px;margin:5px 0;line-height:1.65}
 .cl-foot{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
@@ -96,6 +134,7 @@ const CSS = `
 .cl-msg{font-size:11.5px;margin:6px 0;line-height:1.6}
 .cl-msg.err{color:#B3261E}
 .cl-msg.ok{color:var(--wx-ok)}
+.cl-badge{font-size:10.5px;padding:1px 6px;border-radius:999px;background:var(--wx-blue-soft);color:var(--wx-blue);margin-left:5px}
 `;
 
 function ensureCss() {
@@ -136,10 +175,19 @@ function makeUnit(side, i, isHero) {
         hit,
         eva: hit,
         skills: [],
+        // 每个角色自己的已生成装备清单 + 各槽选择（最多一件 / 槽）
+        equipLib: [],
+        equipSel: { weapon: '', armor: '', accessory: '' },
+        // 每个角色自己的道具清单（selected = 是否带入本场）
+        itemLib: [],
     };
 }
+
+/* ---------- 旧版词缀技能（兼容测试） ---------- */
+
 function makeSkillSpec() {
     return {
+        family: 'legacy',
         name: '',
         kind: 'atk',
         quality: '普通',
@@ -156,30 +204,14 @@ function makeSkillSpec() {
         lines: [],
     };
 }
-function makeElementSkillSpec() {
-    return {
-        elementSkill: true, name: '霜暴回廊', kind: 'act', quality: '稀有', target: '全体敌方',
-        coreFunction: '控制', attribute: '敏捷', elements: [{ key: '风', level: 3 }, { key: '水', level: 3 }, { key: '水', level: 2 }],
-        costMp: 12, costSp: 0, cd: 0, uses: 0,
-    };
-}
-function resolveElementTestCard(spec) {
-    const carrier = spec.kind === 'atk' ? 'attack' : spec.kind === 'passive' ? 'passive' : 'action';
-    try {
-        const effect = resolveElements({ elements: spec.elements, rarity: spec.quality, attribute: spec.attribute, coreFunction: spec.coreFunction, carrier, targetMode: spec.target });
-        return { ...spec, resolvedEffect: effect, hasElementData: true, power: spec.kind === 'atk' ? 180 : 0, pct: spec.kind === 'atk' ? 1 : 0 };
-    } catch (err) { return { ok: false, error: err?.message || String(err) }; }
-}
-function elementSkillValidation(spec) {
-    const card = resolveElementTestCard(spec);
-    if (card.ok === false) return { ok: false, errors: [card.error], count: spec.elements?.length || 0, lines: 0 };
-    return { ok: card.resolvedEffect?.valid !== false, errors: card.resolvedEffect?.valid === false ? [card.resolvedEffect.error || '元素组合未识别'] : [], count: spec.elements.length, lines: card.resolvedEffect?.effectChain?.length || 0 };
-}
 function resetLab() {
     LAB.uid = 0;
+    LAB.seed = 1;
     LAB.allies = [makeUnit('ally', 1, true)];
     LAB.enemies = [makeUnit('enemy', 1, false)];
     LAB.builder = null;
+    LAB.equipBuilder = null;
+    LAB.itemBuilder = null;
     LAB.msg = null;
 }
 
@@ -200,7 +232,6 @@ function applyQuality(spec, q) {
         });
     });
 }
-
 function defaultLexFor(spec) {
     const opts = optionsFor(spec.quality, 'skill').filter(o => o.range);
     if (!opts.length) return null;
@@ -208,31 +239,31 @@ function defaultLexFor(spec) {
     return { id: o.id, lv: o.range[0] };
 }
 
-/* ------------------------------------------------------------------ 渲染 */
+/* ------------------------------------------------------------------ 旧版词缀组装器（兼容测试） */
 
-function fieldNum(label, key, f, value, opt = {}) {
-    const step = opt.step ? ` step="${opt.step}"` : '';
-    const min = opt.min != null ? ` min="${opt.min}"` : '';
-    const max = opt.max != null ? ` max="${opt.max}"` : '';
-    return `<label class="cl-f">${esc(label)}<input type="number" data-cl="unit-field" data-key="${esc(key)}"`
-        + ` data-f="${esc(f)}" value="${esc(value)}"${step}${min}${max}></label>`;
+function valsHTML(spec) {
+    const v = validateBuild(spec);
+    const L = qualityLevel(spec.quality);
+    return '<div class="cl-need">「' + esc(QUALITIES[L - 1]) + '」要正好 <b>' + lexCount(L)
+        + '</b> 条词条、最多 <b>' + lineCount(L)
+        + '</b> 句效果（一句最多 2 条，且「获得」与「施加/附加」不能同句）—— 现在 '
+        + v.count + ' 条 / ' + v.lines + ' 句。'
+        + (spec.kind === 'atk' ? '威力区间 ' + POWER_RANGE[L][0] + '–' + POWER_RANGE[L][1] + '，' : '')
+        + '消耗区间 ' + COST_RANGE[L][0] + '–' + COST_RANGE[L][1] + '。</div>';
 }
-
-function renderSkill(u, spec, i) {
-    const v = spec.elementSkill ? elementSkillValidation(spec) : validateBuild(spec);
-    const kindLabel = (KINDS.find(k => k[0] === spec.kind) || ['', '技能'])[1];
-    const lines = spec.elementSkill ? (resolveElementTestCard(spec).resolvedEffect?.effectChain || []).map(e => `${e.tier} ${e.name}｜${e.summary}`) : effectLinesOf(spec);
-    return `<div class="cl-skill">
-      <b>${esc(spec.name || '（未命名技能）')}</b>
-      <span class="cl-tag">${esc(kindLabel)} · ${esc(spec.quality)}</span>
-      <span class="cl-dim">${v.count} 条词条 / ${v.lines} 句效果</span>
-      <button type="button" class="wx-btn sm" data-cl="skill-open" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
-      <button type="button" class="wx-btn danger sm" data-cl="skill-del" data-key="${esc(u.key)}" data-i="${i}">删除</button>
-      ${v.ok ? '' : `<div class="cl-err">${esc(v.errors[0])}</div>`}
-      <div class="cl-eff">${lines.map(l => esc(l)).join('<br>') || '（还没有效果行）'}</div>
-    </div>`;
+function msgsHTML(spec) {
+    const v = validateBuild(spec);
+    return v.errors.map(e => '<div class="cl-err">' + esc(e) + '</div>').join('')
+        + v.warnings.map(e => '<div class="cl-warn">' + esc(e) + '</div>').join('');
 }
-
+function repaintVals() {
+    const b = LAB.builder;
+    if (!b || b.mode !== 'legacy' || !LAB.root || !LAB.root.querySelector) return;
+    const a = LAB.root.querySelector('#cl-vals');
+    if (a) a.innerHTML = valsHTML(b.spec);
+    const m = LAB.root.querySelector('#cl-msgs');
+    if (m) m.innerHTML = msgsHTML(b.spec);
+}
 function lexOptions(spec, curId) {
     const opts = optionsFor(spec.quality, 'skill');
     return opts.map(o => {
@@ -252,51 +283,13 @@ function lvOptions(spec, x) {
     }
     return out;
 }
-
-/** 组装器的「要几条 / 几句」提示（数值改动时只重画这一块，不动按钮）。 */
-function valsHTML(spec) {
-    const v = validateBuild(spec);
-    const L = qualityLevel(spec.quality);
-    return '<div class="cl-need">「' + esc(QUALITIES[L - 1]) + '」要正好 <b>' + lexCount(L)
-        + '</b> 条词条、最多 <b>' + lineCount(L)
-        + '</b> 句效果（一句最多 2 条，且「获得」与「施加/附加」不能同句）—— 现在 '
-        + v.count + ' 条 / ' + v.lines + ' 句。'
-        + (spec.kind === 'atk' ? '威力区间 ' + POWER_RANGE[L][0] + '–' + POWER_RANGE[L][1] + '，' : '')
-        + '消耗区间 ' + COST_RANGE[L][0] + '–' + COST_RANGE[L][1] + '。</div>';
-}
-/** 组装器的报错 / 警告（同样只重画这一块）。 */
-function msgsHTML(spec) {
-    const v = validateBuild(spec);
-    return v.errors.map(e => '<div class="cl-err">' + esc(e) + '</div>').join('')
-        + v.warnings.map(e => '<div class="cl-warn">' + esc(e) + '</div>').join('');
-}
-/** 只替换组装器里的提示块：数值框失焦时不能整页重绘，否则刚按下的按钮会被换掉、那一次点击就丢了。 */
-function repaintVals() {
-    const b = LAB.builder;
-    if (!b || !LAB.root || !LAB.root.querySelector) return;
-    const a = LAB.root.querySelector('#cl-vals');
-    if (a) a.innerHTML = valsHTML(b.spec);
-    const m = LAB.root.querySelector('#cl-msgs');
-    if (m) m.innerHTML = msgsHTML(b.spec);
-}
-
-function renderBuilder(u) {
+function renderLegacyBuilder(u) {
     const b = LAB.builder;
     const spec = b.spec;
     const passive = spec.kind === 'passive';
-
-    const sel = (f, list, cur) => `<select data-cl="skill-field" data-f="${esc(f)}">`
-        + list.map(o => {
-            const val = Array.isArray(o) ? o[0] : o;
-            const lab = Array.isArray(o) ? o[1] : o;
-            return `<option value="${esc(val)}"${String(val) === String(cur) ? ' selected' : ''}>${esc(lab)}</option>`;
-        }).join('') + '</select>';
-    const numF = (label, f, value, opt = {}) => {
-        const step = opt.step ? ` step="${opt.step}"` : '';
-        const min = opt.min != null ? ` min="${opt.min}"` : '';
-        return `<label class="cl-f">${esc(label)}<input type="number" data-cl="skill-field" data-f="${esc(f)}"`
-            + ` value="${esc(value)}"${step}${min}></label>`;
-    };
+    const sel = (f, list, cur) => selHtml('skill-field', f, list, cur);
+    const numF = (label, f, value, opt = {}) =>
+        `<label class="cl-f">${esc(label)}${numHtml('skill-field', f, value, opt)}</label>`;
 
     const lines = (spec.lines || []).map((line, li) => {
         const lex = (line.lex || []).map((x, xi) => {
@@ -327,7 +320,8 @@ function renderBuilder(u) {
     }).join('');
 
     return `<div class="cl-builder">
-      <h5>组装技能 · ${esc(u.name || '')}</h5>
+      <h5>旧版词缀组装器（61 词缀兼容测试，非当前协议）· ${esc(u.name || '')}</h5>
+      <p class="cl-dim">仅用于旧词条回归测试；新技能请用上方的「＋ 添加元素技能」。</p>
       <div class="cl-row">
         <label class="cl-f">名字<input type="text" data-cl="skill-field" data-f="name" value="${esc(spec.name)}"></label>
         <label class="cl-f">类型${sel('kind', KINDS, spec.kind)}</label>
@@ -354,10 +348,339 @@ function renderBuilder(u) {
       </div>
       <div id="cl-msgs">${msgsHTML(spec)}</div>
       <div class="cl-row">
-        <button type="button" class="wx-btn primary sm" data-cl="skill-save">保存这个技能</button>
+        <button type="button" class="wx-btn primary sm" data-cl="skill-save">保存这个旧版技能</button>
         <button type="button" class="wx-btn sm" data-cl="skill-cancel">取消</button>
       </div>
     </div>`;
+}
+
+/* ------------------------------------------------------------------ 元素技能编辑面板 */
+
+function elementSlotsHtml(cl, elements, quality, attrKey) {
+    const cap = EL.levelCapOfQuality(quality);
+    const firstKey = EL.ATTR_ELEMENT[attrKey] || '火';
+    return (elements || []).map((e, i) => {
+        const keyOpts = EL.ELEMENT_KEYS.map(k =>
+            `<option value="${esc(k)}"${k === e.key ? ' selected' : ''}>${esc(k)}</option>`).join('');
+        const lvOpts = EL.ROMAN.map((r, idx) => {
+            const lv = idx + 1;
+            return `<option value="${lv}"${lv === Number(e.level) ? ' selected' : ''}${lv > cap ? ' disabled' : ''}>${esc(r)}</option>`;
+        }).join('');
+        return `<div class="cl-lex" data-slot="${i}">
+          <span class="cl-ln">槽 ${i + 1}${i === 0 ? '（须为 ' + esc(firstKey) + '）' : ''}</span>
+          <select data-cl="${esc(cl)}-elem-key" data-i="${i}">${keyOpts}</select>
+          <select data-cl="${esc(cl)}-elem-lv" data-i="${i}">${lvOpts}</select>
+        </div>`;
+    }).join('');
+}
+
+function skillPreviewHtml(spec) {
+    const r = EL.resolveSkillSpec(spec);
+    if (!r.ok) return lineList(r.errors, 'cl-err');
+    const eff = r.effect;
+    const card = r.card;
+    const lines = [
+        `元素：${card.elements}（${eff.slotCount} 槽，等级和 ${eff.levelSum}）`,
+        `组合：${eff.name}${eff.rank ? ' · ' + eff.rank : ''}${eff.style ? ' · ' + eff.style : ''}`,
+    ];
+    if (card.kind === 'atk') lines.push(`伤害类型：${card.dmgType}；威力 ${card.power}；消耗 ${card.mp || card.sp} ${card.mp ? 'MP' : 'SP'}（攻击槽）`);
+    if (card.kind === 'act') lines.push(`基础词条：［${card.basicAffix}］（引擎 actionAffix 读取）；消耗 ${card.mp || card.sp} ${card.mp ? 'MP' : 'SP'}（动作槽）`);
+    if (card.kind === 'passive') lines.push('被动技能：引擎编译为常驻 / 触发效果，不写消耗、威力、目标、核心功能');
+    (eff.effectChain || []).forEach(e => lines.push(`${e.tier} ${e.name}｜${e.summary}`));
+    if (!(eff.effectChain || []).length) lines.push('普通 1 元素不产生组合档位，只保留基础效果。');
+    return lineList(lines, 'cl-eff');
+}
+
+function renderElementSkillBuilder(u) {
+    const b = LAB.builder;
+    const spec = b.spec;
+    const kind = spec.kind;
+    const quality = spec.quality;
+    const attrKey = spec.attribute;
+    const sr = EL.skillRanges(quality) || { power: [0, 0], cost: [0, 0] };
+    const targetOpts = EL.TARGETS_OF_KIND[kind] || EL.ALL_TARGETS;
+    const affix = spec.affix && typeof spec.affix === 'object' ? spec.affix : { name: '', lv: 1 };
+
+    return `<div class="cl-builder" data-editor="element-skill">
+      <h5>元素技能编辑 · 当前协议：元素组合 · ${esc(u.name || '')}</h5>
+      <div class="cl-row">
+        <label class="cl-f">名称${textHtml('sb-field', 'name', spec.name)}</label>
+        <label class="cl-f">类型${selHtml('sb-field', 'kind', EL.SKILL_KINDS, kind)}</label>
+        <label class="cl-f">品质${selHtml('sb-field', 'quality', EL.QUALITIES, quality)}</label>
+        <label class="cl-f">关联属性${selHtml('sb-field', 'attribute', EL.ATTR_LIST, attrKey)}</label>
+        ${kind === 'passive' ? '' : `<label class="cl-f">核心功能${selHtml('sb-field', 'coreFunction', EL.CORE_FUNCTIONS, spec.coreFunction)}</label>`}
+        ${kind === 'passive' ? '' : `<label class="cl-f">目标${selHtml('sb-field', 'target', targetOpts, spec.target)}</label>`}
+      </div>
+      <div class="cl-row">
+        ${kind === 'atk' ? `<label class="cl-f">威力${numHtml('sb-field', 'power', spec.power, { min: 0 })}</label>
+          <span class="cl-dim">区间 ${sr.power[0]}–${sr.power[1]}</span>` : ''}
+        ${kind === 'passive' ? '<span class="cl-dim">被动技能不写消耗、威力、目标、核心功能。</span>' : `
+          <label class="cl-f">消耗 MP${numHtml('sb-field', 'costMp', spec.costMp, { min: 0 })}</label>
+          <label class="cl-f">消耗 SP${numHtml('sb-field', 'costSp', spec.costSp, { min: 0 })}</label>
+          <span class="cl-dim">MP / SP 二选一，区间 ${sr.cost[0]}–${sr.cost[1]}</span>`}
+        ${kind === 'act' ? `
+          <label class="cl-f">基础词条${selHtml('sb-field', 'affixName', [['', '（请选择）'], ...EL.AFFIX_NAMES.map(n => [n, n])], affix.name || '')}</label>
+          <label class="cl-f">词条等级${selHtml('sb-field', 'affixLv', EL.ROMAN.map((r, i) => [String(i + 1), r]), String(affix.lv || 1))}</label>
+          <span class="cl-dim">动作技能必须且只能一条：预攻 / 援护 / 治疗 / 迅捷 / 招架</span>` : ''}
+      </div>
+      <div class="cl-row">
+        <b style="font-size:11.5px">元素槽</b>
+        <span class="cl-dim">「${esc(quality)}」→ ${EL.slotsOfQuality(quality)} 槽；单元素等级 ≤ ${esc(EL.ROMAN[EL.levelCapOfQuality(quality) - 1])}；首元素须为 ${esc(EL.ATTR_ELEMENT[attrKey] || '火')}</span>
+      </div>
+      ${elementSlotsHtml('sb', spec.elements, quality, attrKey)}
+      <div id="cl-el-preview">${skillPreviewHtml(spec)}</div>
+      <div class="cl-row">
+        <button type="button" class="wx-btn sm" data-cl="sb-sample">随机填充合法示例</button>
+        <button type="button" class="wx-btn primary sm" data-cl="sb-save">保存元素技能</button>
+        <button type="button" class="wx-btn sm" data-cl="sb-cancel">取消</button>
+      </div>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ 装备生成 / 编辑面板 */
+
+function equipPreviewHtml(spec) {
+    const r = EL.resolveEquipSpec(spec);
+    if (!r.ok) return lineList(r.errors, 'cl-err');
+    const card = r.card;
+    const lines = [
+        `${EL.EQUIP_SLOT_LABEL[card.slot]} · ${card.form} · ${card.quality} · 关联属性 ${card.attribute}`,
+        `基础：${card.baseText}`,
+        `元素：${card.elements}（${card.resolvedEffect.slotCount} 槽，等级和 ${card.resolvedEffect.levelSum}）`,
+        `元素效果：${card.resolvedEffect.effectChain.map(e => e.name).join(' / ') || '普通 1 元素无组合效果'}`,
+    ];
+    return lineList(lines, 'cl-eff');
+}
+
+function renderEquipBuilder(u) {
+    const b = LAB.equipBuilder;
+    const spec = b.spec;
+    const slot = spec.slot;
+    const quality = spec.quality;
+    const attrKey = spec.attribute;
+    const rng = EL.equipRanges(slot, quality) || {};
+    const qi = EL.qualityIndex(quality);
+    let baseFields = '';
+    if (slot === 'weapon') {
+        baseFields = `<label class="cl-f">攻击${numHtml('eq-field', 'atk', spec.atk, { min: 0 })}</label>
+          <span class="cl-dim">武器基础攻：区间 ${rng.atk ? rng.atk[0] + '–' + rng.atk[1] : '—'}</span>`;
+    } else if (slot === 'armor') {
+        baseFields = `<label class="cl-f">防御${numHtml('eq-field', 'def', spec.def, { min: 0 })}</label>
+          <span class="cl-dim">防御区间 ${rng.def ? rng.def[0] + '–' + rng.def[1] : '—'}</span>`;
+        if (qi > 0) {
+            const rk = spec.resourceKind || 'hp';
+            const rr = rng.resource ? rng.resource[rk] : null;
+            baseFields += `<label class="cl-f">附加资源${selHtml('eq-field', 'resourceKind', EL.ARMOR_RESOURCE_KINDS, rk)}</label>
+              <label class="cl-f">数值${numHtml('eq-field', 'resourceVal', spec.resourceVal, { min: 0 })}</label>
+              <span class="cl-dim">优良以上三选一（HP/MP/SP），区间 ${rr ? rr[0] + '–' + rr[1] : '—'}</span>`;
+        } else {
+            baseFields += '<span class="cl-dim">普通防具只写［防御：N］，不写 HP / MP / SP。</span>';
+        }
+    } else {
+        baseFields = `<label class="cl-f">检定属性${selHtml('eq-field', 'checkAttr', EL.ATTR_LIST, spec.checkAttr || 'str')}</label>
+          <label class="cl-f">检定值${numHtml('eq-field', 'checkVal', spec.checkVal, { min: 0 })}</label>
+          <span class="cl-dim">饰品五维检定区间 +${rng.check ? rng.check[0] + '~+' + rng.check[1] : '—'}</span>`;
+    }
+    const formOpts = (EL.EQUIP_FORMS[slot] || []).map(f => [f, f]);
+    return `<div class="cl-builder" data-editor="equip">
+      <h5>${b.index >= 0 ? '编辑装备' : '生成装备'} · ${esc(u.name || '')}</h5>
+      <div class="cl-row">
+        <label class="cl-f">名称${textHtml('eq-field', 'name', spec.name)}</label>
+        <label class="cl-f">槽位${selHtml('eq-field', 'slot', EL.EQUIP_SLOTS, slot)}</label>
+        <label class="cl-f">形态${selHtml('eq-field', 'form', formOpts, spec.form)}</label>
+        <label class="cl-f">品质${selHtml('eq-field', 'quality', EL.QUALITIES, quality)}</label>
+        <label class="cl-f">关联属性${selHtml('eq-field', 'attribute', EL.ATTR_LIST, attrKey)}</label>
+      </div>
+      <div class="cl-row">${baseFields}</div>
+      <div class="cl-row">
+        <b style="font-size:11.5px">元素槽</b>
+        <span class="cl-dim">「${esc(quality)}」→ ${EL.slotsOfQuality(quality)} 槽；单元素等级 ≤ ${esc(EL.ROMAN[EL.levelCapOfQuality(quality) - 1])}；首元素须为 ${esc(EL.ATTR_ELEMENT[attrKey] || '火')}；装备不写消耗/目标/核心功能/威力，不生成领域/法则/权柄</span>
+      </div>
+      ${elementSlotsHtml('eq', spec.elements, quality, attrKey)}
+      <div id="cl-eq-preview">${equipPreviewHtml(spec)}</div>
+      <div class="cl-row">
+        <button type="button" class="wx-btn sm" data-cl="eq-sample">随机填充合法示例</button>
+        <button type="button" class="wx-btn primary sm" data-cl="eq-save">${b.index >= 0 ? '保存装备修改' : '生成这件装备'}</button>
+        <button type="button" class="wx-btn sm" data-cl="eq-cancel">取消</button>
+      </div>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ 道具（消耗品）生成 / 编辑面板 */
+
+function itemPreviewHtml(spec) {
+    const r = EL.resolveConsumableSpec(spec);
+    if (!r.ok) return lineList(r.errors, 'cl-err');
+    const card = r.card;
+    const lines = [
+        `${card.quality} · 关联属性 ${card.attribute} · 目标 ${card.target} · 核心功能 ${card.coreFunction}`,
+        `基础：${card.effectText || '（纯功能，无数值效果行）'}；数量 ${card.qty} / 本场次数 ${card.uses}`,
+        `元素：${card.elements}（${card.resolvedEffect.slotCount} 槽）；消耗品不追加直接元素攻击伤害`,
+        `元素效果：${card.resolvedEffect.effectChain.map(e => e.name).join(' / ') || '普通 1 元素无组合效果'}`,
+    ];
+    return lineList(lines, 'cl-eff');
+}
+
+function renderItemBuilder(u) {
+    const b = LAB.itemBuilder;
+    const spec = b.spec;
+    const quality = spec.quality;
+    const attrKey = spec.attribute;
+    const core = spec.coreFunction;
+    const rng = EL.consumableRanges(quality) || { damage: [0, 0], heal: [0, 0] };
+    let valueFields = '';
+    if (core === '伤害') {
+        const dt = spec.damageType || EL.damageTypeOfAttribute(attrKey);
+        valueFields = `<label class="cl-f">伤害类型${selHtml('it-field', 'damageType', EL.DAMAGE_TYPES, dt)}</label>
+          <label class="cl-f">单次伤害${numHtml('it-field', 'amount', spec.amount, { min: 0 })}</label>
+          <span class="cl-dim">区间 ${rng.damage[0]}–${rng.damage[1]}</span>`;
+    } else if (core === '治疗') {
+        const hk = spec.healKind || 'hp';
+        valueFields = `<label class="cl-f">回复${selHtml('it-field', 'healKind', EL.HEAL_RESOURCE_KINDS, hk)}</label>
+          <label class="cl-f">单次回复${numHtml('it-field', 'amount', spec.amount, { min: 0 })}</label>
+          <span class="cl-dim">区间 ${rng.heal[0]}–${rng.heal[1]}；SP 回复现有引擎无字段，暂不提供</span>`;
+    } else {
+        valueFields = '<span class="cl-dim">纯功能（控制 / 增益 / 减益 / 功能）不写基础数值，元素组合生成全部效果。</span>';
+    }
+    return `<div class="cl-builder" data-editor="item">
+      <h5>${b.index >= 0 ? '编辑道具（消耗品）' : '生成道具（消耗品）'} · ${esc(u.name || '')}</h5>
+      <div class="cl-row">
+        <label class="cl-f">名称${textHtml('it-field', 'name', spec.name)}</label>
+        <label class="cl-f">品质${selHtml('it-field', 'quality', EL.QUALITIES, quality)}</label>
+        <label class="cl-f">关联属性${selHtml('it-field', 'attribute', EL.ATTR_LIST, attrKey)}</label>
+        <label class="cl-f">核心功能${selHtml('it-field', 'coreFunction', EL.CORE_FUNCTIONS, core)}</label>
+        <label class="cl-f">目标${selHtml('it-field', 'target', EL.ALL_TARGETS, spec.target)}</label>
+      </div>
+      <div class="cl-row">${valueFields}</div>
+      <div class="cl-row">
+        <label class="cl-f">数量${numHtml('it-field', 'qty', spec.qty, { min: 1 })}</label>
+        <label class="cl-f">本场使用次数${numHtml('it-field', 'uses', spec.uses, { min: 1 })}</label>
+        <span class="cl-dim">数量随卡携带；引擎按「本场使用次数」逐次扣减（用满即不可再出）</span>
+      </div>
+      <div class="cl-row">
+        <b style="font-size:11.5px">元素槽</b>
+        <span class="cl-dim">「${esc(quality)}」→ ${EL.slotsOfQuality(quality)} 槽；单元素等级 ≤ ${esc(EL.ROMAN[EL.levelCapOfQuality(quality) - 1])}；首元素须为 ${esc(EL.ATTR_ELEMENT[attrKey] || '火')}</span>
+      </div>
+      ${elementSlotsHtml('it', spec.elements, quality, attrKey)}
+      <div id="cl-it-preview">${itemPreviewHtml(spec)}</div>
+      <div class="cl-row">
+        <button type="button" class="wx-btn sm" data-cl="it-sample">随机填充合法示例</button>
+        <button type="button" class="wx-btn primary sm" data-cl="it-save">${b.index >= 0 ? '保存道具修改' : '生成这件道具'}</button>
+        <button type="button" class="wx-btn sm" data-cl="it-cancel">取消</button>
+      </div>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ 列表渲染 */
+
+function renderSkill(u, spec, i) {
+    const isElement = spec && spec.family === 'element';
+    if (isElement) {
+        const r = EL.resolveSkillSpec(spec);
+        const kindLabel = (EL.SKILL_KINDS.find(k => k[0] === spec.kind) || ['', '技能'])[1];
+        const lines = r.ok
+            ? [
+                `元素：${r.card.elements}${r.card.kind === 'act' ? '　基础词条：［' + r.card.basicAffix + '］' : ''}`,
+                `组合：${r.effect.name}${r.effect.rank ? ' · ' + r.effect.rank : ''}（${r.effect.slotCount} 槽）`,
+                ...(r.effect.effectChain || []).map(e => `${e.tier} ${e.name}｜${e.summary}`),
+            ]
+            : [];
+        const vcount = r.ok ? `${r.effect.slotCount} 槽 / ${(r.effect.effectChain || []).length} 档效果` : '未通过校验';
+        return `<div class="cl-skill">
+          <b>${esc(spec.name || '（未命名元素技能）')}</b>
+          <span class="cl-tag">${esc(kindLabel)} · ${esc(spec.quality || '')}</span>
+          <span class="cl-dim">${esc(vcount)}</span>
+          <button type="button" class="wx-btn sm" data-cl="element-skill-edit" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
+          <button type="button" class="wx-btn danger sm" data-cl="skill-del" data-key="${esc(u.key)}" data-i="${i}">删除</button>
+          ${r.ok ? '' : `<div class="cl-err">${esc(r.errors[0])}</div>`}
+          <div class="cl-eff">${lines.map(l => esc(l)).join('<br>') || '（还没有效果）'}</div>
+        </div>`;
+    }
+    const v = validateBuild(spec);
+    const kindLabel = (KINDS.find(k => k[0] === spec.kind) || ['', '技能'])[1];
+    const lines = effectLinesOf(spec);
+    return `<div class="cl-skill">
+      <b>${esc(spec.name || '（未命名旧版技能）')}</b>
+      <span class="cl-tag">旧版词缀 · ${esc(kindLabel)} · ${esc(spec.quality)}</span>
+      <span class="cl-dim">${v.count} 条词条 / ${v.lines} 句效果</span>
+      <button type="button" class="wx-btn sm" data-cl="legacy-open" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
+      <button type="button" class="wx-btn danger sm" data-cl="skill-del" data-key="${esc(u.key)}" data-i="${i}">删除</button>
+      ${v.ok ? '' : `<div class="cl-err">${esc(v.errors[0])}</div>`}
+      <div class="cl-eff">${lines.map(l => esc(l)).join('<br>') || '（还没有效果行）'}</div>
+    </div>`;
+}
+
+function equipCardOf(i) {
+    const spec = i && i.spec;
+    const r = EL.resolveEquipSpec(spec);
+    return r.ok ? r.card : null;
+}
+function selectedEquipCards(u) {
+    const cards = [];
+    EL.EQUIP_SLOTS.forEach(([slot]) => {
+        const id = u.equipSel && u.equipSel[slot];
+        if (!id) return;
+        const item = (u.equipLib || []).find(x => x.id === id);
+        const card = item && equipCardOf(item);
+        if (card) cards.push(card);
+    });
+    return cards;
+}
+function renderEquipSection(u) {
+    const cards = selectedEquipCards(u);
+    const bonus = EL.equipBonusOf(cards);
+    const bonusText = bonus.lines.length ? '已装备加成：' + bonus.lines.join(' · ') : '未装备（基础攻防/资源不叠加）';
+    const rows = (u.equipLib || []).map((item, i) => {
+        const spec = item.spec || {};
+        const card = equipCardOf(item);
+        const equipped = Object.values(u.equipSel || {}).includes(item.id);
+        const slotLabel = EL.EQUIP_SLOT_LABEL[spec.slot] || '装备';
+        const elementText = EL.elementTextOf(spec.elements);
+        return `<div class="cl-skill">
+          <b>${esc(spec.name || '（未命名装备）')}</b>
+          <span class="cl-tag">${esc(slotLabel)} · ${esc(spec.quality || '')}</span>
+          ${equipped ? '<span class="cl-badge">已装备</span>' : ''}
+          <span class="cl-dim">${esc(spec.form || '')} · 元素 ${esc(elementText)} · ${esc(card ? card.baseText : '（未通过校验）')}</span>
+          <button type="button" class="wx-btn sm" data-cl="equip-toggle" data-key="${esc(u.key)}" data-i="${i}">${equipped ? '卸下' : '装备'}</button>
+          <button type="button" class="wx-btn sm" data-cl="equip-edit" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
+          <button type="button" class="wx-btn danger sm" data-cl="equip-del" data-key="${esc(u.key)}" data-i="${i}">移除</button>
+          ${card ? `<div class="cl-eff">${esc(card.resolvedEffect.effectChain.map(e => e.name).join(' / ') || '普通 1 元素无组合效果')}</div>`
+                : `<div class="cl-err">${esc(EL.resolveEquipSpec(spec).errors[0])}</div>`}
+        </div>`;
+    }).join('') || '<div class="cl-dim">还没有生成的装备。</div>';
+    const editor = (LAB.equipBuilder && LAB.equipBuilder.key === u.key) ? renderEquipBuilder(u) : '';
+    return `<div class="cl-row"><b style="font-size:11.5px">装备</b>
+        <button type="button" class="wx-btn sm" data-cl="equip-open" data-key="${esc(u.key)}">＋ 生成装备</button>
+        <span class="cl-dim">${esc(bonusText)}</span>
+      </div>
+      ${rows}${editor}`;
+}
+
+function renderItemSection(u) {
+    const rows = (u.itemLib || []).map((item, i) => {
+        const spec = item.spec || {};
+        const r = EL.resolveConsumableSpec(spec);
+        const selected = item.selected !== false;
+        const eqText = r.ok ? r.card.effectText : '（未通过校验）';
+        return `<div class="cl-skill">
+          <b>${esc(spec.name || '（未命名道具）')}</b>
+          <span class="cl-tag">消耗品 · ${esc(spec.quality || '')}</span>
+          ${selected ? '<span class="cl-badge">带入本场</span>' : ''}
+          <span class="cl-dim">${esc(spec.coreFunction || '')} · 目标 ${esc(spec.target || '')} · 元素 ${esc(EL.elementTextOf(spec.elements))} · ${esc(eqText)}</span>
+          <button type="button" class="wx-btn sm" data-cl="item-toggle" data-key="${esc(u.key)}" data-i="${i}">${selected ? '撤下' : '带入本场'}</button>
+          <label class="cl-f">数量<input type="number" min="1" data-cl="item-field" data-key="${esc(u.key)}" data-i="${i}" data-f="qty" value="${esc(spec.qty)}"></label>
+          <label class="cl-f">本场次数<input type="number" min="1" data-cl="item-field" data-key="${esc(u.key)}" data-i="${i}" data-f="uses" value="${esc(spec.uses)}"></label>
+          <button type="button" class="wx-btn sm" data-cl="item-edit" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
+          <button type="button" class="wx-btn danger sm" data-cl="item-del" data-key="${esc(u.key)}" data-i="${i}">移除</button>
+          ${r.ok ? '' : `<div class="cl-err">${esc(r.errors[0])}</div>`}
+        </div>`;
+    }).join('') || '<div class="cl-dim">还没有生成的道具。</div>';
+    const editor = (LAB.itemBuilder && LAB.itemBuilder.key === u.key) ? renderItemBuilder(u) : '';
+    return `<div class="cl-row"><b style="font-size:11.5px">道具（消耗品）</b>
+        <button type="button" class="wx-btn sm" data-cl="item-open" data-key="${esc(u.key)}">＋ 生成道具</button>
+        <span class="cl-dim">作为一次性卡进入真实卡池，用后次数递增扣减</span>
+      </div>
+      ${rows}${editor}`;
 }
 
 function renderUnit(u) {
@@ -383,14 +706,24 @@ function renderUnit(u) {
     const skills = u.skills.length
         ? u.skills.map((s, i) => renderSkill(u, s, i)).join('')
         : '<div class="cl-dim">没有技能（只有普攻与防御）。</div>';
-    const builder = (LAB.builder && LAB.builder.key === u.key) ? renderBuilder(u) : '';
+    const elementBuilder = (LAB.builder && LAB.builder.key === u.key && LAB.builder.mode === 'element')
+        ? renderElementSkillBuilder(u) : '';
+    const legacyBuilder = (LAB.builder && LAB.builder.key === u.key && LAB.builder.mode === 'legacy')
+        ? renderLegacyBuilder(u) : '';
     return `<section class="cl-unit${u.isHero ? ' cl-hero' : ''}">
       ${head}${attrs}${stats}
-      <div class="cl-row"><b style="font-size:11.5px">技能</b>
-        <button type="button" class="wx-btn sm" data-cl="skill-open" data-key="${esc(u.key)}" data-i="-1">＋ 加技能</button>
-        <button type="button" class="wx-btn sm" data-cl="element-skill-add" data-key="${esc(u.key)}">＋ 添加元素组合技能</button>
+      <div class="cl-row"><b style="font-size:11.5px">技能（当前协议：元素组合）</b>
+        <button type="button" class="wx-btn sm" data-cl="element-skill-new" data-key="${esc(u.key)}">＋ 添加元素技能</button>
       </div>
-      ${skills}${builder}
+      ${skills}${elementBuilder}
+      <div class="cl-legacy">
+        <div class="cl-row"><span class="cl-dim">旧版兼容测试（61 词缀，非当前协议）</span>
+          <button type="button" class="wx-btn sm" data-cl="legacy-open" data-key="${esc(u.key)}" data-i="-1">＋ 旧版词缀技能</button>
+        </div>
+        ${legacyBuilder}
+      </div>
+      ${renderEquipSection(u)}
+      ${renderItemSection(u)}
     </section>`;
 }
 
@@ -400,8 +733,11 @@ function renderBody() {
         : '';
     return `<div class="cl-root">
       <p class="cl-note">本地测试台：这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
-        默认角色按正常天赋、同品质中位武器/防具生成（含防具 HP）；技能和道具为空，由你添加。
-        技能按当前元素组合协议生成：品质决定元素槽位（普通 1 … 神话 6），元素等级使用Ⅰ–Ⅵ，组合效果由战斗引擎解析。旧词条组装器仍保留用于兼容性测试。</p>
+        默认角色按正常天赋、同品质中位武器/防具生成（含防具 HP）；技能、装备、道具为空，由你添加。
+        技能按当前元素组合协议生成：品质决定元素槽位（普通 1 … 神话 6），元素等级使用Ⅰ–Ⅵ，组合效果由战斗引擎解析；
+        动作技能必须且只能带一条基础词条（预攻 / 援护 / 治疗 / 迅捷 / 招架 + Ⅰ–Ⅵ）。
+        装备与道具按协议生成后，基础数值会折算进角色基础攻防/资源（饰品检定走五维检定词条），元素组合随 equip 数组真实生效；
+        道具作为一次性卡进入卡池，用后次数递增扣减。旧词缀组装器保留在「旧版兼容测试」入口。</p>
       ${msg}
       <div class="cl-sec">
         <h4>我方（${LAB.allies.length} / ${MAX_ALLIES}）
@@ -430,34 +766,80 @@ function paint() {
 
 /* ------------------------------------------------------------------ 交互 */
 
+function fieldNum(label, key, f, value, opt = {}) {
+    const step = opt.step ? ` step="${opt.step}"` : '';
+    const min = opt.min != null ? ` min="${opt.min}"` : '';
+    const max = opt.max != null ? ` max="${opt.max}"` : '';
+    return `<label class="cl-f">${esc(label)}<input type="number" data-cl="unit-field" data-key="${esc(key)}"`
+        + ` data-f="${esc(f)}" value="${esc(value)}"${step}${min}${max}></label>`;
+}
+
 function setMsg(type, text) { LAB.msg = { type, text }; }
 
-function openBuilder(key, index) {
+/* ---------- 元素技能编辑器的状态迁移 ---------- */
+
+function openElementSkillEditor(key, index) {
     const u = unitByKey(key);
     if (!u) return;
-    if (index >= 0 && u.skills[index]) {
-        LAB.builder = { key, index, spec: JSON.parse(JSON.stringify(u.skills[index])) };
+    if (index >= 0 && u.skills[index] && u.skills[index].family === 'element') {
+        LAB.builder = { key, index, mode: 'element', spec: JSON.parse(JSON.stringify(u.skills[index])) };
     } else {
-        LAB.builder = { key, index: -1, spec: makeSkillSpec() };
+        LAB.builder = { key, index: -1, mode: 'element', spec: EL.sampleElementSkillSpec(nextSeed(), {}) };
     }
+    LAB.msg = null;
     paint();
 }
+function openLegacyBuilder(key, index) {
+    const u = unitByKey(key);
+    if (!u) return;
+    if (index >= 0 && u.skills[index] && u.skills[index].family !== 'element') {
+        LAB.builder = { key, index, mode: 'legacy', spec: JSON.parse(JSON.stringify(u.skills[index])) };
+    } else {
+        LAB.builder = { key, index: -1, mode: 'legacy', spec: makeSkillSpec() };
+    }
+    LAB.msg = null;
+    paint();
+}
+function saveElementSkill() {
+    const b = LAB.builder;
+    if (!b || b.mode !== 'element') return;
+    const u = unitByKey(b.key);
+    if (!u) { LAB.builder = null; paint(); return; }
+    const r = EL.resolveSkillSpec(b.spec);
+    if (!r.ok) {
+        setMsg('err', '元素技能还不合规：' + r.errors.join('；'));
+        paint();
+        return;
+    }
+    const spec = JSON.parse(JSON.stringify(b.spec));
+    if (b.index >= 0 && u.skills[b.index]) u.skills[b.index] = spec;
+    else u.skills.push(spec);
+    LAB.builder = null;
+    setMsg('ok', '元素技能「' + spec.name + '」已保存（' + r.effect.slotCount + ' 槽 / '
+        + (r.effect.effectChain || []).length + ' 档效果）');
+    paint();
+}
+
+/* ---------- 旧版词缀组装器 ---------- */
+
 function saveSkill() {
     const b = LAB.builder;
-    if (!b) return;
+    if (!b || b.mode !== 'legacy') return;
     const u = unitByKey(b.key);
     if (!u) { LAB.builder = null; paint(); return; }
     const v = validateBuild(b.spec);
     if (!v.ok) { setMsg('err', '这个技能还不合规：' + v.errors[0]); paint(); return; }
-    if (b.index < 0) u.skills.push(b.spec);
-    else u.skills[b.index] = b.spec;
+    const spec = JSON.parse(JSON.stringify(b.spec));
+    spec.family = 'legacy';
+    if (b.index < 0) u.skills.push(spec);
+    else u.skills[b.index] = spec;
     LAB.builder = null;
-    setMsg('ok', '技能「' + b.spec.name + '」已保存（' + v.count + ' 条词条 / ' + v.lines + ' 句效果）');
+    setMsg('ok', '技能「' + spec.name + '」已保存（' + v.count + ' 条词条 / ' + v.lines + ' 句效果）');
     paint();
 }
 function randomAssemble() {
     const b = LAB.builder;
-    if (!b) return;
+    if (!b || b.mode !== 'legacy') return;
     const lex = randomLex(b.spec.quality, 'skill');
     if (!lex.length) { setMsg('err', '这个品质抽不到合规组合（同名/冲突/排不出合规效果行），手选吧'); paint(); return; }
     b.spec.lines = toLines(lex);
@@ -466,13 +848,132 @@ function randomAssemble() {
     paint();
 }
 
-/** 把界面上的单位 + 技能方案转成引擎能直接吃的对象；不合规的技能收集成错误。 */
+/* ---------- 装备 / 道具编辑器 ---------- */
+
+function openEquipEditor(key, index) {
+    const u = unitByKey(key);
+    if (!u) return;
+    if (index >= 0 && u.equipLib[index]) {
+        LAB.equipBuilder = { key, index, spec: JSON.parse(JSON.stringify(u.equipLib[index].spec)) };
+    } else {
+        LAB.equipBuilder = { key, index: -1, spec: EL.sampleEquipSpec(nextSeed(), {}) };
+    }
+    LAB.msg = null;
+    paint();
+}
+function saveEquip() {
+    const b = LAB.equipBuilder;
+    if (!b) return;
+    const u = unitByKey(b.key);
+    if (!u) { LAB.equipBuilder = null; paint(); return; }
+    const r = EL.resolveEquipSpec(b.spec);
+    if (!r.ok) { setMsg('err', '装备还不合规：' + r.errors.join('；')); paint(); return; }
+    const spec = JSON.parse(JSON.stringify(b.spec));
+    const slot = spec.slot;
+    if (b.index >= 0 && u.equipLib[b.index]) {
+        u.equipLib[b.index].spec = spec;
+        u.equipLib[b.index].card = r.card;
+        if (u.equipSel[slot] === u.equipLib[b.index].id) u.equipSel[slot] = u.equipLib[b.index].id;
+        setMsg('ok', '装备「' + spec.name + '」已更新（' + r.card.baseText + '）');
+    } else {
+        LAB.uid += 1;
+        const id = 'eq-' + LAB.uid;
+        u.equipLib.push({ id, spec, card: r.card });
+        const auto = !u.equipSel[slot];
+        if (auto) u.equipSel[slot] = id;
+        setMsg('ok', '装备「' + spec.name + '」已生成' + (auto ? '并装备（' + r.card.baseText + '）' : '（该槽已有装备，点「装备」可换装）'));
+    }
+    LAB.equipBuilder = null;
+    paint();
+}
+function toggleEquip(key, index) {
+    const u = unitByKey(key);
+    if (!u || !u.equipLib[index]) return;
+    const item = u.equipLib[index];
+    const slot = item.spec.slot;
+    if (!EL.EQUIP_SLOT_LABEL[slot]) { setMsg('err', '装备槽位无效'); paint(); return; }
+    if (u.equipSel[slot] === item.id) {
+        u.equipSel[slot] = '';
+        setMsg('ok', '已卸下「' + (item.spec.name || '') + '」');
+    } else {
+        u.equipSel[slot] = item.id;
+        setMsg('ok', '已装备「' + (item.spec.name || '') + '」（' + EL.EQUIP_SLOT_LABEL[slot] + '槽）');
+    }
+    paint();
+}
+function removeEquip(key, index) {
+    const u = unitByKey(key);
+    if (!u || !u.equipLib[index]) return;
+    const item = u.equipLib[index];
+    const slot = item.spec.slot;
+    const name = item.spec.name || '';
+    u.equipLib.splice(index, 1);
+    if (u.equipSel[slot] === item.id) u.equipSel[slot] = '';
+    if (LAB.equipBuilder && LAB.equipBuilder.key === key) LAB.equipBuilder = null;
+    setMsg('ok', '已移除装备「' + name + '」');
+    paint();
+}
+
+function openItemEditor(key, index) {
+    const u = unitByKey(key);
+    if (!u) return;
+    if (index >= 0 && u.itemLib[index]) {
+        LAB.itemBuilder = { key, index, spec: JSON.parse(JSON.stringify(u.itemLib[index].spec)) };
+    } else {
+        LAB.itemBuilder = { key, index: -1, spec: EL.sampleConsumableSpec(nextSeed(), {}) };
+    }
+    LAB.msg = null;
+    paint();
+}
+function saveItem() {
+    const b = LAB.itemBuilder;
+    if (!b) return;
+    const u = unitByKey(b.key);
+    if (!u) { LAB.itemBuilder = null; paint(); return; }
+    const r = EL.resolveConsumableSpec(b.spec);
+    if (!r.ok) { setMsg('err', '道具还不合规：' + r.errors.join('；')); paint(); return; }
+    const spec = JSON.parse(JSON.stringify(b.spec));
+    if (b.index >= 0 && u.itemLib[b.index]) {
+        u.itemLib[b.index].spec = spec;
+        u.itemLib[b.index].card = r.card;
+        setMsg('ok', '道具「' + spec.name + '」已更新（' + r.card.effectText + '）');
+    } else {
+        LAB.uid += 1;
+        u.itemLib.push({ id: 'it-' + LAB.uid, spec, card: r.card, selected: true });
+        setMsg('ok', '道具「' + spec.name + '」已生成并带入本场（数量 ' + spec.qty + ' / 本场次数 ' + spec.uses + '）');
+    }
+    LAB.itemBuilder = null;
+    paint();
+}
+function toggleItem(key, index) {
+    const u = unitByKey(key);
+    if (!u || !u.itemLib[index]) return;
+    const item = u.itemLib[index];
+    item.selected = item.selected === false;
+    setMsg('ok', '道具「' + (item.spec.name || '') + '」' + (item.selected ? '已带入本场' : '已撤下'));
+    paint();
+}
+function removeItem(key, index) {
+    const u = unitByKey(key);
+    if (!u || !u.itemLib[index]) return;
+    const name = u.itemLib[index].spec.name || '';
+    u.itemLib.splice(index, 1);
+    if (LAB.itemBuilder && LAB.itemBuilder.key === key) LAB.itemBuilder = null;
+    setMsg('ok', '已移除道具「' + name + '」');
+    paint();
+}
+
+/** 把界面上的单位 + 技能 / 装备 / 道具方案转成引擎能直接吃的对象；不合规的收集成错误。 */
 function collectUnits() {
     const errors = [];
     const conv = (u) => {
-        const hp = clampInt(u.hpMax, 1, 99999999, 1);
-        const mp = clampInt(u.mpMax, 0, 99999999, 0);
-        const sp = clampInt(u.spMax, 0, 99999999, 0);
+        let hp = clampInt(u.hpMax, 1, 99999999, 1);
+        let mp = clampInt(u.mpMax, 0, 99999999, 0);
+        let sp = clampInt(u.spMax, 0, 99999999, 0);
+        let atk = num(u.atk);
+        let def = num(u.def);
+        const hit = num(u.hit);
+        const eva = num(u.eva);
         const out = {
             id: u.isHero ? 'hero' : (u.side + ':' + u.key),
             name: String(u.name || '').trim() || (u.side === 'ally' ? '队友' : '敌人'),
@@ -482,27 +983,65 @@ function collectUnits() {
                 str: num(u.attrs.str), agi: num(u.attrs.agi), con: num(u.attrs.con),
                 int: num(u.attrs.int), spi: num(u.attrs.spi),
             },
+            atk, def, hit, eva,
             hp: { cur: hp, max: hp },
-            atk: num(u.atk), def: num(u.def), hit: num(u.hit), eva: num(u.eva),
-            lex: [], skills: [], items: [],
+            lex: [], skills: [], items: [], equip: [],
         };
-        if (mp > 0) out.mp = { cur: mp, max: mp };
-        if (sp > 0) out.sp = { cur: sp, max: sp };
-        const tag = (u.isHero ? '主角' : (u.side === 'ally' ? '队友' : '敌人')) + '「' + out.name + '」';
-        u.skills.forEach((spec, i) => {
-            if (spec.elementSkill) {
-                const card = resolveElementTestCard(spec);
-                if (card.ok === false || card.resolvedEffect?.valid === false) {
-                    errors.push(tag + '的元素技能「' + (spec.name || ('#' + (i + 1))) + '」：' + (card.error || card.resolvedEffect?.error || '元素组合未识别'));
-                } else if (spec.kind === 'passive') out.lex.push(...(card.resolvedEffect.effectChain || []).flatMap(() => []));
-                else out.skills.push(card);
+        const tag = unitTag(u);
+
+        // 1) 技能：元素组合技能走正式 resolveSkillSpec；旧版词缀技能走 buildSkill（兼容）
+        (u.skills || []).forEach((spec, i) => {
+            if (spec && spec.family === 'element') {
+                const r = EL.resolveSkillSpec(spec);
+                if (!r.ok) {
+                    errors.push(tag + '的元素技能「' + (spec.name || ('#' + (i + 1))) + '」：' + r.errors[0]);
+                    return;
+                }
+                // 被动：放进 skills 并带 passive:true —— 接线层 toV7Unit 只透传 skills，
+                // createFighter 会把它分到 passiveSkills 并编译成常驻/触发效果。
+                out.skills.push(r.card);
                 return;
             }
             const r = buildSkill(spec);
-            if (!r.ok) { errors.push(tag + '的技能「' + (spec.name || ('#' + (i + 1))) + '」：' + r.errors[0]); return; }
+            if (!r.ok) { errors.push(tag + '的旧版技能「' + (spec.name || ('#' + (i + 1))) + '」：' + r.errors[0]); return; }
             if (r.passive) out.lex.push(...r.lex);
             else out.skills.push(r.card);
         });
+
+        // 2) 装备：每槽最多一件；基础攻防/资源折算进单位，饰品检定走 check_up 词条
+        const eqCards = [];
+        EL.EQUIP_SLOTS.forEach(([slot]) => {
+            const id = u.equipSel && u.equipSel[slot];
+            if (!id) return;
+            const item = (u.equipLib || []).find(x => x.id === id);
+            if (!item) return;
+            const r = EL.resolveEquipSpec(item.spec);
+            if (!r.ok) {
+                errors.push(tag + '的装备「' + (item.spec.name || EL.EQUIP_SLOT_LABEL[slot]) + '」：' + r.errors[0]);
+                return;
+            }
+            eqCards.push(r.card);
+        });
+        const eb = EL.equipBonusOf(eqCards);
+        atk += eb.atk; def += eb.def; hp += eb.hp; mp += eb.mp; sp += eb.sp;
+        out.lex.push(...eb.lex);
+        out.equip = eqCards;
+
+        // 3) 道具（消耗品）：selected 的进 items（引擎会并入卡池，item:true）
+        (u.itemLib || []).forEach(item => {
+            if (!item || item.selected === false) return;
+            const r = EL.resolveConsumableSpec(item.spec);
+            if (!r.ok) {
+                errors.push(tag + '的道具「' + (item.spec.name || '未命名') + '」：' + r.errors[0]);
+                return;
+            }
+            out.items.push(r.card);
+        });
+
+        out.atk = atk; out.def = def;
+        out.hp = { cur: hp, max: hp };
+        if (mp > 0) out.mp = { cur: mp, max: mp };
+        if (sp > 0) out.sp = { cur: sp, max: sp };
         return out;
     };
     const allies = LAB.allies.map(conv);
@@ -541,6 +1080,8 @@ function startBattle() {
     } catch (_) { /* noop */ }
 }
 
+/* ---------- 点击 ---------- */
+
 function onClick(ev) {
     const t = ev.target && ev.target.closest ? ev.target.closest('[data-cl]') : null;
     if (!t) return;
@@ -558,15 +1099,6 @@ function onClick(ev) {
         list.push(makeUnit(side, list.length + 1, false));
         paint(); return;
     }
-    if (k === 'element-skill-add') {
-        const u = unitByKey(key);
-        if (!u) return;
-        const spec = makeElementSkillSpec();
-        spec.name = u.side === 'enemy' ? '霜骨回响' : '霜暴回廊';
-        u.skills.push(spec);
-        setMsg('ok', '已添加合法元素组合技能「' + spec.name + '」');
-        paint(); return;
-    }
     if (k === 'unit-del') {
         const u = unitByKey(key);
         if (!u || u.isHero) return;
@@ -574,9 +1106,26 @@ function onClick(ev) {
         if (list.length <= 1) { setMsg('err', '至少留一个'); paint(); return; }
         list.splice(list.indexOf(u), 1);
         if (LAB.builder && LAB.builder.key === key) LAB.builder = null;
+        if (LAB.equipBuilder && LAB.equipBuilder.key === key) LAB.equipBuilder = null;
+        if (LAB.itemBuilder && LAB.itemBuilder.key === key) LAB.itemBuilder = null;
         paint(); return;
     }
-    if (k === 'skill-open') { openBuilder(key, i); return; }
+    // 元素技能编辑
+    if (k === 'element-skill-new') { openElementSkillEditor(key, -1); return; }
+    if (k === 'element-skill-edit') { openElementSkillEditor(key, i); return; }
+    if (k === 'sb-save') { saveElementSkill(); return; }
+    if (k === 'sb-cancel') { LAB.builder = null; paint(); return; }
+    if (k === 'sb-sample') {
+        const b = LAB.builder;
+        if (!b || b.mode !== 'element') return;
+        const cur = b.spec || {};
+        b.spec = EL.sampleElementSkillSpec(nextSeed(), {
+            quality: cur.quality, kind: cur.kind, attribute: cur.attribute,
+            name: String(cur.name || '').trim(),
+        });
+        setMsg('ok', '已随机填充一条合法元素技能（可继续编辑后保存）');
+        paint(); return;
+    }
     if (k === 'skill-del') {
         const u = unitByKey(key);
         if (!u) return;
@@ -584,32 +1133,243 @@ function onClick(ev) {
         if (LAB.builder && LAB.builder.key === key) LAB.builder = null;
         paint(); return;
     }
+    // 旧版词缀（兼容测试）
+    if (k === 'legacy-open') { openLegacyBuilder(key, i); return; }
     if (k === 'skill-save') { saveSkill(); return; }
     if (k === 'skill-cancel') { LAB.builder = null; paint(); return; }
     if (k === 'skill-random') { randomAssemble(); return; }
     if (k === 'line-add') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder; if (!b || b.mode !== 'legacy') return;
         const x = defaultLexFor(b.spec);
         b.spec.lines.push({ lex: x ? [x] : [] });
         paint(); return;
     }
-    if (k === 'line-del') { const b = LAB.builder; if (!b) return; b.spec.lines.splice(li, 1); paint(); return; }
+    if (k === 'line-del') {
+        const b = LAB.builder; if (!b || b.mode !== 'legacy') return;
+        b.spec.lines.splice(li, 1); paint(); return;
+    }
     if (k === 'lex-add') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder; if (!b || b.mode !== 'legacy') return;
         const line = b.spec.lines[li]; if (!line || line.lex.length >= 2) return;
         const x = defaultLexFor(b.spec);
         if (x) line.lex.push(x);
         paint(); return;
     }
     if (k === 'lex-del') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder; if (!b || b.mode !== 'legacy') return;
         const line = b.spec.lines[li]; if (!line) return;
         line.lex.splice(xi, 1);
         if (!line.lex.length) b.spec.lines.splice(li, 1);
         paint(); return;
     }
+    // 装备
+    if (k === 'equip-open') { openEquipEditor(key, -1); return; }
+    if (k === 'equip-edit') { openEquipEditor(key, i); return; }
+    if (k === 'eq-save') { saveEquip(); return; }
+    if (k === 'eq-cancel') { LAB.equipBuilder = null; paint(); return; }
+    if (k === 'eq-sample') {
+        const b = LAB.equipBuilder;
+        if (!b) return;
+        const cur = b.spec || {};
+        b.spec = EL.sampleEquipSpec(nextSeed(), {
+            slot: cur.slot, quality: cur.quality, attribute: cur.attribute,
+            name: String(cur.name || '').trim(),
+        });
+        setMsg('ok', '已随机填充一件合法装备（可继续编辑后保存）');
+        paint(); return;
+    }
+    if (k === 'equip-toggle') { toggleEquip(key, i); return; }
+    if (k === 'equip-del') { removeEquip(key, i); return; }
+    // 道具
+    if (k === 'item-open') { openItemEditor(key, -1); return; }
+    if (k === 'item-edit') { openItemEditor(key, i); return; }
+    if (k === 'it-save') { saveItem(); return; }
+    if (k === 'it-cancel') { LAB.itemBuilder = null; paint(); return; }
+    if (k === 'it-sample') {
+        const b = LAB.itemBuilder;
+        if (!b) return;
+        const cur = b.spec || {};
+        b.spec = EL.sampleConsumableSpec(nextSeed(), {
+            quality: cur.quality, attribute: cur.attribute, coreFunction: cur.coreFunction,
+            name: String(cur.name || '').trim(),
+        });
+        setMsg('ok', '已随机填充一件合法道具（可继续编辑后保存）');
+        paint(); return;
+    }
+    if (k === 'item-toggle') { toggleItem(key, i); return; }
+    if (k === 'item-del') { removeItem(key, i); return; }
     if (k === 'reset') { resetLab(); setMsg('ok', '已重置为默认测试阵容'); paint(); return; }
     if (k === 'start') { startBattle(); return; }
+}
+
+/* ---------- 字段改动 ---------- */
+
+function repaintBlock(id, html) {
+    if (!LAB.root || !LAB.root.querySelector) return;
+    const el = LAB.root.querySelector('#' + id);
+    if (el) el.innerHTML = html;
+}
+
+function changeSkillSpec(spec, f, el) {
+    if (f === 'name') { spec.name = el.value; repaintBlock('cl-el-preview', skillPreviewHtml(spec)); return; }
+    if (f === 'kind') {
+        spec.kind = el.value;
+        if (spec.kind === 'passive') {
+            spec.target = '自身';
+            spec.coreFunction = '';
+            spec.power = 0;
+            spec.costMp = 0;
+            spec.costSp = 0;
+            delete spec.affix;
+        } else if (spec.kind === 'atk') {
+            if (!EL.CORE_FUNCTIONS.includes(spec.coreFunction)) spec.coreFunction = '伤害';
+            if (!EL.ENEMY_TARGETS.includes(spec.target)) spec.target = '单体敌方';
+            delete spec.affix;
+            const sr = EL.skillRanges(spec.quality);
+            if (sr) {
+                spec.power = clampInt(spec.power || sr.power[0], sr.power[0], sr.power[1], sr.power[0]);
+                if (!(spec.costMp > 0) && !(spec.costSp > 0)) spec.costMp = sr.cost[0];
+                if (spec.costMp > 0) spec.costMp = clampInt(spec.costMp, sr.cost[0], sr.cost[1], sr.cost[0]);
+                if (spec.costSp > 0) spec.costSp = clampInt(spec.costSp, sr.cost[0], sr.cost[1], sr.cost[0]);
+            }
+        } else {
+            // 动作
+            if (!EL.CORE_FUNCTIONS.includes(spec.coreFunction) || spec.coreFunction === '伤害') spec.coreFunction = '控制';
+            if (!EL.ALL_TARGETS.includes(spec.target)) spec.target = '自身';
+            spec.power = 0;
+            if (!spec.affix || !spec.affix.name) spec.affix = { name: '预攻', lv: 1 };
+            const sr = EL.skillRanges(spec.quality);
+            if (sr) {
+                if (!(spec.costMp > 0) && !(spec.costSp > 0)) spec.costMp = sr.cost[0];
+                if (spec.costMp > 0) spec.costMp = clampInt(spec.costMp, sr.cost[0], sr.cost[1], sr.cost[0]);
+                if (spec.costSp > 0) spec.costSp = clampInt(spec.costSp, sr.cost[0], sr.cost[1], sr.cost[0]);
+            }
+        }
+        paint(); return;
+    }
+    if (f === 'quality') {
+        spec.quality = el.value;
+        spec.elements = EL.resizeElements(spec.elements, spec.quality, spec.attribute);
+        const sr = EL.skillRanges(spec.quality);
+        if (sr) {
+            if (spec.kind === 'atk') spec.power = clampInt(spec.power, sr.power[0], sr.power[1], sr.power[0]);
+            if (spec.kind !== 'passive') {
+                if (spec.costMp > 0) spec.costMp = clampInt(spec.costMp, sr.cost[0], sr.cost[1], sr.cost[0]);
+                else if (spec.costSp > 0) spec.costSp = clampInt(spec.costSp, sr.cost[0], sr.cost[1], sr.cost[0]);
+                else spec.costMp = sr.cost[0];
+            }
+        }
+        paint(); return;
+    }
+    if (f === 'attribute') {
+        spec.attribute = el.value;
+        const first = EL.ATTR_ELEMENT[spec.attribute] || '火';
+        if (Array.isArray(spec.elements) && spec.elements[0]) spec.elements[0].key = first;
+        paint(); return;
+    }
+    if (f === 'coreFunction') { spec.coreFunction = el.value; paint(); return; }
+    if (f === 'target') { spec.target = el.value; paint(); return; }
+    if (f === 'affixName') {
+        const lv = spec.affix && spec.affix.lv ? spec.affix.lv : 1;
+        spec.affix = { name: el.value, lv };
+        paint(); return;
+    }
+    if (f === 'affixLv') {
+        const name = spec.affix && spec.affix.name ? spec.affix.name : '';
+        spec.affix = { name, lv: clampInt(el.value, 1, 6, 1) };
+        paint(); return;
+    }
+    if (f === 'power' || f === 'costMp' || f === 'costSp') {
+        spec[f] = Math.max(0, num(el.value, 0));
+        repaintBlock('cl-el-preview', skillPreviewHtml(spec));
+        return;
+    }
+}
+
+function changeEquipSpec(spec, f, el) {
+    if (f === 'name') { spec.name = el.value; repaintBlock('cl-eq-preview', equipPreviewHtml(spec)); return; }
+    if (f === 'slot') {
+        spec.slot = el.value;
+        spec.form = (EL.EQUIP_FORMS[spec.slot] || [''])[0];
+        Object.assign(spec, EL.defaultEquipBase(spec.slot, spec.quality));
+        paint(); return;
+    }
+    if (f === 'quality') {
+        spec.quality = el.value;
+        spec.elements = EL.resizeElements(spec.elements, spec.quality, spec.attribute);
+        Object.assign(spec, EL.defaultEquipBase(spec.slot, spec.quality));
+        paint(); return;
+    }
+    if (f === 'attribute') {
+        spec.attribute = el.value;
+        const first = EL.ATTR_ELEMENT[spec.attribute] || '火';
+        if (Array.isArray(spec.elements) && spec.elements[0]) spec.elements[0].key = first;
+        paint(); return;
+    }
+    if (f === 'form') { spec.form = el.value; paint(); return; }
+    if (f === 'resourceKind') {
+        spec.resourceKind = el.value;
+        const ranges = EL.equipRanges(spec.slot, spec.quality);
+        const rr = ranges && ranges.resource ? ranges.resource[spec.resourceKind] : null;
+        spec.resourceVal = rr ? EL.midOf(rr) : 0;
+        paint(); return;
+    }
+    if (f === 'checkAttr') { spec.checkAttr = el.value; paint(); return; }
+    if (f === 'atk' || f === 'def' || f === 'resourceVal' || f === 'checkVal') {
+        spec[f] = Math.max(0, Math.round(num(el.value, 0)));
+        repaintBlock('cl-eq-preview', equipPreviewHtml(spec));
+        return;
+    }
+}
+
+function changeItemSpec(spec, f, el) {
+    if (f === 'name') { spec.name = el.value; repaintBlock('cl-it-preview', itemPreviewHtml(spec)); return; }
+    if (f === 'quality') {
+        spec.quality = el.value;
+        spec.elements = EL.resizeElements(spec.elements, spec.quality, spec.attribute);
+        const rng = EL.consumableRanges(spec.quality);
+        if (rng && spec.coreFunction === '伤害') spec.amount = clampInt(spec.amount, rng.damage[0], rng.damage[1], EL.midOf(rng.damage));
+        if (rng && spec.coreFunction === '治疗') spec.amount = clampInt(spec.amount, rng.heal[0], rng.heal[1], EL.midOf(rng.heal));
+        paint(); return;
+    }
+    if (f === 'attribute') {
+        spec.attribute = el.value;
+        const first = EL.ATTR_ELEMENT[spec.attribute] || '火';
+        if (Array.isArray(spec.elements) && spec.elements[0]) spec.elements[0].key = first;
+        if (spec.coreFunction === '伤害' && !EL.DAMAGE_TYPES.includes(spec.damageType)) {
+            spec.damageType = EL.damageTypeOfAttribute(spec.attribute);
+        }
+        paint(); return;
+    }
+    if (f === 'coreFunction') {
+        spec.coreFunction = el.value;
+        const rng = EL.consumableRanges(spec.quality);
+        if (spec.coreFunction === '伤害') {
+            if (!EL.DAMAGE_TYPES.includes(spec.damageType)) spec.damageType = EL.damageTypeOfAttribute(spec.attribute);
+            if (!(spec.amount > 0) || !rng) spec.amount = rng ? EL.midOf(rng.damage) : 0;
+            if (!EL.ENEMY_TARGETS.includes(spec.target)) spec.target = '单体敌方';
+        } else if (spec.coreFunction === '治疗') {
+            if (!['hp', 'mp'].includes(spec.healKind)) spec.healKind = 'hp';
+            if (!(spec.amount > 0) || !rng) spec.amount = rng ? EL.midOf(rng.heal) : 0;
+            if (!EL.FRIENDLY_TARGETS.includes(spec.target)) spec.target = '自身';
+        } else {
+            spec.amount = 0;
+        }
+        paint(); return;
+    }
+    if (f === 'target') { spec.target = el.value; paint(); return; }
+    if (f === 'damageType') { spec.damageType = el.value; paint(); return; }
+    if (f === 'healKind') { spec.healKind = el.value; paint(); return; }
+    if (f === 'amount') {
+        spec.amount = Math.max(0, Math.round(num(el.value, 0)));
+        repaintBlock('cl-it-preview', itemPreviewHtml(spec));
+        return;
+    }
+    if (f === 'uses' || f === 'qty') {
+        spec[f] = clampInt(el.value, 1, 999, 1);
+        repaintBlock('cl-it-preview', itemPreviewHtml(spec));
+        return;
+    }
 }
 
 function onChange(ev) {
@@ -633,8 +1393,30 @@ function onChange(ev) {
         u.attrs[t.getAttribute('data-a')] = num(t.value, 0);
         return;
     }
+
+    /* ---- 元素技能编辑 ---- */
+    if (k === 'sb-field') {
+        const b = LAB.builder;
+        if (!b || b.mode !== 'element') return;
+        changeSkillSpec(b.spec, f, t);
+        return;
+    }
+    if (k === 'sb-elem-key' || k === 'sb-elem-lv') {
+        const b = LAB.builder;
+        if (!b || b.mode !== 'element') return;
+        const i = Number(t.getAttribute('data-i'));
+        const e = Array.isArray(b.spec.elements) ? b.spec.elements[i] : null;
+        if (!e) return;
+        if (k === 'sb-elem-key') e.key = t.value;
+        else e.level = clampInt(t.value, 1, 6, 1);
+        paint();
+        return;
+    }
+
+    /* ---- 旧版词缀组装器 ---- */
     if (k === 'skill-field') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder;
+        if (!b || b.mode !== 'legacy') return;
         const spec = b.spec;
         if (f === 'name') { spec.name = t.value; return; }
         if (f === 'kind') {
@@ -650,13 +1432,12 @@ function onChange(ev) {
         }
         if (f === 'quality') { applyQuality(spec, t.value); paint(); return; }
         if (f === 'dmgType' || f === 'target' || f === 'domain') { spec[f] = t.value; paint(); return; }
-        // 数值框的 change 是在失焦时触发的：此刻用户可能正按着某个按钮，
-        // 整页重绘会把那个按钮换掉、那一次点击就丢了。只更新提示块。
         spec[f] = num(t.value, 0);
         repaintVals(); return;
     }
     if (k === 'lex-id') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder;
+        if (!b || b.mode !== 'legacy') return;
         const line = b.spec.lines[Number(t.getAttribute('data-li'))];
         if (!line) return;
         const xi = Number(t.getAttribute('data-xi'));
@@ -666,7 +1447,8 @@ function onChange(ev) {
         paint(); return;
     }
     if (k === 'lex-lv') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder;
+        if (!b || b.mode !== 'legacy') return;
         const line = b.spec.lines[Number(t.getAttribute('data-li'))];
         if (!line) return;
         const x = line.lex[Number(t.getAttribute('data-xi'))];
@@ -674,12 +1456,63 @@ function onChange(ev) {
         paint(); return;
     }
     if (k === 'line-turns') {
-        const b = LAB.builder; if (!b) return;
+        const b = LAB.builder;
+        if (!b || b.mode !== 'legacy') return;
         const line = b.spec.lines[Number(t.getAttribute('data-li'))];
         if (!line) return;
         const v = Math.round(num(t.value, 1));
         if (v >= 1) line.turns = v; else delete line.turns;
         repaintVals(); return;
+    }
+
+    /* ---- 装备编辑 ---- */
+    if (k === 'eq-field') {
+        const b = LAB.equipBuilder;
+        if (!b) return;
+        changeEquipSpec(b.spec, f, t);
+        return;
+    }
+    if (k === 'eq-elem-key' || k === 'eq-elem-lv') {
+        const b = LAB.equipBuilder;
+        if (!b) return;
+        const i = Number(t.getAttribute('data-i'));
+        const e = Array.isArray(b.spec.elements) ? b.spec.elements[i] : null;
+        if (!e) return;
+        if (k === 'eq-elem-key') e.key = t.value;
+        else e.level = clampInt(t.value, 1, 6, 1);
+        paint();
+        return;
+    }
+
+    /* ---- 道具编辑 / 列表 ---- */
+    if (k === 'it-field') {
+        const b = LAB.itemBuilder;
+        if (!b) return;
+        changeItemSpec(b.spec, f, t);
+        return;
+    }
+    if (k === 'it-elem-key' || k === 'it-elem-lv') {
+        const b = LAB.itemBuilder;
+        if (!b) return;
+        const i = Number(t.getAttribute('data-i'));
+        const e = Array.isArray(b.spec.elements) ? b.spec.elements[i] : null;
+        if (!e) return;
+        if (k === 'it-elem-key') e.key = t.value;
+        else e.level = clampInt(t.value, 1, 6, 1);
+        paint();
+        return;
+    }
+    if (k === 'item-field') {
+        const u = unitByKey(key);
+        if (!u) return;
+        const i = Number(t.getAttribute('data-i'));
+        const item = (u.itemLib || [])[i];
+        if (!item) return;
+        if (f === 'qty' || f === 'uses') {
+            item.spec[f] = clampInt(t.value, 1, 999, 1);
+            if (t && 'value' in t) t.value = String(item.spec[f]);
+        }
+        return;
     }
 }
 
@@ -717,7 +1550,7 @@ export function openCombatLab(ctx) {
 /** 停用插件时清状态（层由 shell 的 teardown 统一移除）。 */
 export function teardownCombatLab() {
     LAB.root = null; LAB.ctx = null; LAB.close = null;
-    LAB.builder = null; LAB.msg = null;
+    LAB.builder = null; LAB.equipBuilder = null; LAB.itemBuilder = null; LAB.msg = null;
 }
 
 export default { openCombatLab, teardownCombatLab };

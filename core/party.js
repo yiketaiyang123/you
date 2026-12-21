@@ -22,6 +22,7 @@
 import ItemKeeper from '../src/item-keeper.js';
 import { parseItemProtocol } from '../src/lexicon_parse.js';
 import { extractElementsFromText } from '../src/element_resolver.js';
+import { adaptElementSkill, parseSkillText } from '../src/element_protocol_parse.js';
 
 /** 队伍容器的字段名。按顺序取第一个「像队伍」的。 */
 var PARTY_KEYS = [
@@ -266,8 +267,29 @@ function readPartyItems(member) {
     return out;
 }
 
+/** 新协议技能卡 → skillFields 形状（name 由外层容器负责，不能被 undefined 覆盖）。 */
+function protocolSkillFields(card) {
+    const out = Object.assign({}, card);
+    delete out.name;
+    return out;
+}
+
 /** 读技能：数组 / map / 单字符串都收。 */
 export function skillFields(s) {
+    if (s && typeof s === 'object') {
+        const adapted = adaptElementSkill(s);
+        if (adapted.recognized) {
+            if (adapted.status === 'ok') return protocolSkillFields(adapted.card);
+            // 新协议非法/生产技能：标 craftOnly，createFighter 不会把它放进战斗牌池。
+            return {
+                craftOnly: true,
+                protocol: adapted.protocol,
+                protocolStatus: adapted.status,
+                protocolError: { code: adapted.code, message: adapted.message },
+                fields: s,
+            };
+        }
+    }
     const tags = [s.标签 ?? s.tags ?? []].flat().map(String);
     const type = String(s.类型 || s.type || '');
     const text = [type,...tags].join(' ');
@@ -315,12 +337,45 @@ export function relationRoster(sd, choices={}) {
     });
 }
 
-export function readSkills(member) {
+/**
+ * 技能读取明细版：新协议记录走 src/element_protocol_parse.js 纯适配；
+ * 旧卡（没有新协议字段/元素标记）继续走原 lex 路径；非法/生产技能不静默放行，
+ * 而是从战斗牌池剔除并通过 excluded 返回机器可读原因。
+ * @returns {{skills:Array, excluded:Array, warnings:Array}}
+ */
+export function readSkillsReport(member) {
     var raw = pick(member, ['技能', '技能栏', '功法', '法术', 'skills', 'abilities']);
-    if (!raw) return [];
+    if (!raw) return { skills: [], excluded: [], warnings: [] };
     const out = [];
-    for (const [key, s] of Object.entries(raw)) {
+    const excluded = [];
+    const warnings = [];
+    const entries = Array.isArray(raw)
+        ? raw.map((s) => [null, s])
+        : Object.entries(raw);
+    for (const [key, s] of entries) {
         const named = Array.isArray(raw);
+        // 新协议纯文本块（map 值或数组项）
+        if (typeof s === 'string' && /(?:品质|类型|消耗|标签|效果|元素|描述)\s*[:：]/.test(s)) {
+            const adapted = adaptElementSkill(s, { name: named ? undefined : key });
+            if (adapted.recognized) {
+                if (adapted.status === 'ok') {
+                    const card = adapted.card;
+                    if (!card.name && key) card.name = String(key);
+                    out.push(card);
+                    if (adapted.warnings?.length) warnings.push(...adapted.warnings);
+                } else {
+                    const parsedName = parseSkillText(s).name || key || '';
+                    excluded.push({
+                        name: String(parsedName || key || ''),
+                        code: adapted.code, message: adapted.message, status: adapted.status,
+                    });
+                }
+                continue;
+            }
+            const name = named ? s : key;
+            if (name) out.push({ name });
+            continue;
+        }
         if (!s || typeof s !== 'object') {
             const name = named ? (typeof s === 'string' ? s : '') : key;
             if (name) out.push({ name });
@@ -328,6 +383,19 @@ export function readSkills(member) {
         }
         const name = String(named ? pick(s, NAME_KEYS) || '' : key).trim();
         if (!name) continue;
+        const adapted = adaptElementSkill(s, { name });
+        if (adapted.recognized) {
+            if (adapted.status === 'ok') {
+                const card = adapted.card;
+                card.name = name;
+                out.push(card);
+                if (adapted.warnings?.length) warnings.push(...adapted.warnings);
+            } else {
+                excluded.push({ name, code: adapted.code, message: adapted.message, status: adapted.status });
+            }
+            continue;
+        }
+        // 旧卡：保持原来的读取路径与旧词缀反查，不混入新协议分支。
         const skill = { name, quality: pick(s, ['品质', 'quality']) || '' };
         const power = pick(s, ['威力', '伤害', 'power', 'atk']);
         if (Number.isFinite(Number(power))) skill.power = Math.max(0, Math.round(Number(power)));
@@ -349,7 +417,19 @@ export function readSkills(member) {
         else if (s.效果 && typeof s.效果==='object') skill.effectText = Object.entries(s.效果).map(([k,v])=>k+'：'+v).join('；');
         out.push(Object.assign(skill,skillFields(s)));
     }
-    return out.slice(0, 8);
+    return { skills: out.slice(0, 8), excluded, warnings };
+}
+
+export function readSkills(member) {
+    const report = readSkillsReport(member);
+    const arr = report.skills;
+    if (arr && typeof arr === 'object') {
+        try {
+            Object.defineProperty(arr, 'excluded', { value: report.excluded, enumerable: false, configurable: true });
+            Object.defineProperty(arr, 'warnings', { value: report.warnings, enumerable: false, configurable: true });
+        } catch (_) { /* noop */ }
+    }
+    return arr;
 }
 
 /**

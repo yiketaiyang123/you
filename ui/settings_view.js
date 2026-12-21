@@ -284,7 +284,7 @@ function skeleton() {
       group('grpMaint', '工具与维护',
         '<span class="wx-gbadge">8 项</span>',
         sub('战斗测试', '<span class="wx-sbadge">本地 · 不碰存档</span>',
-            '<p class="wx-hintline" style="margin-top:0">在这里摆一场想测的战斗：自己与队友的实力和技能、敌人的数量与强度，技能按协议用词条拼。配好点「进入对战界面」，对战读的是这里的数据，不读角色面板，也不会写存档、不回灌正文。</p>' +
+            '<p class="wx-hintline" style="margin-top:0">在这里摆一场想测的战斗：自己与队友的实力和技能、敌人的数量与强度。技能按当前元素组合协议生成（进入元素编辑面板，可选攻击/动作/被动、品质、关联属性、核心功能、目标、威力/消耗与逐槽元素；动作技能带一条基础词条）；每个角色可生成并选择装备（武器/防具/饰品）与道具（消耗品）。旧词缀组装器只保留在「旧版兼容测试」入口。配好点「进入对战界面」，对战读的是这里的数据，不读角色面板，也不会写存档、不回灌正文。</p>' +
             '<div class="wx-actions">' +
               '<button type="button" class="wx-btn primary sm" data-wx-act="openCombatLab">打开战斗测试</button>' +
             '</div>') +

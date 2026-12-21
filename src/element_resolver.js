@@ -265,6 +265,8 @@ export function resolveElements(options = {}) {
         throw new Error(`元素槽位数量（${slotCount}）必须等于「${rarity}」品质槽位（${RARITY_SLOTS[rarity]}）`);
     }
 
+    if (RARITY_SLOTS[rarity] && elements.some(e=>e.level>RARITY_SLOTS[rarity]))
+        throw new Error('元素等级不得超过'+rarity+'品质上限 '+RARITY_SLOTS[rarity]);
     // 2) 首元素必须与关联属性一致
     let attribute = normalizeAttributeName(opts.attribute ?? opts.attr ?? opts.associatedAttribute);
     if (opts.attribute != null && opts.attribute !== '' && !attribute) throw new Error(`未知关联属性：${opts.attribute}`);

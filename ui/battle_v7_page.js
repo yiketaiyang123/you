@@ -1,3 +1,5 @@
+import { mountWorld } from './battle_world.js';
+import { createCuePlayer } from './battle_cue_player.js';
 import { arenaArt, avatarState, effectStep, feedback, flight, light, modeIndex, opening, outcome, recoil, reduced, school, setMode, theatreCSS } from './battle_theatre.js';
 import { realmKind, regalia, renderRealms, realmCSS } from './battle_realms.js';
 /**
@@ -17,10 +19,21 @@ import { realmKind, regalia, renderRealms, realmCSS } from './battle_realms.js';
  */
 
 import { BATTLE_V7_CSS } from './battle_v7_style.js';
+import {
+    STAR_PANEL_CSS,
+    battleStarModalHTML,
+    buildBattleStarModels,
+    findStarEntry,
+    starDockButtonHTML,
+    starBriefHTML,
+    updateStarDockButtons,
+    createStarPanel,
+} from './battle_star_panel.js';
 import { cardBack, backCSS } from './battle_card_back.js';
 import { effectChainOf, effectSummaryOf, effectTitleOf, runes, crest, strip, inscription, mandala, burst, runeCSS } from './battle_runes.js';
 import { battlePolish, impact } from './battle_polish.js';
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
+import { legalTargets, needsNeighbor, chooseRealm, cardsOf, actionAffix } from '../src/combat-v7.js';
 
 const FRONT_LIMIT = 3;
 const LOG_MAX = 160;
@@ -130,6 +143,30 @@ let host = null;
 let shadow = null;
 let ctx = null;
 let unbind = null;
+let world=null,worldEnabled=true;
+/** 星纹展示层控制器（懒挂载；随 host/shadow 或拆页一并销毁）。 */
+let starPanel=null;
+function clearWorld(){world?.dispose();world=null}
+function syncWorld(st){
+    const field=q('#field');
+    if(!worldEnabled || !field || U.screen!=='btl')return false;
+    try{
+        if(!world){
+            world=mountWorld(field,{
+                paused:()=>U.paused||U.suspended||U.screen!=='btl',
+                reduced:()=>U.detail===2||reduced(),speed:()=>U.speed||1,
+                location:()=>locationArt?.path||locationArt?.name||rawSignal()?.location||'',
+            });
+            if(!world)return false;
+            q('#foeChips')?.replaceChildren();q('#allyChips')?.replaceChildren();
+        }
+        const picks=U.sel?.card && activeOf(st)?legalTargets(st,activeOf(st),U.sel.card):[];
+        world.sync(st,new Set(picks.map(f=>f.id)));
+        return true;
+    }catch(err){
+        console.warn('[WOA] 战场切回经典布局',err);clearWorld();worldEnabled=false;return false;
+    }
+}
 let U = fresh();
 
 function fresh() {
@@ -140,6 +177,7 @@ function fresh() {
         tab: 'atk',
         sel: null,
         cards: [],
+        starModels: [],         // 当前牌坞的星纹映射（只用于当前数组定位；选中身份是 starId）
         // 演出
         busy: false,
         token: 0,
@@ -276,6 +314,7 @@ function catchUp(v, post) {
         f.uses = Object.assign({}, p.uses);
         f.slots = Object.assign({}, p.slots);
         f.alive = p.alive;
+        f.pos = p.pos;
         f.shield = p.shield;
         f.intent = p.intent;
         f.intentKind = p.intentKind;
@@ -421,11 +460,16 @@ function logEvent(ev, v) {
                 ev.count + ' 人受益');
         case 'aura-end':
             return logMini(`<span class="fsk">◆ ${esc(ev.name)} 消散</span>`, esc(ev.reason || ''), '—');
+        case 'prefix-start':
+        case 'realm-rule':
+        case 'action-affix':
+            return logMini(esc(ev.tier || ev.skill || ''),esc(ev.name || ''),ev.value || '');
         case 'none':
             return logMini(fw(v, ev.actorId, ev.actor) + `<span class="fsk">${esc(ev.skill)}</span>`, '未产生效果', '—');
         case 'over':
             return logMini(`<span class="ftag down">战斗结束</span>`, esc(ev.outcome || ''), '—');
         default:
+            if(isElementEvent(ev))return logMini(esc(ev.skill||'元素效果'),esc(ev.name||ev.tier||'结算'),ev.pass===false?'抵抗':ev.value||'');
             return logMini(`<span class="fsk">${esc(ev.kind)}</span>`, null, '—');
     }
 }
@@ -441,7 +485,14 @@ function applyEventToView(v, ev) {
         f.hp.cur = clamp(num(f.hp.cur) + num(val), 0, num(f.hp.max));
         if (f.hp.cur <= 0) f.alive = false;
     };
-    if (k === 'hit') {
+    if(['element-damage','element-heal','action-affix','realm-rule','element-shield'].includes(k)){
+        const t=findIn(v,ev.targetId);
+        if(t){
+            if(k==='element-shield')t.shield=num(t.shield)+num(ev.value);
+            if(k==='element-damage')t.shield=Math.max(0,num(t.shield)-num(ev.absorbed));
+            if(k!=='element-shield' && (k!=='realm-rule'||ev.hpChange))dmgTo(t.id,ev.value);
+        }
+    } else if (k === 'hit') {
         const t = findIn(v, ev.targetId);
         if (t && ev.shieldHit) t.shield = Math.max(0, num(t.shield) - num(ev.shieldHit));
         dmgTo(ev.targetId, ev.value);
@@ -485,7 +536,7 @@ function chipHTML(f, st) {
     const mode = U.sel && U.sel.card ? U.sel.card.targetMode : '';
     const reach = mode === 'enemy' || mode === 'twoEnemies' || mode === 'threeEnemies'
         ? reachOf(st, 'enemy').some(x => x.id === f.id)
-        : (mode === 'ally' ? reachOf(st, 'ally').some(x => x.id === f.id) : false);
+        : (mode === 'ally' && legalTargets(st, activeOf(st), U.sel.card).some(x => x.id === f.id));
     const pick = !!(U.sel && reach);
     const sup = !!(st && st.support && Object.keys(st.support).some(k => st.support[k] === f.id));
     const buffs = (f.status || []).map(s => `<span class="bf" style="--bc:${statusColor(s)}">${esc(s.name || s.id)}${s.lv ? roman(s.lv) : ''}${s.aura ? '' : (s.turns ? '·' + s.turns : '')}</span>`).join('');
@@ -513,6 +564,7 @@ function statusColor(s) {
     return s && s.aura ? '201,162,39' : '150,160,130';
 }
 function renderChips(st) {
+    if(syncWorld(st))return;
     const wf = sideAlive(st, 'enemy');
     const wa = sideAlive(st, 'ally');
     const fb = q('#foeChips'), ab = q('#allyChips');
@@ -520,6 +572,7 @@ function renderChips(st) {
     if (ab) ab.innerHTML = wa.length ? wa.map(f => chipHTML(f, st)).join('') : '<span class="chips-empty">我方已全灭</span>';
 }
 function centerChip(vp, chip, instant) {
+    if(world)return 0;
     if (!vp || !chip) return 0;
     const target = chip.offsetLeft - (vp.clientWidth - chip.offsetWidth) / 2;
     const left = clamp(target, 0, Math.max(0, vp.scrollWidth - vp.clientWidth));
@@ -603,6 +656,8 @@ function renderTurnFlag(st) {
 function cardSlotOf(card) { return (card && (card.kind === 'atk' || card.basic)) ? 'attack' : 'action'; }
 function cardBlocked(st, unit, card) {
     if (!unit || !card) return '无牌';
+    if(card.resolvedEffect?.valid===false)return card.resolvedEffect.error||'元素组合不合法';
+    if(card.basicAffix?.error)return card.basicAffix.error;
     if (card.uses > 0 && num(unit.uses && unit.uses[card.name]) >= card.uses) return '次数用完';
     if (card.cd > 0 && num(unit.cd && unit.cd[card.name]) > num(st.round)) return '冷却中';
     if (num(unit.mp && unit.mp.cur) < num(card.cost && card.cost.mp)) return 'MP 不足';
@@ -622,6 +677,8 @@ function cardDesc(card) {
     if (card.pct > 0) bits.push(`${Math.round(card.pct * 100)}% 伤害`);
     if (card.hits > 1) bits.push(`×${card.hits} 段`);
     if (card.power > 0) bits.push(`威力 ${card.power}`);
+    const affix=actionAffix(card);
+    if(affix?.name)bits.push(affix.name+' '+affix.value+(affix.name==='迅捷'?'':'%'));
     if (card.heal > 0) bits.push(`回复 ${card.heal}`);
     if (card.shield > 0) bits.push(`护盾 ${card.shield}`);
     if (card.range > 1) bits.push(`范围 ×${card.range}`);
@@ -666,7 +723,7 @@ function spellPreviewHTML(card) {
     const color = rs[0]?.color || '#e6c65c';
     const elementsText = inscription(rs);
     const isAtk = cardSlotOf(card) === 'attack';
-    const canCastDirect = ['self', 'allEnemies', 'allAllies', 'environment', 'twoEnemies', 'threeEnemies'].includes(card.targetMode);
+    const canCastDirect = ['self', 'allEnemies', 'allAllies', 'environment', 'twoEnemies', 'threeEnemies', 'twoAllies'].includes(card.targetMode);
     return `<div class="spell-preview-shell" style="--spell:${color}">`
         + `<button class="spell-preview-close" data-spell-close aria-label="关闭">×</button>`
         + `<div class="spell-preview-art"><div class="sp-altar">${mandala(rs)}</div>`
@@ -699,10 +756,12 @@ function openSpellPreview(card) {
         if (target?.hasAttribute('data-spell-target') || target?.hasAttribute('data-spell-close') || event.target === box) box.remove();
     });
 }
-function cardHTML(card, i, blocked, kind) {
+function cardHTML(card, i, blocked, kind, starId) {
     const isAtk = cardSlotOf(card) === 'attack';
-    const on = kind ? false : (U.sel && U.sel.index === i);
-    const attr = kind ? `data-bagcard data-i="${i}"` : `data-card data-i="${i}"`;
+    const on = kind ? false : (starId ? !!(U.sel && U.sel.starId === starId) : !!(U.sel && U.sel.index === i));
+    const attr = kind
+        ? `data-bagcard data-i="${i}"`
+        : `data-card data-i="${i}"${starId ? ` data-star-id="${esc(starId)}"` : ''}`;
     const mp = num(card.cost && card.cost.mp), sp = num(card.cost && card.cost.sp);
     const cost = mp ? `<b>${mp}</b>MP` : (sp ? `<b>${sp}</b>SP` : (card.item ? '<b>×1</b>次' : '<b>—</b>'));
     const cd = card.cd > 0 ? `CD ${card.cd}` : (card.uses > 0 ? `限 ${card.uses}` : '');
@@ -719,12 +778,25 @@ function cardHTML(card, i, blocked, kind) {
         + `<span class="v7c-ft"><em>${esc(card.quality || '')}</em><i>${esc(ft)}</i></span>`
         + '</button>';
 }
+/** 牌坞按钮：真实主动元素卡走星纹牌面；旧卡/无效卡保留旧牌面并带稳定 ID（不伪装星纹链）。 */
+function dockButtonHTML(entry, blocked, selected) {
+    if (entry.isStarCard) {
+        return starDockButtonHTML(entry, {
+            selected: !!selected,
+            disabled: !!blocked,
+            reason: blocked || '',
+            surface: 'battle',
+        });
+    }
+    return cardHTML(entry.raw, entry.rawIndex, blocked, '', entry.starId);
+}
 function renderDock(st) {
     const dock = q('#dock');
     if (!dock) return;
     const hero = heroOf(st);
     const cur = activeOf(st);
     const mine = !!(hero && cur && cur.id === hero.id) && !st.over && !U.busy;
+    if(mine && !U.sel && hero.slots?.action!==hero.slots?.attack)U.tab=hero.slots.action?'atk':'act';
     dock.classList.toggle('on', !!hero);
     const tabs = qa('#dockTabs button');
     tabs.forEach(b => {
@@ -734,24 +806,69 @@ function renderDock(st) {
         b.disabled = used;
         b.textContent = (slot === 'atk' ? '攻击技能' : '动作技能') + (used ? ' · 已用' : '');
     });
-    const pool = q('#dockPool');
-    if (!pool) return;
     const cards = U.cards || [];
     const list = cards.filter(c => (U.tab === 'atk' ? cardSlotOf(c) === 'attack' : cardSlotOf(c) !== 'attack'));
-    if (!list.length) {
+    // 真实卡对象 → 星纹模型；选中只认稳定 starId，rawIndex 仅用于当前数组定位
+    const models = buildBattleStarModels(list, hero || { id: 'owner' });
+    U.starModels = models;
+    // 选中态按 ID 延续：当前数组里刷新同一 ID 的卡对象；消失则取消选中
+    if (U.sel && U.sel.starId) {
+        const match = findStarEntry(models, U.sel.starId);
+        if (match) {
+            U.sel.star = match.star;
+            U.sel.card = match.raw;
+            U.sel.index = match.rawIndex;
+        } else {
+            U.sel = null;
+        }
+    }
+    const selectedId = U.sel && U.sel.starId ? U.sel.starId : '';
+    const pool = q('#dockPool');
+    if (!pool) { renderStarBrief(st); return; }
+    if (!models.length) {
         pool.innerHTML = '<span class="dock-empty">这一槽没有可用的牌</span>';
     } else {
         const busyWhy = U.busy ? '结算中' : (mine ? '' : '未轮到你');
-        pool.innerHTML = list.map(c => cardHTML(c, cards.indexOf(c), cardBlocked(st, hero, c) || busyWhy)).join('');
+        const avail = [];
+        const html = models.map(m => {
+            const blocked = cardBlocked(st, hero, m.raw) || busyWhy;
+            avail.push({ id: m.starId, disabled: !!blocked, reason: blocked || '' });
+            return dockButtonHTML(m, blocked, !!selectedId && m.starId === selectedId);
+        }).join('');
+        pool.innerHTML = html;
+        // 用 B 的状态接口按稳定 ID 收敛选中/可用态（仅作用于牌坞容器）
+        updateStarDockButtons(pool, { selectedId, availability: avail });
     }
     const tip = q('#dockTip');
     if (tip) {
         tip.textContent = st.over ? '战斗已结束'
             : U.busy ? '结算中…'
             : !mine ? 'AI 行动中…'
-            : (U.sel ? `点目标释放「${U.sel.card.name}」` : '点牌 → 点目标');
+            : (U.sel ? `点目标释放「${U.sel.card.name}」 · 再点牌面看星纹` : '点牌 → 点目标；再点已选牌面看星纹');
     }
+    renderStarBrief(st);
     updateDockNav();
+}
+/** 右框空态文案（沿用已定原型的简洁空态）：未选牌时占位，不铺数值链。 */
+function starBriefEmptyHTML() {
+    return '<div class="detail-empty"><small>已选牌面</small>'
+        + '<p>点下方技能牌选中，这里显示技能的<b>品质、类型、消耗、标签、效果、元素、组合词条与描述</b>。</p>'
+        + '<p class="hint2">选中后：点敌方（或我方）目标施放；再点同一张牌面进入星纹展示。</p></div>';
+}
+/**
+ * 底部操作面板右框（.dock-wrap 内、手牌右侧 #starBattleDetail）：
+ * 显示当前选中牌的 B 简明 briefHtml（非完整数值链）。旧卡也走这里并如实降级。
+ * 不写战场 #combatSpell、不改 field.spell-open —— 那两块只留给引擎演出效果面板。
+ */
+function renderStarBrief(st) {
+    const panel = q('#starBattleDetail');
+    if (!panel) return;
+    const star = U.sel && U.sel.star ? U.sel.star : null;
+    const html = star ? starBriefHTML(star) : starBriefEmptyHTML();
+    if (panel.innerHTML !== html) panel.innerHTML = html;
+    if (panel.setAttribute) panel.setAttribute('data-brief', star ? 'star' : 'empty');
+    if (panel.removeAttribute && !star) panel.removeAttribute('data-star-id');
+    if (star && panel.setAttribute) panel.setAttribute('data-star-id', String(star.id || ''));
 }
 function updateDockNav() {
     const pool = q('#dockPool');
@@ -783,6 +900,7 @@ function prepUnits(st, sig) {
     return { allies, foes };
 }
 function threatOf(level) { return level >= 8 ? '极高' : (level >= 6 ? '高' : '中'); }
+const cuePlayer = createCuePlayer();
 function prepHTML(st, sig) {
     const { allies, foes } = prepUnits(st, sig);
     const foeHtml = foes.map((f, i) => `<div class="foe" style="--ec:${ecOf(f.id || f.name)}">`
@@ -821,6 +939,8 @@ function prepHTML(st, sig) {
         + `<div class="prep-hd"><div class="rd"><b>${st ? num(st.round, 1) : 1}</b><span>轮</span></div>`
         + `<div class="loc"><b>${esc((st && st.name) || (sig && sig.name) || '遭遇战')}</b><span>${foes.length} 名敌方单位 · 全技能入场</span></div>`
         + '<div class="rule">每回合 <b>1 攻 + 1 动</b> · 无轮数上限 · 一方全灭为止</div></div>'
+        + `<div style="display:flex;gap:6px;justify-content:center"><button class="vt-mode" data-v7="world" aria-pressed="${worldEnabled}">战场 · ${worldEnabled?'天穹':'经典'}</button><button class="vt-mode" data-v7="cue" aria-pressed="${cuePlayer.enabled}">五相演出 · ${cuePlayer.enabled?'开':'关'}</button>`
+        + (cuePlayer.enabled ? `<button class="vt-mode" data-v7="cue-sound" aria-pressed="${cuePlayer.audible}">音效 · ${cuePlayer.audible?'开':'关'}</button>` : '') + '</div>'
         + '<div class="prep-body">'
         + `<aside class="col col-foes"><div class="ph"><b>敌方</b><span>${foes.length} 单位 · 威胁 ${threatOf(topLv)}</span></div>`
         + `<div class="foes" id="foeList">${foeHtml || '<p class="cl-dim">没有敌人</p>'}</div>`
@@ -893,6 +1013,7 @@ function btlHTML(st) {
         + '<button class="on" data-tab="atk" data-slot="atk">攻击技能</button><button data-tab="act" data-slot="act">动作技能</button>'
         + '</div><span class="dock-tip" id="dockTip">点牌 → 点目标</span></div>'
         + '<div class="dock-wrap"><div class="dock-pool" id="dockPool"></div>'
+        + `<aside class="dock-brief star-detail" id="starBattleDetail" aria-live="polite" aria-label="技能重要信息">${starBriefEmptyHTML()}</aside>`
         + '<button class="dock-nav l" id="dockL" data-nav="-1">‹</button><button class="dock-nav r" id="dockR" data-nav="1">›</button></div></div>'
         + '<div class="ctrl"><div class="ctrl-grp" id="spdGrp">'
         + '<button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button></div>'
@@ -1075,12 +1196,13 @@ function toolsHTML(st) {
         + `<span class="tool-btn">${st ? '第 ' + num(st.round, 1) + ' 回合' : '待战'}</span></header>`;
 }
 function fullHTML(st, sig) {
-    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}${battlePolish}${runeCSS}${backCSS}${realmCSS}${theatreCSS}</style><div id="v7-root"><div id="app">`
+    return `<style>${BATTLE_V7_CSS}${V7_EXTRA_CSS}${battlePolish}${runeCSS}${backCSS}${realmCSS}${theatreCSS}${STAR_PANEL_CSS}</style><div id="v7-root"><div id="app">`
         + toolsHTML(st)
         + `<div class="stage">${prepHTML(st, sig)}${btlHTML(st)}${charHTML(st)}</div>`
         + resultHTML()
         + '<svg id="arrowLayer" xmlns="http://www.w3.org/2000/svg"></svg>'
         + '<div id="floatLayer"></div><div class="toast" id="toast"></div>'
+        + battleStarModalHTML()
         + '</div></div>';
 }
 
@@ -1120,7 +1242,8 @@ function paint() {
     // 箭头层与飘字层挂在 #app 上（不在 .stage 内），离开交战页必须收掉，
     // 否则上一段演出留下的箭头会压在角色页 / 简报页上
     if (U.screen !== 'btl') {
-        clearArrow();
+        clearWorld();cuePlayer.clear();clearArrow();
+        closeStarDisplay();
         const fl = q('#floatLayer');
         if (fl) fl.innerHTML = '';
         qa('.chip').forEach(c => c.classList.remove('act', 'tgt'));
@@ -1136,7 +1259,7 @@ function paint() {
     } else if (v) {
         if (!U.introduced && !v.over && !U.busy) {
             U.introduced = true;
-            if (v.round === 1 && !v.actions && U.detail !== 2) opening(q('#field'),v);
+            if (!worldEnabled && v.round === 1 && !v.actions && U.detail !== 2) opening(q('#field'),v);
         }
         renderChips(v);
         renderAxis(v);
@@ -1161,6 +1284,10 @@ function paint() {
 }
 
 function resetForNewBattle() {
+    clearWorld();
+    cuePlayer.clear();
+    closeStarDisplay();
+    U.starModels = [];
     U.introduced = false;
     setHTML('#floatLayer','');
     hideCard();
@@ -1213,6 +1340,72 @@ function toast(msg, type) {
         return;
     }
     try { ctx && ctx.toast ? ctx.toast(msg, type || 'info') : console.info(msg); } catch (_) { /* noop */ }
+}
+
+/* ============================ 星纹面板（共享组件适配） ============================ */
+
+/** 懒挂载展示层控制器：modal/iframe 在 Shadow DOM 内，window 消息与 Esc 由 B 的接口接收。 */
+function ensureStarPanel() {
+    if (starPanel) return starPanel;
+    if (typeof window === 'undefined') return null;
+    const modal = q('#starModal');
+    const frame = q('#starFrame');
+    if (!modal || !frame) return null;
+    try {
+        starPanel = createStarPanel({
+            modal,
+            frame,
+            side: q('#starSideBody'),
+            back: q('#starBack'),
+            messageTarget: window,
+            keyTarget: window,
+            source: 'battle',
+        });
+    } catch (err) {
+        console.warn('[WOA] 星纹展示层不可用', err);
+        starPanel = null;
+    }
+    return starPanel;
+}
+function disposeStarPanel() {
+    if (!starPanel) return;
+    try { starPanel.destroy(); } catch (_) { /* noop */ }
+    starPanel = null;
+}
+function closeStarDisplay() {
+    if (starPanel && starPanel.isOpen()) {
+        try { starPanel.close(); } catch (_) { /* noop */ }
+    }
+}
+function starDisplayOpen() {
+    return !!(starPanel && starPanel.isOpen());
+}
+/** 二次点已选牌：只读展示当前真实卡模型，不提交、不改目标。 */
+function openStarDisplay(star, opener) {
+    if (!star || !star.id || U.busy || U.suspended) return false;
+    if (starDisplayOpen()) return false;
+    const ctl = ensureStarPanel();
+    if (!ctl) { toast('星纹展示层不可用', 'warn'); return false; }
+    try {
+        return ctl.open(star, { source: 'battle', opener: opener || null });
+    } catch (err) {
+        console.warn('[WOA] 星纹展示失败', err);
+        return false;
+    }
+}
+function starColorOf(star) {
+    try {
+        const rs = runes(star);
+        return (rs[0] && rs[0].color) || '#e6c65c';
+    } catch (_) { return '#e6c65c'; }
+}
+/** Esc：优先让展示层自己收（保持返回交战与焦点恢复）；否则收掉选中/旧预览。 */
+function onKeydown(ev) {
+    if (!ev || ev.key !== 'Escape') return;
+    if (starDisplayOpen()) return;
+    const legacy = q('.spell-preview-modal');
+    if (legacy && legacy.remove) { legacy.remove(); return; }
+    if (U.sel && !U.busy) { U.sel = null; paint(); }
 }
 
 /* ============================ 演出层 ============================ */
@@ -1286,6 +1479,7 @@ function showCard(info, full) {
     q('#lane')?.classList.remove('vt-release');
     wrap.style.setProperty('--fromY', info.fromAlly ? '96px' : '-96px');
     wrap.classList.remove('in', 'out');
+    wrap.classList.add('cast-inline');
     wrap.classList.add('pre');
     flip.classList.remove('flip');
     flip.classList.toggle('slim', !full);
@@ -1307,6 +1501,9 @@ function showCard(info, full) {
         field.classList.toggle('spell-open', !!panel);
         spellPanel.hidden = !panel;
         spellPanel.innerHTML = panel;
+        if (panel) {
+            if (spellPanel.setAttribute) spellPanel.setAttribute('data-panel', 'effect');
+        } else if (spellPanel.removeAttribute) spellPanel.removeAttribute('data-panel');
         field.style.setProperty('--spell', info.rs[0]?.color || '#e6c65c');
     }
     setText('#fGlyph', info.glyph);
@@ -1331,14 +1528,18 @@ function hideCard() {
     light(q('#field'));
     q('.mid')?.classList.remove('v7-casting');
     const wrap = q('#cardwrap');
-    if (wrap) { wrap.classList.remove('in'); wrap.classList.add('out'); }
-    const cast = q('#cast'); if (cast) cast.classList.remove('on');
+    if (wrap) { wrap.classList.remove('in', 'cast-inline'); wrap.classList.add('out'); }
+    const cast = q('#cast'); if (cast) { cast.classList.remove('on', 'cast-origin'); cast.style.removeProperty('--cast-x'); cast.style.removeProperty('--cast-y'); }
     const lane = q('#lane'); if (lane) lane.classList.remove('lit');
     const svg = q('#arrowLayer'); if (svg) svg.classList.remove('dim');
     const field = q('#field');
     const spellPanel = q('#combatSpell');
     if (field) field.classList.remove('spell-open');
-    if (spellPanel) { spellPanel.hidden = true; spellPanel.innerHTML = ''; }
+    if (spellPanel) {
+        spellPanel.hidden = true;
+        spellPanel.innerHTML = '';
+        if (spellPanel.removeAttribute) spellPanel.removeAttribute('data-panel');
+    }
 }
 
 /* ---------- 粒子 ---------- */
@@ -1464,9 +1665,11 @@ function isElementEvent(ev) {
 function effectEntryFor(card, ev) {
     const chain = effectChainOf(card);
     if (!chain.length) return ev || {};
-    return chain.find(e => e.effectId && e.effectId === ev?.effectId)
+    const found = chain.find(e => e.effectId && e.effectId === ev?.effectId)
         || chain.find(e => e.name && e.name === ev?.name)
         || chain[0];
+    // 新版元素组合协议把视觉元数据放在 ResolvedEffect 链上，保留事件字段作为覆盖层。
+    return { ...found, ...ev, elements: found.elements || card?.resolvedEffect?.elements || [] };
 }
 
 /**
@@ -1511,19 +1714,26 @@ async function perform(evs, pre, post, tk, opts) {
     const from = actor ? avatarEl(actor.id) : null;
     const to = tgtIds.length ? avatarEl(tgtIds[0]) : from;
     const arrowCl = actor && actor.side === 'ally' ? '201,162,39' : '212,88,72';
-    if (from && to && from !== to) drawArrow(from, to, arrowCl);
+    if (!world && from && to && from !== to) drawArrow(from, to, arrowCl);
     tgtIds.forEach(markTarget);
     if (!tgtIds.length && actor) markTarget(actor.id);
-    if (!await wait(full ? 460 : 300, tk)) return false;
+    if (!await wait(world?45:full ? 460 : 300, tk)) return false;
 
     // ③ 卡背
     const raw = opts.card || rawCardOf(actor, name);
+    const useCue = (world || cuePlayer.enabled) && U.screen === 'btl' && U.detail !== 2 && !reduced();
+    const launchCue = (src, dst, data, event, duration) => useCue &&
+        cuePlayer.launch(q('#floatLayer'),src,dst,data,event,duration,{
+            valid:()=>tk===U.token && U.screen==='btl' && U.detail!==2,
+            world:!!world, stamp:world?.stamp, paused:()=>U.paused || U.suspended,
+            speed:()=>U.speed || 1,
+        });
     const rs = runes(raw);
     const palette = rs.map(r=>r.color.slice(1).match(/../g).map(h=>parseInt(h,16)));
     light(q('#field'),school(raw,rs));
-    if (U.detail === 1 && U.screen === 'btl') flight(q('#floatLayer'),from,q('#field'),school(raw,rs),rs[0]?.lv || 1,360/U.speed,U.detail,false);
+    if (!useCue && U.detail === 1 && U.screen === 'btl') flight(q('#floatLayer'),from,q('#field'),school(raw,rs),rs[0]?.lv || 1,360/U.speed,U.detail,false);
     clearArrow();
-    showCard({
+    if (!useCue && !world) showCard({
         source: from, raw, rs, realm: realmKind(raw), quality: raw?.quality || raw?.q, attack: isAtk,
         fromAlly: !!(actor && actor.side === 'ally'),
         ec: raw ? qcOf(raw) : ecOf(actor ? actor.id : ''),
@@ -1534,32 +1744,48 @@ async function perform(evs, pre, post, tk, opts) {
         desc: effectSummaryOf(raw) || inscription(rs) || (raw ? cardDesc(raw) : ''),
         by: actor ? actor.name + ' · Lv' + num(actor.level, 1) : '',
     }, full);
-    if (!await wait(full ? 600 : 280, tk)) return false;
-
-    // ④ 翻面
-    flipCard();
-    if (!await wait(full ? 460 : 340, tk)) return false;
-
-    // ⑤ 特效
-    const cast = q('#cast'); if (cast) cast.classList.add('on');
-    playFX(raw ? qcOf(raw) : ecOf(actor ? actor.id : ''), !full, palette, rs[0]?.lv || 1);
-    if (!await wait(full ? 230 : 130, tk)) return false;
+    const cast = q('#cast');
+    if (cast && from) {
+        const fr = from.getBoundingClientRect(), field = q('#field')?.getBoundingClientRect();
+        if (field) {
+            cast.classList.add('cast-origin');
+            cast.style.setProperty('--cast-x', `${fr.left + fr.width / 2 - field.left}px`);
+            cast.style.setProperty('--cast-y', `${fr.top + fr.height / 2 - field.top - 34}px`);
+        }
+        cast.classList.add('on');
+    }
+    if (!await wait(full ? 180 : 110, tk)) return false;
     q('#lane')?.classList.add('vt-release');
     let strikes = 0;
+    const prefixes=new Set(evs.filter(e=>e.kind==='prefix-start').map(e=>e.effectId));
     const playedEffects = new Set();
     const pendingZones = [];
     const playElementVisual = async (effectEvent, isDomain = false) => {
-        const key = `${effectEvent.effectId || effectEvent.name || 'element'}:${effectEvent.kind}:${effectEvent.targetId || ''}`;
-        if (playedEffects.has(key)) return true;
+        const key = `${effectEvent.effectId || effectEvent.name || 'element'}:${effectEvent.kind}:${world?'':effectEvent.targetId || ''}`;
+        if(world && !isDomain && !effectEvent.hop && effectEvent.kind!=='prefix-start' && effectEvent.kind!=='element-zone' && (prefixes.size || opened))return true;
+        if(prefixes.has(effectEvent.effectId)&&effectEvent.kind!=='prefix-start'&&!effectEvent.hop&&effectEvent.kind!=='element-zone')return true;
+        if (!effectEvent.hop && playedEffects.has(key)) return true;
+        if(isDomain && world){
+            const nextAura=post.auras?.find(a=>a.auraId===effectEvent.auraId);
+            const ms=opts.slim?880:1900;
+            if(nextAura && !reduced() && U.detail!==2 && world.open(nextAura,ms)){
+                const done=await wait(ms,tk);
+                if(done)world?.resetCast();
+                return done;
+            }
+            return true;
+        }
         const entry = { ...effectEntryFor(raw, effectEvent), op: isDomain ? 'domain' : (effectEvent.kind === 'element-zone' ? 'zone' : '') };
         const zoneTargetId = effectEvent.targetId || (effectEvent.zoneSide === 'enemy' ? tgtIds[0] : actor?.id);
         const dest = isDomain ? q('#field') : (zoneTargetId ? avatarEl(zoneTargetId) : from);
-        if (effectStep(q('#floatLayer'), from || q('#field'), dest || q('#field'), entry, U.detail, U.speed)) {
+        const cueDuration = world ? opts.slim ? 135 : 245 : entry.op === 'zone' || entry.op === 'domain' ? 700 : 420;
+        const launched = launchCue(avatarEl(effectEvent.fromId || effectEvent.actorId || actor?.id),dest,{...raw,resolvedEffect:entry},{...effectEvent,op:entry.op},cueDuration);
+        if (launched || effectStep(q('#floatLayer'), from || q('#field'), dest || q('#field'), entry, U.detail, U.speed)) {
             const article = effectEvent.effectId
                 ? Array.from(q('#combatSpell')?.querySelectorAll('[data-effect-id]') || []).find(node => node.getAttribute('data-effect-id') === String(effectEvent.effectId))
                 : null;
             if (article) article.classList.add('active');
-            if (!await wait((entry.op === 'zone' || entry.op === 'domain' ? 700 : 420) / U.speed, tk)) return false;
+            if (!await wait(launched ? cueDuration : cueDuration / U.speed, tk)) return false;
             if (article) article.classList.remove('active');
         }
         playedEffects.add(key);
@@ -1574,7 +1800,7 @@ async function perform(evs, pre, post, tk, opts) {
         const before = victim ? pct(victim.hp.cur,victim.hp.max) : 0;
         const visible = U.screen === 'btl' && victim && victim.alive;
         const reaction = ['counter','assist','interrupt','thorns'].includes(ev.kind);
-        const elementEvent = isElementEvent(ev);
+        const elementEvent = isElementEvent(ev) || ev.kind==='prefix-start';
         const domainEvent = ev.kind === 'aura' && ev.auraKind === 'skill';
         const type = school(reaction ? null : raw,rs,ev);
         if ((elementEvent || domainEvent) && U.screen === 'btl') {
@@ -1599,11 +1825,16 @@ async function perform(evs, pre, post, tk, opts) {
                 dest.getBoundingClientRect().right > vp.getBoundingClientRect().right)) {
                 centerChip(vp,chipOf(victimId),true);
             }
-            if (flight(q('#floatLayer'),origin,dest,type,rs[0]?.lv || 1,duration/U.speed,U.detail,ev.kind==='miss')) {
+            if (launchCue(avatarEl(ev.actorId || actor?.id),dest,reaction ? rawCardOf(findIn(pre,ev.actorId),ev.skill) : raw,ev,duration)
+                || flight(q('#floatLayer'),origin,dest,type,rs[0]?.lv || 1,duration/U.speed,U.detail,ev.kind==='miss')) {
                 if (!await wait(duration,tk)) return false;
             }
         }
         applyEventToView(pre, ev);
+        if(domainEvent){
+            const aura=post.auras?.find(a=>a.auraId===ev.auraId),slot=pre.auras.find(a=>a.auraId===ev.auraId);
+            if(aura&&slot)Object.assign(slot,aura);
+        }
         logEvent(ev, pre);
         if (ev.kind === 'hit') {
             floatAt(ev.targetId, Math.round(num(ev.value)), ev.crit ? 'crit' : '');
@@ -1616,6 +1847,8 @@ async function perform(evs, pre, post, tk, opts) {
             }
         } else if (ev.kind === 'miss') {
             floatAt(ev.targetId, '失手', 'miss');
+        } else if (['element-damage','element-heal','action-affix'].includes(ev.kind)&&ev.value) {
+            floatAt(ev.targetId, Math.round(ev.value), ev.value>0?'heal':'small');
         } else if (ev.kind === 'effect' && ev.heal) {
             floatAt(ev.targetId, Math.round(num(ev.heal)), 'heal');
         } else if (ev.kind === 'cover') {
@@ -1643,9 +1876,13 @@ async function perform(evs, pre, post, tk, opts) {
             if (dying) dying.style.opacity = '0';
             if (!await wait(post?.over ? 400 : 220, tk)) return false;
         }
+        if(world && (elementEvent || ['realm-rule','action-affix'].includes(ev.kind))){
+            if(fallen||['element-heal','element-damage','element-shield','action-affix'].includes(ev.kind)||ev.hpChange)renderChips(pre);
+            continue;
+        }
         if (!INSTANT_EVENTS[ev.kind]) {
             renderChips(pre);
-            if (visible && !fallen && U.screen === 'btl') recoil(chipOf(id),before,ev,U.speed,U.detail);
+            if (!world && visible && !fallen && U.screen === 'btl') recoil(chipOf(id),before,ev,U.speed,U.detail);
         }
         paintLog();
         const hitStop = ev.crit && U.detail !== 2 && !reduced() ? (ev.grade?.rate >= 2 ? 155 : 70) : 0;
@@ -1684,8 +1921,10 @@ async function runAction(fn, opts) {
     const evs = ((post && post.events) || []).slice(cursor);
     U.busy = true;
     U.sel = null;
+    closeStarDisplay();
     const tk = ++U.token;
     U.view = pre;
+    closeMenu();
     // 牌区要立刻反映「已出牌」：清掉选中高亮与「点目标释放…」提示，
     // 否则整段演出期间 dock 都停在出牌前的状态
     renderDock(pre);
@@ -1898,6 +2137,7 @@ function doFinish() {
         stat, round, digest, name,
     };
     U.sel = null;
+    closeStarDisplay();
     paint();
 }
 function start() {
@@ -1918,10 +2158,11 @@ function fastForward() {
     U.view = null;
     const cursor = (st.events || []).length;
     let r;
+    U.sel=null;closeModal();closeStarDisplay();
+    const v=snapState(st);
     try { r = ctx.combatV7.auto(); } catch (e) { toast('推算失败：' + String(e && e.message || e), 'err'); return; }
     if (!r || r.ok === false) { toast('无法推算：' + ((r && r.reason) || '未知'), 'err'); return; }
     const post = stNow();
-    const v = snapState(post);
     for (let i = cursor; i < ((post && post.events) || []).length; i++) {
         const ev = post.events[i];
         applyEventToView(v, ev);
@@ -1931,6 +2172,44 @@ function fastForward() {
     paint();
     if (post && post.over) scheduleFinish();
 }
+function openRealmChoices(st, hero, card, targetId) {
+    const spec = card.resolvedEffect.domain;
+    const modal = document.createElement('dialog');
+    modal.style.cssText='background:#161722;color:#ffe8bd;border:1px solid #927446;border-radius:12px;width:min(440px,85vw);max-height:76vh;overflow:auto';
+    const heading=document.createElement('strong');
+    heading.textContent=hero.name+' · '+spec.name+'　每阶选一项';
+    modal.append(heading);
+    const choices={};
+    for(const [key,options] of Object.entries(spec.options)){
+        const box=document.createElement('fieldset');
+        box.style.cssText='border:1px solid #685536;margin:10px 0;border-radius:7px';
+        const legend=document.createElement('legend');
+        legend.textContent=({domain:'领域',law:'法则',authority:'权柄'})[key];
+        box.append(legend);
+        for(const o of options){
+            const label=document.createElement('label'),r=document.createElement('input');
+            label.style.cssText='display:block;cursor:pointer;padding:6px;line-height:1.6';
+            r.type='radio';r.name='v7-'+key;
+            r.checked=spec.choice[key]?.name===o.name;
+            if(r.checked)choices[key]=o.name;
+            r.onchange=()=>choices[key]=o.name;
+            label.append(r,' '+o.name+'　'+o.effect);box.append(label);
+        }
+        modal.append(box);
+    }
+    const ok=document.createElement('button'),back=document.createElement('button');
+    ok.textContent='确认并施放';back.textContent='取消';
+    back.onclick=()=>modal.close();
+    ok.onclick=()=>{
+        modal.close();
+        if(stNow()!==st || U.busy || U.sel?.card!==card || activeOf(st)?.id!==hero.id)return;
+        if(!chooseRealm(st,hero,card.name,choices))return toast('位格分支无法确认');
+        U.sel.card=cardsOf(hero).find(c=>c.name===card.name);
+        playSelected(targetId);
+    };
+    modal.onclose=()=>modal.remove();
+    modal.append(ok,back);shadow.append(modal);modal.showModal();
+}
 function playSelected(targetId) {
     const st = stNow();
     if (!st || !U.sel) return;
@@ -1938,6 +2217,9 @@ function playSelected(targetId) {
     const mode = card.targetMode;
     const need = mode === 'enemy' || mode === 'ally';
     if (need && !targetId) { toast('请选择目标'); return; }
+    const hero=heroOf(st);
+    if(hero && card.resolvedEffect?.domain?.eligible && !card.realmChosen && !hero.uses?.[card.name])
+        return openRealmChoices(st,hero,card,targetId);
     runAction(() => ctx.combatV7.play(card, need ? [targetId] : []), {card});
 }
 function reorder(u, dir) {
@@ -1951,10 +2233,16 @@ function reorder(u, dir) {
 /* ============================ 点击 ============================ */
 
 function onClick(ev) {
+    // 展示层打开时只由展示层自己处理返回/关闭：不选牌、不选目标、不重复提交
+    if (starDisplayOpen()) return;
     const t = ev && ev.target && ev.target.closest
-        ? ev.target.closest('[data-v7],[data-card],[data-bagcard],[data-chip],[data-tab],[data-nav],[data-st],[data-char],[data-bag],[data-mv],[data-bagitem],[data-aura],[data-sp],[data-spell-close],[data-spell-target],[data-spell-cast]')
+        ? ev.target.closest('[data-v7],[data-star-id],[data-card],[data-bagcard],[data-chip],[data-tab],[data-nav],[data-st],[data-char],[data-bag],[data-mv],[data-bagitem],[data-aura],[data-sp],[data-spell-close],[data-spell-target],[data-spell-cast]')
         : null;
-    if (!t) { closeMenu(); return; }
+    if (!t) {
+        closeMenu();
+        if(world && U.sel && !U.busy && ev.target.closest?.('#field')){U.sel=null;paint()}
+        return;
+    }
     const st = stNow();
 
     if (t.hasAttribute('data-spell-cast')) {
@@ -2029,6 +2317,15 @@ function onClick(ev) {
 
     if (t.hasAttribute('data-v7')) {
         const k = t.getAttribute('data-v7');
+        if(k==='world'&&!U.busy){clearWorld();worldEnabled=!worldEnabled;paint();return}
+        if (k === 'cue' || k === 'cue-sound') {
+            if (!U.busy) {
+                if (k === 'cue') cuePlayer.toggle();
+                else cuePlayer.toggleSound();
+                paint();
+            }
+            return;
+        }
         if (k === 'visuals') {
             U.detail = modeIndex((U.detail+1)%3);
             renderCtrl();
@@ -2068,18 +2365,53 @@ function onClick(ev) {
         return;
     }
 
+    // 星纹牌坞（真实主动元素卡走星纹；旧卡兼容仍保留旧牌路径）
+    if (t.hasAttribute('data-star-id') && t.closest('#dockPool')) {
+        const id = t.getAttribute('data-star-id');
+        const entry = findStarEntry(U.starModels, id);
+        if (!entry || !st || st.over || U.busy) return;
+        if (starDisplayOpen()) return;              // 展示层打开时不接收选牌/提交
+        const hero = heroOf(st), cur = activeOf(st);
+        if (!hero || !cur || cur.id !== hero.id) { toast('现在是 AI 行动，轮到你时再出牌', 'warn'); return; }
+        if (U.sel && U.sel.starId === id) {
+            // 已选状态下再点同一张牌：星纹卡打开完整星纹展示（只读，不提交）
+            if (entry.isStarCard) { openStarDisplay(entry.star, t); return; }
+            // 旧卡兼容：保持旧行为（开启实验战场时二次点看旧预览，否则取消选中）
+            if (world) { openSpellPreview(entry.raw); return; }
+            U.sel = null; paint(); return;
+        }
+        const blocked = cardBlocked(st, hero, entry.raw);
+        if (blocked) { toast('这张牌现在不能用：' + blocked, 'warn'); return; }
+        if (needsNeighbor(entry.raw) && !legalTargets(st, hero, entry.raw).length) { toast('没有可选的相邻队友', 'warn'); return; }
+        U.sel = { card: entry.raw, index: entry.rawIndex, starId: id, star: entry.star };
+        paint();
+        // 旧 openSpellPreview 仅用于非星纹兼容卡（星纹卡只用右框 brief 与星纹展示层）
+        if (!entry.isStarCard && !(world && ['ally', 'enemy'].includes(entry.raw.targetMode))) openSpellPreview(entry.raw);
+        return;
+    }
+
     if (t.hasAttribute('data-card')) {
         const i = Number(t.getAttribute('data-i'));
         const card = U.cards[i];
         if (!card || !st || st.over || U.busy) return;
         const hero = heroOf(st), cur = activeOf(st);
         if (!hero || !cur || cur.id !== hero.id) { toast('现在是 AI 行动，轮到你时再出牌', 'warn'); return; }
-        if (U.sel && U.sel.index === i) { U.sel = null; paint(); return; }
+        if (U.sel && U.sel.index === i) {
+            if (U.sel.star && U.sel.starId) {
+                const entry = findStarEntry(U.starModels, U.sel.starId);
+                if (entry && entry.isStarCard) { openStarDisplay(entry.star, t); return; }
+            }
+            if(world){openSpellPreview(card);return}
+            U.sel = null; paint(); return;
+        }
         const blocked = cardBlocked(st, hero, card);
         if (blocked) { toast('这张牌现在不能用：' + blocked, 'warn'); return; }
-        U.sel = { card, index: i };
+        if (needsNeighbor(card) && !legalTargets(st, hero, card).length) { toast('没有可选的相邻队友', 'warn'); return; }
+        const mapped = (U.starModels || []).find(m => m && m.rawIndex === i) || null;
+        U.sel = { card, index: i, starId: mapped ? mapped.starId : '', star: mapped ? mapped.star : null };
         paint();
-        openSpellPreview(card);
+        if(world && ['ally','enemy'].includes(card.targetMode))return;
+        if (!(mapped && mapped.isStarCard)) openSpellPreview(card);
         return;
     }
 
@@ -2088,6 +2420,7 @@ function onClick(ev) {
         const v = vst();
         const f = findIn(v, id);
         if (!f) return;
+        if(U.busy)return;
         // 支援选目标
         if (U.supportPick && f.side === 'enemy') {
             if (!reachOf(v, 'enemy').some(x => x.id === id)) { toast('前排还没倒，够不到后排'); return; }
@@ -2103,9 +2436,11 @@ function onClick(ev) {
         // 已选牌 → 释放
         if (U.sel && !U.busy) {
             const mode = U.sel.card.targetMode;
+            if(world && !['enemy','ally'].includes(mode) && legalTargets(v,activeOf(v),U.sel.card).some(unit=>unit.id===id)){playSelected('');return}
             if (mode === 'enemy' || mode === 'ally') {
-                const side = mode === 'enemy' ? 'enemy' : 'ally';
-                if (!reachOf(v, side).some(x => x.id === id)) { toast('前排还没倒，够不到 ' + f.name); return; }
+                if (!legalTargets(v, activeOf(v), U.sel.card).some(x => x.id === id)) {
+                    toast(needsNeighbor(U.sel.card) ? '单体治疗和援护只能选择相邻队友' : '前排还没倒，够不到 ' + f.name); return;
+                }
                 playSelected(id);
                 return;
             }
@@ -2122,12 +2457,20 @@ function onClick(ev) {
 function ensureShadow(el) {
     if (!el) return null;
     if (shadow && host === el) return shadow;
+    clearWorld();
+    disposeStarPanel();
     host = el;
     host.innerHTML = '';
     shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
     if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; }
-    shadow.addEventListener('click', onClick);
-    unbind = () => { try { shadow.removeEventListener('click', onClick); } catch (_) { /* noop */ } };
+    const sh = shadow;
+    const keyWin = typeof window !== 'undefined' ? window : null;
+    sh.addEventListener('click', onClick);
+    if (keyWin) keyWin.addEventListener('keydown', onKeydown);
+    unbind = () => {
+        try { sh.removeEventListener('click', onClick); } catch (_) { /* noop */ }
+        try { if (keyWin) keyWin.removeEventListener('keydown', onKeydown); } catch (_) { /* noop */ }
+    };
     return shadow;
 }
 function stopTimers() {
@@ -2143,7 +2486,7 @@ export function renderCombat(c, hostEl) {
     if(c?.getState) Promise.resolve().then(()=>c.getState()).then(s=>{
         if(request!==artRequest || !s?.full_coordinate)return;
         const o=s.open_state||{};
-        locationArt={name:s.full_coordinate.split('-').pop(),kind:s.scene_mode==='CLOSED'?'地牢':o.region_kind,weather:[o.weather_and_temp,o.atmosphere].join(' ')};
+        locationArt={path:s.full_coordinate,name:s.full_coordinate.split('-').pop(),kind:s.scene_mode==='CLOSED'?'地牢':o.region_kind,weather:[o.weather_and_temp,o.atmosphere].join(' ')};
         const hall=q('.vt-hall');
         if(hall && !hall.querySelector('.at-scene')){
             const holder=document.createElement('div');
@@ -2162,7 +2505,7 @@ export function renderCombat(c, hostEl) {
 export function bindCombat(c, hostEl) {
     ctx = c;
     ensureShadow(hostEl);
-    return () => { stopTimers(); if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; } };
+    return () => { clearWorld();cuePlayer.clear(); stopTimers(); disposeStarPanel(); if (unbind) { try { unbind(); } catch (_) { /* noop */ } unbind = null; } };
 }
 export function refreshCombat(c, hostEl) {
     ctx = c;
@@ -2171,6 +2514,9 @@ export function refreshCombat(c, hostEl) {
     return shadow ? shadow.innerHTML : '';
 }
 export function teardownCombat() {
+    clearWorld();
+    cuePlayer.dispose();
+    disposeStarPanel();
     artRequest++; locationArt=null;
     stopTimers();
     if (U.fx.frame) cancelAnimationFrame(U.fx.frame);
@@ -2185,10 +2531,12 @@ export function teardownCombat() {
  */
 export function setCombatSuspended(v) {
     U.suspended = !!v;
+    if (U.suspended) closeStarDisplay();   // 收起全屏层时别把展示层遗留打开
     syncPause();
 }
 function syncPause() {
     const paused = U.paused || U.suspended;
+    if (paused) cuePlayer.silence();
     q('#v7-root')?.classList.toggle('v7-frozen', paused);
     if (paused) stopTimers();
     else if (!U.fx.running && (U.fx.parts.length || U.fx.tint || U.fx.flash)) {

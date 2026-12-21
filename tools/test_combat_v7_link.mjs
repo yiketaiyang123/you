@@ -136,6 +136,11 @@ ok(saved === savedBefore, '测试收战不落盘');
 ok(getV7Diag().active === false, '测试收战后清空进行中状态');
 resetCombatLink();
 
+const reloaded = JSON.parse(JSON.stringify(st));
+installCombatLink({loadV7:()=>reloaded, snapshot:()=>snap});
+const restored=getBattleStateV7();
+ok(restored.order.length>0 && restored.order.every(f=>[...restored.allies,...restored.enemies].includes(f)),'重载后行动队列引用当前战斗的角色');
+resetCombatLink();
 console.log(`v7 接线：${pass} 通过 / ${fail} 失败`);
 if (fail) { bad.forEach(b => console.log('  ✗', b)); process.exit(1); }
 console.log('✅ 角色快照/装备/技能/队友 → 战斗 → 战报 全链路可走');

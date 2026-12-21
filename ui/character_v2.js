@@ -2,6 +2,15 @@ import { runes, crest, inscription } from './battle_runes.js';
 /** 主角与关系角色共用档案，队友只读。 */
 
 import { importFromSnapshot, isEquippableSlot } from '../src/character-sheet.js';
+import {
+    ARCHIVE_GRID_CLASS,
+    archiveOwnerId,
+    archiveLegacyKind,
+    buildArchiveSkillView,
+    archiveChipsHtml,
+    archiveGridHtml,
+    createStarArchiveController,
+} from './character_star_archive.js';
 
 /* 插件记录的槽位只有大类（weapon/armor/trinket/other），分成细分槽会出现
    一堆永远空的格子。这里按大类显示，槽名用中文。 */
@@ -21,6 +30,9 @@ let skillFilter = '全部';
 let sheetItem = null;
 let companion = null;
 let busy = false;
+let starView = null;
+let starSelectedId = '';
+let archiveController = null;
 
 function esc(x) { return ctx?.esc?.(x) ?? String(x ?? ''); }
 function toast(m, t) { ctx?.toast?.(m, t); }
@@ -283,14 +295,7 @@ function schoolOf(it) {
 }
 
 function skillKind(it) {
-    if (it.craftOnly) return '生产';
-    if (it.passive) return '被动';
-    if (it.kind==='act') return '动作';
-    if (it.kind==='atk') return '攻击';
-    const t = [(it.tags || []).join(' '), it.type || ''].join(' ');
-    if (/被动/.test(t)) return '被动';
-    if (/攻击|伤害|攻击技/.test(t)) return '攻击';
-    return '动作';
+    return archiveLegacyKind(it);
 }
 
 function skillKindKey(it) {
@@ -371,17 +376,14 @@ function skillCardHtml(it) {
     </button>`;
 }
 
-function skillPaneHtml(s) {
-    const list = (s && s.skills) || [];
-    const cats = ['全部', '攻击', '动作', '被动', '生产'];
-    const chips = cats.map(c => {
-        const n = c === '全部' ? list.length : list.filter(x => skillKind(x) === c).length;
-        return `<button type="button" class="wv-chip ${skillFilter === c ? 'on' : ''}" data-wv-skillfilter="${esc(c)}">${esc(c)} ${n}</button>`;
-    }).join('');
-    const shown = list.filter(x => skillFilter === '全部' || skillKind(x) === skillFilter);
-    const cards = shown.map(skillCardHtml).join('');
+/** 档案技能区：星纹牌与旧技能牌共用同一真实技能数组与动态筛选计数。 */
+function skillPaneHtml(s, view) {
+    const archive = view || starView || buildArchiveSkillView(s && s.skills, { id: archiveOwnerId(s, companion) });
+    starView = archive;
+    const chips = archiveChipsHtml(archive, skillFilter);
+    const cards = archiveGridHtml(archive, skillFilter, starSelectedId, skillCardHtml);
     return `<div class="wv-chips">${chips}</div>
-        <div class="wv-skillgrid">${shown.length ? cards : '<div class="wv-empty">没有符合条件的技能</div>'}</div>`;
+        <div class="wv-skillgrid ${ARCHIVE_GRID_CLASS}">${cards || '<div class="wv-empty">没有符合条件的技能</div>'}</div>`;
 }
 
 function inventoryHtml(s, sh) {
@@ -447,6 +449,15 @@ function sheetHtml(it, src) {
 function bodyHtml() {
     const s = snap();
     const sh = sheet();
+    starView = buildArchiveSkillView(s && s.skills, { id: archiveOwnerId(s, companion) });
+    if (archiveController && host) {
+        starSelectedId = archiveController.prepare({
+            host,
+            view: starView,
+            filter: skillFilter,
+            active: tab === 'skill',
+        });
+    }
     const back=companion ? `<div class="wv-back"><button type="button" data-roster>‹ 队友名册</button><span>${s ? s.presence+' · '+(s.bonded?'命定契约':'未缔约')+' · 只读':'角色已不在关系列表中'}</span></div>` : '';
     if (companion && !s) return back;
     return back + headHtml(s, sh) + attrPanelHtml(sh) + inventoryHtml(s, sh);
@@ -454,7 +465,16 @@ function bodyHtml() {
 
 function paint() {
     if (!host) return;
-    host.innerHTML = `<div class="wv-root">${bodyHtml()}</div>${sheetItem ? sheetHtml(sheetItem.it, sheetItem.src) : ''}`;
+    const html = `<div class="wv-root">${bodyHtml()}</div>${sheetItem ? sheetHtml(sheetItem.it, sheetItem.src) : ''}`;
+    host.innerHTML = html;
+    if (archiveController) archiveController.afterPaint();
+}
+
+function ensureArchiveController() {
+    if (!host || typeof document === 'undefined') return null;
+    if (!archiveController) archiveController = createStarArchiveController();
+    archiveController.attach(host);
+    return archiveController;
 }
 
 async function act(kind, name) {
@@ -479,6 +499,13 @@ function onClick(e) {
     const t = e.target;
     if (!t || !t.closest) return;
 
+    const starBtn = t.closest('.star-card-btn[data-star-id]');
+    if (starBtn) {
+        ensureArchiveController();
+        if (archiveController) archiveController.handleCardClick(starBtn);
+        return;
+    }
+
     if (t.closest('[data-wv-close]')) { sheetItem = null; paint(); return; }
 
     const profile=t.closest('[data-profile]');
@@ -487,6 +514,7 @@ function onClick(e) {
         tab=companion?'skill':'party';
         filter=skillFilter='全部';
         sheetItem=null;
+        if (archiveController) archiveController.clearSelection();
         refreshCharacter(ctx);
         host.querySelector('.wv-root')?.scrollIntoView?.({block:'start'});
         return;
@@ -494,14 +522,27 @@ function onClick(e) {
     const mate=t.closest('[data-mate]');
     if(mate) {
         if (!ctx.items.selectCompanion?.(mate.dataset.mate,mate.getAttribute('aria-pressed')!=='true')) toast('角色数据已变化，请重新查看','warning');
+        if (archiveController) archiveController.clearSelection();
         refreshCharacter(ctx);
         return;
     }
     const tabBtn = t.closest('[data-wv-tab]');
-    if (tabBtn) { tab = tabBtn.dataset.wvTab; sheetItem = null; paint(); return; }
+    if (tabBtn) {
+        const nextTab = tabBtn.dataset.wvTab;
+        if (nextTab !== tab && archiveController) archiveController.clearSelection();
+        tab = nextTab; sheetItem = null; paint(); return;
+    }
 
     const skf = t.closest('[data-wv-skillfilter]');
-    if (skf) { skillFilter = skf.getAttribute('data-wv-skillfilter') || '全部'; paint(); return; }
+    if (skf) {
+        const next = skf.getAttribute('data-wv-skillfilter') || '全部';
+        if (next !== skillFilter) {
+            skillFilter = next;
+            if (archiveController) archiveController.clearSelection();
+            paint();
+        }
+        return;
+    }
 
     const chip = t.closest('[data-wv-filter]');
     if (chip) { filter = chip.getAttribute('data-wv-filter'); paint(); return; }
@@ -514,7 +555,11 @@ function onClick(e) {
         const name = open.getAttribute('data-wv-open');
         const src = open.getAttribute('data-wv-src') || 'inv';
         const it = findItem(name, src);
-        if (it) { sheetItem = { it, src }; paint(); }
+        if (it) {
+            if (archiveController) archiveController.clearSelection();
+            sheetItem = { it, src };
+            paint();
+        }
     }
 }
 
@@ -529,6 +574,7 @@ export function renderCharacter(c, hostEl) {
         host.addEventListener('click', onClick);
         host.__wvBound = true;
     }
+    ensureArchiveController();
     paint();
 }
 
@@ -536,13 +582,18 @@ export function refreshCharacter(c) {
     if (c) ctx = c;
     snapCache = null;
     sheetCache = null;
+    ensureArchiveController();
     paint();
 }
 
 /** 兼容旧接口：新结构没有子 tab，切到角色页即整页。 */
-export function showCharacterTab() { paint(); }
+export function showCharacterTab() { ensureArchiveController(); paint(); }
 
 export function teardownCharacter() {
+    if (archiveController) {
+        try { archiveController.destroy(); } catch (_) { /* noop */ }
+        archiveController = null;
+    }
     if (host && host.__wvBound) {
         host.removeEventListener('click', onClick);
         host.__wvBound = false;
@@ -554,19 +605,27 @@ export function teardownCharacter() {
     filter = '全部';
     tab = 'item';
     skillFilter = '全部';
+    starView = null;
+    starSelectedId = '';
 }
 
-/** 给测试用：给定 ctx 直接产出 HTML。 */
+/** 给测试用：给定 ctx 直接产出 HTML。opts 可带 tab / companion / skillFilter / selectedId。 */
 export function renderToHTML(c, view, opts) {
-    const saved = { ctx, host, snapCache, sheetCache, filter, tab, skillFilter, companion };
+    const saved = {
+        ctx, host, snapCache, sheetCache, filter, tab, skillFilter, companion,
+        starView, starSelectedId,
+    };
     companion=opts?.companion || null;
     ctx = c; host = null; snapCache = null; sheetCache = null;
     tab = opts?.tab || 'item';
-    skillFilter = '全部';
+    skillFilter = opts?.skillFilter || '全部';
+    starSelectedId = opts?.selectedId || '';
+    starView = null;
     const html = `<div class="wv-root">${bodyHtml()}</div>`;
     ctx = saved.ctx; host = saved.host; snapCache = saved.snapCache;
     sheetCache = saved.sheetCache; filter = saved.filter;
     companion=saved.companion; tab = saved.tab; skillFilter = saved.skillFilter;
+    starView = saved.starView; starSelectedId = saved.starSelectedId;
     return html;
 }
 

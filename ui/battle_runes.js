@@ -55,11 +55,13 @@ const roman = ['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
 // 元素组合使用与旧词条相同的星纹容器，元素节点和等级直接来自 ResolvedEffect。
 // 这样战斗牌、技能预览、战报演出都只依赖同一份解析结果。
 const elementVisuals = {
-    '火': { color:'#ff8951', group:'rupture', path:'M0 0Q-9-8 0-21Q-2-12 5-10Q9-3 0 0Z', ray:'M0 0L-4-10 0-22 4-10Z' },
-    '风': { color:'#69ffd8', group:'sight', path:'M-5 0Q-1-15 13-19Q3-11 3 0Z', ray:'M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19' },
-    '土': { color:'#ffcb77', group:'ward', path:'M-4-2L-6-13 0-19 6-13 4-2ZM0-19V-2', ray:'M0 0L-8-12 0-23 8-12Z' },
-    '水': { color:'#88e4ff', group:'bind', path:'M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19', ray:'M0 0Q-10-10 0-24Q10-10 0 0Z' },
-    '冥': { color:'#ca91ff', group:'curse', path:'M0 0Q-12-8 1-22Q-3-8 6-6Z', ray:'M0 0C-16-8 12-18-2-26C17-17-12-9 0 0Z' },
+    // 元素纹章：按素材元素核重画成矢量线稿——火焰、旋风涡纹、晶岩山、水滴涡纹、蚀月星。
+    // shift 是包围盒中心的微调；icon() 先把路径移到原点再缩放。
+    '火': { color:'#ff8951', group:'rupture', path:'M1 -12 C3 -7 8 -4 8 1 C8 6 4 10 -1 12 C-6 10 -9 6 -9 1 C-9 -3 -5 -6 -3 -9 C-3 -6 -3 -3 -1 -1 C0 -4 0 -8 1 -12 Z M1 -3 C3 1 2 5 0 8 C-2 5 -2 1 1 -3 Z M-9 2 C-12 4 -12 7 -10 9 M8 2 C11 4 11 7 9 9', shift:[0.5, 0], ray:'M0 0L-4-10 0-22 4-10Z' },
+    '风': { color:'#69ffd8', group:'sight', path:'M0 0 C3 -1 4 -4 2 -6 C0 -8 -4 -7 -5 -4 C-7 -1 -5 3 -2 4 C2 6 7 4 8 0 C9 -5 5 -9 0 -10 C-6 -11 -11 -6 -11 0', size:1.1, shift:[1.423, 2.672], ray:'M0 0V-22M-6-14L0-8 6-14M-4-19L0-15 4-19' },
+    '土': { color:'#ffcb77', group:'ward', path:'M0 -12 L5 -4 L4 7 L0 10 L-4 7 L-5 -4 Z M-5 -4 L0 0 L5 -4 M0 -12 V0 L4 7 M0 0 L-4 7 M-10 8 L-7 0 L-3 8 Z M10 8 L7 0 L3 8 Z', shift:[0, 1], ray:'M0 0L-8-12 0-23 8-12Z' },
+    '水': { color:'#88e4ff', group:'bind', path:'M0 -12 C-2 -7 -8 -2 -8 3 C-8 8 -4 11 0 11 C4 11 8 8 8 3 C8 -2 2 -7 0 -12 Z M-4 4 C-2 0 2 -1 4 2 C5 4 4 6 2 7 C0 8 -2 7 -3 5 C-4 3 -2 2 0 3', shift:[0, 0.5], ray:'M0 0Q-10-10 0-24Q10-10 0 0Z' },
+    '冥': { color:'#ca91ff', group:'curse', path:'M2 -11 A11 11 0 1 0 2 11 A9 9 0 1 1 2 -11 Z M5 -3.5 L7.5 0 L5 3.5 L2.5 0 Z', shift:[0.75, 0], ray:'M0 0C-16-8 12-18-2-26C17-17-12-9 0 0Z' },
 };
 
 function resolvedEffectOf(card) {
@@ -88,7 +90,7 @@ function elementRunes(card) {
         return {
             order: i, line: i, id: `element_${e.key}_${i}`, name: e.key, element: e.key,
             lv: Math.max(1, Math.min(6, e.level)), hook: 'element', group: v.group,
-            path: v.path, color: v.color, ray: v.ray,
+            path: v.path, shift: v.shift, size: v.size, color: v.color, ray: v.ray,
             effectId: linked.effectId || '', visualId: linked.visualId || effect?.visualId || '',
         };
     });
@@ -115,7 +117,7 @@ export function runes(card) {
 }
 const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i,i*360/n)).join('');
 const svg = (body,cls='')=>`<svg aria-hidden="true" class="${cls}" viewBox="-50 -50 100 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
-const icon = (r,k=1)=>`<path d="${r.path}" transform="scale(${k})" stroke-width="2.2"/>`;
+const icon = (r,k=1)=>`<path d="${r.path}" transform="scale(${k * (r.size || 1)})${r.shift ? ` translate(${r.shift[0]} ${r.shift[1]})` : ''}" stroke-width="2.2"/>`;
 function seal(r) {
     const n = r.lv + 3;
     return `<g style="color:${r.color}"><circle r="25"/>${repeat(n,(_,a)=>`<path transform="rotate(${a}) translate(0 -26)" d="${r.ray}" fill="currentColor" fill-opacity=".18"/>`)}

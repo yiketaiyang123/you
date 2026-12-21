@@ -325,7 +325,7 @@ const otherEntries = [
         type: 'status', sign: 'pos', hook: 'cover',
         slots: ['skill'], lvMin: 3, lvMax: 6, unit: 'pct',
         values: { 3: 20, 4: 30, 5: 40, 6: 50 },
-        note: '替同屏可见的友方承担伤害的百分比。', doc: '§6.3',
+        note: '替存活站序相邻的队友承担伤害的百分比。', doc: '§6.3',
     },
 
     /* §6.4 触发（2） */
