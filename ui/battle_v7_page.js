@@ -163,7 +163,8 @@ function syncWorld(st){
             q('#foeChips')?.replaceChildren();q('#allyChips')?.replaceChildren();
         }
         const picks=U.sel?.card && activeOf(st)?legalTargets(st,activeOf(st),U.sel.card):[];
-        world.sync(st,new Set(picks.map(f=>f.id)));
+        const assist=['ally','twoAllies'].includes(U.sel?.card?.targetMode);
+        world.sync(st,new Set(picks.map(f=>f.id)),assist?picks.map(f=>f.id):[]);
         return true;
     }catch(err){
         console.warn('[WOA] 战场切回经典布局',err);clearWorld();worldEnabled=false;return false;
@@ -1716,6 +1717,11 @@ async function perform(evs, pre, post, tk, opts) {
         return true;
     }
 
+    if(world && actor){
+        const help=tgtIds.filter(id=>id!==actor.id&&findIn(pre,id)?.side===actor.side);
+        world.aim(actor.id,isAtk||help.length>2?[]:help);
+        for(let i=0;i<25&&world?.moving();i++)if(!await wait(22,tk))return false;
+    }
     // ① 出手者滚到正中，对面归位；滚到位再开演
     const ownVp = actor && actor.side === 'ally' ? q('#allyChips') : q('#foeChips');
     const oppVp = actor && actor.side === 'ally' ? q('#foeChips') : q('#allyChips');
@@ -1954,6 +1960,7 @@ async function runAction(fn, opts) {
     let done = false;
     try { done = await perform(evs, pre, post, tk, opts2); } catch (_) { hideCard(); clearArrow(); clearTargetsAll(); done = false; }
     if (U.token !== tk) return;
+    world?.release();
     U.view = null;
     U.busy = false;
     U.evCursor = ((post && post.events) || []).length;

@@ -1,6 +1,6 @@
 import {clusterInfo} from '../src/combat-v7.js';
 import {readLook,spriteFor,watchLooks,lookKey} from './battle_looks.js';
-import {anchors,compactAnchors,camera} from './battle_positions.js';
+import {formation,frameShot,lens,spriteSize,arc} from './battle_camera.js';
 import {figure} from './battle_figures.js';
 import {createTerrain} from './battle_terrain.js';
 import {radiance,ramps} from './battle_choreography.js';
@@ -18,23 +18,20 @@ const styleText=`
 #v7-root .sky-unit .av:before,#v7-root .sky-unit .av:after,.sky-unit:before,.sky-unit:after{display:none!important}
 #v7-root .sky-unit canvas{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom;image-rendering:pixelated;animation:skyBreath 2.1s ease-in-out infinite}
 #v7-root .sky-unit .sky-name{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:72px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-#v7-root .sky-mode #field{container-type:inline-size}
-@container (max-width:760px){
- #v7-root .sky-unit.e:not(.act) .sky-name b{font-size:0}
- #v7-root .sky-unit.e:not(.act) .sky-name b:before{content:attr(data-slot);font-size:10px}
- #v7-root .sky-unit .sky-health{max-width:21px}
-}
-@container (max-width:480px){
- #v7-root .sky-unit.a .sky-name b{display:none}
- #v7-root .sky-unit.act .av{filter:drop-shadow(0 0 4px #ffdf80)}
- #v7-root .sky-unit .sky-name b{font-size:10px}
- #v7-root .sky-unit .sky-name{max-width:48px}
- #v7-root .sky-unit.e .sky-name b{font-size:0}
- #v7-root .sky-unit.e .sky-name b:before{content:attr(data-slot);font-size:10px}
- #v7-root .sky-unit.e .sky-name{bottom:-3px;left:0;overflow:visible}
- #v7-root .sky-unit.e .sky-name b{position:absolute;left:-6px;bottom:4px}
- #v7-root .sky-unit.e .sky-health{position:absolute;bottom:0;left:1px;margin:0;height:2px;width:18px}
-}
+#v7-root .sky-unit .sky-name{max-width:86px}
+#v7-root .sky-unit.act .av{filter:drop-shadow(0 0 4px #ffdf80)}
+#v7-root .sky-unit.pick .av{filter:drop-shadow(0 0 3px #76ffe2)}
+#v7-root .sky-unit .sky-name b{display:block;overflow:hidden;text-overflow:ellipsis}
+#v7-root .sky-unit .sky-name b:empty{display:none}
+#v7-root .sky-unit .sky-name .sky-health{margin:2px auto 3px;width:clamp(22px,var(--body),60px)}
+#v7-root .sky-unit[data-depth=far] .sky-name b{font-size:10px}
+#v7-root .sky-unit[data-depth=far] .sky-name{max-width:var(--label)}
+#v7-root .sky-unit[data-depth=far]:not(.pick,.act) .sky-name b{font-size:0}
+#v7-root .sky-unit[data-depth=far]:not(.pick,.act) .sky-name b:before{content:attr(data-slot);font-size:11px}
+#v7-root .sky-unit[data-depth=far].pick .sky-name b{font-size:0}
+#v7-root .sky-unit[data-depth=far].pick .sky-name b:before{content:attr(data-slot);font-size:11px}
+#v7-root .sky-unit[data-depth=far] .sky-name .sky-health{height:2px}
+#v7-root .sky-unit[data-depth=far] .sky-name b:empty:before{display:none}
 #v7-root .sky-unit .sky-health{display:block;margin:1px auto 3px;height:3px;background:#111621;width:30px;box-shadow:0 0 0 1px #090a15;border-radius:3px;overflow:hidden}
 #v7-root .sky-health i{display:block;height:100%;background:#65ebb9}
 #v7-root .e .sky-health i{background:#fe9870}
@@ -63,7 +60,7 @@ export function mountWorld(field,session){
  const atlas=new Image();atlas.src=atlasURL;
  sheet.textContent=styleText;bg.className='sky-ground';canvas.className='sky-fx';caption.className='sky-caption';
  bg.append(ground,caption);field.append(bg,canvas);board.append(sheet);board.classList.add('sky-mode');
- let w=0,h=0,raf=0,last=0,frame=null,disposed=false,angle=.08,goal=.08,project=camera(1,1,angle),cast=null;
+ let w=0,h=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,cast=null;
  const records=new Map(),fields=new Map();
  const portrait=document.createElement('img');
  portrait.style.cssText='position:absolute;bottom:0;right:0;width:23%;height:43%;object-fit:contain;object-position:bottom right;pointer-events:none;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)';
@@ -99,19 +96,61 @@ export function mountWorld(field,session){
     水:{url:new URL('../assets/battle/ice-lance.png',import.meta.url).href,frames:24,columns:3,frameSize:[176,64],pivot:[146,32]}
   },alive,fields,loc,radiance,
   viewport:()=>({W:w,H:h,over:frame?.over,light:session.reduced()})});
+ let key='',shot='',moving=0,origin=null,focus=null,lock=false;
+ function compose(){
+   if(!w||!h||!focus)return;
+   const signature=focus.key+'|'+w+'x'+h;
+   if(key===signature)return;
+   const next=frameShot(w,h,focus.actor,focus.targets,[...records.values()].map(r=>r.target),focus.enemy,focus.support);
+   const change=pose&&Math.abs(arc(next.yaw-pose.yaw))>1.28;
+   key=signature;
+   // A reverse shot cuts across the line. Never fly through the duel.
+   if(!pose||session.reduced()||change){
+     if(pose&&change&&!session.reduced())field.animate?.([{opacity:.72},{opacity:1}],{duration:170});
+     pose=next;moving=0;
+   }else{
+     origin=pose;moving=1;
+   }
+   goal=next;
+ }
+ function frameActor(id,friendly=[]){
+   const actor=records.get(String(id));if(!actor)return;
+   const enemy=actor.u.side==='enemy';
+   const allies=friendly.map(i=>records.get(String(i))).filter(r=>r&&r!==actor&&r.u.side===actor.u.side);
+   const support=allies.length>0;
+   const line=support?allies:[...records.values()].filter(r=>r.u.side!==actor.u.side&&r.rank<3);
+   const targets=line.map(r=>r.target);
+   const signature=[id,support,actor.slot,...line.map(r=>r.slot)].join('/');
+   if(shot===signature)return;
+   shot=signature;focus={actor:actor.target,targets,enemy,support,key:signature};compose();
+ }
+ function advance(dt,fast){
+   if(moving){
+     moving=fast?0:Math.max(0,moving-dt*session.speed()/395);
+     const k=1-moving*moving*(3-2*moving);
+     pose={};
+     for(const field in goal){
+       const d=goal[field]-origin[field];
+       pose[field]=origin[field]+k*(field==='yaw'?arc(d):d);
+     }
+   }
+   project=lens(w,h,pose);
+ }
  function floor(t){
   const name=String(session.location()||''),k=locations.findIndex(([,rx])=>rx.test(name));
   bg.dataset.place=locations[k]?.[0]||'';
   g.fillStyle='#171e31';g.fillRect(0,0,w,h);
   if(atlas.naturalWidth&&k>=0){
-    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=h*(w<560&&h>w*.75?.29:.18);
-    g.drawImage(atlas,x,y,764,cut,0,0,w,dy);
-    g.drawImage(atlas,x,y+cut,764,508-cut,0,dy,w,h-dy);
+    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=h*.29;
+    const shift=Math.sin(pose.yaw)*.038+pose.x*.002;
+    const crop=Math.max(320,Math.min(660,cut*w/dy));
+    g.drawImage(atlas,x+(764-crop)*(.5+shift*4),y,crop,cut,0,0,w,dy);
+    g.drawImage(atlas,x+52+shift*530,y+cut,660,508-cut,0,dy,w,h-dy);
     g.fillStyle='#070d2490';g.fillRect(0,0,w,h);
   }
   const point=(a,r)=>project([r*Math.cos(a),0,r*Math.sin(a)]);
   function draw(points,color,width=1){
-   g.strokeStyle=color;g.lineWidth=width;g.beginPath();for(const p of points)g.lineTo(p.x,p.y);g.stroke()
+   g.strokeStyle=color;g.lineWidth=width;g.beginPath();for(const p of points){if(p.depth<1)continue;g.lineTo(p.x,p.y)}g.stroke()
   }
   for(const r of [3.4,7.6,10,10.25,11.1,12.9,13.12])draw(Array.from({length:97},(_,i)=>point(i*tau/96,r)),'#e7bd6d57');
   for(let i=0;i<96;i++){
@@ -126,25 +165,33 @@ export function mountWorld(field,session){
   if(!field.isConnected){dispose();return}
   if(!frame||session.paused()||document.hidden){last=now;return}
   const dt=Math.min(55,now-last);
-  if(dt<30&&!cast)return;
+  if(dt<30&&!cast&&!moving)return;
   last=now;
   if(w!==field.clientWidth||h!==field.clientHeight){
    w=field.clientWidth;h=field.clientHeight;
    for(const el of [ground,canvas]){el.width=w;el.height=h}
   }
-  if(!w||!h)return;
-  const fast=session.reduced(),f=fast?1:1-Math.exp(-dt*session.speed()*.009);
-  angle+=(goal-angle)*f;
-  const compact=w<560 && h>w*.75;
-  project=camera(w,h,angle,.94,-.015,compact?.025:-.035);
+  if(!w||!h||!focus)return;
+  compose();
+  const fast=session.reduced(),f=fast?1:1-Math.exp(-dt*session.speed()*.012);
+  advance(dt,fast);
   floor(fast?0:now);c.clearRect(0,0,w,h);
-  for(const {el,point,target,draw,slot} of records.values()){
-    const destination=compact?compactAnchors[slot]:target;
+  const opposite=[project([0,0,-10]).x,project([0,0,10]).x];
+  for(const {el,point,target,draw,u} of records.values()){
+    for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
+    const p=project(point),r=spriteSize(w,h,p),{x,y}=p;
+    const clipped=p.depth<1||x+r<0||x-r>w||y+18<0||y-r-30>h;
+    el.style.visibility=clipped?'hidden':'visible';
+    el.tabIndex=clipped?-1:0;
+    Object.assign(el.style,{left:x-r/2+'px',top:y-r+'px',width:r+'px',height:r+'px',zIndex:String(Math.max(3,Math.round(600-p.depth*9)))});
+    if(clipped)continue;
     draw?.(fast?0:now);
-    for(let j=0;j<3;j++)point[j]+=(destination[j]-point[j])*f;
-    const p=project(point),r=Math.max(compact?20:24,Math.min(64,p.scale*(el.classList.contains('e')?1.62:1.49)));
-    const x=Math.max(r/2,Math.min(w-r/2,p.x)),y=Math.max(r+17,Math.min(h-3,p.y));
-    Object.assign(el.style,{left:x-r/2+'px',top:y-r+'px',width:r+'px',height:r+'px',zIndex:String(Math.round(500-p.depth*5))});
+    el.dataset.depth=p.depth>17?'far':'near';
+    const friendly=u.side==='ally';
+    const dx=opposite[friendly?0:1]-x;
+    if(Math.abs(dx)>w*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
+    el.style.setProperty('--body',r*.83+'px');
+    el.style.setProperty('--label',Math.max(26,r*1.1)+'px');
     c.fillStyle='#0807199c';c.beginPath();c.ellipse(x,y,r*.39,r*.105,0,0,tau);c.fill();
     if(el.matches('.act,.pick,.tgt')){
       c.lineWidth=1.6;c.strokeStyle=el.matches('.tgt,.pick')?'#aaffd0':'#ffdc84';c.stroke()
@@ -158,21 +205,28 @@ export function mountWorld(field,session){
   terrain.draw(now)
  }
 
- function sync(st,allowed){
+ function sync(st,allowed,friendly=[]){
    frame=st;
    const keep=new Set(),aliveSide=list=>list.filter(u=>u.alive).sort((a,b)=>a.pos-b.pos);
    for(const [offset,line] of [[0,aliveSide(st.enemies)],[9,aliveSide(st.allies)]]){
+     // Survivors keep their ground. Only the replacement enters a vacant front slot.
+     const reserved=new Set(line.slice(0,3).map(u=>records.get(String(u.id))?.slot).filter(i=>i>=offset&&i<offset+3));
      line.forEach((u,i)=>{
-       const id=String(u.id),target=anchors[offset+i]||anchors[offset+8];
+       const id=String(u.id);
+       let slot=records.get(id)?.slot??offset+i;
+       if(i<3 && (!records.has(id)||slot>=offset+3)){
+         slot=[offset,offset+1,offset+2].find(n=>!reserved.has(n));reserved.add(slot);
+       }
+       const target=formation[slot];
        keep.add(id);
        if(!records.has(id)){
          const el=document.createElement('button');el.type='button';el.dataset.id=id;el.dataset.chip='';
          el.innerHTML='<span class="sky-name"><b></b><span class="sky-health"><i></i></span></span><span class="av"></span><span class="pack-count"></span>';
          el.querySelector('.av').append(figure(u));field.append(el);
-         const start=field.clientWidth<560&&field.clientHeight>field.clientWidth*.75?compactAnchors[offset+i]:target;
+         const start=target;
          const record={el,u,point:start.slice(),target};records.set(id,record);load(record);
        }
-       const r=records.get(id),el=r.el;r.target=target;r.slot=offset+i;
+       const r=records.get(id),el=r.el;r.target=target;r.slot=slot;r.rank=i;r.u=u;
        const active=st.activeId===u.id,pick=allowed.has(u.id);
        el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'');
        el.title=u.name+' · '+Math.round(u.hp.cur)+' / '+u.hp.max+' '+(u.status||[]).map(s=>s.name).join(' ');
@@ -185,11 +239,12 @@ export function mountWorld(field,session){
        el.querySelector('b').dataset.slot=i<3?String(i+1):'';
        el.querySelector('b').textContent=(active||i<3||pick)?((!offset&&i<3?i+1+' ':'')+u.name):'';
        el.querySelector('i').style.width=Math.max(0,Math.min(100,100*u.hp.cur/u.hp.max))+'%';
-       if(active)goal=(offset?.065:-.03)+target[2]*.005;
+
      })
    }
    showPortrait();
    for(const [id,{el}] of records)if(!keep.has(id)){if(cast?.el===el)resetCast();el.remove();records.delete(id)}
+   if(!lock)frameActor(st.activeId,friendly);
    fields.clear();
    for(const a of st.auras||[]){
      const el=records.get(String(a.ownerId))?.el;
@@ -207,7 +262,11 @@ export function mountWorld(field,session){
    unwatch();
    records.forEach(r=>r.el.remove());records.clear();fields.clear()
  }
- return {sync,dispose,resetCast,stamp:terrain.stamp,open(a,ms){
+ return {sync,dispose,resetCast,
+   aim(id,friends){frameActor(id,friends);lock=true},
+   release(){lock=false},
+   moving:()=>moving>0,
+   stamp:terrain.stamp,open(a,ms){
    const el=records.get(String(a.ownerId))?.el;
    if(!el||!a.elementDomain||!ramps[a.element]||!ranks.includes(a.rank))return false;
    resetCast();cast={a,ms,el,t:0};return true

@@ -5,6 +5,7 @@
  * 2) 用源码断言锁死入口：只有正文交战牌与设置页「战斗测试」能打开对战层，
  *    插件面板里没有对战 tab。
  */
+import {formation,frameShot,lens,spriteSize} from '../ui/battle_camera.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -12,6 +13,35 @@ import { dirname, join } from 'node:path';
 let pass = 0, fail = 0;
 const bad = [];
 function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefined ? ' → ' + JSON.stringify(x) : '')); } }
+
+// A character may leave the frame. The current performer and legal targets may not.
+const coordinates=JSON.stringify(formation);
+for(const [w,h] of [[315,365],[770,315],[300,240],[350,460],[1300,420]]){
+    const failures=[];
+    for(const [i,actor] of formation.entries()){
+        const enemy=i<9,front=enemy?formation.slice(9,12):formation.slice(0,3);
+        const side=enemy?formation.slice(0,9):formation.slice(9);
+        const adjacent=side.filter((_,j)=>Math.abs(side.indexOf(actor)-j)===1);
+        for(const targets of [front,front.slice(1),...front.map(p=>[p]),adjacent]){
+            const aid=targets===adjacent;
+            const pose=frameShot(w,h,actor,targets,formation,enemy,aid);
+            const project=lens(w,h,pose);
+            const p=project(actor);
+            if(!aid && (enemy?p.x<w*.5:p.x>w*.5))failures.push([i,'direction']);
+            for(const point of [actor,...targets]){
+                const at=project(point),size=spriteSize(w,h,at);
+                if(!(at.depth>1&&at.x>=size*.5&&at.x<=w-size*.5&&at.y>=size+18&&at.y<=h-11))failures.push([i,'clip']);
+                for(const other of formation){
+                    const b=project(other),width=spriteSize(w,h,b);
+                    if(b.depth>1&&b.depth<at.depth&&Math.abs(b.x-at.x)<width/2&&Math.abs(b.y-width/2-at.y+size/2)<width/2)
+                        failures.push([i,'occlusion']);
+                }
+            }
+        }
+    }
+    ok(!failures.length,'19 个行动位及相邻援护的取景和点击中心 '+w+'×'+h,failures);
+}
+ok(coordinates===JSON.stringify(formation),'切换镜头与窗口尺寸保持地面站位');
 
 /* ---------- 最小假 DOM ---------- */
 function makeEl(tag) {
