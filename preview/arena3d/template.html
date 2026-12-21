@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>三维战场 · 天穹法阵原型</title>
+<style>
+  :root{
+    --gold:#f5d999; --gold-dim:#c7a567; --ink:#070a12; --line:rgba(245,217,153,.28);
+    --ally:#86f0ff; --foe:#ff9d7a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#05070d;color:#f2e7cf;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:default}
+  #labels{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+  .hud{position:fixed;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+    padding:22px 28px calc(18px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(to bottom,rgba(4,7,14,.60) 0,rgba(4,7,14,0) 16%,rgba(4,7,14,0) 82%,rgba(4,7,14,.66) 100%)}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  .brand .kick{font-size:11px;letter-spacing:.34em;color:var(--gold-dim);text-transform:uppercase}
+  .brand h1{margin:4px 0 2px;font:600 30px/1.15 Georgia,"Songti SC","SimSun",serif;letter-spacing:.12em;color:#fff3d6;
+    text-shadow:0 2px 18px rgba(0,0,0,.65)}
+  .brand .sub{font-size:12.5px;color:#b9b1a2;letter-spacing:.04em;text-shadow:0 1px 4px #000}
+  .brand .sub b{color:#e9d7ad;font-weight:600}
+  .controls{display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto}
+  .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  button{appearance:none;background:rgba(11,15,26,.72);border:1px solid rgba(245,217,153,.26);color:#d9cfb9;
+    font:500 12.5px/1 inherit;letter-spacing:.04em;border-radius:999px;padding:8px 14px;cursor:pointer;
+    backdrop-filter:blur(6px);transition:border-color .15s,color .15s,background .15s}
+  button:hover{border-color:rgba(245,217,153,.6);color:#fff1cf}
+  button.on{background:rgba(245,217,153,.16);border-color:rgba(245,217,153,.78);color:#fff3d0}
+  .bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+  .legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:#c8bfae;
+    background:rgba(8,11,20,.55);border:1px solid rgba(245,217,153,.14);border-radius:12px;padding:9px 14px;backdrop-filter:blur(6px);max-width:min(780px,72vw)}
+  .legend b{color:#f0e1c1;font-weight:600}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .dot.ally{background:#6ee8f7;box-shadow:0 0 10px rgba(110,232,247,.75)}
+  .dot.foe{background:#ff8d6a;box-shadow:0 0 10px rgba(255,141,106,.7)}
+  .ringmark{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff2c8;vertical-align:-1px;margin-right:5px;box-shadow:0 0 6px rgba(255,242,200,.6)}
+  .status{font-size:12px;color:#b8ac96;text-align:right;line-height:1.75;background:rgba(8,11,20,.5);border-radius:12px;padding:8px 13px;backdrop-filter:blur(6px)}
+  .status b{color:#f3dca8;font-weight:600}
+  .callout{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;text-align:center;
+    display:none;flex-direction:column;align-items:center;gap:7px;letter-spacing:.22em;font-size:11px;color:rgba(255,232,180,.86);
+    text-shadow:0 1px 8px #000,0 0 18px rgba(255,200,110,.35)}
+  .callout b{font:600 13px/1 Georgia,"Songti SC",serif;letter-spacing:.34em;color:#ffe9b5}
+  .callout i{display:block;width:1px;height:20px;background:linear-gradient(rgba(255,226,160,.85),transparent)}
+  .callout{display:none}
+  body.top-view .brand h1{font-size:28px}
+  body.shot .controls{display:none}
+  body.shot .hud{padding:26px 32px 22px}
+  body.top-view.shot .callout{top:50.5%}
+  @media (max-width:720px){
+    .hud{padding:14px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+    .brand h1{font-size:21px}.brand .sub{font-size:10.5px;max-width:56vw}
+    button{font-size:11px;padding:7px 10px}
+    .bottom{flex-direction:column;align-items:flex-start;gap:8px}
+    .legend{max-width:100%;font-size:10.5px;gap:8px;padding:7px 10px}
+    .status{text-align:left;font-size:10.5px;padding:6px 9px}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="三维战场俯视与斜视预览"></canvas>
+<canvas id="labels"></canvas>
+<div class="hud">
+  <div class="top">
+    <div class="brand">
+      <div class="kick">三维战场 · 共用场地原型</div>
+      <h1>天穹法阵</h1>
+      <div class="sub"><b id="skinName">诸王陵寝</b>　·　圆形石台 1 座　·　交战方 19 名　·　同一张世界坐标</div>
+    </div>
+    <div class="controls">
+      <div class="row" id="viewRow">
+        <button data-view="iso" class="on">斜视 3/4</button>
+        <button data-view="top">俯视图</button>
+      </div>
+      <div class="row" id="skinRow">
+        <button data-skin="0">红叶镇</button>
+        <button data-skin="1">时钟塔城</button>
+        <button data-skin="2">风暴堡</button>
+        <button data-skin="3" class="on">诸王陵寝</button>
+      </div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="legend">
+      <span><span class="dot ally"></span><b>友方 10</b></span>
+      <span><span class="dot foe"></span><b>敌方 9</b></span>
+      <span><span class="ringmark"></span><b>数字 1–3</b> = 可攻击锋线</span>
+      <span id="legendHint">同一张三维场地：换地点只换贴图、色调与远景，不重建场地和站位</span>
+    </div>
+    <div class="status" id="status">
+      <b>法阵旋转中</b>　外环顺时针 31s/圈　内环逆时针 20s/圈<br>
+      核心脉动 8s　·　镜头与站位共用 <b>world X / Y / Z</b>
+    </div>
+  </div>
+</div>
+<script id="tex-places" type="text/plain">__PLACES_B64__</script>
+<script id="tex-ring" type="text/plain">__RING_B64__</script>
+<script>
+__APP_JS__
+</script>
+</body>
+</html>
