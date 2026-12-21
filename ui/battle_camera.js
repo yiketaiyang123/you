@@ -1,7 +1,14 @@
-// HD-2D battlefield rig.
-// The arena is one shared ground plane (world X/Z, +Y up). Both sides stand on
-// it in depth order, so the three targetable front slots really are the three
-// front slots. All combatants share this ground; only the scenery skin changes.
+// HD-2D battlefield: two fixed stages on one shared ground plane (world X/Z, +Y up).
+// Both sides stand on the same ground in depth order, so the three targetable
+// front slots really are the three front slots. All combatants share this ground;
+// only the scenery skin changes.
+//
+// A stage is a constant: base canvas size, camera pose, formation, rune radius
+// and backdrop scales. It is picked once per fight from the battlefield's aspect
+// ratio (wide side view / tall depth view). The real window afterwards only
+// decides a uniform scale and a centring offset — never pitch, focal length,
+// sprite size or station. Resizing reveals or crops around the stage instead of
+// re-solving a camera, so every device frames the same composition.
 
 // Two sides mirror each other across z=0. Within a side: three vanguard slots
 // first, then two flanked supports, then the rear rank. Every reserve stands
@@ -14,8 +21,13 @@ export const formation=[
   [-5.0,0,9.3],[4.8,0,9.5],
   [-7.4,0,11.4],[-3.3,0,10.3],[3.0,0,10.5],[7.2,0,11.2],[0,0,12.6]
 ];
+// Tall screens keep the same slot order, front/back relations and substitution
+// rules; only the lateral/depth spacing is compressed so a narrow stage still
+// holds three vanguards abreast and all 19 units in frame.
+export const TALL_X=.56,TALL_Z=.60;
+export const formationTall=formation.map(([x,,z])=>[+(x*TALL_X).toFixed(4),0,+(z*TALL_Z).toFixed(4)]);
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
-const {sin,cos,atan2,hypot}=Math;
+const {sin,cos,atan2}=Math;
 export const arc=a=>atan2(sin(a),cos(a));
 const DEG=Math.PI/180;
 
@@ -32,148 +44,60 @@ export function lens(w,h,pose){
 export function spriteSize(w,h,p){
   return Math.min(h*.27,Math.max(Math.min(24,w*.067),p.scale*1.53));
 }
-function center(list){
-  return list.reduce(([x,_,z],p)=>[x+p[0]/list.length,0,z+p[2]/list.length],[0,0,0]);
-}
-const targetFloor=h=>Math.max(26,Math.min(42,h*.096));
-const actorFloor=h=>clamp(h*.19,46,84);
 
-// Fixed pixel focal lengths, not a function of distance. Bigger values give a
-// longer lens (larger sprites, flatter depth); the solver picks what fits.
-const focalSet=ratio=>[.80,.92,1.04,1.16].map(k=>Math.round(700*k*ratio));
-
-// Put the actor at screen anchor (ax, ay) at a chosen pixel height, at a chosen
-// pitch, looking along baseYaw + dyaw. Solved in closed form from the lens.
-function poseFor(w,h,actor,tc,enemy,{pit,F,ax,ay,sA,dyaw}){
-  const dx=tc[0]-actor[0],dz=tc[2]-actor[2];
-  const base=hypot(dx,dz)<1e-6?(enemy?Math.PI:0):atan2(dx,-dz);
-  const yaw=arc(base+dyaw*DEG);
-  const cp=cos(pit*DEG),sp=sin(pit*DEG);
-  const D=1.53*F/sA;
-  const K=(ay-.5)*h*D/F;
-  const d=D*cp-K*sp, camH=D*sp+K*cp;
-  if(d<2.5||camH<1.5)return null;
-  const axx=enemy?1-ax:ax;
-  const offset=(w/2-axx*w)*D/F;
-  const f=[sin(yaw),-cos(yaw)], r=[cos(yaw),sin(yaw)];
-  return {x:actor[0]-f[0]*d+r[0]*offset,z:actor[2]-f[1]*d+r[1]*offset,height:camH,yaw,pitch:pit*DEG,focal:F/w};
-}
-
-// Normal shots: an elevated three-quarter over-the-shoulder camera on the
-// acting side. The actor anchors the near bottom third; the opposing front
-// line sits in the upper half, spread across the window. Teammates that fall in
-// frame stay in the world (purely by projection) but carry no spotlight.
-function frameNormal(w,h,actor,targets,points,enemy){
-  const pts=targets.length?targets:[actor];
-  const tc=center(pts);
-  const minT=targetFloor(h),minA=actorFloor(h);
-  const anchors=[.24,.32,.40,.48];
-  const sAs=[Math.min(120,Math.max(58,h*.215)),Math.min(120,Math.max(66,h*.245)),Math.min(120,Math.max(72,h*.27))];
-  const dyaws=[-24,-16,-8,-3,0,3,8,16,24];
-  let best=null,bestCost=Infinity;
-  for(const pit of [20,24]) for(const ratio of [1,1.12]) for(const F of focalSet(ratio))
-  for(const ax of anchors) for(const ay of [.80,.86,.92]) for(const sA of sAs) for(const dyaw of dyaws){
-    const pose=poseFor(w,h,actor,tc,enemy,{pit,F,ax,ay,sA,dyaw});
-    if(!pose)continue;
-    const pj=lens(w,h,pose);
-    const req=[actor,...targets.filter(p=>p!==actor)].map(p=>{const r=pj(p);return {...r,size:spriteSize(w,h,r),p}});
-    const a=req[0],ts=req.slice(1);
-    let bad=false;
-    for(const q of req){
-      if(!(q.depth>1.5 && q.x-q.size*.5>=0 && q.x+q.size*.5<=w && q.y>=q.size+18 && q.y<=h-11)){bad=true;break;}
-    }
-    if(bad)continue;
-    if(a.size<minA||ts.some(t=>t.size<minT))continue;
-    for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){
-      if(Math.abs(ts[i].x-ts[j].x)<(ts[i].size+ts[j].size)*.5 &&
-         Math.abs((ts[i].y-ts[i].size*.5)-(ts[j].y-ts[j].size*.5))<(ts[i].size+ts[j].size)*.55)bad=true;
-    }
-    if(bad)continue;
-    // Allies keep the left foreground, enemies the right foreground.
-    if(enemy? a.x<w*.5 : a.x>w*.5)continue;
-    const all=points.map(p=>{const r=pj(p);return {...r,size:spriteSize(w,h,r),p}});
-    for(const q of req){
-      for(const o of all){
-        if(o.p===q.p)continue;
-        if(o.depth>1 && o.depth<q.depth-.02 &&
-           Math.abs(o.x-q.x)<o.size*.5 &&
-           Math.abs((o.y-o.size*.5)-(q.y-q.size*.5))<o.size*.5){bad=true;break;}
-      }
-      if(bad)break;
-    }
-    if(bad)continue;
-    const xs=ts.map(t=>t.x);const spread=ts.length?Math.max(...xs)-Math.min(...xs):0;
-    if(ts.length>1 && spread<h*.245*(ts.length===2?.55:1))continue;
-    let extra=0,big=0;const minChosen=Math.min(...ts.map(t=>t.size),999);
-    for(const o of all){
-      if(o.depth<=1||req.some(q=>q.p===o.p))continue;
-      if(o.x+o.size*.5>0&&o.x-o.size*.5<w&&o.y>0&&o.y-o.size<h){extra++;if(o.size>=minChosen*.9)big++;}
-    }
-    const tx=ts.length?ts.reduce((s,t)=>s+t.x,0)/ts.length:a.x;
-    let cost=0;
-    cost-=Math.min(...ts.map(t=>t.size),99)*.6;   // readable targets
-    cost-=Math.min(a.size,96)*.35;                // a solid lead actor
-    cost+=big*5+extra*.9;                          // quieter window when possible
-    cost+=Math.abs(tx-w*.5)*.06;
-    cost+=Math.abs(pit-22)*.4;
-    cost+=Math.max(0,a.y-h*.95)*.4+Math.max(0,h*.75-a.y)*.35;
-    if(cost<bestCost){bestCost=cost;best={pose,a,ts,extra,big,spread,tx,minT};}
-  }
-  return best;
+// Wide stage (aspect >= 1.9): side view along -X. Allies (z>0) stand on the
+// left, enemies on the right, rune ring centred between them. Calibrated on
+// 1372x352: 19/19 in frame, front rank 55px, both sides 48-77px (1.00x).
+export const STAGE_WIDE={
+  id:'wide',W:1372,H:352,
+  pose:{x:28,z:0,height:9.1,yaw:-90*DEG,pitch:18*DEG,focal:1137/1372},
+  form:formation,ring:1,
+  // Backdrop is cut from the atlas at these stage-pixel sizes (never scaled by
+  // the real window). sky: 764 source px -> bw, cut -> dy. ground: 660x(508-cut)
+  // -> W x (H-dy). Values equal the former desktop calibration.
+  sky:{dy:60,bw:1588},
+  ground:{scaleX:1,fill:true},
+  heavens:{tilt:.176,at:.099},
+  bg:{f:480,camY:.6,islD:18,towerU:20,towerUStep:-1.03,towerD0:43,towerDStep:-5.1,span:34},
+  pan:{x:.8,z:.5}
+};
+// Tall stage (aspect < 1.9): depth view along +Z from behind the allied side,
+// long lens so near and far ranks read at the same size. Calibrated on 351x411:
+// 19/19 in frame, front ranks 44-54px, near/far 1.17x, rune ring 66% visible.
+export const STAGE_TALL={
+  id:'tall',W:351,H:411,
+  pose:{x:0,z:57.4,height:28,yaw:0,pitch:26*DEG,focal:2007/351},
+  form:formationTall,ring:.62,
+  // sky 764 -> 420 (0.55x, one tile spans the stage); ground 660 -> 363 (0.55x),
+  // horizon band 90px tall. Uniform source->stage ratio, no sideways squeeze.
+  sky:{dy:90,bw:420},
+  ground:{scaleX:.55,fill:false},
+  heavens:{tilt:.5,at:.099},
+  bg:{f:288,camY:.2,islD:18,towerU:6,towerUStep:1.5,towerD0:44,towerDStep:-4,span:11},
+  pan:{x:0,z:0}
+};
+export const STAGE_ASPECT=1.9;
+export function stageFor(w,h){return w/h>=STAGE_ASPECT?STAGE_WIDE:STAGE_TALL;}
+// Uniform "contain" fit: the stage is scaled by one factor and centred; any
+// leftover window area is filled by tiling the backdrop, never by stretching.
+export function fitStage(stage,w,h){
+  const s=Math.min(w/stage.W,h/stage.H);
+  return {s,offX:(w-stage.W*s)/2,offY:(h-stage.H*s)/2};
 }
 
-// Support / heal shots: the acting unit and its linked allies are one group, so
-// the camera swings around that group instead of looking across the field.
-function frameSupport(w,h,actor,targets,points,enemy){
-  const group=[actor,...targets.filter(p=>p!==actor)];
-  const M=group.reduce(([x,_,z],p)=>[x+p[0]/group.length,0,z+p[2]/group.length],[0,0,0]);
-  let best=null,bestCost=Infinity;
-  for(const turn of [-48,-36,-24,-12,0,12,24,36,48])
-  for(const dist of [6,8,10,12,14,16,18,20,24,28])
-  for(const camH of [3.5,4.5,5.5,6.5,7.5]) for(const pit of [18,22,26]) for(const F of [560,644,728,812]){
-    const yaw=arc((enemy?Math.PI:0)+turn*DEG);
-    const f=[sin(yaw),-cos(yaw)];
-    const pose={x:M[0]-f[0]*dist,z:M[2]-f[1]*dist,height:camH,yaw,pitch:pit*DEG,focal:F/w};
-    const pj=lens(w,h,pose);
-    const req=group.map(p=>{const r=pj(p);return {...r,size:spriteSize(w,h,r),p}});
-    let bad=false;
-    for(const q of req){
-      if(!(q.depth>1.5 && q.x-q.size*.5>=0 && q.x+q.size*.5<=w && q.y>=q.size+18 && q.y<=h-11)){bad=true;break;}
-    }
-    if(bad)continue;
-    for(let i=0;i<req.length;i++)for(let j=i+1;j<req.length;j++){
-      if(Math.abs(req[i].x-req[j].x)<(req[i].size+req[j].size)*.5 &&
-         Math.abs((req[i].y-req[i].size*.5)-(req[j].y-req[j].size*.5))<(req[i].size+req[j].size)*.55)bad=true;
-    }
-    if(bad)continue;
-    const all=points.map(p=>{const r=pj(p);return {...r,size:spriteSize(w,h,r),p}});
-    for(const q of req){
-      for(const o of all){
-        if(o.p===q.p)continue;
-        if(o.depth>1 && o.depth<q.depth-.02 &&
-           Math.abs(o.x-q.x)<o.size*.5 &&
-           Math.abs((o.y-o.size*.5)-(q.y-q.size*.5))<o.size*.5){bad=true;break;}
-      }
-      if(bad)break;
-    }
-    if(bad)continue;
-    let extra=0,big=0;const minS=Math.min(...req.map(q=>q.size));
-    for(const o of all){
-      if(o.depth<=1||req.some(q=>q.p===o.p))continue;
-      if(o.x+o.size*.5>0&&o.x-o.size*.5<w&&o.y>0&&o.y-o.size<h){extra++;if(o.size>=minS*.9)big++;}
-    }
-    const xs=req.map(q=>q.x);const spread=Math.max(...xs)-Math.min(...xs);
-    let cost=0;
-    cost-=minS*1.1 + req[0].size*.45 + spread*.03;
-    cost+=extra*.8+big*4+dist*.15;
-    if(cost<bestCost){bestCost=cost;best={pose,a:req[0],ts:req.slice(1),extra,big,spread,minT:minS};}
-  }
-  return best;
-}
-
-// targets: the opposing front slots (normal shots) or linked allies (support).
-// points: every combatant on the shared ground; used only through projection.
-export function frameShot(w,h,actor,targets,points,enemy=false,support=false){
-  const best=support?frameSupport(w,h,actor,targets,points,enemy):frameNormal(w,h,actor,targets,points,enemy);
-  return best?best.pose:null;
+// Camera for a shot. The pose is the stage constant; on the wide stage the
+// camera may drift a touch toward the acting side (focal, pitch and yaw stay
+// locked, offset capped at a few percent of the stage width). On the tall
+// stage the camera never moves: the rune ring, target numbers, health bars and
+// the cast lift carry the feedback instead.
+export function rigShot(stage,actor,targets){
+  const base=stage.pose;
+  if(!stage.pan||(!stage.pan.x&&!stage.pan.z))return {...base};
+  const pts=targets&&targets.length?[actor,...targets]:[actor];
+  let x=0,z=0;
+  for(const p of pts){x+=p[0];z+=p[2];}
+  x/=pts.length;z/=pts.length;
+  return {...base,
+    x:base.x+clamp(x*.11,-stage.pan.x,stage.pan.x),
+    z:base.z+clamp(z*.045,-stage.pan.z,stage.pan.z)};
 }

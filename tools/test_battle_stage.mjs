@@ -5,7 +5,7 @@
  * 2) 用源码断言锁死入口：只有正文交战牌与设置页「战斗测试」能打开对战层，
  *    插件面板里没有对战 tab。
  */
-import {formation,frameShot,lens,spriteSize} from '../ui/battle_camera.js';
+import {formation,formationTall,STAGE_WIDE,STAGE_TALL,stageFor,fitStage,rigShot,lens,spriteSize} from '../ui/battle_camera.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -14,69 +14,95 @@ let pass = 0, fail = 0;
 const bad = [];
 function ok(c, m, x) { if (c) pass++; else { fail++; bad.push(m + (x !== undefined ? ' → ' + JSON.stringify(x) : '')); } }
 
-// A character may leave the frame. The current performer and legal targets may not.
+// ---------- 固定舞台：两套常量（横屏侧视全景 / 竖屏纵深沙盘） ----------
 const coordinates=JSON.stringify(formation);
-for(const [w,h] of [[315,365],[770,315],[300,240],[350,460],[1300,420]]){
-    const failures=[];
-    for(const [i,actor] of formation.entries()){
-        const enemy=i<9,front=enemy?formation.slice(9,12):formation.slice(0,3);
-        const side=enemy?formation.slice(0,9):formation.slice(9);
-        const adjacent=side.filter((_,j)=>Math.abs(side.indexOf(actor)-j)===1);
-        for(const targets of [front,front.slice(1),...front.map(p=>[p]),adjacent]){
-            const aid=targets===adjacent;
-            const pose=frameShot(w,h,actor,targets,formation,enemy,aid);
-            const project=lens(w,h,pose);
-            const p=project(actor);
-            if(!aid && (enemy?p.x<w*.5:p.x>w*.5))failures.push([i,'direction']);
-            for(const point of [actor,...targets]){
-                const at=project(point),size=spriteSize(w,h,at);
-                if(!(at.depth>1&&at.x>=size*.5&&at.x<=w-size*.5&&at.y>=size+18&&at.y<=h-11))failures.push([i,'clip']);
-                for(const other of formation){
-                    const b=project(other),width=spriteSize(w,h,b);
-                    if(b.depth>1&&b.depth<at.depth&&Math.abs(b.x-at.x)<width/2&&Math.abs(b.y-width/2-at.y+size/2)<width/2)
-                        failures.push([i,'occlusion']);
-                }
-            }
-        }
+const arena=r=>Array.from({length:48},(_,i)=>{const a=i/48*2*Math.PI;return [r*Math.cos(a),0,r*Math.sin(a)]});
+const avg=l=>l.reduce((s,r)=>s+r.s,0)/l.length;
+// 用屏幕像素核对某一视窗下的成像：入画(含精灵半宽/名牌余量)、前排、对等度、法阵。
+function viewMetrics(stage,W,H,pose=stage.pose){
+  const {s,offX,offY}=fitStage(stage,W,H),raw=lens(stage.W,stage.H,pose);
+  const pj=p=>{const q=raw(p);return {x:q.x*s+offX,y:q.y*s+offY,depth:q.depth,scale:q.scale*s}};
+  const q=stage.form.map(p=>{const r=raw(p);return {...pj(p),s:spriteSize(stage.W,stage.H,r)*s}});
+  const foes=q.slice(0,9),allies=q.slice(9),front=[...foes.slice(0,3),...allies.slice(0,3)];
+  const inside=r=>r.depth>1.5&&r.x-r.s/2>=0&&r.x+r.s/2<=W&&r.y>=r.s+18&&r.y<=H-11;
+  const xs=arena(13.5*stage.ring).map(p=>pj(p).x),ringW=(Math.max(...xs)-Math.min(...xs))/(stage.W*s)*100;
+  return {q,inFrame:q.filter(inside).length,minFront:Math.min(...front.map(r=>r.s)),
+    ratio:avg(allies)/avg(foes),ringSeen:Math.min(1,100/ringW)*100,ringPct:ringW};
+}
+
+ok(formationTall.length===19&&formationTall.every((p,i)=>p[1]===0&&Math.abs(p[0])<=Math.abs(formation[i][0])&&Math.abs(p[2])<=Math.abs(formation[i][2])&&(Math.sign(p[0])===Math.sign(formation[i][0]))),
+  '竖屏站位沿用同一槽序，只收窄横向与纵深');
+for(const [name,form] of [['横屏',STAGE_WIDE.form],['竖屏',STAGE_TALL.form]]){
+  const front=form.slice(0,3),rear=form.slice(3,9);
+  ok(front.every(f=>rear.every(r=>Math.abs(r[2])>Math.abs(f[2])+1.4)),name+'舞台所有后援仍退到锋线之后');
+}
+ok(stageFor(1372,352)===STAGE_WIDE,'宽战场选横屏舞台');
+ok(stageFor(892,360)===STAGE_WIDE,'手机横屏选横屏舞台');
+ok(stageFor(351,411)===STAGE_TALL,'手机竖屏选竖屏舞台');
+ok(stageFor(800,493)===STAGE_TALL,'近方桌面选竖屏舞台');
+ok(stageFor(190,100)===STAGE_WIDE&&stageFor(189,100)===STAGE_TALL,'宽高比 1.9 为舞台分界');
+ok(STAGE_WIDE.pose.focal<=STAGE_TALL.pose.focal,'竖屏用更长焦压缩纵深');
+for(const [name,stage] of [['横屏',STAGE_WIDE],['竖屏',STAGE_TALL]]){
+  const m=viewMetrics(stage,stage.W,stage.H);
+  ok(m.inFrame===19,name+'舞台基准 19/19 全员入画（含精灵半宽与名牌余量）',m.inFrame);
+  ok(m.minFront>=44,name+'舞台前排精灵 ≥44px',m.minFront);
+  ok(m.ratio<=1.25,name+'舞台近方/远方平均尺寸比 ≤1.25',m.ratio);
+  ok(m.ringSeen>=60,name+'舞台法阵可见部分 ≥60%',[m.ringSeen,m.ringPct]);
+}
+// 同一舞台换窗口只做等比缩放：任意视窗全员仍在画内、构图比例不变。
+for(const [name,stage,views] of [
+  ['横屏',STAGE_WIDE,[[1372,352],[1600,300],[1080,420],[892,360]]],
+  ['竖屏',STAGE_TALL,[[351,411],[390,844],[768,800],[800,493],[1024,600]]],
+]){
+  const base=viewMetrics(stage,stage.W,stage.H);
+  for(const [W,H] of views){
+    const m=viewMetrics(stage,W,H);
+    const same=Math.abs(m.ringPct/base.ringPct-1)<1e-6&&Math.abs(m.ratio-base.ratio)<1e-6&&Math.abs(m.minFront/(fitStage(stage,W,H).s)-base.minFront)<1e-6;
+    ok(m.inFrame===19&&same,name+'舞台 '+W+'×'+H+' 等比取景后仍 19/19 入画且构图不变',[m.inFrame,m.ringPct,m.minFront]);
+  }
+}
+// 出手镜头：竖屏零机位变化；横屏锁定焦距/俯角/朝向，只做小幅平移，且全员仍在画内。
+for(const [name,stage] of [['横屏',STAGE_WIDE],['竖屏',STAGE_TALL]]){
+  const base=stage.pose;let moved=false,maxDx=0,maxDz=0,minIn=19;
+  for(let i=0;i<stage.form.length;i++){
+    const enemy=i<9,actor=stage.form[i];
+    const front=enemy?stage.form.slice(9,12):stage.form.slice(0,3);
+    const side=enemy?stage.form.slice(0,9):stage.form.slice(9);
+    const adj=side.filter((_,j)=>Math.abs(i%9-j)===1);
+    for(const targets of [front,front.slice(1),...front.map(p=>[p]),adj]){
+      const pose=rigShot(stage,actor,targets);
+      if(pose.focal!==base.focal||pose.pitch!==base.pitch||pose.yaw!==base.yaw)moved=true;
+      maxDx=Math.max(maxDx,Math.abs(pose.x-base.x));maxDz=Math.max(maxDz,Math.abs(pose.z-base.z));
+      minIn=Math.min(minIn,viewMetrics(stage,stage.W,stage.H,pose).inFrame);
     }
-    ok(!failures.length,'19 个行动位及相邻援护的取景和点击中心 '+w+'×'+h,failures);
+  }
+  ok(!moved,name+'舞台出手镜头锁定焦距/俯角/朝向');
+  ok(minIn===19,name+'舞台任意出手态仍 19/19 入画',minIn);
+  if(stage===STAGE_TALL)ok(maxDx===0&&maxDz===0,'竖屏舞台出手零机位变化',[maxDx,maxDz]);
+  else ok(maxDx>0&&maxDx<=stage.pan.x+1e-9&&maxDz<=stage.pan.z+1e-9,'横屏舞台只在舞台宽 3% 内轻推',[maxDx,maxDz]);
 }
 ok(coordinates===JSON.stringify(formation),'切换镜头与窗口尺寸保持地面站位');
 
-// 新站位：双方各 3 个锋线槽 + 后排。任何后援都必须比三个锋线更靠本方后场，
-// 这样"能被打到的 1/2/3 号位"才是空间上真正站在最前面的三人。
-const depthOrder=[['敌方',formation.slice(0,3),formation.slice(3,9)],['我方',formation.slice(9,12),formation.slice(12)]];
-for(const [name,front,rear] of depthOrder){
-    ok(front.every(f=>rear.every(r=>Math.abs(r[2])>Math.abs(f[2])+2.5)),name+'所有后援都退到锋线之后');
-    ok(rear.every(p=>Math.abs(p[0])<=7.5),name+'后援横排不散出局部取景宽度');
-}
-// 新镜头：高位俯视（20° 以上），出手者明显大于对面目标，且出手者在画面下半部。
-for(const [w,h] of [[315,365],[770,315],[348,386]]){
-    let shots=0,minPitch=Infinity,minRatio=Infinity,lowActor=true;
-    for(let i=0;i<formation.length;i++){
-        const enemy=i<9,actor=formation[i],front=enemy?formation.slice(9,12):formation.slice(0,3);
-        const pose=frameShot(w,h,actor,front,formation,enemy,false); if(!pose)continue;
-        const project=lens(w,h,pose),a=project(actor),aSize=spriteSize(w,h,a);
-        const sizes=front.map(p=>spriteSize(w,h,project(p)));
-        shots++; minPitch=Math.min(minPitch,pose.pitch*180/Math.PI);
-        minRatio=Math.min(minRatio,aSize/Math.max(...sizes));
-        if(a.y<h*.6)lowActor=false;
-    }
-    ok(shots===19,w+'×'+h+' 19 个行动位全部能取到高位机位',shots);
-    ok(minPitch>=19.5,w+'×'+h+' 镜头俯角保持在 20° 以上',minPitch);
-    ok(minRatio>=1.25,w+'×'+h+' 出手者明显大于对面三人',minRatio);
-    ok(lowActor,w+'×'+h+' 出手者位于画面下半部');
-}
-
-// 固定场景：真正的战斗世界（战斗测试与正式遭遇战共用）在打开时锁定设计尺寸，
-// 之后窗口只做居中裁剪/多露，不再重算镜头或人物大小。
+// 固定场景（源码约束）：战斗世界按宽高比锁定舞台、窗口只做等比取景；
+// 旧 frameShot 穷举解算与绘制层硬放大都已退役。
 const worldSrc=readFileSync(new URL('../ui/battle_world.js',import.meta.url),'utf8');
-ok(worldSrc.includes('function lockDesign()'),'战斗世界有固定设计尺寸锁定');
-ok(worldSrc.includes('frameShot(dw,dh'),'镜头解算使用锁定的设计尺寸');
-ok(!worldSrc.includes('frameShot(w,h'),'镜头不再随实际战场窗口尺寸重算');
-ok(worldSrc.includes('spriteSize(dw,dh'),'人物像素高度使用锁定的设计尺寸');
-ok(worldSrc.includes('offX=(w-dw)/2;offY=(h-dh)/2'),'实际窗口只产生居中偏移');
-ok(/g\.drawImage\(atlas[\s\S]{0,4000}?for\(let tx=/.test(worldSrc),'背景贴图按设计尺寸切块平铺，不随窗口拉伸');
+const camSrc=readFileSync(new URL('../ui/battle_camera.js',import.meta.url),'utf8');
+const terrSrc=readFileSync(new URL('../ui/battle_terrain.js',import.meta.url),'utf8');
+ok(worldSrc.includes('function lockStage()'),'战斗世界开战锁定舞台');
+ok(worldSrc.includes('stageFor('),'世界用 stageFor 按宽高比选舞台');
+ok(worldSrc.includes('fitStage(stage,w,h)'),'世界用 fitStage 等比取景（不拉伸）');
+ok(worldSrc.includes('rigShot(stage,focus.actor,focus.targets)'),'出手镜头走固定舞台 rigShot');
+ok(worldSrc.includes('spriteSize(stage.W,stage.H,raw)*s'),'人物像素高度按舞台常量 × 等比系数');
+ok(worldSrc.includes('stage.form'),'站位取自当前舞台的 form');
+ok(!worldSrc.includes('frameShot'),'旧 frameShot 解算不再被世界引用');
+ok(!worldSrc.includes('lockDesign'),'旧 lockDesign 已退役');
+ok(!/r\s*=\s*Math\.max\(r,\s*Math\.min\(46/.test(worldSrc),'绘制层不再硬放大合法目标');
+ok(worldSrc.includes("'--hit'")&&worldSrc.includes('.sky-unit.hit:after'),'交互单位用透明热区(--hit)补足可点尺寸');
+ok(!/frameNormal|frameSupport|poseFor|focalSet/.test(camSrc),'相机模块删掉了穷举解算与取景弧线');
+ok(/stage\.sky\.bw/.test(worldSrc)&&/stage\.ground\.fill/.test(worldSrc),'地平线/地面贴图取舞台固定尺度');
+ok(terrSrc.includes('stage.heavens.tilt'),'天阵倾角取舞台常量');
+ok(terrSrc.includes('const cfg=stage.bg'),'远景用舞台背景尺度');
+ok(!terrSrc.includes('.685*H/W'),'天阵不再按实际视口宽高算倾角');
 
 /* ---------- 最小假 DOM ---------- */
 function makeEl(tag) {

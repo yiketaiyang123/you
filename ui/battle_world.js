@@ -1,6 +1,6 @@
 import {clusterInfo} from '../src/combat-v7.js';
 import {readLook,spriteFor,watchLooks,lookKey} from './battle_looks.js';
-import {formation,frameShot,lens,spriteSize,arc} from './battle_camera.js';
+import {stageFor,fitStage,rigShot,lens,spriteSize,arc} from './battle_camera.js';
 import {figure} from './battle_figures.js';
 import {createTerrain} from './battle_terrain.js';
 import {radiance,ramps} from './battle_choreography.js';
@@ -14,6 +14,7 @@ const styleText=`
 #v7-root .sky-mode .sky-ground,#v7-root .sky-mode .sky-fx,#v7-root .sky-ground canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #v7-root .sky-mode .sky-fx{z-index:2}
 #v7-root .sky-mode .sky-unit{all:unset;box-sizing:border-box;display:block;position:absolute;cursor:pointer;text-align:center;color:#fff4d0;font:700 11px/14px system-ui;text-shadow:0 1px 3px black,1px 0 2px black;touch-action:manipulation}
+#v7-root .sky-unit.hit:after{content:'';display:block!important;position:absolute;left:50%;top:50%;width:var(--hit,48px);height:var(--hit,48px);transform:translate(-50%,-50%);pointer-events:auto}
 #v7-root .sky-unit .av{all:unset;display:block;width:100%;height:100%;position:relative;filter:drop-shadow(0 3px 2px #000a)}
 #v7-root .sky-unit .av:before,#v7-root .sky-unit .av:after,.sky-unit:before,.sky-unit:after{display:none!important}
 #v7-root .sky-unit canvas{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom;image-rendering:pixelated;animation:skyBreath 2.1s ease-in-out infinite}
@@ -30,7 +31,7 @@ const styleText=`
 #v7-root .sky-unit[data-depth=far]:not(.act,.link) .sky-name b:before{content:attr(data-slot);font-size:11px}
 #v7-root .sky-unit[data-depth=far] .sky-name .sky-health{height:2px}
 #v7-root .sky-unit[data-depth=far] .sky-name b:empty:before{display:none}
-#v7-root .sky-unit.mute{opacity:.36;filter:saturate(.45) brightness(.8)}
+#v7-root .sky-unit.mute{opacity:.84;filter:saturate(.8) brightness(.9)}
 #v7-root .sky-unit.mute .sky-name,#v7-root .sky-unit.mute .pack-count{display:none}
 #v7-root .sky-unit.link .sky-name b{color:#9ef5ff}
 #v7-root .sky-unit .sky-health{display:block;margin:1px auto 3px;height:3px;background:#111621;width:30px;box-shadow:0 0 0 1px #090a15;border-radius:3px;overflow:hidden}
@@ -61,19 +62,31 @@ export function mountWorld(field,session){
  const atlas=new Image();atlas.src=atlasURL;
  sheet.textContent=styleText;bg.className='sky-ground';canvas.className='sky-fx';caption.className='sky-caption';
  bg.append(ground,caption);field.append(bg,canvas);board.append(sheet);board.classList.add('sky-mode');
- let w=0,h=0,dw=0,dh=0,offX=0,offY=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,rawProject=null,cast=null;
- // The battle is a fixed scene. When the fight opens we lock the battlefield
- // window it was laid out for (dw×dh); every camera shot, sprite height and
- // backdrop is computed in that design space. Resizing the browser later only
- // reveals/crops around its centre — it never changes pitch, focal length,
- // sprite size or stretches a texture. (Reloading may fit a new window once.)
- function lockDesign(){
-   if(dw&&dh)return true;
-   const r=field.getBoundingClientRect(),W=Math.round(r.width),H=Math.round(r.height);
-   if(!W||!H)return false;
-   dw=W;dh=H;
+ let w=0,h=0,s=1,offX=0,offY=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,rawProject=null,cast=null;
+ // The battle is laid out on one of two fixed stages (wide side view / tall
+ // depth view), chosen once from the battlefield's aspect ratio when the fight
+ // opens. From then on the real window only decides a uniform scale and a
+ // centring offset: pitch, focal length, sprite size, formation and the rune
+ // ring are stage constants. Resizing crops or reveals more around the stage,
+ // never re-solves a camera or stretches a texture.
+ let stage=null;
+ function lockStage(){
+   if(stage)return true;
+   const r=field.getBoundingClientRect(),W=r.width,H=r.height;
+   const vw=W&&H?W:(window.innerWidth||412),vh=W&&H?H:(window.innerHeight||892);
+   stage=stageFor(vw,vh);
+   pose={...stage.pose};goal=pose;
    return true;
  }
+ function fit(){
+   const r=field.getBoundingClientRect(),W=r.width,H=r.height;
+   if(!W||!H)return false;
+   w=W;h=H;
+   const f=fitStage(stage,w,h);
+   s=f.s;offX=f.offX;offY=f.offY;
+   return true;
+ }
+ const view={W:0,H:0,stage:null,s:1,offX:0,offY:0};
  const records=new Map(),fields=new Map();
  const portrait=document.createElement('img');
  portrait.style.cssText='position:absolute;bottom:0;right:0;width:23%;height:43%;object-fit:contain;object-position:bottom right;pointer-events:none;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)';
@@ -107,26 +120,19 @@ export function mountWorld(field,session){
   atelier:{degree:a=>ranks.indexOf(a.rank)+1,school:a=>a.element,seal},BAKED_FX:{
     火:{url:new URL('../assets/battle/fireball.png',import.meta.url).href,frames:36,columns:4,frameSize:[136,56],pivot:[112,28]},
     水:{url:new URL('../assets/battle/ice-lance.png',import.meta.url).href,frames:24,columns:3,frameSize:[176,64],pivot:[146,32]}
-  },alive,fields,loc,radiance,
-  viewport:()=>({W:w,H:h,over:frame?.over,light:session.reduced()})});
- let key='',shot='',moving=0,origin=null,focus=null,lock=false,swing=0,moveMs=420;
+ },alive,fields,loc,radiance,
+  viewport:()=>({W:view.W,H:view.H,over:frame?.over,light:session.reduced(),stage:view.stage,s:view.s,offX:view.offX,offY:view.offY})});
+ let key='',shot='',moving=0,origin=null,focus=null,lock=false,moveMs=260;
  function compose(){
-   if(!focus||!lockDesign())return;
-   const signature=focus.key+'|'+dw+'x'+dh;
+   if(!focus||!lockStage())return;
+   const next=rigShot(stage,focus.actor,focus.targets);
+   const signature=[next.x,next.z,next.height].map(v=>v.toFixed(3)).join(',');
    if(key===signature)return;
-   const next=frameShot(dw,dh,focus.actor,focus.targets,[...records.values()].map(r=>r.target),focus.enemy,focus.support);
    key=signature;
-   if(!next)return;
-   // No teleporting or blinking cuts: every change is a crane move. Small
-   // reframes pan and push lightly; crossing to the other side lifts the
-   // camera, pulls the lens back a touch and arcs over the field.
-   if(!pose||session.reduced()){pose=next;moving=0;swing=0;goal=next;return;}
-   const dyaw=Math.abs(arc(next.yaw-pose.yaw));
-   const travel=Math.hypot(next.x-pose.x,next.z-pose.z);
-   swing=Math.min(1,Math.max(dyaw/2.2,travel/22));
-   moveMs=Math.round(360+180*swing);
-   origin=pose;moving=1;
-   goal=next;
+   // Tall stage: rigShot always returns the constant pose (no move at all).
+   // Wide stage: a short eased drift toward the acting side, focal locked.
+   if(!pose||session.reduced()){pose=next;moving=0;goal=next;return;}
+   origin=pose;moving=1;goal=next;
  }
  function frameActor(id,friendly=[]){
    const actor=records.get(String(id));if(!actor)return;
@@ -137,7 +143,7 @@ export function mountWorld(field,session){
    const targets=line.map(r=>r.target);
    const signature=[id,support,actor.slot,...line.map(r=>r.slot)].join('/');
    if(shot===signature)return;
-   shot=signature;focus={actor:actor.target,targets,enemy,support,key:signature};compose();
+   shot=signature;focus={actor:actor.target,targets,enemy,support};key='';compose();
  }
  function advance(dt,fast){
    if(moving){
@@ -146,38 +152,39 @@ export function mountWorld(field,session){
      pose={};
      for(const field in goal){
        const d=goal[field]-origin[field];
-       pose[field]=origin[field]+k*(field==='yaw'?arc(d):d);
+       pose[field]=origin[field]+k*d;
      }
-     if(swing>0){
-       const lift=Math.sin(Math.PI*k)*swing;
-       pose.height+=3.2*lift;
-       pose.focal*=1-.085*lift;
-     }
+     if(!moving)pose={...goal};
    }
-   rawProject=lens(dw,dh,pose);
-   offX=(w-dw)/2;offY=(h-dh)/2;
-   project=p=>{const q=rawProject(p);q.x+=offX;q.y+=offY;return q};
+   rawProject=lens(stage.W,stage.H,pose);
+   project=p=>{const q=rawProject(p);return {x:q.x*s+offX,y:q.y*s+offY,depth:q.depth,scale:q.scale*s}};
  }
  function floor(t){
   const name=String(session.location()||''),k=locations.findIndex(([,rx])=>rx.test(name));
   bg.dataset.place=locations[k]?.[0]||'';
   g.fillStyle='#171e31';g.fillRect(0,0,w,h);
   if(atlas.naturalWidth&&k>=0){
-    // Backdrop tiles are cut at the locked design size (never stretched with
-    // the window) and repeated outwards from the centre. Growing the window
-    // reveals more scenery tiles + projected rings; shrinking crops them.
-    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=Math.max(36,dh*.17);
+    // Backdrop tiles are cut at fixed stage-pixel sizes and tiled outwards from
+    // the stage centre/edges. Growing the window reveals more scenery tiles and
+    // projected rings; shrinking crops them. Nothing is stretched by the window.
+    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k];
     const shift=Math.sin(pose.yaw)*.038+pose.x*.002;
-    const crop=Math.max(320,Math.min(660,cut*dw/dy));
-    const bw=dw*764/crop,cx=w/2,top=offY;
-    for(let tx=cx-bw/2;tx<w;tx+=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),top,Math.ceil(bw)+1,dy);
-    for(let tx=cx-bw/2-bw;tx+bw>0;tx-=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),top,Math.ceil(bw)+1,dy);
-    const tw=Math.max(1,Math.round(dw)),th=Math.max(1,Math.round(dh-dy)),gx=offX,gy=offY+dy;
-    for(let ty=gy;ty<h;ty+=th)for(let tx=gx;tx<w;tx+=tw)g.drawImage(atlas,x+52+shift*530,y+cut,660,508-cut,Math.round(tx),ty,tw,th+1);
-    for(let tx=gx-tw;tx+tw>0;tx-=tw)for(let ty=gy;ty<h;ty+=th)g.drawImage(atlas,x+52+shift*530,y+cut,660,508-cut,Math.round(tx),ty,tw,th+1);
+    const sx=stage.W*.5*s+offX,top=offY,dy=stage.sky.dy*s,bw=stage.sky.bw*s;
+    for(let tx=sx-bw/2;tx<w;tx+=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),Math.round(top),Math.ceil(bw)+1,Math.ceil(dy)+1);
+    for(let tx=sx-bw/2-bw;tx+bw>0;tx-=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),Math.round(top),Math.ceil(bw)+1,Math.ceil(dy)+1);
+    const srcH=508-cut,fill=stage.ground.fill;
+    const tw=(fill?stage.W:660*stage.ground.scaleX)*s,th=(fill?stage.H-stage.sky.dy:srcH*stage.ground.scaleX)*s;
+    const gy=top+dy,gx=offX,srcX=x+52+shift*530;
+    for(const step of [1,-1]){
+      for(let ty=gy;ty<h;ty+=th){
+        const lim=step>0?w:tw;
+        for(let tx=step>0?gx:gx-tw;step>0?tx<lim:tx+tw>0;tx+=step*tw)
+          g.drawImage(atlas,srcX,y+cut,660,srcH,Math.round(tx),Math.round(ty),Math.ceil(tw)+1,Math.ceil(th)+1);
+      }
+    }
     g.fillStyle='#070d2490';g.fillRect(0,0,w,h);
   }
-  const point=(a,r)=>project([r*Math.cos(a),0,r*Math.sin(a)]);
+  const ring=stage.ring,point=(a,r)=>project([r*ring*Math.cos(a),0,r*ring*Math.sin(a)]);
   function draw(points,color,width=1){
    g.strokeStyle=color;g.lineWidth=width;g.beginPath();for(const p of points){if(p.depth<1)continue;g.lineTo(p.x,p.y)}g.stroke()
   }
@@ -196,33 +203,36 @@ export function mountWorld(field,session){
   const dt=Math.min(55,now-last);
   if(dt<30&&!cast&&!moving)return;
   last=now;
-  const fr=field.getBoundingClientRect();
-  if(w!==fr.width||h!==fr.height){
-   w=fr.width;h=fr.height;
-   for(const el of [ground,canvas]){el.width=Math.max(1,Math.round(w));el.height=Math.max(1,Math.round(h))}
-  }
-  if(!w||!h||!focus||!lockDesign())return;
+  if(!lockStage()||!fit())return;
+  const cw=Math.max(1,Math.round(w)),ch=Math.max(1,Math.round(h));
+  for(const el of [ground,canvas])if(el.width!==cw||el.height!==ch){el.width=cw;el.height=ch}
   compose();
   const fast=session.reduced(),f=fast?1:1-Math.exp(-dt*session.speed()*.012);
   advance(dt,fast);
+  view.W=w;view.H=h;view.stage=stage;view.s=s;view.offX=offX;view.offY=offY;
   floor(fast?0:now);c.clearRect(0,0,w,h);
   const opposite=[project([0,0,-10]).x,project([0,0,10]).x];
   for(const {el,point,target,draw,u} of records.values()){
     for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
-    const p=project(point);let r=spriteSize(dw,dh,p);const {x,y}=p;
-    // Legal targets keep a comfortable finger-sized sprite even in the back rank.
+    const raw=rawProject(point),p=project(point);
+    const r=spriteSize(stage.W,stage.H,raw)*s;
+    const {x,y}=p;
+    // Sprites keep their true stage size. Interactive units get a transparent
+    // finger-sized hit box instead of being drawn larger than their rank.
     const role=el.dataset.role||'';
-    if(role==='target'||role==='link')r=Math.max(r,Math.min(46,dw*.13));
-    const clipped=p.depth<1||x+r<0||x-r>w||y+18<0||y-r-30>h;
+    const clipped=p.depth<1||x+r*.5<0||x-r*.5>w||y+18<0||y-r-30>h;
     el.style.visibility=clipped?'hidden':'visible';
     el.tabIndex=clipped?-1:0;
-    Object.assign(el.style,{left:x-r/2+'px',top:y-r+'px',width:r+'px',height:r+'px',zIndex:String(Math.max(3,Math.round(600-p.depth*9)))});
+    const lift=role==='target'||role==='pick'||role==='link'?200:0;
+    Object.assign(el.style,{left:x-r/2+'px',top:y-r+'px',width:r+'px',height:r+'px',zIndex:String(Math.max(3,Math.round(600-p.depth*9))+lift)});
+    if(el.classList.contains('hit'))el.style.setProperty('--hit',Math.max(r,48)+'px');
+    else el.style.removeProperty('--hit');
     if(clipped)continue;
     draw?.(fast?0:now);
-    el.dataset.depth=p.depth>17?'far':'near';
+    el.dataset.depth=raw.depth>(stage.id==='wide'?30:52)?'far':'near';
     const friendly=u.side==='ally';
-    const dx=opposite[friendly?0:1]-x;
-    if(Math.abs(dx)>dw*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
+    const dx=(opposite[friendly?0:1]-x)/s;
+    if(Math.abs(dx)>stage.W*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
     el.style.setProperty('--body',r*.83+'px');
     el.style.setProperty('--label',Math.max(26,r*1.1)+'px');
     c.fillStyle='#0807199c';c.beginPath();c.ellipse(x,y,r*.39,r*.105,0,0,tau);c.fill();
@@ -240,7 +250,8 @@ export function mountWorld(field,session){
 
  function sync(st,allowed,friendly=[]){
    frame=st;
-   lockDesign();
+   if(!lockStage())return;
+   const form=stage.form;
    const keep=new Set(),aliveSide=list=>list.filter(u=>u.alive).sort((a,b)=>a.pos-b.pos);
    const actorIsEnemy=(st.enemies||[]).some(u=>String(u.id)===String(st.activeId));
    const friends=new Set((friendly||[]).map(String));
@@ -253,7 +264,7 @@ export function mountWorld(field,session){
        if(i<3 && (!records.has(id)||slot>=offset+3)){
          slot=[offset,offset+1,offset+2].find(n=>!reserved.has(n));reserved.add(slot);
        }
-       const target=formation[slot];
+       const target=form[slot];
        keep.add(id);
        if(!records.has(id)){
          const el=document.createElement('button');el.type='button';el.dataset.id=id;el.dataset.chip='';
@@ -267,7 +278,7 @@ export function mountWorld(field,session){
        const opposed=(offset===0)!==actorIsEnemy,front=i<3;
        const link=!opposed&&!active&&(friends.has(id)||pick);
        const show=active||(opposed&&front)||pick||link;
-       el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'')+(link?' link':'')+(show?'':' mute');
+       el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'')+(link?' link':'')+(show?' hit':' mute');
        el.dataset.role=active?'lead':(opposed&&front?'target':((link||pick)?'link':'mute'));
        el.title=u.name+' · '+Math.round(u.hp.cur)+' / '+u.hp.max+' '+(u.status||[]).map(s=>s.name).join(' ');
        if(u.clusterSize>1){
@@ -306,6 +317,7 @@ export function mountWorld(field,session){
    aim(id,friends){frameActor(id,friends);lock=true},
    release(){lock=false},
    moving:()=>moving>0,
+   stage:()=>stage&&stage.id,
    stamp:terrain.stamp,open(a,ms){
    const el=records.get(String(a.ownerId))?.el;
    if(!el||!a.elementDomain||!ramps[a.element]||!ranks.includes(a.rank))return false;
