@@ -26,12 +26,13 @@ const styleText=`
 #v7-root .sky-unit .sky-name .sky-health{margin:2px auto 3px;width:clamp(22px,var(--body),60px)}
 #v7-root .sky-unit[data-depth=far] .sky-name b{font-size:10px}
 #v7-root .sky-unit[data-depth=far] .sky-name{max-width:var(--label)}
-#v7-root .sky-unit[data-depth=far]:not(.pick,.act) .sky-name b{font-size:0}
-#v7-root .sky-unit[data-depth=far]:not(.pick,.act) .sky-name b:before{content:attr(data-slot);font-size:11px}
-#v7-root .sky-unit[data-depth=far].pick .sky-name b{font-size:0}
-#v7-root .sky-unit[data-depth=far].pick .sky-name b:before{content:attr(data-slot);font-size:11px}
+#v7-root .sky-unit[data-depth=far]:not(.act,.link) .sky-name b{font-size:0}
+#v7-root .sky-unit[data-depth=far]:not(.act,.link) .sky-name b:before{content:attr(data-slot);font-size:11px}
 #v7-root .sky-unit[data-depth=far] .sky-name .sky-health{height:2px}
 #v7-root .sky-unit[data-depth=far] .sky-name b:empty:before{display:none}
+#v7-root .sky-unit.mute{opacity:.36;filter:saturate(.45) brightness(.8)}
+#v7-root .sky-unit.mute .sky-name,#v7-root .sky-unit.mute .pack-count{display:none}
+#v7-root .sky-unit.link .sky-name b{color:#9ef5ff}
 #v7-root .sky-unit .sky-health{display:block;margin:1px auto 3px;height:3px;background:#111621;width:30px;box-shadow:0 0 0 1px #090a15;border-radius:3px;overflow:hidden}
 #v7-root .sky-health i{display:block;height:100%;background:#65ebb9}
 #v7-root .e .sky-health i{background:#fe9870}
@@ -96,21 +97,23 @@ export function mountWorld(field,session){
     水:{url:new URL('../assets/battle/ice-lance.png',import.meta.url).href,frames:24,columns:3,frameSize:[176,64],pivot:[146,32]}
   },alive,fields,loc,radiance,
   viewport:()=>({W:w,H:h,over:frame?.over,light:session.reduced()})});
- let key='',shot='',moving=0,origin=null,focus=null,lock=false;
+ let key='',shot='',moving=0,origin=null,focus=null,lock=false,swing=0,moveMs=420;
  function compose(){
    if(!w||!h||!focus)return;
    const signature=focus.key+'|'+w+'x'+h;
    if(key===signature)return;
    const next=frameShot(w,h,focus.actor,focus.targets,[...records.values()].map(r=>r.target),focus.enemy,focus.support);
-   const change=pose&&Math.abs(arc(next.yaw-pose.yaw))>1.28;
    key=signature;
-   // A reverse shot cuts across the line. Never fly through the duel.
-   if(!pose||session.reduced()||change){
-     if(pose&&change&&!session.reduced())field.animate?.([{opacity:.72},{opacity:1}],{duration:170});
-     pose=next;moving=0;
-   }else{
-     origin=pose;moving=1;
-   }
+   if(!next)return;
+   // No teleporting or blinking cuts: every change is a crane move. Small
+   // reframes pan and push lightly; crossing to the other side lifts the
+   // camera, pulls the lens back a touch and arcs over the field.
+   if(!pose||session.reduced()){pose=next;moving=0;swing=0;goal=next;return;}
+   const dyaw=Math.abs(arc(next.yaw-pose.yaw));
+   const travel=Math.hypot(next.x-pose.x,next.z-pose.z);
+   swing=Math.min(1,Math.max(dyaw/2.2,travel/22));
+   moveMs=Math.round(360+180*swing);
+   origin=pose;moving=1;
    goal=next;
  }
  function frameActor(id,friendly=[]){
@@ -126,12 +129,17 @@ export function mountWorld(field,session){
  }
  function advance(dt,fast){
    if(moving){
-     moving=fast?0:Math.max(0,moving-dt*session.speed()/395);
+     moving=fast?0:Math.max(0,moving-dt*session.speed()/moveMs);
      const k=1-moving*moving*(3-2*moving);
      pose={};
      for(const field in goal){
        const d=goal[field]-origin[field];
        pose[field]=origin[field]+k*(field==='yaw'?arc(d):d);
+     }
+     if(swing>0){
+       const lift=Math.sin(Math.PI*k)*swing;
+       pose.height+=3.2*lift;
+       pose.focal*=1-.085*lift;
      }
    }
    project=lens(w,h,pose);
@@ -141,7 +149,9 @@ export function mountWorld(field,session){
   bg.dataset.place=locations[k]?.[0]||'';
   g.fillStyle='#171e31';g.fillRect(0,0,w,h);
   if(atlas.naturalWidth&&k>=0){
-    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=h*.29;
+    // The distant matte is a thin horizon band; the higher HD-2D camera shows
+    // mostly ground, so the painted skyline must not cover the far rank.
+    const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k],dy=Math.max(36,h*.17);
     const shift=Math.sin(pose.yaw)*.038+pose.x*.002;
     const crop=Math.max(320,Math.min(660,cut*w/dy));
     g.drawImage(atlas,x+(764-crop)*(.5+shift*4),y,crop,cut,0,0,w,dy);
@@ -179,7 +189,10 @@ export function mountWorld(field,session){
   const opposite=[project([0,0,-10]).x,project([0,0,10]).x];
   for(const {el,point,target,draw,u} of records.values()){
     for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
-    const p=project(point),r=spriteSize(w,h,p),{x,y}=p;
+    const p=project(point);let r=spriteSize(w,h,p);const {x,y}=p;
+    // Legal targets keep a comfortable finger-sized sprite even in the back rank.
+    const role=el.dataset.role||'';
+    if(role==='target'||role==='link')r=Math.max(r,Math.min(46,w*.13));
     const clipped=p.depth<1||x+r<0||x-r>w||y+18<0||y-r-30>h;
     el.style.visibility=clipped?'hidden':'visible';
     el.tabIndex=clipped?-1:0;
@@ -208,6 +221,8 @@ export function mountWorld(field,session){
  function sync(st,allowed,friendly=[]){
    frame=st;
    const keep=new Set(),aliveSide=list=>list.filter(u=>u.alive).sort((a,b)=>a.pos-b.pos);
+   const actorIsEnemy=(st.enemies||[]).some(u=>String(u.id)===String(st.activeId));
+   const friends=new Set((friendly||[]).map(String));
    for(const [offset,line] of [[0,aliveSide(st.enemies)],[9,aliveSide(st.allies)]]){
      // Survivors keep their ground. Only the replacement enters a vacant front slot.
      const reserved=new Set(line.slice(0,3).map(u=>records.get(String(u.id))?.slot).filter(i=>i>=offset&&i<offset+3));
@@ -228,7 +243,11 @@ export function mountWorld(field,session){
        }
        const r=records.get(id),el=r.el;r.target=target;r.slot=slot;r.rank=i;r.u=u;
        const active=st.activeId===u.id,pick=allowed.has(u.id);
-       el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'');
+       const opposed=(offset===0)!==actorIsEnemy,front=i<3;
+       const link=!opposed&&!active&&(friends.has(id)||pick);
+       const show=active||(opposed&&front)||pick||link;
+       el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'')+(link?' link':'')+(show?'':' mute');
+       el.dataset.role=active?'lead':(opposed&&front?'target':((link||pick)?'link':'mute'));
        el.title=u.name+' · '+Math.round(u.hp.cur)+' / '+u.hp.max+' '+(u.status||[]).map(s=>s.name).join(' ');
        if(u.clusterSize>1){
            const info=clusterInfo(u);
@@ -236,8 +255,8 @@ export function mountWorld(field,session){
            el.title+=' · 集群 '+info.alive+'/'+u.clusterSize+' · 攻击上限 '+info.attacks;
        }
        el.setAttribute('aria-label',el.title);
-       el.querySelector('b').dataset.slot=i<3?String(i+1):'';
-       el.querySelector('b').textContent=(active||i<3||pick)?((!offset&&i<3?i+1+' ':'')+u.name):'';
+       el.querySelector('b').dataset.slot=(opposed&&front)?String(i+1):'';
+       el.querySelector('b').textContent=show?((opposed&&front&&!active?(i+1)+' ':'')+u.name):'';
        el.querySelector('i').style.width=Math.max(0,Math.min(100,100*u.hp.cur/u.hp.max))+'%';
 
      })
@@ -272,4 +291,3 @@ export function mountWorld(field,session){
    resetCast();cast={a,ms,el,t:0};return true
  }};
 }
-

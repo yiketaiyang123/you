@@ -43,6 +43,31 @@ for(const [w,h] of [[315,365],[770,315],[300,240],[350,460],[1300,420]]){
 }
 ok(coordinates===JSON.stringify(formation),'切换镜头与窗口尺寸保持地面站位');
 
+// 新站位：双方各 3 个锋线槽 + 后排。任何后援都必须比三个锋线更靠本方后场，
+// 这样"能被打到的 1/2/3 号位"才是空间上真正站在最前面的三人。
+const depthOrder=[['敌方',formation.slice(0,3),formation.slice(3,9)],['我方',formation.slice(9,12),formation.slice(12)]];
+for(const [name,front,rear] of depthOrder){
+    ok(front.every(f=>rear.every(r=>Math.abs(r[2])>Math.abs(f[2])+2.5)),name+'所有后援都退到锋线之后');
+    ok(rear.every(p=>Math.abs(p[0])<=7.5),name+'后援横排不散出局部取景宽度');
+}
+// 新镜头：高位俯视（20° 以上），出手者明显大于对面目标，且出手者在画面下半部。
+for(const [w,h] of [[315,365],[770,315],[348,386]]){
+    let shots=0,minPitch=Infinity,minRatio=Infinity,lowActor=true;
+    for(let i=0;i<formation.length;i++){
+        const enemy=i<9,actor=formation[i],front=enemy?formation.slice(9,12):formation.slice(0,3);
+        const pose=frameShot(w,h,actor,front,formation,enemy,false); if(!pose)continue;
+        const project=lens(w,h,pose),a=project(actor),aSize=spriteSize(w,h,a);
+        const sizes=front.map(p=>spriteSize(w,h,project(p)));
+        shots++; minPitch=Math.min(minPitch,pose.pitch*180/Math.PI);
+        minRatio=Math.min(minRatio,aSize/Math.max(...sizes));
+        if(a.y<h*.6)lowActor=false;
+    }
+    ok(shots===19,w+'×'+h+' 19 个行动位全部能取到高位机位',shots);
+    ok(minPitch>=19.5,w+'×'+h+' 镜头俯角保持在 20° 以上',minPitch);
+    ok(minRatio>=1.25,w+'×'+h+' 出手者明显大于对面三人',minRatio);
+    ok(lowActor,w+'×'+h+' 出手者位于画面下半部');
+}
+
 /* ---------- 最小假 DOM ---------- */
 function makeEl(tag) {
     const el = {
