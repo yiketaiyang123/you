@@ -163,8 +163,7 @@ function syncWorld(st){
             q('#foeChips')?.replaceChildren();q('#allyChips')?.replaceChildren();
         }
         const picks=U.sel?.card && activeOf(st)?legalTargets(st,activeOf(st),U.sel.card):[];
-        const assist=['ally','twoAllies'].includes(U.sel?.card?.targetMode);
-        world.sync(st,new Set(picks.map(f=>f.id)),assist?picks.map(f=>f.id):[]);
+        world.sync(st,new Set(picks.map(f=>f.id)),picks.map(f=>f.id));
         return true;
     }catch(err){
         console.warn('[WOA] 战场切回经典布局',err);clearWorld();worldEnabled=false;return false;
@@ -608,8 +607,13 @@ function renderAxis(st) {
     const cur = box.querySelector('.axv.cur');
     if (vp && cur) {
         const er = cur.getBoundingClientRect(), vr = vp.getBoundingClientRect();
-        const delta = (er.top + er.height / 2) - (vr.top + vr.height / 2);
-        if (Math.abs(delta) > vr.height / 2 - er.height / 2) vp.scrollTop += delta;
+        if (world && vp.clientWidth > vp.clientHeight) {
+            const delta = (er.left + er.width / 2) - (vr.left + vr.width / 2);
+            if (er.left < vr.left || er.right > vr.right) vp.scrollLeft += delta;
+        } else {
+            const delta = (er.top + er.height / 2) - (vr.top + vr.height / 2);
+            if (Math.abs(delta) > vr.height / 2 - er.height / 2) vp.scrollTop += delta;
+        }
     }
 }
 function renderStatusBar(st) {
@@ -1202,6 +1206,7 @@ function toolsHTML(st) {
         + `<button class="${U.screen === 'char' ? 'on' : ''}" data-v7="char">角色</button>`
         + '</div><div class="spacer"></div>'
         + '<button type="button" data-v7="visuals" class="vt-mode" title="切换特效档位：标准、极致、精简">特效</button>'
+        + '<details class="sky-more"><summary>更多</summary><div><button data-v7="fast">跳过结算</button><button data-v7="finish">结束/收战</button></div></details>'
         + `<span class="tool-btn">${st ? '第 ' + num(st.round, 1) + ' 回合' : '待战'}</span></header>`;
 }
 function fullHTML(st, sig) {
@@ -1719,7 +1724,7 @@ async function perform(evs, pre, post, tk, opts) {
 
     if(world && actor){
         const help=tgtIds.filter(id=>id!==actor.id&&findIn(pre,id)?.side===actor.side);
-        world.aim(actor.id,isAtk||help.length>2?[]:help);
+        world.aim(actor.id,help);
         for(let i=0;i<25&&world?.moving();i++)if(!await wait(22,tk))return false;
     }
     // ① 出手者滚到正中，对面归位；滚到位再开演
@@ -2375,6 +2380,7 @@ function onClick(ev) {
 
     if (t.hasAttribute('data-v7')) {
         const k = t.getAttribute('data-v7');
+        const menu=t.closest('.sky-more');if(menu)menu.open=false;
         if(k==='world'&&!U.busy){clearWorld();worldEnabled=!worldEnabled;if(!st?.test)storyWorld=worldEnabled;paint();return}
         if (k === 'cue' || k === 'cue-sound') {
             if (!U.busy) {

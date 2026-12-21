@@ -29,14 +29,12 @@ const styleText=`
 #v7-root .sky-unit[data-depth=far] .sky-name{max-width:var(--label)}
 #v7-root .sky-unit[data-depth=far]:not(.act,.link) .sky-name b{font-size:0}
 #v7-root .sky-unit[data-depth=far]:not(.act,.link) .sky-name b:before{content:attr(data-slot);font-size:11px}
-#v7-root .sky-unit[data-depth=far] .sky-name .sky-health{height:2px}
 #v7-root .sky-unit[data-depth=far] .sky-name b:empty:before{display:none}
-#v7-root .sky-unit.mute{opacity:.84;filter:saturate(.8) brightness(.9)}
-#v7-root .sky-unit.mute .sky-name,#v7-root .sky-unit.mute .pack-count{display:none}
+#v7-root .sky-unit.mute .av{opacity:.94}
 #v7-root .sky-unit.link .sky-name b{color:#9ef5ff}
-#v7-root .sky-unit .sky-health{display:block;margin:1px auto 3px;height:3px;background:#111621;width:30px;box-shadow:0 0 0 1px #090a15;border-radius:3px;overflow:hidden}
-#v7-root .sky-health i{display:block;height:100%;background:#65ebb9}
-#v7-root .e .sky-health i{background:#fe9870}
+#v7-root .sky-unit .sky-health{display:block;margin:1px auto 3px;height:4px;background:#111621;width:30px;box-shadow:0 0 0 1px #090a15,0 0 4px #000b;border-radius:3px;overflow:hidden}
+#v7-root .sky-health i{display:block;height:100%;background:#8af5cb}
+#v7-root .e .sky-health i{background:#ffaf90}
 #v7-root .sky-unit.act{color:#ffda76}
 #v7-root .sky-unit:is(.pick,.tgt,:focus-visible,:hover) .av{filter:drop-shadow(0 0 3px #fff2b2) brightness(1.24)}
 #v7-root .sky-unit:focus-visible{outline:1px solid gold}
@@ -47,6 +45,40 @@ const styleText=`
 #v7-root .sky-caption{position:absolute;right:8px;top:6px;font-size:11px;pointer-events:none;color:#fff3c7;text-shadow:0 1px 2px black;z-index:3}
 #v7-root .sky-unit .pack-count{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);background:#261d22ef;color:#ffdc8d;border-radius:4px;font:700 10px system-ui;padding:0 2px;pointer-events:none}
 #v7-root .sky-unit .pack-count:empty{display:none}
+/* Compact battle console, leaving the main viewport to the projected world. */
+#v7-root .sky-mode .mid{min-height:160px}
+#v7-root .sky-mode .dock{gap:3px;padding:4px 6px}
+#v7-root .sky-mode .dock-wrap{flex-wrap:nowrap;align-items:stretch;gap:5px;min-height:0}
+#v7-root .sky-mode .dock-pool{min-width:0;flex:1 1 auto;align-items:center;height:auto}
+#v7-root .sky-mode .dock-pool .star-card-btn{width:clamp(76px,12vw,98px);flex-shrink:0}
+#v7-root .sky-mode .dock-wrap .star-detail{flex:0 0 clamp(76px,12vw,98px);min-width:0;max-width:none;max-height:138px;padding:5px;font-size:10px;overflow:auto;overflow-wrap:anywhere}
+#v7-root .sky-mode .star-detail :is(.detail-empty,small,.hint2){font-size:9px;line-height:1.35}
+#v7-root .sky-mode .statusbar{min-height:26px;padding:2px 6px}
+#v7-root .sky-mode .ctrl{height:34px;min-height:34px;display:flex;flex-wrap:nowrap;gap:4px;padding:2px 5px;overflow-x:auto;scrollbar-width:none}
+#v7-root .sky-mode .ctrl-btn{flex:0 0 auto;white-space:nowrap;min-width:0;padding:0 7px}
+#v7-root .sky-mode .ctrl-grp{flex:0 0 auto;display:flex}
+#v7-root .sky-mode .ctrl-prog{min-width:0;flex:1}
+@media(max-width:600px){
+ #v7-root .sky-mode .ctrl-prog,#v7-root .sky-mode .ctrl [data-v7=fast],#v7-root .sky-mode .ctrl [data-v7=finish]{display:none!important}
+ #v7-root .sky-mode .ctrl-btn{font-size:10px;padding:0 5px;flex:1 0 auto}
+ #v7-root .sky-mode .ctrl-grp button{width:22px}
+ #v7-root .sky-mode .dock-tip{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #v7-root .sky-mode .dock-wrap .star-detail{max-height:120px}
+ #v7-root .sky-mode .axis{position:absolute;top:4px;left:5px;right:5px;width:auto;height:36px;z-index:5;background:#121827d9;border-radius:5px;flex-direction:row}
+ #v7-root .sky-mode .axis-hd{display:none}
+ #v7-root .sky-mode .axis-vp{overflow-x:auto;overflow-y:hidden;padding:2px 5px}
+ #v7-root .sky-mode .axl{flex-direction:row;min-height:0;justify-content:flex-start;gap:7px;padding:0}
+ #v7-root .sky-mode .axl:before{display:none}
+ #v7-root .sky-mode .axl .axv{width:29px;min-width:29px}
+ #v7-root .sky-mode .axv .f{width:25px;height:25px}
+ #v7-root .sky-mode .axv .nm{display:none}
+ #v7-root:has(.sky-mode) .tools .tool-btn{display:none}
+ #v7-root:has(.sky-mode) .tools .sky-more{display:block}
+}
+#v7-root .sky-more{display:none;position:relative;flex:none;font-size:11px;color:#e9d9b4}
+#v7-root .sky-more summary{cursor:pointer;padding:5px;border:1px solid #776247;border-radius:5px;list-style:none}
+#v7-root .sky-more div{position:fixed;top:calc(42px + env(safe-area-inset-top,0px));right:8px;z-index:99;background:#211b16;border:1px solid #776247;border-radius:6px;padding:6px;display:grid;gap:6px}
+#v7-root .sky-more button{padding:6px;color:#e9d9b4;background:#30271d;border:1px solid #776247;border-radius:4px}
 @keyframes skyBreath{50%{translate:0 -1px}}
 @media(prefers-reduced-motion:reduce){#v7-root .sky-unit canvas{animation:none}}
 `;
@@ -63,25 +95,18 @@ export function mountWorld(field,session){
  sheet.textContent=styleText;bg.className='sky-ground';canvas.className='sky-fx';caption.className='sky-caption';
  bg.append(ground,caption);field.append(bg,canvas);board.append(sheet);board.classList.add('sky-mode');
  let w=0,h=0,s=1,offX=0,offY=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,rawProject=null,cast=null;
- // The battle is laid out on one of two fixed stages (wide side view / tall
- // depth view), chosen once from the battlefield's aspect ratio when the fight
- // opens. From then on the real window only decides a uniform scale and a
- // centring offset: pitch, focal length, sprite size, formation and the rune
- // ring are stage constants. Resizing crops or reveals more around the stage,
- // never re-solves a camera or stretches a texture.
- let stage=null;
+ let stage=null, resized=true;
  function lockStage(){
-   if(stage)return true;
    const r=field.getBoundingClientRect(),W=r.width,H=r.height;
-   const vw=W&&H?W:(window.innerWidth||412),vh=W&&H?H:(window.innerHeight||892);
-   stage=stageFor(vw,vh);
-   pose={...stage.pose};goal=pose;
+   if(!W||!H)return false;
+   if(!stage||Math.abs(stage.W-W)>.5||Math.abs(stage.H-H)>.5){
+     stage=stageFor(W,H);key='';resized=true;
+   }
    return true;
  }
  function fit(){
-   const r=field.getBoundingClientRect(),W=r.width,H=r.height;
-   if(!W||!H)return false;
-   w=W;h=H;
+   if(!stage)return false;
+   w=stage.W;h=stage.H;
    const f=fitStage(stage,w,h);
    s=f.s;offX=f.offX;offY=f.offY;
    return true;
@@ -122,28 +147,26 @@ export function mountWorld(field,session){
     水:{url:new URL('../assets/battle/ice-lance.png',import.meta.url).href,frames:24,columns:3,frameSize:[176,64],pivot:[146,32]}
  },alive,fields,loc,radiance,
   viewport:()=>({W:view.W,H:view.H,over:frame?.over,light:session.reduced(),stage:view.stage,s:view.s,offX:view.offX,offY:view.offY})});
- let key='',shot='',moving=0,origin=null,focus=null,lock=false,moveMs=260;
+ let key='',shot='',moving=0,origin=null,focus=null,lock=false,moveMs=620;
  function compose(){
    if(!focus||!lockStage())return;
-   const next=rigShot(stage,focus.actor,focus.targets);
-   const signature=[next.x,next.z,next.height].map(v=>v.toFixed(3)).join(',');
+   const next=rigShot(stage,focus.actor,focus.targets,{enemy:focus.enemy,all:focus.all});
+   const signature=Object.values(next).map(v=>v.toFixed(3)).join(',');
    if(key===signature)return;
    key=signature;
-   // Tall stage: rigShot always returns the constant pose (no move at all).
-   // Wide stage: a short eased drift toward the acting side, focal locked.
-   if(!pose||session.reduced()){pose=next;moving=0;goal=next;return;}
+   if(!pose||resized||session.reduced()){pose=next;moving=0;goal=next;resized=false;return;}
    origin=pose;moving=1;goal=next;
  }
  function frameActor(id,friendly=[]){
    const actor=records.get(String(id));if(!actor)return;
    const enemy=actor.u.side==='enemy';
-   const allies=friendly.map(i=>records.get(String(i))).filter(r=>r&&r!==actor&&r.u.side===actor.u.side);
-   const support=allies.length>0;
-   const line=support?allies:[...records.values()].filter(r=>r.u.side!==actor.u.side&&r.rank<3);
+   const selected=friendly.map(i=>records.get(String(i))).filter(r=>r&&r!==actor);
+   const all=[...records.values()];
+   const line=[...new Set([...all.filter(r=>r.u.side!==actor.u.side&&r.rank<3),...selected])];
    const targets=line.map(r=>r.target);
-   const signature=[id,support,actor.slot,...line.map(r=>r.slot)].join('/');
+   const signature=[id,actor.slot,...line.map(r=>r.slot),...all.map(r=>r.slot)].join('/');
    if(shot===signature)return;
-   shot=signature;focus={actor:actor.target,targets,enemy,support};key='';compose();
+   shot=signature;focus={actor:actor.target,targets,enemy,all:all.map(r=>r.target)};key='';compose();
  }
  function advance(dt,fast){
    if(moving){
@@ -164,24 +187,18 @@ export function mountWorld(field,session){
   bg.dataset.place=locations[k]?.[0]||'';
   g.fillStyle='#171e31';g.fillRect(0,0,w,h);
   if(atlas.naturalWidth&&k>=0){
-    // Backdrop tiles are cut at fixed stage-pixel sizes and tiled outwards from
-    // the stage centre/edges. Growing the window reveals more scenery tiles and
-    // projected rings; shrinking crops them. Nothing is stretched by the window.
+    // Draw the atlas with proportional cropping and a continuous skyline.
     const x=k%2*768+2,y=Math.floor(k/2)*512+2,cut=512*[.321,.311,.295,.318][k];
-    const shift=Math.sin(pose.yaw)*.038+pose.x*.002;
-    const sx=stage.W*.5*s+offX,top=offY,dy=stage.sky.dy*s,bw=stage.sky.bw*s;
-    for(let tx=sx-bw/2;tx<w;tx+=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),Math.round(top),Math.ceil(bw)+1,Math.ceil(dy)+1);
-    for(let tx=sx-bw/2-bw;tx+bw>0;tx-=bw)g.drawImage(atlas,x,y,764,cut,Math.round(tx),Math.round(top),Math.ceil(bw)+1,Math.ceil(dy)+1);
-    const srcH=508-cut,fill=stage.ground.fill;
-    const tw=(fill?stage.W:660*stage.ground.scaleX)*s,th=(fill?stage.H-stage.sky.dy:srcH*stage.ground.scaleX)*s;
-    const gy=top+dy,gx=offX,srcX=x+52+shift*530;
-    for(const step of [1,-1]){
-      for(let ty=gy;ty<h;ty+=th){
-        const lim=step>0?w:tw;
-        for(let tx=step>0?gx:gx-tw;step>0?tx<lim:tx+tw>0;tx+=step*tw)
-          g.drawImage(atlas,srcX,y+cut,660,srcH,Math.round(tx),Math.round(ty),Math.ceil(tw)+1,Math.ceil(th)+1);
-      }
-    }
+    const dy=stage.sky.dy,bw=764*dy/cut;
+    const center=w*.5+(pose.pan||0)*w*.10;
+    const skyWidth=Math.max(bw,w*.72);
+    g.save();g.beginPath();g.rect(0,0,w,dy);g.clip();
+    const skyH=cut*skyWidth/764;
+    for(let tx=center-skyWidth/2;tx<w;tx+=skyWidth)g.drawImage(atlas,x,y,764,cut,tx,dy-skyH,skyWidth,skyH);
+    for(let tx=center-skyWidth*1.5;tx+skyWidth>0;tx-=skyWidth)g.drawImage(atlas,x,y,764,cut,tx,dy-skyH,skyWidth,skyH);
+    g.restore();
+    const srcH=508-cut,scale=Math.max(w/660,(h-dy)/srcH),tw=660*scale,th=srcH*scale;
+    g.drawImage(atlas,x+52,y+cut,660,srcH,(w-tw)/2,dy,tw,th);
     g.fillStyle='#070d2490';g.fillRect(0,0,w,h);
   }
   const ring=stage.ring,point=(a,r)=>project([r*ring*Math.cos(a),0,r*ring*Math.sin(a)]);
@@ -204,9 +221,11 @@ export function mountWorld(field,session){
   if(dt<30&&!cast&&!moving)return;
   last=now;
   if(!lockStage()||!fit())return;
-  const cw=Math.max(1,Math.round(w)),ch=Math.max(1,Math.round(h));
+  const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));
   for(const el of [ground,canvas])if(el.width!==cw||el.height!==ch){el.width=cw;el.height=ch}
+  g.setTransform(dpr,0,0,dpr,0,0);c.setTransform(dpr,0,0,dpr,0,0);
   compose();
+  if(!pose)pose=stage.pose;
   const fast=session.reduced(),f=fast?1:1-Math.exp(-dt*session.speed()*.012);
   advance(dt,fast);
   view.W=w;view.H=h;view.stage=stage;view.s=s;view.offX=offX;view.offY=offY;
@@ -215,7 +234,7 @@ export function mountWorld(field,session){
   for(const {el,point,target,draw,u} of records.values()){
     for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
     const raw=rawProject(point),p=project(point);
-    const r=spriteSize(stage.W,stage.H,raw)*s;
+    const r=spriteSize(stage.W,stage.H,raw)*s*(u.side==='ally'?.94:1.08);
     const {x,y}=p;
     // Sprites keep their true stage size. Interactive units get a transparent
     // finger-sized hit box instead of being drawn larger than their rank.
@@ -229,7 +248,7 @@ export function mountWorld(field,session){
     else el.style.removeProperty('--hit');
     if(clipped)continue;
     draw?.(fast?0:now);
-    el.dataset.depth=raw.depth>(stage.id==='wide'?30:52)?'far':'near';
+    el.dataset.depth=raw.depth>stage.pose.distance?'far':'near';
     const friendly=u.side==='ally';
     const dx=(opposite[friendly?0:1]-x)/s;
     if(Math.abs(dx)>stage.W*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
@@ -256,13 +275,21 @@ export function mountWorld(field,session){
    const actorIsEnemy=(st.enemies||[]).some(u=>String(u.id)===String(st.activeId));
    const friends=new Set((friendly||[]).map(String));
    for(const [offset,line] of [[0,aliveSide(st.enemies)],[9,aliveSide(st.allies)]]){
-     // Survivors keep their ground. Only the replacement enters a vacant front slot.
-     const reserved=new Set(line.slice(0,3).map(u=>records.get(String(u.id))?.slot).filter(i=>i>=offset&&i<offset+3));
+     // Living rank determines the first three positions. Reserves retain
+     // their own positions until promoted to the front.
+     const end=offset+(offset?10:9),reserved=new Set();
+     for(const u of line.slice(3)){
+       const slot=records.get(String(u.id))?.slot;
+       if(slot>=offset+3&&slot<end)reserved.add(slot);
+     }
      line.forEach((u,i)=>{
        const id=String(u.id);
-       let slot=records.get(id)?.slot??offset+i;
-       if(i<3 && (!records.has(id)||slot>=offset+3)){
-         slot=[offset,offset+1,offset+2].find(n=>!reserved.has(n));reserved.add(slot);
+       let slot=records.get(id)?.slot;
+       if(i<3)slot=offset+i;
+       else if(!(slot>=offset+3&&slot<end)){
+         slot=offset+3;
+         while(reserved.has(slot))slot++;
+         reserved.add(slot);
        }
        const target=form[slot];
        keep.add(id);
@@ -281,6 +308,7 @@ export function mountWorld(field,session){
        el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'')+(link?' link':'')+(show?' hit':' mute');
        el.dataset.role=active?'lead':(opposed&&front?'target':((link||pick)?'link':'mute'));
        el.title=u.name+' · '+Math.round(u.hp.cur)+' / '+u.hp.max+' '+(u.status||[]).map(s=>s.name).join(' ');
+       el.querySelector('.pack-count').textContent='';
        if(u.clusterSize>1){
            const info=clusterInfo(u);
            el.querySelector('.pack-count').textContent='×'+info.alive;
