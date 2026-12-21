@@ -132,7 +132,7 @@ group('[6] 数量与单位上限');
 {
     const many = parseBattleSignal(sig({ foes: [{ name: '老鼠', level: 1, count: 99 }] }));
     eq(many.ok, true, 'count 超上限仍能解析');
-    eq(many.enemies.length, 6, 'count 被夹到 6（单种怪上限）');
+    eq(many.enemies.length, 9, 'count 被夹到 9（单种怪上限）');
 
     const foes = [];
     for (let i = 0; i < 12; i++) foes.push({ name: '怪' + i, level: 1 });

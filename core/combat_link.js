@@ -1,3 +1,4 @@
+import {appearanceOf} from '../src/appearance.js';
 /**
  * core/combat_link.js — 战斗内核与插件的接线层
  * ============================================================================
@@ -18,7 +19,7 @@ import Combat from '../src/combat-keeper.js';
 import CombatV7 from '../src/combat-v7.js';
 import { recordOf, pushBattleRecord } from './battle_log.js';
 import { queueSection } from './injector.js';
-import { BANDS, bandOf, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
+import { MAX_UNITS, MAX_FRIENDS, BANDS, bandOf, getPendingEncounter, clearPendingEncounter, setPendingEncounter, parseBattleSignal } from './battle_signal.js';
 import { getLastCharacterMessage } from './st_adapter.js';
 
 let battleV7 = null;       // v7 真实战斗页状态
@@ -193,6 +194,7 @@ export function heroFighter() {
     if (!p.hp || !(Number(p.hp.max) > 0)) return null;
     return {
         id: 'hero',
+        appearance: appearanceOf(h),
         name: (snap.hero.name) || '你',
         side: 'ally',
         level: h.level,
@@ -233,7 +235,7 @@ export function partyFighters(heroName) {
     try { snap = snapFn ? snapFn() : null; } catch (_) { return []; }
     const list = (snap && Array.isArray(snap.party)) ? snap.party : [];
     const out = [];
-    const seen = {};
+    const seen = Object.create(null);
     if (heroName) seen[heroName] = 1;
     list.forEach(u => {
         if (!u || !u.name) return;
@@ -258,6 +260,7 @@ function normalizeAlly(spec) {
     const hpOk = s.hp && Number(s.hp.max) > 0;
     const out = {
         id: s.id || ('ally:' + (s.name || '同伴')),
+        appearance: appearanceOf(s),
         name: s.name || '同伴',
         side: 'ally',
         fromCard: s.fromCard === true,
@@ -300,6 +303,7 @@ export function suggestAlly(spec) {
     };
     return {
         id: s.id || ('friend:' + (s.name || '友方')),
+        appearance: appearanceOf(s),
         name: s.name || '友方',
         side: 'ally',
         fromAI: true,
@@ -326,7 +330,7 @@ export function suggestAlly(spec) {
  * 卡里的队伍可能有十来个名字（随从、召唤物、编外人员都算），全拉上场既看不过来，
  * 也会让每一击的结算变成流水账。上限之外的按「卡内顺序靠后的」丢弃。
  */
-export const MAX_ALLIES = 5;
+export const MAX_ALLIES = 6;
 
 /**
  * 组我方名单：主角必须在第 0 位，后面是卡内队友、再后面是 AI 临时友方。
@@ -359,7 +363,7 @@ function dedupeAllies(list, heroName) {
     const hi = out.findIndex(f => f && f.id === 'hero');
     if (hi > 0) { const [h] = out.splice(hi, 1); out.unshift(h); }
     // 人数上限：主角永远保留，其余按顺序截断
-    return out.length > MAX_ALLIES ? out.slice(0, MAX_ALLIES) : out;
+    return out;
 }
 
 /**
@@ -386,6 +390,7 @@ export function suggestEnemy(spec) {
     const defBand = b.def[i];
     return {
         id: s.id || s.name,
+        appearance: appearanceOf(s),
         name: s.name || '敌人',
         boss: s.boss === true || s.isBoss === true,
         side: 'enemy',
@@ -463,6 +468,7 @@ function toV7Unit(spec, side, pos) {
     const attrs = (typeof Combat.normAttrs === 'function') ? Combat.normAttrs(s.attrs) : (s.attrs || {});
     return {
         id: String(s.id || s.name || (side + ':' + pos)),
+        appearance: appearanceOf(s),
         name: String(s.name || '无名者'),
         side,
         boss: s.boss === true || s.isBoss === true,
@@ -481,7 +487,7 @@ function toV7Unit(spec, side, pos) {
         lex: Array.isArray(s.lex) ? s.lex.slice() : [],
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
         items: Array.isArray(s.items) ? s.items.slice() : [],
-        equip: Array.isArray(s.equip) ? s.equip.slice() : [],
+        equip: Array.isArray(s.equip) ? s.equip.slice() : Array.isArray(s.equipment) ? s.equipment.slice() : [],
         fromCard: s.fromCard === true,
         fromAI: s.fromAI === true,
     };
@@ -523,7 +529,7 @@ export function startBattleV7(opts = {}) {
     if (wantTest && battleV7 && !battleV7.test) return { ok: false, reason: 'in-battle' };
     const hero = opts.hero || heroFighter();
     if (!hero) { lastError = 'no-hero'; return { ok: false, reason: 'no-hero' }; }
-    const enemies = (opts.enemies || []).map(e => (e && e.attrs ? e : suggestEnemy(e)));
+    const enemies = (opts.enemies || []).slice(0, MAX_UNITS).map(e => (e && e.attrs ? e : suggestEnemy(e)));
     if (!enemies.length) { lastError = 'no-enemies'; return { ok: false, reason: 'no-enemies' }; }
     let allies = buildAllies(hero, opts);
     if (!wantTest && snapFn) {
@@ -539,15 +545,29 @@ export function startBattleV7(opts = {}) {
             return fresh ? [{...normalizeAlly(fresh),pos:f.pos}] : [];
         });
     }
+    const temporary = (u,i) => i > 0 && u.fromAI && !u.fromCard;
+    allies = allies.filter((u,i)=>!temporary(u,i)).slice(0,MAX_ALLIES)
+        .concat(allies.filter(temporary).slice(0,MAX_FRIENDS));
+    // Same display names may share art, but never share a battle target.
+    const ids=new Set();
+    const unit=(f,side,i)=>{
+        const u=toV7Unit(f,side,i+1);
+        while(ids.has(u.id))u.id=side+':'+(i+1)+':'+u.id;
+        ids.add(u.id);
+        return u;
+    };
     battleV7 = CombatV7.createBattle({
         name: opts.name || '遭遇战',
         seed: opts.seed || (Date.now() + '#' + enemies.map(e => e.name).join(',')),
-        allies: allies.map((f, i) => toV7Unit(f, 'ally', i + 1)),
-        enemies: enemies.map((f, i) => toV7Unit(f, 'enemy', i + 1)),
+        allies: allies.map((f, i) => unit(f, 'ally', i)),
+        enemies: enemies.map((f, i) => unit(f, 'enemy', i)),
         focusFire: opts.focusFire || '',
         tactic: opts.tactic || 'focus',
     });
-    if (wantTest) battleV7.test = true;
+    if (wantTest) {
+        battleV7.test = true;
+        battleV7.lab = { manual: opts.manual === true, scene: String(opts.scene || ''), world: opts.world !== false, portraits: opts.portraits !== false };
+    }
     lastError = '';
     saveV7();
     if (!wantTest) {
@@ -672,19 +692,26 @@ export function startPendingBattleV7(opts = {}) {
     }
     return r;
 }
+function controllerV7() {
+    if (battleV7?.test && battleV7.lab?.manual)
+        return [...battleV7.allies,...battleV7.enemies].find(u=>u.id===battleV7.activeId);
+    return heroV7();
+}
 export function cardsV7() {
-    const h = heroV7();
+    const h = controllerV7();
     return h ? CombatV7.cardsOf(h) : [];
 }
 export function playCardV7(card, targetIds) {
     if (!battleV7) return { ok: false, reason: 'no-battle' };
     if (battleV7.over) return { ok: false, reason: 'already-over' };
+    if (!controllerV7() || controllerV7().id !== battleV7.activeId) return {ok:false,reason:'not-player-turn'};
     const r = CombatV7.playCard(battleV7, battleV7.activeId, card, targetIds);
     if (r.ok) saveV7();
     return r;
 }
 export function skipV7() {
     if (!battleV7) return { ok: false, reason: 'no-battle' };
+    if (!controllerV7() || controllerV7().id !== battleV7.activeId) return {ok:false,reason:'not-player-turn'};
     CombatV7.skipTurn(battleV7); saveV7();
     return { ok: true, state: battleV7 };
 }

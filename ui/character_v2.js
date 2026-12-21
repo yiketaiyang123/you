@@ -1,3 +1,4 @@
+import {editLook,readLook,lookKey,watchLooks} from './battle_looks.js';
 import { runes, crest, inscription } from './battle_runes.js';
 /** 主角与关系角色共用档案，队友只读。 */
 
@@ -124,6 +125,18 @@ function protoBlock(it) {
 
 /* ---------------------------------------------------------------- 角色头 */
 
+function refreshAvatar(){
+    const el=host?.querySelector('.wv-portrait');
+    if(!el)return;
+    const name=companion||snap()?.hero?.name||'你';
+
+    readLook(name).then(data=>{
+        if(!el.isConnected||!data?.avatar)return;
+        const img=new Image();img.src=data.avatar;img.alt=name;
+        el.removeAttribute('aria-hidden');el.replaceChildren(img);
+    }).catch(()=>{});
+}
+watchLooks(e=>{if(host?.isConnected&&lookKey(companion||snap()?.hero?.name||'你')===e.detail)paint()});
 function portraitHtml(id) {
     const name = String(playerName() || (id && id.name) || '');
     const initial = name === '主角' ? '你' : (name.slice(0, 1) || '你');
@@ -160,6 +173,7 @@ function headHtml(s, sh) {
         <div class="wv-hero-main">
             <div class="wv-hero-top">
                 <span class="wv-name">${esc(shownName)}</span>
+                <button type="button" class="wv-profile" data-wv-look>战斗外观</button>
                 <span class="wv-race">${esc(id.race || '旅者')}</span>
             </div>
             <div class="wv-sub">生命层级 ${esc(id.tier || '未分层')} · Lv.${esc(num(id.level, 1))}</div>
@@ -464,6 +478,7 @@ function bodyHtml() {
 }
 
 function paint() {
+    queueMicrotask(refreshAvatar);
     if (!host) return;
     const html = `<div class="wv-root">${bodyHtml()}</div>${sheetItem ? sheetHtml(sheetItem.it, sheetItem.src) : ''}`;
     host.innerHTML = html;
@@ -508,6 +523,7 @@ function onClick(e) {
 
     if (t.closest('[data-wv-close]')) { sheetItem = null; paint(); return; }
 
+    if(t.closest('[data-wv-look]')){ const h=snap()?.hero; if(h)editLook({...h,name:companion||h.name||'你'});return }
     const profile=t.closest('[data-profile]');
     if (profile || t.closest('[data-roster]')) {
         companion=profile?.dataset.profile || null;

@@ -1,3 +1,4 @@
+import {appearanceOf} from '../src/appearance.js';
 /**
  * core/party.js — 队伍成员读取（v2.17）
  * ============================================================================
@@ -331,7 +332,7 @@ export function relationRoster(sd, choices={}) {
         const selected=Object.prototype.hasOwnProperty.call(choices,name)?choices[name]===true:bonded;
         const present=m.在场===true;
         const valid=hp && hp.max>0 && Number.isFinite(m.生命值?.当前) && hp.cur>0;
-        return {name,bonded,selected,present,hp,level:m.等级,attrs:readAttrs(m),skills:Object.keys(m.技能||{}),
+        return {name,appearance:appearanceOf(m),bonded,selected,present,hp,level:m.等级,attrs:readAttrs(m),skills:Object.keys(m.技能||{}),
             ready:!!(selected && present && valid),
             status:!present?(m.在场===false?'离场':'在场未知'):!valid?(m.生命值?.当前===0?'倒下':'生命未知'):'在场'};
     });
@@ -518,6 +519,7 @@ export function readPartyUnits(statData, pack, opt) {
 
         var eq = readEquipBase(m);
         out.push({
+            appearance: appearanceOf(m),
             id: 'party:' + name,
             name: name,
             side: 'ally',

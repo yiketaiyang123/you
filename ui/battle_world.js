@@ -1,3 +1,4 @@
+import {readLook,spriteFor,watchLooks,lookKey} from './battle_looks.js';
 import {anchors,camera} from './battle_positions.js';
 import {figure} from './battle_figures.js';
 import {createTerrain} from './battle_terrain.js';
@@ -16,6 +17,17 @@ const styleText=`
 #v7-root .sky-unit .av:before,#v7-root .sky-unit .av:after,.sky-unit:before,.sky-unit:after{display:none!important}
 #v7-root .sky-unit canvas{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom;image-rendering:pixelated;animation:skyBreath 2.1s ease-in-out infinite}
 #v7-root .sky-unit .sky-name{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:72px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#v7-root .sky-mode #field{container-type:inline-size}
+@container (max-width:760px){
+ #v7-root .sky-unit.e:not(.act) .sky-name b{font-size:0}
+ #v7-root .sky-unit.e:not(.act) .sky-name b:before{content:attr(data-slot);font-size:10px}
+ #v7-root .sky-unit .sky-health{max-width:21px}
+}
+@container (max-width:480px){
+ #v7-root .sky-unit.a:not(.act) .sky-name b{display:none}
+ #v7-root .sky-unit .sky-name b{font-size:10px}
+ #v7-root .sky-unit .sky-name{max-width:48px}
+}
 #v7-root .sky-unit .sky-health{display:block;margin:1px auto 3px;height:3px;background:#111621;width:30px;box-shadow:0 0 0 1px #090a15;border-radius:3px;overflow:hidden}
 #v7-root .sky-health i{display:block;height:100%;background:#65ebb9}
 #v7-root .e .sky-health i{background:#fe9870}
@@ -44,6 +56,27 @@ export function mountWorld(field,session){
  bg.append(ground,caption);field.append(bg,canvas);board.append(sheet);board.classList.add('sky-mode');
  let w=0,h=0,raf=0,last=0,frame=null,disposed=false,angle=.08,goal=.08,project=camera(1,1,angle),cast=null;
  const records=new Map(),fields=new Map();
+ const portrait=document.createElement('img');
+ portrait.style.cssText='position:absolute;bottom:0;right:0;width:23%;height:43%;object-fit:contain;object-position:bottom right;pointer-events:none;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)';
+ bg.append(portrait);
+ function showPortrait(){
+   const active=records.get(String(frame?.activeId));
+   const src=active?.u.side==='ally'&&frame?.lab?.portraits!==false&&active?.look?.portrait;
+   portrait.hidden=!src;
+   if(src&&portrait.getAttribute('src')!==src)portrait.src=src;
+ }
+ async function load(r){
+   const version=r.version=(r.version||0)+1;
+   try{
+     const look=await readLook(r.u.name);
+     if(!look)return;
+     const sprite=await spriteFor(r.u,look);
+     if(disposed||r.version!==version||!r.el.isConnected)return;
+     r.el.querySelector('.av').replaceChildren(sprite.canvas);
+     r.draw=sprite.draw;r.look=look;showPortrait();
+   }catch{/* Keep the generated sprite when storage or decoding fails. */}
+ }
+ const unwatch=watchLooks(e=>{for(const r of records.values())if(lookKey(r.u.name)===e.detail)load(r)});
  const loc=e=>project(records.get(e.dataset.id).point);
  const alive=e=>records.has(e.dataset.id);
  function seal(a,r,t,d){
@@ -95,7 +128,8 @@ export function mountWorld(field,session){
   angle+=(goal-angle)*f;
   project=camera(w,h,angle,.94,-.015,-.035);
   floor(fast?0:now);c.clearRect(0,0,w,h);
-  for(const {el,point,target} of records.values()){
+  for(const {el,point,target,draw} of records.values()){
+    draw?.(fast?0:now);
     for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
     const p=project(point),r=Math.max(24,Math.min(64,p.scale*(el.classList.contains('e')?1.62:1.49)));
     const x=Math.max(r/2,Math.min(w-r/2,p.x)),y=Math.max(r+17,Math.min(h-3,p.y));
@@ -124,18 +158,20 @@ export function mountWorld(field,session){
          const el=document.createElement('button');el.type='button';el.dataset.id=id;el.dataset.chip='';
          el.innerHTML='<span class="sky-name"><b></b><span class="sky-health"><i></i></span></span><span class="av"></span>';
          el.querySelector('.av').append(figure(u));field.append(el);
-         records.set(id,{el,point:target.slice(),target})
+         const record={el,u,point:target.slice(),target};records.set(id,record);load(record);
        }
        const r=records.get(id),el=r.el;r.target=target;
        const active=st.activeId===u.id,pick=allowed.has(u.id);
        el.className='chip sky-unit '+(offset?'a':'e')+(active?' act cur':'')+(pick?' pick':'');
        el.title=u.name+' · '+Math.round(u.hp.cur)+' / '+u.hp.max+' '+(u.status||[]).map(s=>s.name).join(' ');
        el.setAttribute('aria-label',el.title);
+       el.querySelector('b').dataset.slot=i<3?String(i+1):'';
        el.querySelector('b').textContent=(active||i<3||pick)?((!offset&&i<3?i+1+' ':'')+u.name):'';
        el.querySelector('i').style.width=Math.max(0,Math.min(100,100*u.hp.cur/u.hp.max))+'%';
        if(active)goal=(offset?.065:-.03)+target[2]*.005;
      })
    }
+   showPortrait();
    for(const [id,{el}] of records)if(!keep.has(id)){if(cast?.el===el)resetCast();el.remove();records.delete(id)}
    fields.clear();
    for(const a of st.auras||[]){
@@ -151,6 +187,7 @@ export function mountWorld(field,session){
  function dispose(){
    disposed=true;cancelAnimationFrame(raf);resetCast();
    board.classList.remove('sky-mode');sheet.remove();bg.remove();canvas.remove();
+   unwatch();
    records.forEach(r=>r.el.remove());records.clear();fields.clear()
  }
  return {sync,dispose,resetCast,stamp:terrain.stamp,open(a,ms){

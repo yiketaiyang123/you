@@ -361,6 +361,7 @@ export function createFighter(spec = {}) {
         // 单位来源标记（v2.17）：卡内队友 / AI 临时友方。
         // 收战只写主角一个人，UI 也要靠它区分「卡里的人」和「AI 现编的人」。
         boss: spec.boss === true || spec.isBoss === true,
+        appearance: spec.appearance || {},
         fromCard: spec.fromCard === true,
         fromAI: spec.fromAI === true,
         cd: {},

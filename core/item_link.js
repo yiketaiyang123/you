@@ -1,3 +1,4 @@
+import {appearanceOf} from '../src/appearance.js';
 import { formatItem } from '../src/protocol_format.js';
 /**
  * core/item_link.js — 物品接管与插件的接线层
@@ -514,6 +515,7 @@ function buildSnapshot(data, rec, companion=false) {
     const heroName = ItemKeeper.discover(data.stat_data)?.heroKey || _heroKey;
     const source = data.stat_data[heroName] || {};
     const labels = v => [v].flat().filter(x=>typeof x==='string' && x);
+    d.appearance = appearanceOf(source);
     d.race = String(source.种族 || '');
     d.classes = labels(source.职业);
     d.identities = labels(source.身份);

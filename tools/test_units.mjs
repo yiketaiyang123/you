@@ -14,12 +14,12 @@
  *   3. 组队顺序：主角恒在第 0 位，同名去重（卡内优先于 AI）
  *   4. 收战只写主角一个人（队友/临时友方不落 MVU）
  *   5. 临时友方缺字段时补得合理（不是 0 攻 0 血的废人）
- *   6. 人数上限（我方最多 5 人）
+ *   6. 人数上限（我方常驻最多 6 人）
  */
 import { parseSignalBody, parseBattleSignal, setPendingEncounter, getPendingEncounter, clearPendingEncounter, MAX_FRIENDS, bandOf } from '../core/battle_signal.js';
 import {
     installCombatLink, resetCombatLink,
-    startBattleV7, finishBattleV7, abortBattleV7,
+    startBattleV7, finishBattleV7, abortBattleV7, startTestBattleV7, cardsV7, playCardV7, skipV7,
     heroFighter, suggestAlly, partyFighters, heroV7,
 } from '../core/combat_link.js';
 import { readPartyUnits } from '../core/party.js';
@@ -264,7 +264,7 @@ group('[4] 临时友方缺字段时不至于变成废人');
 }
 
 /* ---------------------------------------------------------------- 6 */
-group('[5] 人数上限：队伍再长也拉不出六个人');
+group('[5] 人数上限：常驻六人，临时友方另计');
 {
     const long = [];
     for (let i = 0; i < 9; i++) {
@@ -277,9 +277,39 @@ group('[5] 人数上限：队伍再长也拉不出六个人');
     });
     const r = startBattleV7({ seed: 'units#cap', enemies: [{ name: '狼', level: 3 }] });
     ok(r.ok, '九人队伍也能开战', r);
-    eq(r.state.allies.length, 5, '我方截断到 5 人（含主角）');
+    eq(r.state.allies.length, 6, '我方截断到 6 人（含主角）');
     eq(r.state.allies[0].id, 'hero', '截断后主角仍在第 0 位');
     abortBattleV7();
+}
+
+group('天穹测试台 · 真实接线、外观与权限');
+{
+    let writes=0;
+    const names=(n,p)=>Array.from({length:n},(_,i)=>({name:p+i,level:4}));
+    const roster=names(8,'常驻');
+    installCombatLink({loadV7:()=>null,saveV7:()=>writes++,snapshot:()=>snapWith(roster),getPack:()=>null,commit:()=>writes++});
+    const signal=parseSignalBody(JSON.stringify({friends:[{name:'临时',外貌:'银色长发，蓝袍'}].concat(names(5,'临时')),foes:[{name:'守卫',count:9,appearance:{type:'skeleton',hair:'#aabbcc'}}]}));
+    const {state:real}=startBattleV7({manual:true,enemies:signal.enemies,friends:signal.allies,seed:'full'});
+    eq(real.allies.length,10,'满员额外 4 名临时友方');
+    eq(real.allies.filter(x=>x.fromAI).length,4,'临时来源保留');
+    eq(real.enemies.length,9,'九名敌人');
+    eq(real.enemies[0].appearance.type,'skeleton','读取结构化类型');
+    eq(real.allies[6].appearance.hair,'c0d2eb','从外貌描述提取发色');
+    eq(real.allies[6].appearance.style,'long','从外貌描述提取发型');
+    for(const u of [real.allies[1],real.enemies[0]]){
+        real.activeId=u.id;
+        eq(playCardV7(cardsV7()[0],[]).reason,'not-player-turn','正式战不能代替 '+u.name+' 打牌');
+        eq(skipV7().reason,'not-player-turn','正式战不能跳过 '+u.name+' 的回合');
+    }
+    abortBattleV7();
+    writes=0;
+    const enemy={name:'剑客',attrs:{agi:999},level:8,hp:{max:1600,cur:1600},skills:[{name:'独有攻击',kind:'atk',power:45}]};
+    const {state:lab}=startTestBattleV7({manual:true,enemies:[enemy],seed:'lab'});
+    eq(lab.activeId,lab.enemies[0].id,'敌方先手');
+    ok(cardsV7().some(c=>c.name==='独有攻击'),'敌方独立手牌');
+    ok(playCardV7(cardsV7().find(c=>c.basic),[lab.allies[0].id]).ok,'可手动控制敌方攻击');
+    abortBattleV7();
+    eq(writes,0,'测试局未提交或存档');
 }
 
 /* ---------------------------------------------------------------- 7 */

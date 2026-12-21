@@ -1,3 +1,4 @@
+import {appearanceOf} from '../src/appearance.js';
 /**
  * core/battle_signal.js — BATTLE_SIGNAL 解析与完整敌人面板（P1-4）
  * ============================================================================
@@ -27,9 +28,9 @@ import { ATTRS, attrsForLevel, poolsFor } from '../src/core_numbers.js';
 export const MARK = 'BATTLE_SIGNAL';
 
 /** 一次信号里最多容几个敌人（含 count 展开）。再多就不是遭遇战，是攻城。 */
-export const MAX_UNITS = 8;
+export const MAX_UNITS = 9;
 /** 单个敌人数量的上限。 */
-export const MAX_COUNT = 6;
+export const MAX_COUNT = 9;
 
 /**
  * 临时友方上限（v2.17）。
@@ -351,6 +352,7 @@ function parseUnit(f, idx, label, side, warnings, errors) {
     }
 
     const unit = {
+        appearance: appearanceOf(f),
         name, level,
         tier: Math.ceil(level / 4),
         side,
@@ -390,7 +392,7 @@ function expandUnits(list, label, side, sink, max, warnings, errors) {
                 hp: { cur: p.unit.hp.max, max: p.unit.hp.max },
             });
         }
-        if (sink.length >= max) { capped = true; break; }
+        if (sink.length >= max) { capped = capped || i+1<list.length; break; }
     }
     return capped;
 }

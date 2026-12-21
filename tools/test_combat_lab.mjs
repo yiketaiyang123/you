@@ -294,7 +294,7 @@ click({ 'data-cl': 'unit-add', 'data-side': 'ally' });
 click({ 'data-cl': 'unit-add', 'data-side': 'enemy' });
 click({ 'data-cl': 'unit-add', 'data-side': 'enemy' });
 ok(mount.innerHTML.includes('队友 2'), '加队友后出现队友 2');
-ok(mount.innerHTML.includes('敌方（3 / 8）'), '敌方数量能加到 3', mount.innerHTML.match(/敌方（[^）]*）/)?.[0]);
+ok(mount.innerHTML.includes('敌方（3 / 9）'), '敌方数量能加到 3', mount.innerHTML.match(/敌方（[^）]*）/)?.[0]);
 click({ 'data-cl': 'reset' });
 
 const HERO = 'ally-1';

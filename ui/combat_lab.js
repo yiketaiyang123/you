@@ -1,9 +1,10 @@
+import {editLook} from './battle_looks.js';
 /**
  * ui/combat_lab.js — 设置页「战斗测试」
  * ============================================================================
  * 摆一场想测的战斗，然后点「进入对战界面」：
- *   · 我方：主角 + 队友（最多 5 人），等级 / 五维 / HP·MP·SP / 攻防命中闪避都能改
- *   · 敌方：数量随意（最多 8 个），每个都能单独设实力与技能
+ *   · 我方：主角 + 队友（常驻最多 6 人，另加临时友方 4 人），等级 / 五维 / HP·MP·SP / 攻防命中闪避都能改
+ *   · 敌方：数量随意（最多 9 个），每个都能单独设实力与技能
  *   · 技能（当前协议 · 元素组合）：进入运行时元素编辑面板，可选名称、攻击/动作/被动、
  *     品质普通–神话、关联属性、核心功能、目标、真实威力/消耗，逐槽选五元素与等级；
  *     动作技能必须且只能选一条基础词条（预攻/援护/治疗/迅捷/招架 + Ⅰ–Ⅵ）。
@@ -32,8 +33,8 @@ import { attrsForLevel, poolsFor, EQUIP_ATKDEF, EQUIP_HP, EQUIP_CHECK } from '..
 import * as EL from './combat_lab_elements.js';
 
 /** 与 core/combat_link.js 的 MAX_ALLIES 一致：超出会被接线层按顺序截断。 */
-const MAX_ALLIES = 5;
-const MAX_ENEMIES = 8;
+const MAX_ALLIES = 6;
+const MAX_ENEMIES = 9;
 
 const ATTRS = EL.ATTR_LIST;
 const KINDS = EL.SKILL_KINDS;
@@ -207,6 +208,7 @@ function makeSkillSpec() {
 function resetLab() {
     LAB.uid = 0;
     LAB.seed = 1;
+    LAB.options={manual:'yes',world:'yes',scene:'诸王陵寝',portraits:'yes',seed:''};
     LAB.allies = [makeUnit('ally', 1, true)];
     LAB.enemies = [makeUnit('enemy', 1, false)];
     LAB.builder = null;
@@ -686,9 +688,10 @@ function renderItemSection(u) {
 function renderUnit(u) {
     const isAlly = u.side === 'ally';
     const head = `<div class="cl-uhead">
-      <b>${esc(u.isHero ? '主角' : (isAlly ? '队友' : '敌人'))}</b>
+      <b>${esc(u.isHero ? '主角' : (u.temp?'临时友方':isAlly ? '队友' : '敌人'))}</b>
       <label class="cl-f">名字<input type="text" data-cl="unit-field" data-key="${esc(u.key)}" data-f="name" value="${esc(u.name)}"></label>
       ${fieldNum('等级', u.key, 'level', u.level, { min: 1, max: 99 })}
+      <button type="button" class="wx-btn sm" data-cl="look" data-key="${esc(u.key)}">战斗外观</button>
       ${u.isHero ? '' : `<button type="button" class="wx-btn danger sm" data-cl="unit-del" data-key="${esc(u.key)}">删除</button>`}
     </div>`;
     const attrs = `<div class="cl-row">` + ATTRS.map(([k, label]) =>
@@ -738,9 +741,19 @@ function renderBody() {
         动作技能必须且只能带一条基础词条（预攻 / 援护 / 治疗 / 迅捷 / 招架 + Ⅰ–Ⅵ）。
         装备与道具按协议生成后，基础数值会折算进角色基础攻防/资源（饰品检定走五维检定词条），元素组合随 equip 数组真实生效；
         道具作为一次性卡进入卡池，用后次数递增扣减。旧词缀组装器保留在「旧版兼容测试」入口。</p>
+      ${LAB.ctx?.combatV7?.state?.()?.test?'<button class="wx-btn primary" data-cl="resume">继续未收战的测试</button>':''}
+      <p class="cl-note">外观单独保存在本机，同名跨聊天共享。阵容可保存一份本地模板，重开可沿用种子。</p>
+      <div class="cl-row">
+        ${[['manual','操作',[['yes','双方手动'],['no','仅主角手动']]],['world','战场',[['yes','天穹'],['no','经典']]],['scene','场景',['诸王陵寝','时钟塔城','风暴堡','红叶镇·古战场花海'].map(x=>[x,x])],['portraits','立绘',[['yes','显示'],['no','隐藏']]]].map(([k,label,options])=>`<label class="cl-f">${label}<select data-cl="option" data-f="${k}">${options.map(([v,t])=>`<option value="${v}" ${LAB.options[k]===v?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}
+        <label class="cl-f">随机种子<input data-cl="option" data-f="seed" maxlength="60" placeholder="留空随机" value="${esc(LAB.options.seed)}"></label>
+        <button type="button" class="wx-btn" data-cl="template-save">保存模板</button>
+        <button type="button" class="wx-btn" data-cl="template-load">载入模板</button>
+        <button type="button" class="wx-btn" data-cl="samples">给空技能角色配牌</button>
+        <button type="button" class="wx-btn" data-cl="fill">补齐 6 对 9</button>
+      </div>
       ${msg}
       <div class="cl-sec">
-        <h4>我方（${LAB.allies.length} / ${MAX_ALLIES}）
+        <h4>我方（${LAB.allies.filter(x=>!x.temp).length} / ${MAX_ALLIES}）临时 ${LAB.allies.filter(x=>x.temp).length} / 4 <button type="button" class="wx-btn sm" data-cl="unit-add" data-side="temp">＋ 临时友方</button>
           <button type="button" class="wx-btn sm" data-cl="unit-add" data-side="ally">＋ 加队友</button>
         </h4>
         ${LAB.allies.map(renderUnit).join('')}
@@ -975,6 +988,7 @@ function collectUnits() {
         const hit = num(u.hit);
         const eva = num(u.eva);
         const out = {
+            fromAI: !!u.temp,
             id: u.isHero ? 'hero' : (u.side + ':' + u.key),
             name: String(u.name || '').trim() || (u.side === 'ally' ? '队友' : '敌人'),
             side: u.side,
@@ -1062,7 +1076,7 @@ function startBattle() {
     if (!hero || !enemies.length) { setMsg('err', '至少要有一个我方和一个敌方'); paint(); return; }
     const cv = LAB.ctx && LAB.ctx.combatV7;
     if (!cv || typeof cv.startTest !== 'function') { setMsg('err', '当前接线没有测试开战接口'); paint(); return; }
-    const r = cv.startTest({ name: '战斗测试', units: { hero, allies, enemies } });
+    const r = cv.startTest({ name: '战斗测试', seed:LAB.options.seed, scene:LAB.options.scene, manual:LAB.options.manual==='yes', world:LAB.options.world==='yes', portraits:LAB.options.portraits==='yes', units: { hero, allies, enemies } });
     if (!r || !r.ok) {
         const M = {
             'in-battle': '还有一场真实战斗没收战：先把它打完或放弃，再开测试',
@@ -1091,13 +1105,55 @@ function onClick(ev) {
     const xi = Number(t.getAttribute('data-xi'));
     const i = Number(t.getAttribute('data-i'));
 
+    if(k==='resume' && LAB.ctx.combatV7?.state?.()?.test){
+        LAB.close?.();LAB.ctx.openBattleStage({note:'继续测试战斗 · 不写存档'});return;
+    }
+    if(k==='template-save'||k==='template-load'){
+        const key='woa.lab.template.v1';
+        try{
+            if(k==='template-save'){
+                const {allies,enemies,seed,uid,options}=LAB;
+                localStorage.setItem(key,JSON.stringify({allies,enemies,seed,uid,options}));
+                setMsg('ok','已保存到本机');
+            }else{
+                const data=JSON.parse(localStorage.getItem(key)||'null');
+                if(!data)throw new Error('还没有保存模板');
+                const {allies,enemies,seed,uid,options}=data;
+                if(!Array.isArray(allies)||!allies[0]?.isHero||allies.length>10||!Array.isArray(enemies)||!enemies.length||enemies.length>9||!options)throw new Error('模板无效');
+                resetLab();Object.assign(LAB,{allies,enemies,seed,uid,options});
+                setMsg('ok','已载入模板');
+            }
+        }catch(e){setMsg('err',e.message)}
+        paint();return;
+    }
+    if(k==='samples'){
+        for(const u of [...LAB.allies,...LAB.enemies])if(!u.skills.length){
+            u.skills=['atk','act'].map(kind=>EL.sampleElementSkillSpec(nextSeed(),{kind,quality:'优良'}));
+        }
+        setMsg('ok','已为双方空技能角色分别生成攻击与动作技能');paint();return;
+    }
+    if(k==='look'){const u=unitByKey(key);if(u?.name.trim())editLook(u);else{setMsg('err','请先填写名字');paint()}return}
+    if(k==='fill'){
+        for(const [side,list,cap] of [['ally',LAB.allies,MAX_ALLIES],['enemy',LAB.enemies,MAX_ENEMIES]]){
+            while(list.filter(x=>!x.temp).length<cap){
+                let i=list.length+1;
+                while(list.some(x=>x.name===(side==='ally'?'队友 ':'敌人 ')+i))i++;
+                list.push(makeUnit(side,i,false));
+            }
+        }
+        paint();return;
+    }
     if (k === 'unit-add') {
-        const side = t.getAttribute('data-side');
-        const list = side === 'ally' ? LAB.allies : LAB.enemies;
-        const cap = side === 'ally' ? MAX_ALLIES : MAX_ENEMIES;
-        if (list.length >= cap) { setMsg('err', (side === 'ally' ? '我方' : '敌方') + '最多 ' + cap + ' 个'); paint(); return; }
-        list.push(makeUnit(side, list.length + 1, false));
-        paint(); return;
+        const temp=t.getAttribute('data-side')==='temp';
+        const side=temp?'ally':t.getAttribute('data-side');
+        const list=side==='ally'?LAB.allies:LAB.enemies;
+        const cap=temp?4:side==='ally'?MAX_ALLIES:MAX_ENEMIES;
+        if(list.filter(x=>!!x.temp===temp).length>=cap){setMsg('err','人数上限 '+cap);paint();return}
+        let i=list.length+1;
+        while(list.some(x=>x.name===(side==='ally'?'队友 ':'敌人 ')+i))i++;
+        const u=makeUnit(side,i,false); u.temp=temp;
+        if(temp)u.name='援军 '+LAB.uid;
+        list.push(u);paint();return;
     }
     if (k === 'unit-del') {
         const u = unitByKey(key);
@@ -1373,6 +1429,7 @@ function changeItemSpec(spec, f, el) {
 }
 
 function onChange(ev) {
+    if(ev.target?.dataset?.cl==='option'){LAB.options[ev.target.dataset.f]=ev.target.value;return}
     const t = ev.target;
     if (!t || !t.getAttribute) return;
     const k = t.getAttribute('data-cl');
