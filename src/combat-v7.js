@@ -361,6 +361,7 @@ export function createFighter(spec = {}) {
         // 单位来源标记（v2.17）：卡内队友 / AI 临时友方。
         // 收战只写主角一个人，UI 也要靠它区分「卡里的人」和「AI 现编的人」。
         boss: spec.boss === true || spec.isBoss === true,
+        clusterSize: Math.max(1,Math.min(30,Math.floor(num(spec.clusterSize,1)))),
         appearance: spec.appearance || {},
         fromCard: spec.fromCard === true,
         fromAI: spec.fromAI === true,
@@ -1512,7 +1513,7 @@ function orderRound(st) {
         .map(x => x.f);
 }
 function resetSlots(st) {
-    allFighters(st).forEach(f => { f.slots = { attack: false, action: false }; f.guard = 0; });
+    allFighters(st).forEach(f => { f.clusterUsed=0; f.slots = { attack: false, action: false }; f.guard = 0; });
     const cur = currentFighter(st);
     if (cur) { cur.slots = { attack: false, action: false }; cur.guard = 0; }
 }
@@ -1704,6 +1705,12 @@ function cardLexSum(card, hook) {
         return a + refValue(x);
     }, 0);
 }
+// Experimental packed foes supplied only by the combat lab.
+export function clusterInfo(f){
+    const size=f.clusterSize||1, ratio=f.hp.max>0?clamp(f.hp.cur/f.hp.max,0,1):0;
+    const alive=ratio>0?Math.min(size,Math.ceil(size*f.hp.cur/f.hp.max)):0;
+    return {alive,attacks:Math.min(alive,ratio>=.8?3:ratio>=.5?2:1)};
+}
 function damageBase(actor, target, card, grade, targetCount) {
     const attr = attrOf(actor, card);
     const coef = tierCoef(actor.level);
@@ -1727,7 +1734,9 @@ function damageBase(actor, target, card, grade, targetCount) {
     const resistRate = resistReduceRate(target, card);
     base *= (1 - resistRate);
     // 范围倍率：最终伤害 ×N（只在多目标集群时；单目标不生效）
-    const range = card.range > 0 && targetCount > 1 ? card.range : 0;
+    const width=Math.min(RANGE_CAP[card.quality]||2,card.clusterRange||card.range||1);
+    const range = target.clusterSize>1 ? 1.5*Math.min(width,clusterInfo(target).alive)
+        : card.range > 0 && targetCount > 1 ? card.range : 0;
     if (range) base *= range;
     return { base, range, armorRate, pen, resistRate };
 }
@@ -2122,7 +2131,12 @@ export function playCard(st, actor, cardInput, targetIds) {
     if (card.cd > 0) f.cd[card.name] = st.round + card.cd;
     f.uses[card.name] = num(f.uses[card.name]) + 1;
     if (card.item && f === (st.allies.find(a=>a.id==='hero') || st.allies[0])) st.itemUses.push(card.name);
-    f.slots[slot] = true;
+    if(slot==='attack' && f.clusterSize>1){
+        const limit=clusterInfo(f).attacks;
+        f.clusterUsed=(f.clusterUsed||0)+1;
+        f.slots.attack=f.clusterUsed>=limit;
+        pushLine(st,f.name+' 集群攻击 '+f.clusterUsed+'/'+limit);
+    }else f.slots[slot] = true;
     st.beat += 1;
     st.actions += 1;
     f.turnCount += 1;

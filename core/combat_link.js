@@ -552,6 +552,10 @@ export function startBattleV7(opts = {}) {
     const ids=new Set();
     const unit=(f,side,i)=>{
         const u=toV7Unit(f,side,i+1);
+        if(wantTest && side==='enemy' && f.clusterSize>1 && u.hp){
+            u.clusterSize=Math.min(30,Math.floor(f.clusterSize));
+            u.hp={cur:u.hp.cur*u.clusterSize,max:u.hp.max*u.clusterSize};
+        }
         while(ids.has(u.id))u.id=side+':'+(i+1)+':'+u.id;
         ids.add(u.id);
         return u;

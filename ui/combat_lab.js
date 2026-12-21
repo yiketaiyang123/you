@@ -1,3 +1,4 @@
+import {quickDefaults,quickOptions,quickHTML,randomParty} from './combat_lab_random.js';
 import {editLook} from './battle_looks.js';
 /**
  * ui/combat_lab.js — 设置页「战斗测试」
@@ -135,6 +136,20 @@ const CSS = `
 .cl-msg{font-size:11.5px;margin:6px 0;line-height:1.6}
 .cl-msg.err{color:#B3261E}
 .cl-msg.ok{color:var(--wx-ok)}
+.cl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.cl-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cl-grid label{font-size:12px;display:grid;gap:4px;min-width:0}
+.cl-grid select{box-sizing:border-box;min-width:0;width:100%;height:34px;border:1px solid var(--wx-line);border-radius:7px;background:var(--wx-surface);color:var(--wx-text);padding:0 6px;font:inherit}
+.cl-quick{border:1px solid var(--wx-line);padding:12px;border-radius:10px;background:var(--wx-surface2)}
+.cl-quick small{display:block;color:var(--wx-sub);line-height:1.6;margin:9px 0}
+.cl-quick h4{margin:0;font-size:14px;color:var(--wx-accent)}
+.cl-quick .cl-grid label{color:var(--wx-sub)}
+.cl-quick .cl-grid select{color:var(--wx-text)}
+.cl-quick small,.cl-note{overflow-wrap:anywhere}
+.cl-quick .wx-btn{min-height:36px;flex:1}
+.cl-root summary{cursor:pointer;padding:6px}
+.cl-root .cl-unit{overflow-wrap:anywhere}
+@media(max-width:540px){.cl-root .cl-foot{position:static}.cl-root .cl-sec{padding:7px}.cl-root .cl-f{flex-wrap:wrap}}
 .cl-badge{font-size:10.5px;padding:1px 6px;border-radius:999px;background:var(--wx-blue-soft);color:var(--wx-blue);margin-left:5px}
 `;
 
@@ -206,6 +221,8 @@ function makeSkillSpec() {
     };
 }
 function resetLab() {
+    LAB.rollSeed=null;
+    LAB.quick={...quickDefaults};
     LAB.uid = 0;
     LAB.seed = 1;
     LAB.options={manual:'yes',world:'yes',scene:'诸王陵寝',portraits:'yes',seed:''};
@@ -582,6 +599,7 @@ function renderSkill(u, spec, i) {
         const kindLabel = (EL.SKILL_KINDS.find(k => k[0] === spec.kind) || ['', '技能'])[1];
         const lines = r.ok
             ? [
+                ...(spec.clusterRange?['集群试验 · 范围 '+spec.clusterRange]:[]),
                 `元素：${r.card.elements}${r.card.kind === 'act' ? '　基础词条：［' + r.card.basicAffix + '］' : ''}`,
                 `组合：${r.effect.name}${r.effect.rank ? ' · ' + r.effect.rank : ''}（${r.effect.slotCount} 槽）`,
                 ...(r.effect.effectChain || []).map(e => `${e.tier} ${e.name}｜${e.summary}`),
@@ -686,10 +704,16 @@ function renderItemSection(u) {
 }
 
 function renderUnit(u) {
+    if(!u.talent)return unitBody(u);
+    const editing=[LAB.builder,LAB.equipBuilder,LAB.itemBuilder].some(x=>x?.key===u.key);
+    return `<details data-unit="${esc(u.key)}" class="cl-unit" ${editing?'open':''}><summary>${esc(u.name)} · Lv.${esc(u.level)} · ${esc(u.talent)}天赋 · ${u.skills.length} 技能${u.clusterSize>1?' · 集群 ×'+esc(u.clusterSize):''}</summary>${unitBody(u)}</details>`;
+}
+function unitBody(u) {
     const isAlly = u.side === 'ally';
     const head = `<div class="cl-uhead">
       <b>${esc(u.isHero ? '主角' : (u.temp?'临时友方':isAlly ? '队友' : '敌人'))}</b>
       <label class="cl-f">名字<input type="text" data-cl="unit-field" data-key="${esc(u.key)}" data-f="name" value="${esc(u.name)}"></label>
+      ${isAlly?'':fieldNum('集群人数',u.key,'clusterSize',u.clusterSize||1,{min:1,max:30})}
       ${fieldNum('等级', u.key, 'level', u.level, { min: 1, max: 99 })}
       <button type="button" class="wx-btn sm" data-cl="look" data-key="${esc(u.key)}">战斗外观</button>
       ${u.isHero ? '' : `<button type="button" class="wx-btn danger sm" data-cl="unit-del" data-key="${esc(u.key)}">删除</button>`}
@@ -735,23 +759,26 @@ function renderBody() {
         ? `<div class="cl-msg ${LAB.msg.type === 'err' ? 'err' : 'ok'}">${esc(LAB.msg.text)}</div>`
         : '';
     return `<div class="cl-root">
-      <p class="cl-note">本地测试台：这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
+      <details><summary>测试说明与数据来源</summary><p class="cl-note">外观保存在本机，同名跨聊天共享。可保存一份本地阵容模板。这里配的数据只用于这一场测试战斗。<b>不读角色面板、不写存档、不回灌正文、不进战报记录、不动正文战牌。</b>
         默认角色按正常天赋、同品质中位武器/防具生成（含防具 HP）；技能、装备、道具为空，由你添加。
         技能按当前元素组合协议生成：品质决定元素槽位（普通 1 … 神话 6），元素等级使用Ⅰ–Ⅵ，组合效果由战斗引擎解析；
         动作技能必须且只能带一条基础词条（预攻 / 援护 / 治疗 / 迅捷 / 招架 + Ⅰ–Ⅵ）。
         装备与道具按协议生成后，基础数值会折算进角色基础攻防/资源（饰品检定走五维检定词条），元素组合随 equip 数组真实生效；
-        道具作为一次性卡进入卡池，用后次数递增扣减。旧词缀组装器保留在「旧版兼容测试」入口。</p>
+        道具作为一次性卡进入卡池，用后次数递增扣减。旧词缀组装器保留在「旧版兼容测试」入口。</p></details>
       ${LAB.ctx?.combatV7?.state?.()?.test?'<button class="wx-btn primary" data-cl="resume">继续未收战的测试</button>':''}
-      <p class="cl-note">外观单独保存在本机，同名跨聊天共享。阵容可保存一份本地模板，重开可沿用种子。</p>
+
       <div class="cl-row">
         ${[['manual','操作',[['yes','双方手动'],['no','仅主角手动']]],['world','战场',[['yes','天穹'],['no','经典']]],['scene','场景',['诸王陵寝','时钟塔城','风暴堡','红叶镇·古战场花海'].map(x=>[x,x])],['portraits','立绘',[['yes','显示'],['no','隐藏']]]].map(([k,label,options])=>`<label class="cl-f">${label}<select data-cl="option" data-f="${k}">${options.map(([v,t])=>`<option value="${v}" ${LAB.options[k]===v?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}
         <label class="cl-f">随机种子<input data-cl="option" data-f="seed" maxlength="60" placeholder="留空随机" value="${esc(LAB.options.seed)}"></label>
+      </div>
+      ${quickHTML(LAB.quick)}
+      ${msg}
+      <div class="cl-row">
         <button type="button" class="wx-btn" data-cl="template-save">保存模板</button>
         <button type="button" class="wx-btn" data-cl="template-load">载入模板</button>
         <button type="button" class="wx-btn" data-cl="samples">给空技能角色配牌</button>
         <button type="button" class="wx-btn" data-cl="fill">补齐 6 对 9</button>
       </div>
-      ${msg}
       <div class="cl-sec">
         <h4>我方（${LAB.allies.filter(x=>!x.temp).length} / ${MAX_ALLIES}）临时 ${LAB.allies.filter(x=>x.temp).length} / 4 <button type="button" class="wx-btn sm" data-cl="unit-add" data-side="temp">＋ 临时友方</button>
           <button type="button" class="wx-btn sm" data-cl="unit-add" data-side="ally">＋ 加队友</button>
@@ -774,7 +801,9 @@ function renderBody() {
 
 function paint() {
     if (!LAB.root) return;
+    const expanded=Array.from(LAB.root.querySelectorAll?.('details[open][data-unit]')||[],d=>d.dataset.unit);
     LAB.root.innerHTML = renderBody();
+    for(const d of LAB.root.querySelectorAll?.('details[data-unit]')||[])if(expanded.includes(d.dataset.unit))d.open=true;
 }
 
 /* ------------------------------------------------------------------ 交互 */
@@ -1013,6 +1042,7 @@ function collectUnits() {
                 }
                 // 被动：放进 skills 并带 passive:true —— 接线层 toV7Unit 只透传 skills，
                 // createFighter 会把它分到 passiveSkills 并编译成常驻/触发效果。
+                if(spec.kind==='atk'&&spec.clusterRange)r.card.clusterRange=spec.clusterRange;
                 out.skills.push(r.card);
                 return;
             }
@@ -1053,6 +1083,7 @@ function collectUnits() {
         });
 
         out.atk = atk; out.def = def;
+        out.clusterSize=u.side==='enemy'?clampInt(u.clusterSize,1,30,1):1;
         out.hp = { cur: hp, max: hp };
         if (mp > 0) out.mp = { cur: mp, max: mp };
         if (sp > 0) out.sp = { cur: sp, max: sp };
@@ -1070,13 +1101,13 @@ function collectUnits() {
     return { errors, allies, enemies, hero: allies[0] || null };
 }
 
-function startBattle() {
+function startBattle(seedOverride) {
     const { errors, allies, enemies, hero } = collectUnits();
     if (errors.length) { setMsg('err', errors.join('；')); paint(); return; }
     if (!hero || !enemies.length) { setMsg('err', '至少要有一个我方和一个敌方'); paint(); return; }
     const cv = LAB.ctx && LAB.ctx.combatV7;
     if (!cv || typeof cv.startTest !== 'function') { setMsg('err', '当前接线没有测试开战接口'); paint(); return; }
-    const r = cv.startTest({ name: '战斗测试', seed:LAB.options.seed, scene:LAB.options.scene, manual:LAB.options.manual==='yes', world:LAB.options.world==='yes', portraits:LAB.options.portraits==='yes', units: { hero, allies, enemies } });
+    const r = cv.startTest({ name: '战斗测试', seed:seedOverride||LAB.options.seed||LAB.rollSeed, scene:LAB.options.scene, manual:LAB.options.manual==='yes', world:LAB.options.world==='yes', portraits:LAB.options.portraits==='yes', units: { hero, allies, enemies } });
     if (!r || !r.ok) {
         const M = {
             'in-battle': '还有一场真实战斗没收战：先把它打完或放弃，再开测试',
@@ -1105,6 +1136,17 @@ function onClick(ev) {
     const xi = Number(t.getAttribute('data-xi'));
     const i = Number(t.getAttribute('data-i'));
 
+    if(k==='roll'||k==='roll-start'){
+        try{
+            const seed=LAB.options.seed.trim()||String(Math.floor(Math.random()*2147483646)+1);
+            LAB.quick=quickOptions(LAB.quick);
+            const result=randomParty(LAB.quick,seed);
+            Object.assign(LAB,result,{rollSeed:seed,builder:null,equipBuilder:null,itemBuilder:null});
+            setMsg('ok','种子 '+seed+' · '+LAB.allies.length+' 对 '+LAB.enemies.length+' · '+LAB.quick.groups+' 支集群。可展开角色查看或修改配置。');
+            if(k==='roll-start'){startBattle(seed);return}
+        }catch(err){setMsg('err',err.message)}
+        paint();return;
+    }
     if(k==='resume' && LAB.ctx.combatV7?.state?.()?.test){
         LAB.close?.();LAB.ctx.openBattleStage({note:'继续测试战斗 · 不写存档'});return;
     }
@@ -1112,15 +1154,15 @@ function onClick(ev) {
         const key='woa.lab.template.v1';
         try{
             if(k==='template-save'){
-                const {allies,enemies,seed,uid,options}=LAB;
-                localStorage.setItem(key,JSON.stringify({allies,enemies,seed,uid,options}));
+                const {allies,enemies,seed,uid,options,quick}=LAB;
+                localStorage.setItem(key,JSON.stringify({allies,enemies,seed,uid,options,quick,rollSeed:LAB.rollSeed}));
                 setMsg('ok','已保存到本机');
             }else{
                 const data=JSON.parse(localStorage.getItem(key)||'null');
                 if(!data)throw new Error('还没有保存模板');
                 const {allies,enemies,seed,uid,options}=data;
                 if(!Array.isArray(allies)||!allies[0]?.isHero||allies.length>10||!Array.isArray(enemies)||!enemies.length||enemies.length>9||!options)throw new Error('模板无效');
-                resetLab();Object.assign(LAB,{allies,enemies,seed,uid,options});
+                resetLab();Object.assign(LAB,{allies,enemies,seed,uid,options,rollSeed:data.rollSeed||null,quick:quickOptions(data.quick||{})});
                 setMsg('ok','已载入模板');
             }
         }catch(e){setMsg('err',e.message)}
@@ -1429,6 +1471,17 @@ function changeItemSpec(spec, f, el) {
 }
 
 function onChange(ev) {
+    if(ev.target?.dataset?.cl==='quick'){
+        const key=ev.target.dataset.f;
+        LAB.quick[key]=ev.target.value;
+        if(key==='groups'&&+LAB.quick.groups>+LAB.quick.foes)LAB.quick.foes=LAB.quick.groups;
+        LAB.quick=quickOptions(LAB.quick);
+        if(['foes','groups','atk','act','passive'].includes(key)){
+            const panel=LAB.root?.querySelector('.cl-quick');
+            if(panel)panel.outerHTML=quickHTML(LAB.quick);
+        }
+        return;
+    }
     if(ev.target?.dataset?.cl==='option'){LAB.options[ev.target.dataset.f]=ev.target.value;return}
     const t = ev.target;
     if (!t || !t.getAttribute) return;

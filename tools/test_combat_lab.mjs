@@ -1,3 +1,6 @@
+import {randomParty} from '../ui/combat_lab_random.js';
+import {clusterInfo} from '../src/combat-v7.js';
+import {attrCapOf, TALENTS, qualityOfLevel, attrSum, poolsFor} from '../src/core_numbers.js';
 /**
  * test_combat_lab.mjs — 设置页「战斗测试」的接线、协议校验与真实战斗验收
  *
@@ -867,6 +870,48 @@ units = startNow().units;
     ok(/元素编辑面板|元素组合协议/.test(settingsSource) && !/技能按协议用词条拼/.test(settingsSource),
         '设置页文案已更新为当前元素组合协议（不再称旧词缀为当前协议）');
     ok(/旧版兼容测试/.test(settingsSource), '设置页说明提到旧版兼容测试入口');
+}
+
+{
+    const capped=randomParty({atk:6,act:6,passive:4},'max');
+    ok(capped.allies[0].skills.length===8,'快速模拟服从正式档案和敌人信号的八技能上限');
+    for(const ally of EL.QUALITIES){
+        const cfg={ally,enemy:ally,friends:6,temps:4,foes:9,groups:2,atk:3,act:2,passive:2,items:3};
+        const one=randomParty(cfg,'mobile');
+        ok(JSON.stringify(one)===JSON.stringify(randomParty(cfg,'mobile')),ally+' 固定种子复现');
+        for(const u of one.allies.concat(one.enemies)){
+            const total=TALENTS.find(t=>t.label===u.talent).total;
+            ok(qualityOfLevel(u.level)===ally&&Math.max(...Object.values(u.attrs))<=attrCapOf(u.level)
+                &&attrSum(u.attrs)===total+u.level-1+5*Math.floor((u.level-1)/4),ally+' 等级、五维预算和上限');
+            ok(u.hpMax===poolsFor(u.attrs,u.level).hp&&u.atk===0&&u.def===0,ally+' 裸身资源不含重复装备');
+            ok(u.skills.length===7&&u.skills.filter(x=>x.kind==='passive').length===2&&u.skills.every(x=>EL.resolveSkillSpec(x).ok)
+                &&u.equipLib.length===3&&u.itemLib.length===3,ally+' 独立技能装备道具');
+        }
+    }
+    openCombatLab(ctx);
+    for(const [f,value] of Object.entries({ally:'稀有',enemy:'神话',friends:6,temps:4,foes:9,groups:2,size:7})){
+        handlers.change({target:{dataset:{cl:'quick',f},value}});
+    }
+    click({'data-cl':'roll-start'});
+    const {allies,enemies}=started.units;
+    ok(allies.length===10&&enemies.length===9&&enemies[0].clusterSize===7&&enemies[2].clusterSize===1,'随机开战包含独立集群位置');
+    const h=createFighter(allies[0]);
+    ok(h.passiveSkills.length===1&&h.skills.length===4&&h.equip.length===3&&h.items.length===2,'随机产生的配置进入引擎');
+    const hp=poolsFor(h.attrs,h.level).hp+EL.equipBonusOf(allies[0].equip).hp;
+    ok(h.hp.max===hp,'防具生命只加一次');
+    for(const [cur,count,attacks] of [[100,5,3],[80,4,3],[79,4,2],[50,3,2],[49,3,1],[1,1,1],[0,0,0]]){
+        const info=clusterInfo({clusterSize:5,hp:{cur,max:100}});
+        ok(info.alive===count&&info.attacks===attacks,'集群血量阈值 '+cur,info);
+    }
+    const st=createBattle({seed:'pack',allies:[{id:'p',hp:{max:100000},hit:500,attrs:{agi:100}}],enemies:[{id:'g',clusterSize:5,hp:{max:100000}}]});
+    const g=st.enemies[0],p=st.allies[0];
+    st.order=[p,g];st.turnIndex=0;st.activeId=p.id;
+    const card={kind:'atk',target:'enemy',name:'斩击',power:80,quality:'稀有',clusterRange:4};
+    const r=playCard(st,p,card,[g.id]);
+    ok(r.ok&&st.events.some(x=>x.parts?.range===6),'范围4命中五人集群按六倍基础伤害结算',st.events.slice(-1));
+    skipTurn(st);
+    for(let i=1;i<=3;i++)ok(playCard(st,g,card,[p.id]).ok&&g.slots.attack===(i===3),'集群第 '+i+' 击');
+    ok(!playCard(st,g,card,[p.id]).ok,'禁止集群第四击');
 }
 
 console.log(`战斗测试页：${pass} 通过 / ${fail} 失败`);

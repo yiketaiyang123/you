@@ -32,6 +32,11 @@ const CSS = `
   border-radius:999px;padding:5px 12px;font-size:12px;line-height:1;cursor:pointer}
 .woa-stage-x:hover{border-color:#c9a227;color:#e6c65c}
 .woa-stage-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+@media (max-width:600px) and (orientation:portrait){
+ .woa-stage{box-sizing:border-box;height:100dvh;padding-bottom:max(22px,env(safe-area-inset-bottom,0px))}
+ .woa-stage-bar{padding:calc(4px + max(28px,env(safe-area-inset-top,0px))) 9px 4px}
+ .woa-stage-title,.woa-stage-x{white-space:nowrap;flex-shrink:0}
+}
 html.woa-stage-lock,html.woa-stage-lock body{overflow:hidden}
 `;
 

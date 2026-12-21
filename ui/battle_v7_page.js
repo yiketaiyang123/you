@@ -1,3 +1,4 @@
+import {clusterInfo} from '../src/combat-v7.js';
 import {editLook} from './battle_looks.js';
 import { mountWorld } from './battle_world.js';
 import { createCuePlayer } from './battle_cue_player.js';
@@ -617,7 +618,7 @@ function renderStatusBar(st) {
     let html = '<span class="sb-lb">状态</span>';
     if (who) html += `<span class="sb-who">${esc(who.name)}</span>`;
     let n = 0;
-    (st.allies || []).filter(f => f && f.alive).forEach(f => {
+    (who?.side==='enemy'&&st.test&&st.lab?.manual?st.enemies:st.allies || []).filter(f => f && f.alive).forEach(f => {
         (f.status || []).forEach(s => {
             n += 1;
             html += `<span class="stchip${s.aura ? '' : ' neg'}" data-st="${esc(f.id)}" data-sid="${esc(s.id)}" style="--bc:${statusColor(s)}">`
@@ -625,7 +626,7 @@ function renderStatusBar(st) {
                 + `<em>${s.aura ? '·光环' : '·' + num(s.turns)}</em></span>`;
         });
     });
-    if (!n) html += '<span class="sb-empty">我方身上没有状态</span>';
+    if (!n) html += '<span class="sb-empty">当前阵营没有状态</span>';
     bar.innerHTML = html;
 }
 function renderDomain(st) {
@@ -805,7 +806,7 @@ function renderDock(st) {
         const used = !!(hero && hero.slots && (slot === 'atk' ? hero.slots.attack : hero.slots.action));
         b.classList.toggle('on', U.tab === slot);
         b.disabled = used;
-        b.textContent = (slot === 'atk' ? '攻击技能' : '动作技能') + (used ? ' · 已用' : '');
+        b.textContent = (slot === 'atk' ? '攻击技能' : '动作技能') + (used ? ' · 已用' : slot==='atk'&&hero?.clusterSize>1?' · 余'+Math.max(0,clusterInfo(hero).attacks-(hero.clusterUsed||0)):'');
     });
     const cards = U.cards || [];
     const list = cards.filter(c => (U.tab === 'atk' ? cardSlotOf(c) === 'attack' : cardSlotOf(c) !== 'attack'));
@@ -847,6 +848,7 @@ function renderDock(st) {
             : !mine ? 'AI 行动中…'
             : (U.sel ? `点目标释放「${U.sel.card.name}」 · 再点牌面看星纹` : '点牌 → 点目标；再点已选牌面看星纹');
     }
+    if(tip&&U.sel?.card?.clusterRange)tip.textContent='对集群范围 '+U.sel.card.clusterRange+' · 选择目标';
     renderStarBrief(st);
     updateDockNav();
 }
@@ -2039,6 +2041,7 @@ function openUnitDetail(unitId) {
         + [['HP', f.hp, 'hp'], ['MP', f.mp, 'mp'], ['SP', f.sp, 'sp']].map(([lb, v, cls]) =>
             `<div class="rrow"><span class="lb">${lb}</span><div class="bar ${cls}"><i style="width:${pct(v && v.cur, v && v.max)}%"></i></div><span class="num">${Math.round(num(v && v.cur))} / ${Math.round(num(v && v.max))}</span></div>`).join('')
         + '</div>'
+        + (f.clusterSize>1?`<div class="sd-sec"><i>集群试验 · 存活 ${clusterInfo(f).alive}/${f.clusterSize}</i>共用生命，当前每轮最多攻击 ${clusterInfo(f).attacks} 次。生命低于 80% / 50% 时降为 2 / 1 次，最多为存活数。基础伤害 × 1.5 × 范围，范围不超过存活数。</div>`:'')
         + `<div class="sd-sec"><i>属性面板</i><button type="button" class="vt-mode" data-look>战斗外观</button>${attrPanelHTML(f)}</div>`
         + `<div class="sd-sec"><i>装备</i>${gearHTML(f)}</div>`
         + (f.intent ? `<div class="sd-kv"><span>意图</span><b>${esc(f.intent)}</b></div>` : '')
@@ -2165,9 +2168,41 @@ function start() {
     U.screen = 'btl';
     paint();
 }
+// Large lab rosters may take hundreds of engine steps. Yield to touch and paint
+// between batches, and stop if the stage is hidden or the battle changes.
+async function simulateLab(st){
+    const token=++U.token;
+    stopTimers();
+    U.busy=true; U.auto=false; U.sel=null; U.view=null;
+    closeModal(); closeStarDisplay(); closeMenu();
+    let steps=0;
+    try{
+        while(!st.over && steps<2000){
+            const until=performance.now()+12;
+            do{
+                const r=ctx.combatV7.stepAI();
+                if(!r?.ok)throw new Error(r?.reason||'AI 无法继续行动');
+                steps++;
+            }while(!st.over && steps<2000 && performance.now()<until);
+            drainEvents(st,true);
+            setText('#dockTip','推算至第 '+st.round+' 回合 · 可暂停');
+            if(st.over)break;
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            if(token!==U.token||stNow()!==st||U.paused||U.suspended||U.screen!=='btl')return;
+        }
+        if(!st.over)toast('已推算 2000 步，尚未分出胜负，可继续或收战');
+    }catch(e){toast('推算中断：'+e.message,'err')}
+    finally{
+        if(token===U.token){U.busy=false;if(stNow()===st)paint()}
+    }
+}
 function fastForward() {
     const st = stNow();
     if (!st || st.over || U.busy) return;
+    if(st.test && ctx.combatV7.stepAI){
+        if(U.paused){toast('请先继续战斗');return}
+        return simulateLab(st);
+    }
     toast('按当前状态直接推算');
     U.token += 1;
     U.busy = false;
