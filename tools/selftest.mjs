@@ -426,8 +426,13 @@ test('战斗桥接协议已独立：地图协议不得再含战斗段', () => {
     const json = JSON.parse(m[1]);
     assert.ok(Array.isArray(json.foes) && json.foes.length, '样例含 foes 数组');
     assert.ok(json.foes[0].name, '样例敌人有 name');
-    assert.ok(json.foes[0]['属性'] && json.foes[0]['资源'] && json.foes[0]['技能'] && json.foes[0]['装备'] && json.foes[0]['道具'],
-        '样例敌人带属性/资源/技能/装备/道具');
+    const foe = json.foes[0];
+    assert.ok(foe['属性'] && foe['技能'] && foe['装备'] && foe['道具'],
+        '样例敌人带属性/技能/装备/道具');
+    assert.ok(foe['种族'] && foe['性别'] && foe['职业'] && Array.isArray(foe['特征']),
+        '样例敌人带角色模型接口：种族/性别/职业/特征');
+    assert.ok(!foe['资源'] && !foe['appearance'],
+        'v1.4 样例不再写资源与 appearance（资源由插件按五维与等级推算）');
 });
 
 test('战斗协议跟着模块开关走：关掉就不再维持', () => {
@@ -1655,7 +1660,7 @@ test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物',
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页已移除，版本号只在 index.js 的 VERSION 与设置页页脚两处（上面两条已锁）。
-    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.3', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.4', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }
@@ -1757,7 +1762,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.3)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.4)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.3)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.4)`);

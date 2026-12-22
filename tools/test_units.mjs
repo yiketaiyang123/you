@@ -24,6 +24,7 @@ import {
 } from '../core/combat_link.js';
 import { readPartyUnits } from '../core/party.js';
 import { takePending, clearPending } from '../core/injector.js';
+import { appearanceOf } from '../src/appearance.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m, x) => {
@@ -323,6 +324,106 @@ group('[6] 待战遭遇把临时友方一起带过去');
     eq(p.allies[0].name, '凯', '名字对');
     clearPendingEncounter();
     clearPending(); try { takePending(); } catch (_) { /* noop */ }
+}
+
+/* ---------------------------------------------------------------- 8 */
+group('[7] 角色模型接口：appearanceOf 读取 种族/性别/职业/特征（桥接 v1.4）');
+{
+    // 顶层中文字段（v1.4 信号形状）
+    const human = appearanceOf({ 种族: '人类', 性别: '女', 职业: '剑士', 特征: ['银发', '重甲'] });
+    eq(human.type, 'human', '种族 人类 → human');
+    eq(human.race, '人类', 'race 保留原词');
+    eq(human.gender, '女', 'gender 读入');
+    eq(human.job, '剑士', 'job 读入');
+    eq(human.traits.join('|'), '银发|重甲', 'traits 数组读入');
+    eq(human.hair, 'c0d2eb', '特征数组参与发色启发式');
+
+    // 种族 → type 分类：人类/精灵/矮人/兽人 → human；魔兽/野兽 → wolf；亡灵/骷髅 → skeleton
+    eq(appearanceOf({ 种族: '人族' }).type, 'human', '人族 → human');
+    eq(appearanceOf({ 种族: '精灵' }).type, 'human', '精灵 → human');
+    eq(appearanceOf({ 种族: '矮人' }).type, 'human', '矮人 → human');
+    eq(appearanceOf({ 种族: '半精灵' }).type, 'human', '半精灵 → human');
+    eq(appearanceOf({ 种族: '人形' }).type, 'human', '人形 → human');
+    eq(appearanceOf({ race: 'human' }).type, 'human', '英文 race=human → human');
+    eq(appearanceOf({ species: 'human' }).type, 'human', '英文 species=human → human');
+    eq(appearanceOf({ 种族: '兽人' }).type, 'human', '兽人 → human（不被「兽」吞成 wolf）');
+    eq(appearanceOf({ 种族: '半兽人' }).type, 'human', '半兽人 → human');
+    eq(appearanceOf({ 外貌: '披着兽皮甲的兽人战士' }).type, 'human', '外貌文本里的兽人 → human');
+    eq(appearanceOf({ 种族: '魔兽' }).type, 'wolf', '魔兽 → wolf');
+    eq(appearanceOf({ 种族: '野兽' }).type, 'wolf', '野兽 → wolf');
+    eq(appearanceOf({ 种族: '狼' }).type, 'wolf', '狼 → wolf');
+    eq(appearanceOf({ 种族: '亡灵' }).type, 'skeleton', '亡灵 → skeleton');
+    eq(appearanceOf({ 种族: '骷髅' }).type, 'skeleton', '骷髅 → skeleton');
+    eq(appearanceOf({ species: 'skeleton' }).type, 'skeleton', '英文 species=skeleton → skeleton');
+
+    // 特征字符串拆分，且仍参与发色/服色/武器启发式
+    const split = appearanceOf({ 特征: '银发、重甲', 职业: '守卫' });
+    eq(split.traits.join('|'), '银发|重甲', '特征字符串按顿号拆成数组');
+    eq(split.hair, 'c0d2eb', '特征字符串仍参与发色启发式');
+    eq(split.job, '守卫', '职业与特征互不干扰');
+    const split2 = appearanceOf({ traits: '狼牙, 重甲/持盾 铁拳' });
+    eq(split2.traits.join('|'), '狼牙|重甲|持盾|铁拳', '特征字符串按逗号、斜杠、空白拆');
+    eq(appearanceOf({ 特征: '甲、乙、丙、丁、戊' }).traits.length, 4, '特征最多保留 4 个短词');
+    eq(appearanceOf({ 特征: ['银发', '', '  ', '银发', '重甲'] }).traits.join('|'), '银发|重甲', '特征去空去重');
+    const gear = appearanceOf({ 特征: ['银发', '红袍', '骨刀'] });
+    eq(gear.hair, 'c0d2eb', '特征数组 → 发色');
+    eq(gear.coat, 'd64545', '特征数组 → 服色');
+    eq(gear.weapon, 'sword', '特征数组 → 武器');
+
+    // appearance 对象里的同名字段
+    const nested = appearanceOf({ appearance: { race: '精灵', gender: '男', occupation: '游侠', traits: ['尖耳', '长弓'], type: 'wolf' } });
+    eq(nested.type, 'wolf', '旧 appearance.type 仍优先');
+    eq(nested.race, '精灵', 'appearance.race 可读');
+    eq(nested.gender, '男', 'appearance.gender 可读');
+    eq(nested.job, '游侠', 'appearance.occupation 可读');
+    eq(nested.traits.join('|'), '尖耳|长弓', 'appearance.traits 可读');
+    const nestedCn = appearanceOf({ appearance: { 种族: '人类', 性别: '女', 职业: '法师', 特征: '银发、蓝袍' } });
+    eq(nestedCn.type, 'human', 'appearance.种族 驱动 type');
+    eq(nestedCn.race, '人类', 'appearance.种族 可读');
+    eq(nestedCn.gender, '女', 'appearance.性别 可读');
+    eq(nestedCn.job, '法师', 'appearance.职业 可读');
+    eq(nestedCn.traits.join('|'), '银发|蓝袍', 'appearance.特征 可读');
+    eq(nestedCn.hair, 'c0d2eb', 'appearance.特征 参与发色启发式');
+    eq(nestedCn.coat, '5073bf', 'appearance.特征 参与服色启发式');
+
+    // 缺省空值
+    const none = appearanceOf({ name: '无名' });
+    eq(none.type, '', '无类型线索 → type 空');
+    eq(none.race, '', '缺 种族 → race 空');
+    eq(none.gender, '', '缺 性别 → gender 空');
+    eq(none.job, '', '缺 职业 → job 空');
+    eq(none.traits.length, 0, '缺 特征 → traits 空数组');
+    const blank = appearanceOf();
+    eq(blank.race, '', '无参 → race 空');
+    eq(blank.gender, '', '无参 → gender 空');
+    eq(blank.job, '', '无参 → job 空');
+    eq(blank.traits.length, 0, '无参 → traits 空数组');
+
+    // 旧结构化 appearance 行为不变（只多出空的新字段）
+    const oldStructured = appearanceOf({ appearance: { type: 'skeleton', hair: '#aabbcc', coat: '蓝', style: 'long', weapon: 'sword' } });
+    eq(JSON.stringify(oldStructured),
+        JSON.stringify({ type: 'skeleton', hair: 'aabbcc', coat: '5073bf', style: 'long', weapon: 'sword', race: '', gender: '', job: '', traits: [] }),
+        '旧结构化 appearance 输出不变');
+    const oldText = appearanceOf({ 外貌: '红色短发，蓝袍，手持长剑' });
+    eq(oldText.type, '', '旧外貌描述类型启发式不变');
+    eq(oldText.hair, 'd64545', '旧外貌描述 → 发色');
+    eq(oldText.coat, '5073bf', '旧外貌描述 → 服色');
+    eq(oldText.style, 'short', '旧外貌描述 → 发型');
+    eq(oldText.weapon, 'sword', '旧外貌描述 → 武器');
+    eq(oldText.race, '', '旧外貌描述不会捏造 race');
+    eq(oldText.traits.length, 0, '旧外貌描述不会捏造 traits');
+
+    // 描述性输入边界：URL / HTML 不进新字段，也不参与启发式
+    const dirty = appearanceOf({
+        种族: '<img src=x onerror=1>人类', 性别: '女<script>', 职业: 'https://evil.test/job.png',
+        特征: ['<b>银发</b>', 'https://evil.test/a.png', '重甲'],
+    });
+    eq(dirty.race, '人类', '种族剥掉 HTML 标签');
+    eq(dirty.gender, '女', '性别剥掉 script 标签');
+    eq(dirty.job, '', '职业里的 URL 不保留');
+    eq(dirty.traits.join('|'), '银发|重甲', '特征里的 HTML/URL 不保留');
+    ok(!/https?:|<|>/i.test(JSON.stringify([dirty.race, dirty.gender, dirty.job, dirty.traits])), '新字段不带 URL 或 HTML');
+    eq(appearanceOf({ 外貌: 'https://evil.test/skeleton.png <img src=x>' }).type, '', '外貌里的 URL/HTML 不参与类型启发式');
 }
 
 console.log(`\n===== ${pass} passed, ${fail} failed =====`);

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- **战斗桥接提示词 v1.4（精简，引用物品协议；2026-12-22 驾驶员敲定）**：桥接不再重复《物品技能生成协议》的品质槽位、数值区间与载体格式细则；AI 单位只带五维（属性）、防具基础数值（防具效果行）、物品（装备/道具）、技能基础与元素组合、种族/性别/职业/特征（对战角色模型接口）。`资源`（HP/MP/SP）不再由正文 AI 写，插件按五维 + 等级推算（示例 HP 1020 / MP 750 / SP 1125）；旧 `appearance` 结构化字段由 种族/性别/职业/特征 替代。`src/appearance.js` 的 `appearanceOf` 新增 `race/gender/job/traits` 并识别 人类/精灵/兽人（human）与 亡灵/骷髅（skeleton）等；`tools/selftest.mjs` 版本断言与 `tools/test_bridge_combat_prompt.mjs` 升到 v1.4。提示词 PROMPT 从 5902 字缩到 3132 字（约减 47%）。
 - **战斗桥接提示词 v1.3（五元素新协议）**：`prompts/source/bridge_combat.txt` 升级，敌人/临时友方的技能、装备、道具改按《物品技能生成协议·元素组合完整版》生成（元素行、品质槽位、效果行基础数值、动作基础词条等），保留停笔/数值归属/appearance 等原约束；`prompts/bridge_combat.js` 重建，selftest 版本断言同步。新增 `tools/test_bridge_combat_prompt.mjs` 并用示例跑通真实解析链。
 - **新协议输入适配补齐**：装备基础攻击/防御/HP/MP/SP/检定可从「效果」行 `［攻击：N］` 等读出并进入快照与战斗；原始中文键 `品质/关联属性` 标准化，修复绕过品质槽位与首元素校验的问题（披风/斗篷等形态归为防具）；临时友方保留装备（`equipment/equip`）与 MP/SP；饰品基础检定计入命中。相关回归增补在 test_battle_signal / test_element_combat_integration / test_element_protocol_parse / test_combat_v7_link。
 - **收战 MVU 回写修复（真实酒馆实测）**：`commitCombatPools` 之前把 `stat_data` 子树传给 `replaceCurrentMvuData`，在 MVU bundle / 酒馆助手变量适配器下会整包替换最新楼变量，导致 `stat_data` 层丢失、HP 当前值没写成 0。改为传完整变量对象（只改主角生命/法力/体力「当前」，不动「上限」），`tools/test_mvu_adapter.mjs` 增补回归守卫。
