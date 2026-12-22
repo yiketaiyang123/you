@@ -142,7 +142,7 @@ import {
     installBattleLog, loadBattleRecords, listBattleRecords, clearBattleRecords,
 } from './core/battle_log.js';
 
-const VERSION = '2.23.1';
+const VERSION = '2.24.0';
 
 let settings = { ...DEFAULT_SETTINGS };
 let stateCache = null;

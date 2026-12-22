@@ -1,3 +1,4 @@
+import {gearDetail} from './gear_detail.js';
 import {quickDefaults,quickOptions,quickHTML,randomParty} from './combat_lab_random.js';
 import {editLook} from './battle_looks.js';
 /**
@@ -462,13 +463,7 @@ function equipPreviewHtml(spec) {
     const r = EL.resolveEquipSpec(spec);
     if (!r.ok) return lineList(r.errors, 'cl-err');
     const card = r.card;
-    const lines = [
-        `${EL.EQUIP_SLOT_LABEL[card.slot]} · ${card.form} · ${card.quality} · 关联属性 ${card.attribute}`,
-        `基础：${card.baseText}`,
-        `元素：${card.elements}（${card.resolvedEffect.slotCount} 槽，等级和 ${card.resolvedEffect.levelSum}）`,
-        `元素效果：${card.resolvedEffect.effectChain.map(e => e.name).join(' / ') || '普通 1 元素无组合效果'}`,
-    ];
-    return lineList(lines, 'cl-eff');
+    return lineList([card.form+' · '+card.quality+' · '+card.attribute+' '+card.baseText], 'cl-eff')+gearDetail(card.resolvedEffect,esc,true);
 }
 
 function renderEquipBuilder(u) {
@@ -513,7 +508,7 @@ function renderEquipBuilder(u) {
       <div class="cl-row">${baseFields}</div>
       <div class="cl-row">
         <b style="font-size:11.5px">元素槽</b>
-        <span class="cl-dim">「${esc(quality)}」→ ${EL.slotsOfQuality(quality)} 槽；单元素等级 ≤ ${esc(EL.ROMAN[EL.levelCapOfQuality(quality) - 1])}；首元素须为 ${esc(EL.ATTR_ELEMENT[attrKey] || '火')}；装备不写消耗/目标/核心功能/威力，不生成领域/法则/权柄</span>
+        <span class="cl-dim">「${esc(quality)}」→ ${EL.gearSlots(slot,EL.slotsOfQuality(quality))} 槽；单元素等级 ≤ ${esc(EL.ROMAN[EL.levelCapOfQuality(quality) - 1])}；首元素须为 ${esc(EL.ATTR_ELEMENT[attrKey] || '火')}；装备不写消耗/目标/核心功能/威力，不生成领域/法则/权柄</span>
       </div>
       ${elementSlotsHtml('eq', spec.elements, quality, attrKey)}
       <div id="cl-eq-preview">${equipPreviewHtml(spec)}</div>
@@ -664,8 +659,7 @@ function renderEquipSection(u) {
           <button type="button" class="wx-btn sm" data-cl="equip-toggle" data-key="${esc(u.key)}" data-i="${i}">${equipped ? '卸下' : '装备'}</button>
           <button type="button" class="wx-btn sm" data-cl="equip-edit" data-key="${esc(u.key)}" data-i="${i}">编辑</button>
           <button type="button" class="wx-btn danger sm" data-cl="equip-del" data-key="${esc(u.key)}" data-i="${i}">移除</button>
-          ${card ? `<div class="cl-eff">${esc(card.resolvedEffect.effectChain.map(e => e.name).join(' / ') || '普通 1 元素无组合效果')}</div>`
-                : `<div class="cl-err">${esc(EL.resolveEquipSpec(spec).errors[0])}</div>`}
+          ${card ? gearDetail(card.resolvedEffect,esc,equipped) : `<div class="cl-err">${esc(EL.resolveEquipSpec(spec).errors[0])}</div>`}
         </div>`;
     }).join('') || '<div class="cl-dim">还没有生成的装备。</div>';
     const editor = (LAB.equipBuilder && LAB.equipBuilder.key === u.key) ? renderEquipBuilder(u) : '';
@@ -915,7 +909,8 @@ function saveEquip() {
     if (b.index >= 0 && u.equipLib[b.index]) {
         u.equipLib[b.index].spec = spec;
         u.equipLib[b.index].card = r.card;
-        if (u.equipSel[slot] === u.equipLib[b.index].id) u.equipSel[slot] = u.equipLib[b.index].id;
+        const id=u.equipLib[b.index].id;
+        for(const old of Object.keys(u.equipSel)) if(u.equipSel[old]===id){u.equipSel[old]=""; u.equipSel[slot]=id;}
         setMsg('ok', '装备「' + spec.name + '」已更新（' + r.card.baseText + '）');
     } else {
         LAB.uid += 1;
@@ -1388,13 +1383,14 @@ function changeEquipSpec(spec, f, el) {
     if (f === 'name') { spec.name = el.value; repaintBlock('cl-eq-preview', equipPreviewHtml(spec)); return; }
     if (f === 'slot') {
         spec.slot = el.value;
+        spec.elements = EL.resizeElements(spec.elements, spec.quality, spec.attribute).slice(0,EL.gearSlots(spec.slot,EL.slotsOfQuality(spec.quality)));
         spec.form = (EL.EQUIP_FORMS[spec.slot] || [''])[0];
         Object.assign(spec, EL.defaultEquipBase(spec.slot, spec.quality));
         paint(); return;
     }
     if (f === 'quality') {
         spec.quality = el.value;
-        spec.elements = EL.resizeElements(spec.elements, spec.quality, spec.attribute);
+        spec.elements = EL.resizeElements(spec.elements, spec.quality, spec.attribute).slice(0,EL.gearSlots(spec.slot,EL.slotsOfQuality(spec.quality)));
         Object.assign(spec, EL.defaultEquipBase(spec.slot, spec.quality));
         paint(); return;
     }

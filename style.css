@@ -3216,3 +3216,9 @@ button.woa-battlecard:disabled .woa-bc-go {
 
 /* 内容区滚动条：深色面板下别再用浅色滚动条 */
 .wx-panel .wx-scroll{scrollbar-color:#ffffff26 transparent}
+
+.wx-gear{margin:.45rem 0;padding:.5rem .65rem;border:1px solid var(--wx-line,#8885);border-radius:8px;line-height:1.65;font-size:12px;overflow-wrap:anywhere;white-space:normal}
+.wx-gear summary{cursor:pointer;font-weight:650}
+.wx-gear small{display:block;font-size:11px;color:var(--wx-sub,inherit)}
+.wx-gear-row{margin-top:.5rem;border-top:1px solid var(--wx-line,#8885);padding-top:.4rem}
+.wx-gear-row b{color:var(--wx-accent,inherit)}

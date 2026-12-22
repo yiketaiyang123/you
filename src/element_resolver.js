@@ -1,3 +1,4 @@
+import {buildGear,gearSlots,isGear} from './gear.js';
 /**
  * src/element_resolver.js — 元素文本 → ResolvedEffect
  * ============================================================================
@@ -255,14 +256,24 @@ function friendlyMode(mode) {
  */
 export function resolveElements(options = {}) {
     const opts = (typeof options === 'string' || Array.isArray(options)) ? { elements: options } : (options || {});
-    const elements = parseElements(opts.elements);
+    let elements = parseElements(opts.elements);
+    const slot=normalizeCarrier(opts.carrier || opts.cardKind || opts.kind);
+    const rarity = opts.rarity || opts.quality || '';
+    // 旧卡按满槽写防具。只在载入旧卡时裁去资源占用的末位，不改原始字段。
+    const legacy=opts.readExisting&&slot==='armor'&&elements.length>1&&elements.length===RARITY_SLOTS[rarity];
+    if(legacy){
+        if(elements.some(e=>e.level>RARITY_SLOTS[rarity]))throw new Error('元素等级超过品质上限');
+        elements=elements.slice(0,-1);
+    }
     const slotCount = elements.length;
     if (slotCount < 1 || slotCount > 6) throw new Error('元素数量必须为 1–6');
 
     // 1) 品质槽位：元素数量必须等于品质等级（协议硬规则）
-    const rarity = opts.rarity || opts.quality || '';
-    if (rarity && RARITY_SLOTS[rarity] != null && slotCount !== RARITY_SLOTS[rarity]) {
-        throw new Error(`元素槽位数量（${slotCount}）必须等于「${rarity}」品质槽位（${RARITY_SLOTS[rarity]}）`);
+
+    const expected=gearSlots(slot,RARITY_SLOTS[rarity]);
+    if(slot==="armor" && slotCount>5)throw new Error("防具最多 5 个元素");
+    if (rarity && RARITY_SLOTS[rarity] != null && slotCount !== expected) {
+        throw new Error(`元素槽位数量（${slotCount}）必须等于「${rarity}」品质槽位（${expected}）`);
     }
 
     if (RARITY_SLOTS[rarity] && elements.some(e=>e.level>RARITY_SLOTS[rarity]))
@@ -298,7 +309,7 @@ export function resolveElements(options = {}) {
     const allLevel = lv => elements.every(e => e.level === lv);
     let rank = null;
     if (pure && slotCount === 4 && allLevel(4) && rankActive) rank = '领域';
-    if (pure && slotCount >= 5) {
+    if (!isGear(carrier) && pure && slotCount >= 5) {
         const r = rankOf(elements, opts.promotion ?? opts.rank ?? false);
         if (r && r.error) throw new Error(r.error);
         if (r) {
@@ -314,8 +325,9 @@ export function resolveElements(options = {}) {
     if (rank) friendlyTarget = ['治疗', '增益'].includes(coreFunction) || (coreFunction === '功能' && friendlyMode(targetMode));
 
     // 5) 逐档生成前缀效果链
-    const chain = [];
-    for (let tierIndex = 2; tierIndex <= slotCount; tierIndex++) {
+    const gear=isGear(carrier)?buildGear(elements,carrier):null;
+    const chain=gear?.chain||[];
+    if(!gear) for (let tierIndex = 2; tierIndex <= slotCount; tierIndex++) {
         const prefix = elements.slice(0, tierIndex);
         const canonical = canonicalKey(prefix);
         const combo = COMBINATIONS[canonical];
@@ -347,7 +359,7 @@ export function resolveElements(options = {}) {
         law: opts.lawChoice ?? opts.lawOption,
         authority: opts.authorityChoice ?? opts.authorityOption,
     };
-    const domain = (pure && (slotCount === 4 || slotCount >= 5))
+    const domain = (gear&&pure&&slotCount>=4)?{eligible:false,reason:'装备不能生成位格'}:( !gear && pure && (slotCount === 4 || slotCount >= 5))
         ? buildDomainInfo({ elements, rank: domainRank, numbers: last ? last.numbers : baseNumbers, choices, carrier })
         : null;
 
@@ -363,7 +375,8 @@ export function resolveElements(options = {}) {
         levelSum: totalLevelSum,
         style: last ? last.style : elementStyle,
         coreFunction,
-        summary: chain.length
+        ...(gear?{gear:{version:4,legacy:!!legacy,balls:gear.balls,checks:gear.checks,ballText:gear.ballText}}:{}),
+        summary: gear?[gear.ballText,...chain.map(e=>e.tier+" · "+e.style+"｜"+e.name+"　"+e.summary)].filter(Boolean).join("\n")||"无组合词条":chain.length
             ? chain.map(e => `${e.tier} ${e.name}：${e.summary}`).join('；')
             : '单元素只提供基础效果，不生成组合效果。',
         numbers: baseNumbers,
@@ -387,7 +400,7 @@ export function resolveElements(options = {}) {
 
 /** Upgrade persisted compiled data without reusing stale prose or ops. */
 export function refreshResolvedEffect(effect){
-    if(!effect||effect.valid===false||effect.rulesVersion===ELEMENT_RULE_VERSION)return effect;
+    if(!effect||effect.valid===false||(effect.rulesVersion===ELEMENT_RULE_VERSION&&(!isGear(effect.carrier)||effect.gear?.version===4)))return effect;
     if(!Array.isArray(effect.elements)||!effect.elements.length)return effect;
     const choice=effect.domain?.choice||{};
     return resolveOrError({

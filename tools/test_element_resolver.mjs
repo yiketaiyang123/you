@@ -222,7 +222,8 @@ const attrOf = key => ELEMENT_TO_ATTRIBUTE[key[0]];
     for (const carrier of ['weapon', 'armor', 'accessory', 'passive']) {
         const r = resolveElements({ elements: 'Ⅱ火 Ⅱ风', coreFunction: '伤害', carrier });
         eq(r.effectChain.every(e => e.numbers.directDamage === 0), true, carrier);
-        ok(r.effectChain[0].ops.length > 0, carrier);
+        if(carrier==='passive')ok(r.effectChain[0].ops.length > 0, carrier);
+        else eq(r.gear.checks,{str:1,agi:1});
         ok(r.effectChain[0].ops.every(o => o.when && o.when !== 'now'), `${carrier} 只能走常驻/触发`);
     }
     throws(() => resolveElements({ elements: 'Ⅱ火 Ⅱ火', carrier: 'material' }), /材料不进入战斗/);
@@ -262,7 +263,8 @@ const attrOf = key => ELEMENT_TO_ATTRIBUTE[key[0]];
         for (const carrier of ['passive', 'weapon', 'armor', 'accessory']) {
             ok(Array.isArray(v[carrier]) && v[carrier].length > 0, `${pair}.${carrier}`);
             const r = resolveElements({ elements: elementsOf(pair, 3), attribute: attrOf(pair), carrier });
-            ok(r.effectChain[0].ops.length > 0, `${pair} ${carrier} 没有生成操作`);
+            if(carrier==='passive')ok(r.effectChain[0].ops.length>0);
+            else eq(r.effectChain[0].motif,pair);
             ok(r.effectChain[0].ops.every(o => o.when && o.when !== 'now'), `${pair} ${carrier}`);
         }
     }

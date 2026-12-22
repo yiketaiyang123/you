@@ -16,7 +16,7 @@ export const RESOLVED_EFFECT_FIELDS = Object.freeze([
     'visualId', 'visualDescription', 'effectChain', 'carrier', 'valid',
 ]);
 
-export const ELEMENT_RULE_VERSION = 2;
+export const ELEMENT_RULE_VERSION = 3;
 const MOD_LABELS={hit:'命中',eva:'闪避',init:'先攻',resist:'抵抗',str:'力量',agi:'敏捷',con:'体质',int:'智力',spi:'精神',dmgIn:'承伤',dmgOut:'伤害'};
 const ATTR_LABELS={str:'力量',agi:'敏捷',con:'体质',int:'智力',spi:'精神'};
 const TARGET={self:'自身',target:'目标'};
@@ -38,7 +38,7 @@ export function describeElementOp(op,{includeTarget=true}={}){
             case 'shield': bits.push('吸收 '+n+' 点伤害');break;
             case 'heal': bits.push('回复 '+n+' 点生命');break;
             case 'healOverTime': bits.push('每回合回复 '+n+' 点生命');break;
-            case 'resource': bits.push('回复 '+n+' 点'+(op.resource==='mp'?' MP':op.resource==='sp'?' SP':'资源（有SP上限时优先SP，否则MP）')+'，最多为资源上限20%');break;
+            case 'resource': if(op.drain){bits.push('从敌方汲取最多 '+n+' 点资源，优先 SP，最多为自身资源上限20%');break;} bits.push('回复 '+n+' 点'+(op.resource==='mp'?' MP':op.resource==='sp'?' SP':'资源（有SP上限时优先SP，否则MP）')+'，最多为资源上限20%');break;
             case 'charge': bits.push('下次攻击追加 '+n+' 点伤害预算');break;
             default: bits.push(String(n));
         }

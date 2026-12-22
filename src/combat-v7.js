@@ -1,3 +1,4 @@
+import {compileGear,gearEngine} from './gear_combat.js';
 /**
  * src/combat-v7.js — 新战斗引擎（v7）
  * ============================================================================
@@ -194,7 +195,7 @@ function useAffix(st, f, card, targets) {
         const s={id:'action-'+name,sign:'pos',lv,name,turns:2};
         let healed=0;
         if(name==='治疗'){
-            healed=applyHp(st, t,Math.round(t.hp.max*value/100*(1-healReduceOf(st, t))));
+            healed=activeHeal(st,f,t,card,t.hp.max*value/100*(1-healReduceOf(st,t)));
             statHeal(st,t,healed);
         }else{
             if(name==='援护') Object.assign(s,{id:'cover-from:'+f.id,coverFrom:f.id,coverPct:value});
@@ -409,7 +410,7 @@ export function resolveSpecToEffect(c, owner, elements, carrierOverride) {
         return resolveElements({
             elements,
             attribute,
-            rarity: q,
+            rarity: q, readExisting:true,
             coreFunction,
             carrier,
             targetMode,
@@ -432,7 +433,12 @@ function attachResolvedSpec(spec, owner, carrierOverride) {
     if (!spec || typeof spec !== 'object') return spec;
     const s = normalizeElementSpec(spec);
     if(exceedsQuality(s))return {...s,resolvedEffect:resolvedError('元素等级超过品质上限')};
-    if (s.resolvedEffect) return {...s,resolvedEffect:refreshResolvedEffect(s.resolvedEffect)};
+    if (s.resolvedEffect) {
+        const cached=s.resolvedEffect;
+        if(carrierOverride==='armor'&&!cached.gear&&cached.elements?.length)
+            return {...s,resolvedEffect:resolveSpecToEffect(s,owner,cached.elements,carrierOverride)};
+        return {...s,resolvedEffect:refreshResolvedEffect(cached)};
+    }
     const info = cardElementInfo(s);
     if (!info.has) return s;
     const eff = info.elements
@@ -730,7 +736,7 @@ function normalizeCard(input, owner) {
         targetCount: targetCount(targetMode),
         range,
         attr: c.attr || (c.mainAttr) || elementAttrKey || null,
-        dmgType: c.dmgType || null,
+        dmgType: c.dmgType || String(c.effectText||c.效果||'').match(/灼热|锐风|磐岩|冰冷|幽冥/)?.[0] || null,
         lex: normalizeLex(c.lex).map(x => ({ ...x, entry: LEXICON_BY_ID.get(x.id) })).filter(x => x.entry),
         ownerId: owner ? owner.id : '',
         resolvedEffect,
@@ -1002,7 +1008,8 @@ function tickStatus(st, unit) {
             dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
         }
         if (s.dotFlat > 0) {
-            const dmg=Math.max(1,Math.round(num(s.dotFlat)));
+            const dmg=Math.max(1,Math.round(num(s.dotFlat)+num(s.gearTick)));
+            delete s.gearTick;
             const real=-applyHp(st,unit,-dmg);
             dotLoss+=real;
             const actor=findFighter(st,s.sourceId);
@@ -1178,6 +1185,7 @@ export function compileElementPassives(f) {
     if (!f) return f;
     f.elementTriggers = { onHit: [], onAttacked: [] };
     f.elementEffects = [];
+    compileGear(f);
     const sources = [];
     (f.passiveSkills || []).forEach(s => {
         if (s && s.resolvedEffect && s.resolvedEffect.valid !== false) {
@@ -1255,6 +1263,7 @@ function dealElementDamage(st, actor, target, amount, meta = {}) {
     if (!st || !target || !target.alive || !(num(amount) > 0)) return 0;
     const base = realms.mitigate(st,target,Math.max(1,Math.round(num(amount))));
     const absorbed = absorbShield(target, base, 0);
+    if(absorbed&&actor&&!target.shield&&meta.source!=='gear')gear.trigger(st,target,actor,'break',meta);
     if(absorbed)realms.broken(st,target,actor,absorbed);
     const real = applyHp(st, target, -(base - absorbed));
     const dealt = Math.max(0, -real);
@@ -1267,6 +1276,8 @@ function dealElementDamage(st, actor, target, amount, meta = {}) {
         name: label, tier: meta.tier || '', tierIndex: meta.tierIndex || 0, style: meta.style || '',element:meta.element||'',
         value: -dealt, absorbed, source: meta.source || '', fromId:meta.fromId,hop:meta.hop,
     });
+    if(meta.gearSegment&&actor&&target.alive)gear.trigger(st,actor,target,meta.gearSegment,{card:meta.card,amount:dealt+absorbed,
+        chill:meta.entry?.ops.find(o=>o.chill)});
     return dealt;
 }
 
@@ -1275,14 +1286,14 @@ function elementContest(st, actor, target, op, meta = {}) {
     const resistKey = attrKey(op.resistAttr || 'con');
     const bonus = num(meta.contestBonus, 0) - (op.id==='elem-stagger'&&realms.active(st,target,'土').some(a=>realms.has(a,'不动'))?4:0);
     const salt = ['element', meta.effectId || '', meta.opId || op.id || op.name || '', actor.id, target.id, st.round, st.beat].join(':');
-    const mine = rngFor(st, 'element-contest:' + salt).d20() + finalAttr(actor, casterKey) + bonus;
-    const theirs = rngFor(st, 'element-resist:' + salt).d20() + finalAttr(target, resistKey) + num(statMods(target).resist);
+    const mine = rngFor(st, 'element-contest:' + salt).d20() + finalAttr(actor, casterKey) + (actor.gear?.checks[casterKey]||0) + bonus;
+    const theirs = rngFor(st, 'element-resist:' + salt).d20() + finalAttr(target, resistKey) + (target.gear?.checks[resistKey]||0) + num(statMods(target).resist);
     const pass = mine >= theirs;
     pushLine(st, `${actor.name}对${target.name}的【${op.name || '元素控制'}】属性对抗：${mine} 对 ${theirs}［${pass ? '成功' : '被抵抗'}］`);
     pushEvent(st, {
         kind: 'element-contest', actorId: actor.id, actor: actor.name, targetId: target.id, target: target.name,
         skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '',
-        pass, mine, theirs, bonus, d20: mine - finalAttr(actor, casterKey) - bonus, d20Target: theirs - finalAttr(target, resistKey) - num(statMods(target).resist),
+        pass, mine, theirs, bonus, d20: mine - finalAttr(actor, casterKey) - (actor.gear?.checks[casterKey]||0) - bonus, d20Target: theirs - finalAttr(target, resistKey) - (target.gear?.checks[resistKey]||0) - num(statMods(target).resist),
     });
     return { pass, mine, theirs };
 }
@@ -1371,20 +1382,33 @@ function createElementZone(st, actor, op, meta = {}) {
     return zone;
 }
 
+const gear=gearEngine({sideOf,addStatus,applyShield,applyHp,statHeal,dealElementDamage,healReduceOf,pushLine,pushEvent,
+    cleanse(st,a,v){
+        const before=v.status.length;
+        applyElementOp(st,a,v,{op:'cleanse',count:1},{gear:true});
+        return before>v.status.length;
+    }});
+
 function applyElementOp(st, actor, target, op, meta = {}) {
     if (!op) return;
     if (op.when && op.when !== 'now') return;
     if (!actor) return;
     const to = op.to || 'target';
     const victim = to === 'self' ? actor : target;
+    const proc=(event,data={})=>meta.card&&!meta.gear?gear.trigger(st,actor,victim,event,{op,card:meta.card,...data}):0;
+    const id=op.id?.replace(/^elem-/,'');
     switch (op.op) {
         case 'dot':
         case 'status':
         case 'debuff':
-        case 'mark':
+        case 'mark': {
             if (!victim || !victim.alive) return;
+            const old=victim.status.some(s=>s.id===op.id);
+            if(id==='armorpen')op={...op,armorPenPct:Math.min(24,op.armorPenPct+proc('armorpen'))};
             applyElementStatusFromOp(st, actor, victim, op, meta);
+            if(id!=='armorpen')proc(id,{old});
             return;
+        }
         case 'buff': {
             if (!victim || !victim.alive) return;
             const stt = {
@@ -1404,26 +1428,31 @@ function applyElementOp(st, actor, target, op, meta = {}) {
         }
         case 'control': {
             if (!victim || !victim.alive) return;
-            const c = elementContest(st, actor, victim, op, { ...meta, opId: op.id, opName: op.name });
+            const c = elementContest(st, actor, victim, op, { ...meta, opId: op.id, opName: op.name,
+                contestBonus:num(meta.contestBonus)+(id==='freeze'?proc('freezeBonus'):0) });
             if (!c.pass) {
+                if(id==='freeze')proc('freezeFail');
                 pushLine(st, `${victim.name}抵抗了【${op.name || '元素控制'}】`);
                 return;
             }
             applyElementStatusFromOp(st, actor, victim, { ...op, sign: 'neg' }, meta);
+            proc('control',{id});
             return;
         }
         case 'shield': {
             if (!victim) return;
-            const amt = applyShield(victim, op.amount, op.turns || 2, { name: op.name || '元素护盾', auraId: meta.domainAuraId });
+            const old=victim.shield;
+            const amt = applyShield(victim, op.amount*(1+proc('shieldBonus')/100), op.turns || 2, { name: op.name || '元素护盾', auraId: meta.domainAuraId });
+            proc('shield',{old,amount:amt});
             pushLine(st, `${victim.name}获得【${op.name || '元素护盾'}】${amt} 点护盾`);
             pushEvent(st, { kind: 'element-shield', actorId: actor.id, targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '元素护盾', value: amt, turns: op.turns || 2 });
             return;
         }
         case 'heal': {
             if (!victim) return;
-            const raw = Math.round(num(op.amount) * (1 - healReduceOf(st, victim)));
+            const raw = num(op.amount)*(1-healReduceOf(st,victim));
             const cap = Math.round(victim.hp.max * clamp(num(op.capPct, 100), 0, 100) / 100);
-            const real = Math.max(0, applyHp(st, victim, Math.min(raw, cap)));
+            const real=activeHeal(st,actor,victim,meta.card,raw,cap);
             statHeal(st, victim, real);
             pushLine(st, `${victim.name}受到【${op.name || '元素治疗'}】回复 ${real} 点生命`);
             pushEvent(st, { kind: 'element-heal', actorId: actor.id, targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '', name: op.name || '元素治疗', value: real });
@@ -1448,6 +1477,7 @@ function applyElementOp(st, actor, target, op, meta = {}) {
             const ids = new Set(removed);
             victim.status = victim.status.filter(s => !ids.has(s));
             if (removed.length) {
+                proc('cleanse');
                 pushLine(st, `${victim.name}净化了${removed.map(s => `【${s.name}】`).join('')}`);
                 pushEvent(st, { kind: 'element-cleanse', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', value: removed.length,removedStatusIds:removed.map(s=>s.id) });
             }
@@ -1455,6 +1485,18 @@ function applyElementOp(st, actor, target, op, meta = {}) {
         }
         case 'resource': {
             if (!victim) return;
+            if(op.drain){
+                const enemy=target&&target.side!==actor.side?target:gear.foes(st,actor)[0];
+                if(!enemy?.alive)return;
+                const pool=enemy.sp.max&&actor.sp.max?'sp':'mp';
+                const amount=Math.min(enemy[pool].cur,op.amount,Math.floor(actor[pool].max*.2));
+                enemy[pool].cur-=amount;
+                actor[pool].cur=Math.min(actor[pool].max,actor[pool].cur+amount);
+                pushLine(st,actor.name+'从'+enemy.name+'汲取 '+amount+' '+pool.toUpperCase());
+                pushEvent(st,{kind:'element-resource',actorId:actor.id,targetId:enemy.id,effectId:meta.effectId||'',pool,value:-amount,name:op.name});
+                if(meta.card)gear.trigger(st,actor,enemy,'drain',{card:meta.card,pool,amount});
+                return;
+            }
             let pool = op.resource === 'mp' || op.resource === 'sp' ? op.resource : (victim.sp.max > 0 ? 'sp' : 'mp');
             if (!victim[pool] || !(victim[pool].max > 0)) return;
             const cap = Math.floor(victim[pool].max * 0.20);
@@ -1479,13 +1521,16 @@ function applyElementOp(st, actor, target, op, meta = {}) {
         }
         case 'damage': {
             if (!victim) return;
-            dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || meta.name, source: 'op',element:op.element });
+            const follow=id==='followup'&&meta.card;
+            dealElementDamage(st, actor, victim, op.amount*(1+(follow?proc('followBonus'):0)/100), { ...meta,
+                gearSegment:follow?'follow':null,name: op.name || meta.name, source: 'op',element:op.element });
             return;
         }
         case 'execute': {
             if (!victim || !victim.alive || !(victim.hp.max > 0)) return;
-            if ((victim.hp.cur / victim.hp.max) * 100 >= num(op.thresholdPct, 30)) return;
-            dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || '斩杀', source: 'execute' });
+            if ((victim.hp.cur / victim.hp.max) * 100 >= num(op.thresholdPct, 30)+proc('threshold')) return;
+            dealElementDamage(st, actor, victim, op.amount*(1+proc('executeBonus')/100), { ...meta, name: op.name || '斩杀', source: 'execute' });
+            proc('execute');
             return;
         }
         case 'bounce': {
@@ -1496,8 +1541,9 @@ function applyElementOp(st, actor, target, op, meta = {}) {
             for(let hop=1;at>=0&&hop<=Math.min(2,op.maxTargets??2);hop++){
                 const prev=order[at], next=order[at+=direction];
                 if(!next?.alive)break;
-                dealElementDamage(st,actor,next,Math.max(1,Math.round(op.amount*(op.decay??.8)**(hop-1))),
-                    {...meta,name:'弹射',source:'bounce',fromId:prev.id,hop});
+                const extra=meta.card?gear.trigger(st,actor,next,'bounceBonus',meta):0;
+                dealElementDamage(st,actor,next,Math.max(1,Math.round(op.amount*(op.decay??.8)**(hop-1)*(1+extra/100))),
+                    {...meta,gearSegment:meta.card?'bounce':null,name:'弹射',source:'bounce',fromId:prev.id,hop});
             }
             return;
         }
@@ -1922,7 +1968,7 @@ function damageBase(actor, target, card, grade, targetCount) {
     base *= (1 - clamp(statMods(target).dmgIn, 0, 95) / 100);
     base += lexSum(actor, 'flat_dmg') + cardLexSum(card, 'flat_dmg');
     // ⑤ 破甲 → 护甲减免（防御 / (防御 + 2000)，协议没有上限夹）
-    const pen = clamp(lexSum(actor, 'armor_pen') + cardLexSum(card, 'armor_pen') + statusArmorPenPct(target), 0, 100);
+    const pen = clamp(lexSum(actor, 'armor_pen') + cardLexSum(card, 'armor_pen') + Math.min(24,statusArmorPenPct(target)), 0, 100);
     const def = Math.max(0, target.def * (1 - pen / 100));
     const armorRate = armorReduceRate(def);
     base *= (1 - armorRate);
@@ -2027,23 +2073,38 @@ function applyStatusFromCard(st, actor, target, ref, turns) {
     }
     return s;
 }
+function activeHeal(st,a,v,card,amount,cap=Infinity){
+    const active=card&&!card.item&&amount>0&&v.alive;
+    const bonus=active?gear.trigger(st,a,v,'healBonus',{card}):0;
+    const limit=active&&Object.keys(a.gear?.traits||{}).length?Math.min(cap,Math.round(v.hp.max*.4)):cap;
+    const actual=Math.min(limit,Math.round(amount*(1+bonus/100)));
+    const real=Math.max(0,applyHp(st,v,actual));
+    if(active)gear.trigger(st,a,v,'heal',{card,overflow:actual-real});
+    return real;
+}
+function activeShield(st,a,v,card,amount){
+    const old=v.shield;
+    const bonus=gear.trigger(st,a,v,'shieldBonus',{card});
+    const amt=applyShield(v,amount*(1+bonus/100));
+    gear.trigger(st,a,v,'shield',{card,old,amount:amt});
+    return amt;
+}
 function applyDirectEffect(st, actor, target, card, targets, includeSelf = false) {
     let healed = 0, shielded = 0;
     const healMul = 1 - healReduceOf(st, target);
     if (card.item && card.kind==='heal' && card.mp>0) target.mp.cur = Math.min(target.mp.max, target.mp.cur + Number(card.mp));
     if (card.heal > 0) {
-        const amount = Math.round(card.heal * healMul);
-        const real = applyHp(st, target, amount);
+        const real=activeHeal(st,actor,target,card,card.heal*healMul);
         healed += Math.max(0, real);
     }
-    if (card.shield > 0) shielded += applyShield(target, Math.round(card.shield));
+    if (card.shield > 0) shielded += activeShield(st,actor,target,card,card.shield);
     card.lex.forEach(ref => {        if (!ref.entry) return;
         if (ref.target === '自身' && !includeSelf) return;
         if (ref.entry.hook === 'heal') {
             const v = Math.round(target.hp.max * statusValue(ref.entry, ref.lv) / 100 * healMul);
-            healed += Math.max(0, applyHp(st, target, v));
+            healed += activeHeal(st,actor,target,card,v);
         } else if (ref.entry.hook === 'shield') {
-            shielded += applyShield(target, target.hp.max * statusValue(ref.entry, ref.lv) / 100);
+            shielded += activeShield(st,actor,target,card,target.hp.max*statusValue(ref.entry,ref.lv)/100);
         } else if (ref.entry.hook === 'cover' && card.targetMode === 'ally' && target !== actor) {
             // 定向援护绑定施法者，不能让受援者反过来替其他人承伤。
             const s = statusFromEntry(ref.entry, ref.lv, ref.turns || 2);
@@ -2086,6 +2147,7 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
     if(!sure&&evaded)hv.grade={rate:0,word:'失手'};
     if (!sure && hv.grade.rate <= 0) {
         statSwing(st, actor, false);
+        gear.trigger(st,target,actor,'dodge',{card});
         pushLine(st, `${actor.name}对${target.name}使用${card.name}［d20 ${hv.d20} + 命中 ${hv.atkHit} − 闪避 ${hv.defEva} = ${hv.total}，失手］`);
         pushEvent(st, {
             kind: 'miss', actorId: actor.id, actor: actor.name, targetId: target.id, target: target.name,
@@ -2107,6 +2169,14 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
     for (let h = 0; h < card.hits; h++) {
         const d = damageBase(actor, target, card, hv.grade, targetCount);
         let base = d.base;
+        if(!card.item && !card.absoluteDamage){
+            base *= (1+(actor.gear?.attack[card.dmgType]||0)/100)*Math.max(0,1-(target.gear?.defense[card.dmgType]||0)/100);
+            if(card.gearFire&&target.status.some(s=>s.sign==='neg')){
+                base*=1+card.gearFire.value/100;
+                gear.log(st,actor,card.gearFire,target);
+                delete card.gearFire;
+            }
+        }
         base*=1+num(elementOpts.preAttack)/100;
         const parry=target.status.find(s=>s.parry);
         if(parry){
@@ -2151,7 +2221,9 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
         }
         const ignore = lexSum(actor, 'ignore_shield') + cardLexSum(card, 'ignore_shield');
         base=realms.mitigate(st,target,base);
+        const hadShield=target.shield;
         const absorbed = absorbShield(target, base, ignore);
+        if(absorbed&&!target.shield)gear.trigger(st,target,actor,'break',{card});
         if(absorbed)realms.broken(st,target,actor,absorbed);
         let real = applyHp(st, target, -(base - absorbed));
         totalDealt += Math.max(0, -real);
@@ -2170,13 +2242,15 @@ function attackOne(st, actor, target, card, targetCount, elementOpts = {}) {
         // 反震
         const thornsPct = lexSum(target, 'thorns') + statusThornsPct(target);
         if (thornsPct > 0) {
-            const back = Math.max(1, Math.round(base * thornsPct / 100));
+            const bonus=gear.trigger(st,target,actor,'thorns',{shield:hadShield,card});
+            const back = Math.max(1, Math.round(base * thornsPct / 100*(1+bonus/100)));
             applyHp(st, actor, -back);
             statDamage(st, target, actor, back);
             pushLine(st, `${target.name}［反震］${actor.name}受到−${back}点`);
             pushEvent(st, { kind: 'thorns', actorId: target.id, actor: target.name, targetId: actor.id, target: actor.name, skill: '反震', value: -back });
         }
     }
+    if(target.alive)gear.trigger(st,actor,target,'hit',{card,amount:Math.max(0,last.base-last.trueDmg)});
     // 元素组合效果链：与基础倍率共用这一次命中结果；控制类在链内另做属性对抗。
     if (target.alive) {
         const eff = card.resolvedEffect;
@@ -2355,6 +2429,7 @@ export function playCard(st, actor, cardInput, targetIds) {
     }
 
     const actionStart=st.events.length;
+    gear.start(st,f,card,targets);
     useAffix(st,f,card,targets);
     if (card.kind === 'defend') {
         f.guard = 1;

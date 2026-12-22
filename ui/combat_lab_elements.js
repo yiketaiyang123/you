@@ -1,3 +1,5 @@
+import {gearSlots} from '../src/gear.js';
+export {gearSlots};
 /**
  * ui/combat_lab_elements.js — 战斗测试台的「元素组合」纯逻辑
  * ============================================================================
@@ -527,7 +529,7 @@ export function resolveEquipSpec(spec = {}) {
         elements: elementTextOf(elements),
         base,
         baseText,
-        desc: baseText,
+        desc: baseText+'\n'+effect.summary,
         resolvedEffect: effect,
         hasElementData: true,
     };
@@ -768,8 +770,8 @@ function buildEquipSample(seed, overrides = {}) {
     const attrKey = parseAttrKey(overrides.attribute) || pick(rand, ['str', 'agi', 'con', 'int', 'spi']);
     const qi = qualityIndex(quality);
     const form = EQUIP_FORMS[slot][Math.floor(rand() * EQUIP_FORMS[slot].length)];
-    const elements = sampleElements(rand, quality, attrKey);
-    const name = text(overrides.name) || (pick(rand, NAME_A) + pick(rand, NAME_B) + form.slice(0, 1));
+    const elements = sampleElements(rand, quality, attrKey).slice(0,gearSlots(slot,qi+1));
+    const name = text(overrides.name) || (pick(rand,['白鸦骑士的','雾港的','圣堂守卫的','黑蔷薇的','暮钟修院的']) + form);
     const spec = {
         family: 'element', template: 'equip', name, slot, form, quality, attribute: attrKey, elements,
     };

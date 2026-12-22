@@ -168,26 +168,22 @@ function cardOf(st, actor, name) {
     const h = st.allies[0];
     const statics = h.status.filter(s => s.permanent);
     ok(statics.some(s => s.mods && s.mods.hit === 1), '武器/被动编译出常驻命中');
-    ok(statics.some(s => s.mods && s.mods.eva === 1), '饰品编译出常驻闪避');
-    ok(statics.some(s => s.mods && s.mods.init === 1), '饰品编译出常驻先攻');
-    ok(statics.some(s => s.thornsPct > 0), '防具编译出常驻反震');
-    eq(Combat.statMods(h).hit >= 2, true);
-    const onHitSources = h.elementTriggers.onHit.map(t => t.sourceName);
-    ok(onHitSources.includes('烈风刃') && onHitSources.includes('灼心'));
-    const onAttackedSources = h.elementTriggers.onAttacked.map(t => t.sourceName);
-    ok(onAttackedSources.includes('岩甲'));
+    eq(h.gear.checks,{str:1,agi:2,con:1});
+    eq(h.gear.defense.磐岩,2);
+    eq(h.gear.attack.灼热,2);
+    eq(h.elementTriggers.onHit.map(t=>t.sourceName),['灼心']);
+    eq(h.elementTriggers.onAttacked.length,0);
     eq(playCard(st, h, cardOf(st, h, '烈斩'), ['e1']).ok, true);
     const e1 = findFighter(st, 'e1');
     ok(e1.status.some(s => s.id === 'elem-burn'), '武器/被动的命中触发应挂上灼烧');
     ok(st.events.some(e => e.kind === 'element-trigger' && e.when === 'onHit'));
-    // 敌方反击：触发防具的受击护盾
+    // 防具只按对应类型减伤
     skipTurn(st);
     eq(st.activeId, 'e1');
     const enemy = st.enemies[0];
     enemy.skills = [{ name: '爪击', kind: 'atk', power: 50, pct: 1, target: '单体敌方', quality: '普通', tags: ['力量', '单体敌方', '核心功能：伤害'] }];
     playCard(st, enemy, cardOf(st, enemy, '爪击'), ['hero']);
-    ok(st.events.some(e => e.kind === 'element-trigger' && e.when === 'onAttacked'), '受击应触发防具效果');
-    ok(h.shield > 0, '受击触发护盾');
+    eq(h.shield,0,'二元素不再额外触发受击盾');
 }
 
 /* ---------- [7] 消耗品：一次性动作卡，不得产生直接攻击伤害 ---------- */

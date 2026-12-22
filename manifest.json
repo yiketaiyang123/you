@@ -1,8 +1,8 @@
 {
   "display_name": "世界优化助手 · World Optimizer Assistant",
   "author": "World Optimizer Assistant contributors",
-  "version": "2.23.1",
-  "description": "v2.23.1：修复桥接协议注入后看不到、时而有时而无（世界书面板旧快照覆盖）；战斗功能开关与协议注入开关合并为同一个开关。",
+  "version": "2.24.0",
+  "description": "v2.24.0：装备器技 v4、技能接续、角色与战斗测试装备详情。",
   "homePage": "https://github.com/yiketaiyang123/you",
   "js": "index.js",
   "css": "style.css",

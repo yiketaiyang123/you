@@ -1,3 +1,4 @@
+import {previewGear} from '../src/gear_combat.js';
 import {describeElementStatus} from '../src/resolved_effect.js';
 import {clusterInfo,resolveCardEffect} from '../src/combat-v7.js';
 import {editLook} from './battle_looks.js';
@@ -867,6 +868,12 @@ function renderDock(st) {
             : U.busy ? '结算中…'
             : !mine ? 'AI 行动中…'
             : (U.sel ? `点目标释放「${U.sel.card.name}」 · 再点牌面看星纹` : '点牌 → 点目标；再点已选牌面看星纹');
+    }
+    if(tip&&mine&&hero.gearNext){
+        const next=previewGear(hero,U.sel?.card);
+        if(next)tip.textContent='接续「'+next.name+'」'+next.text;
+        else if(!U.sel)tip.textContent='可接续 · '+hero.gearNext.options.map(o=>o.name).join(' / ');
+        else if(!U.sel.card?.item)tip.textContent+=' · 不匹配接续';
     }
     if(tip&&U.sel?.card?.clusterRange)tip.textContent='对集群范围 '+U.sel.card.clusterRange+' · 选择目标';
     renderStarBrief(st);

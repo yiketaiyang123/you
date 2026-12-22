@@ -186,7 +186,7 @@ function checkCarrierFields(obj, label, extraFields = []) {
     ok(Array.isArray(obj['标签']) && Array.isArray(obj['效果']), `${label} 标签/效果为数组`);
     ok(RARITY_SLOTS[obj['品质']] != null, `${label} 品质在六档之内（${obj['品质']}）`);
     const els = parseElements(obj['元素']);
-    eq(els.length, RARITY_SLOTS[obj['品质']], `${label} 元素个数 = 品质槽位`);
+    eq(els.length, Math.max(1,RARITY_SLOTS[obj['品质']]-(label==='防具'?1:0)), `${label} 元素个数 = 品质槽位`);
     ok(els.every(e => e.level <= RARITY_SLOTS[obj['品质']]), `${label} 单元素等级 ≤ 品质上限`);
     ok(els.every(e => ELEMENT_KEYS.has(e.key)), `${label} 元素只用 火/风/土/水/冥`);
     ok(!(els.length >= 5 && new Set(els.map(e => e.key)).size === 1), `${label} 不是五/六连纯元素`);
@@ -260,8 +260,8 @@ ok(within(Number(powerTag.match(/\d+/)[0]), RANGES.稀有.威力), '示例技能
 ok(within(Number(atkJson['消耗'].match(/\d+/)[0]), RANGES.稀有.消耗), '示例攻击技能消耗在稀有区间 200–1000');
 ok(within(Number(actJson['消耗'].match(/\d+/)[0]), RANGES.优良.消耗), '示例动作技能消耗在优良区间 50–500');
 ok(within(Number(itemJson['效果'][0].match(/［(\d+)点/)[1]), RANGES.优良.消耗品伤害), '示例消耗品伤害在优良区间 120–300');
-eq([atkEls.length, actEls.length, weaponEls.length, armorEls.length, itemEls.length], [3, 2, 3, 2, 2],
-    '各载体元素槽位 3/2/3/2/2 与品质吻合');
+eq([atkEls.length, actEls.length, weaponEls.length, armorEls.length, itemEls.length], [3, 2, 3, 1, 2],
+    '各载体元素槽位 3/2/3/1/2 与品质吻合');
 
 /* ============================ [5] 示例走真实解析链 ============================ */
 console.log('[5] 示例走真实解析链（battle_signal / element_protocol_parse / item-keeper / combat-v7）');
@@ -314,7 +314,7 @@ eq(e.equipment.map(x => raw(x, '位置')), [undefined, undefined], '示例未写
 eq(e.equipment.map(x => raw(x, '类型') ?? x.type), ['单手剑', '重甲'], '装备类型保留');
 eq(e.equipment.map(x => raw(x, '效果') || x.effectText), [['［攻击：160］'], ['［防御：60］［HP：+320］']], '装备效果行保留（基础数值）');
 eq(e.equipment.map(x => raw(x, '品质') ?? x.quality), ['稀有', '优良'], '装备品质保留');
-eq(e.equipment.map(x => String(raw(x, '元素') ?? x.elements)), ['Ⅲ风 Ⅲ水 Ⅱ风', 'Ⅱ土 Ⅰ土'], '装备元素行保留');
+eq(e.equipment.map(x => String(raw(x, '元素') ?? x.elements)), ['Ⅲ风 Ⅲ水 Ⅱ风', 'Ⅱ土'], '装备元素行保留');
 
 eq(e.items.length, 1, '道具转成 1 张战斗物品卡');
 eq(e.items[0].name, '霜爆瓶', '道具名称');
@@ -357,6 +357,6 @@ eq(itemCard.resolvedEffect.carrier, 'consumable', '消耗品载体');
 eq(f.equip.length, 2, '两件装备进入持有者装备区');
 ok(f.equip.every(x => x.resolvedEffect && x.resolvedEffect.valid), '两件装备的元素组合都解析成功', f.equip.map(x => x.resolvedEffect));
 eq(f.equip.map(x => x.resolvedEffect.carrier), ['weapon', 'armor'], '装备载体识别为 weapon / armor');
-eq(f.equip.map(x => x.resolvedEffect.effectId), ['element.风风水.3', 'element.土土.2'], '装备按元素行生成组合（风风水 / 土土）');
+eq(f.equip.map(x => x.resolvedEffect.effectId), ['gear.风水风', 'element.土.1'], '武器三槽，优良防具一元素加资源');
 
 console.log(`\n战斗桥接提示词 v1.4：${pass} 项断言全部通过`);

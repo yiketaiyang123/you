@@ -96,8 +96,7 @@ const eq = (a, b, msg) => assert.deepEqual(a, b, msg);
     ok(skillCard && skillCard.resolvedEffect.valid, '队友技能解析成功');
     eq(skillCard.resolvedEffect.effectChain[1].name, '霜暴回廊');
     eq(f.equip[0].resolvedEffect.carrier, 'weapon');
-    const triggers = f.elementTriggers.onHit.map(t => t.sourceName);
-    ok(triggers.includes('霜杖'), '队友武器元素效果编译为命中触发');
+    eq(f.gear.attack.冰冷,16,'霜杖冰冷增伤');
     const itemCard = V7.cardsOf(f).find(c => c.name === '火符');
     ok(itemCard && itemCard.resolvedEffect.valid, '队友元素消耗品解析成功');
 }
@@ -147,7 +146,7 @@ const eq = (a, b, msg) => assert.deepEqual(a, b, msg);
     ok(card && card.resolvedEffect && card.resolvedEffect.valid, '主角技能进入卡池并解析');
     eq(card.resolvedEffect.effectChain[1].name, '霜暴回廊');
     eq(card.resolvedEffect.effectChain[0].numbers.directDamage, 83);
-    ok(hero.elementTriggers.onHit.length > 0, '主角武器编译为常驻触发');
+    ok(Object.keys(hero.gear.attack).length>0,'主角装备增伤');
     ok(saved && saved.allies[0].skills.some(s => s.resolvedEffect && s.resolvedEffect.effectChain[1].name === '霜暴回廊'), '解析结果随战斗存档落盘');
     // 落盘 JSON 往返仍保留解析结果
     const restored = JSON.parse(JSON.stringify(saved));

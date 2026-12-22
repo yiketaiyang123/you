@@ -42,7 +42,7 @@ const ring = { 名称: '纹霜手镯', 品质: '优良', 类型: '手镯', 标�
     eq(c.resolvedEffect.valid, true, '史诗 4 槽位 / Ⅳ土首元素 → 有效');
     eq(c.resolvedEffect.carrier, 'armor', '披风 → armor（不是饰品）');
     eq(c.resolvedEffect.attribute, '体质', '标签［体质］→ attribute 体质');
-    eq(c.resolvedEffect.effectChain.length, 3, '史诗装备生成三档链');
+    eq(c.resolvedEffect.effectChain.length, 2, '旧史诗防具末槽用于资源');
     eq(r.resolvedEffect.valid, true, '优良 2 槽位 / Ⅱ冥首元素 → 有效');
     eq(r.resolvedEffect.carrier, 'accessory', '手镯 → accessory');
     eq(r.resolvedEffect.attribute, '精神', '［关联属性：精神］→ attribute 精神');
@@ -54,7 +54,7 @@ const ring = { 名称: '纹霜手镯', 品质: '优良', 类型: '手镯', 标�
 console.log('[2] 中文 品质/关联属性 校验不放松：非法仍被拒');
 {
     const cases = [
-        ['元素数量≠品质槽位', { ...cloak, 品质: '史诗', 元素: 'Ⅳ土 Ⅲ土 Ⅳ土' }, /槽位/],
+        ['元素数量≠品质槽位', { ...cloak, 品质: '史诗', 元素: 'Ⅳ土 Ⅲ土' }, /槽位/],
         ['首元素与标签关联属性不符', { ...cloak, 元素: 'Ⅳ水 Ⅲ土 Ⅳ土 Ⅲ水' }, /首元素/],
         ['元素等级超过品质上限', { ...cloak, 品质: '优良', 元素: 'Ⅲ土 Ⅱ土' }, /品质上限|元素等级/],
         ['显式关联属性不符', { ...cloak, 关联属性: '力量', 标签: [] }, /首元素/],

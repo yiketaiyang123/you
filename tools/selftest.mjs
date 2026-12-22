@@ -1656,7 +1656,7 @@ test('v1.5.2 收发全文可读化：消息分块、标签分段、JSON 美化�
 
 test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物', () => {
     const mf = JSON.parse(readText('manifest.json'));
-    assert.equal(mf.version, '2.23.1');
+    assert.equal(mf.version, '2.24.0');
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页已移除，版本号只在 index.js 的 VERSION 与设置页页脚两处（上面两条已锁）。
@@ -1762,7 +1762,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.4)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.24.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.4)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.4)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.24.0 / 提示词 v6.0 / v6.4 + 战斗协议 v1.4)`);

@@ -149,8 +149,8 @@ const attrOf = key => ELEMENT_TO_ATTRIBUTE[key[0]];
             if (carrier !== 'consumable') ok(e.ops.every(o => o.when && o.when !== 'now'), carrier);
         }
         if (carrier === 'consumable') ok(r.effectChain[0].ops.length > 0, '消耗品也要有一次性动作效果');
-        if (carrier === 'armor') ok(r.effectChain[0].ops.some(o => ['shield', 'thorns', 'control'].includes(o.op)), '防具只做护盾/反震/受击反制');
-        if (carrier === 'accessory') ok(r.effectChain[0].ops.every(o => o.op === 'buff' || o.op === 'debuff' || o.op === 'resource'), '饰品只做属性/资源/控制类');
+        if (carrier === 'armor') eq(r.gear.balls,{灼热:3,锐风:3});
+        if (carrier === 'accessory') eq(r.gear.balls,{});
     }
     // 动作技能 + 伤害核心功能：有持续伤害但不产生即时伤害
     const actionDamage = resolveElements({
@@ -204,8 +204,8 @@ const attrOf = key => ELEMENT_TO_ATTRIBUTE[key[0]];
     const zoneOp = action.ops.find(o => o.op === 'zone');
     ok(Array.isArray(zoneOp.ops) && zoneOp.ops.length > 0);
     const equip = resolveElements({ elements: elementsOf('火风', 3), attribute: attrOf('火风'), carrier: 'weapon' }).effectChain[0];
-    ok(equip.ops.some(o => o.when === 'onHit') && equip.ops.some(o => o.when === 'static'));
-    ok(equip.trigger === '命中时');
+    eq(equip.ops,[]);
+    eq(equip.trigger,'属性检定');
     ok(['常驻', '命中时'].includes(equip.duration) || typeof equip.duration === 'number');
     // 套装/双元素变体表完整
     eq(Object.keys(PAIR_VARIANTS).length, 15);

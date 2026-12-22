@@ -181,7 +181,7 @@ function nextTurnTo(st, id, cap = 20) {
     ok(EL.resolveEquipSpec({ ...eqArmorNormal, resourceKind: '', resourceVal: 0 }).ok, '普通防具只写防御通过');
     const eqArmor = {
         family: 'element', name: '校验甲', slot: 'armor', form: '重甲', quality: '稀有', attribute: 'con',
-        def: 150, resourceKind: 'hp', resourceVal: 800, elements: [{ key: '土', level: 2 }, { key: '土', level: 2 }, { key: '水', level: 2 }],
+        def: 150, resourceKind: 'hp', resourceVal: 800, elements: [{ key: '土', level: 2 }, { key: '土', level: 2 }],
     };
     ok(EL.resolveEquipSpec(eqArmor).ok, '基准防具（防御+HP）通过');
     ok(!EL.resolveEquipSpec({ ...eqArmor, resourceKind: '' }).ok, '优良以上防具缺 HP/MP/SP 被拒');
@@ -194,8 +194,8 @@ function nextTurnTo(st, id, cap = 20) {
     ok(EL.resolveEquipSpec(eqAcc).ok, '基准饰品通过');
     ok(!EL.resolveEquipSpec({ ...eqAcc, checkVal: 9 }).ok, '饰品检定超区间被拒');
     ok(!EL.resolveEquipSpec({ ...eqAcc, checkAttr: '' }).ok, '饰品未写具体五维被拒');
-    ok(!EL.resolveEquipSpec({ ...eqWeapon, quality: '传说', atk: 700, elements: [{ key: '火', level: 5 }, { key: '火', level: 5 }, { key: '火', level: 5 }, { key: '火', level: 5 }, { key: '火', level: 5 }] }).ok,
-        '装备纯五元素被拒（不得生成法则/权柄）');
+    ok(EL.resolveEquipSpec({ ...eqWeapon, quality: '传说', atk: 700, elements: [{ key: '火', level: 5 }, { key: '火', level: 5 }, { key: '火', level: 5 }, { key: '火', level: 5 }, { key: '火', level: 5 }] }).ok,
+        '装备纯五元素可用（不得生成法则/权柄）');
     ok(!EL.resolveEquipSpec({ ...eqWeapon, coreFunction: '伤害' }).ok, '装备写核心功能被拒');
     // 道具
     const itDamage = {
@@ -533,7 +533,7 @@ genEquip({
 ok(mount.innerHTML.includes('已装备') && mount.innerHTML.includes('攻击 +150'), '新武器自动装备并显示加成', mount.innerHTML.match(/已装备加成：[^<]*/)?.[0]);
 genEquip({
     name: '测试重甲', slot: 'armor', quality: '稀有', attribute: 'con', form: '重甲',
-    fields: { def: 150, resourceKind: 'hp', resourceVal: 800 }, elements: [['土', 2], ['土', 2], ['水', 2]],
+    fields: { def: 150, resourceKind: 'hp', resourceVal: 800 }, elements: [['土', 2], ['土', 2]],
 });
 ok(mount.innerHTML.includes('防御 +150') && mount.innerHTML.includes('HP +800'), '防具基础防御 + HP 生效', mount.innerHTML.match(/已装备加成：[^<]*/)?.[0]);
 genEquip({
@@ -576,13 +576,10 @@ units = startNow().units;
     const f = createFighter({ ...hero, side: 'ally', pos: 1, hit: 1000 });
     ok(f.atk === 215 && f.def === 215 && f.hp.max === 2173, '真实 createFighter：基础攻防/生命按装备生效', { atk: f.atk, def: f.def, hp: f.hp.max });
     ok(Combat.attrBonus(f, 'spi') === 3, '真实 createFighter：饰品精神检定进入 attrBonus', Combat.attrBonus(f, 'spi'));
-    const statics = f.status.filter(s => s.permanent);
-    ok(statics.some(s => s.mods && s.mods.hit > 0), '装备元素常驻：武器 staticHit 生效');
-    ok(statics.some(s => s.thornsPct > 0), '装备元素常驻：防具 staticThorns 生效');
-    ok(statics.some(s => s.mods && (s.mods.eva > 0 || s.mods.resist > 0)), '装备元素常驻：饰品 staticEva/staticResist 生效');
-    ok(f.elementTriggers.onHit.some(t => t.sourceName === '测试长剑'), '装备触发：武器 onHit 触发挂上');
-    ok(f.elementTriggers.onHit.some(t => t.sourceName === '测试护符'), '装备触发：饰品 onHit 触发挂上');
-    ok(f.elementTriggers.onAttacked.some(t => t.sourceName === '测试重甲'), '装备触发：防具 onAttacked 触发挂上');
+    ok(f.gear.attack.灼热===5&&f.gear.defense.磐岩===4,'元素球攻防');
+    ok(f.gear.traits.火风初?.name==='猎鹰火哨','武器器技');
+    ok(f.gear.traits.风冥中?.options[0].key==='水','饰品水接续');
+    ok(mount.innerHTML.includes('猎鹰火哨')&&mount.innerHTML.includes('灼热增伤 5%')&&mount.innerHTML.includes('追击命中灼烧者'),'保存后展开详细词条');
     ok(f.equip.length === 3 && f.equip.every(e => e.hasElementData), '真实 createFighter：equip 保留元素数据');
 
     const atkSpec = units.hero.skills.find(s => s.name === '测试炎击');
@@ -591,9 +588,8 @@ units = startNow().units;
     const h = st.allies[0];
     ok(playCard(st, h, cardByName(st, h, '测试炎击'), ['e1']).ok, '真实战斗（带装备）：攻击技能可出牌');
     const e1 = findFighter(st, 'e1');
-    ok(e1.status.some(s => s.id === 'elem-burn'), '真实战斗：武器 onHit 触发给敌人挂上灼烧', e1.status.map(s => s.id));
-    ok(e1.status.some(s => s.id === 'elem-chill'), '真实战斗：饰品 onHit 触发给敌人挂上寒意', e1.status.map(s => s.id));
-    ok(st.events.some(e => e.kind === 'element-trigger' && e.when === 'onHit' && e.sourceName === '测试长剑'), '真实战斗：产生武器 onHit 的 element-trigger 事件');
+    ok(e1.status.some(s=>s.id==='elem-burn'),'技能灼烧');
+    ok(!e1.status.some(s=>s.id==='elem-chill'),'无旧饰品额外寒意');
     const hitEquipped = st.events.find(e => e.kind === 'hit' && e.skill === '测试炎击');
 
     const baseHero = {
@@ -614,10 +610,7 @@ units = startNow().units;
     ok(playCard(stDef, currentFighter(stDef), cardByName(stDef, currentFighter(stDef), '爪击'), ['hero']).ok, '真实战斗：敌人攻击可出牌（带装备）');
     const incomingEquipped = stDef.events.find(e => e.kind === 'hit' && e.actorId === 'e1' && e.targetId === 'hero');
     const heroDef = findFighter(stDef, 'hero');
-    ok(stDef.events.some(e => e.kind === 'element-trigger' && e.when === 'onAttacked' && e.sourceName === '测试重甲'),
-        '真实战斗：受击触发防具 onAttacked');
-    ok(heroDef.shield > 0, '真实战斗：防具受击触发护盾', heroDef.shield);
-    ok(heroDef.status.some(s => s.thornsPct > 0), '真实战斗：防具常驻反震在身');
+    ok(heroDef.gear.defense.磐岩===4,'防具减伤进入战斗');
 
     const stDefBase = createBattle({
         allies: [{ ...hero, hit: 0, atk: 65, def: 65, lex: [], equip: [] }],

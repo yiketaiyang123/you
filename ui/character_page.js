@@ -1,3 +1,4 @@
+import {itemGear} from './gear_detail.js';
 /**
  * ui/character_page.js — 角色页（v1.8）
  * ============================================================================
@@ -144,6 +145,7 @@ function itemCard(it, bucket, actions) {
       ${desc ? `<div class="wx-item-desc">${esc(desc)}</div>` : ''}
       ${eff ? `<div class="wx-item-eff"><b>效果</b>${esc(eff)}</div>` : ''}
       ${proto}
+      ${itemGear(it,esc)}
       ${extra ? `<div class="wx-item-extra">${esc(extra)}</div>` : ''}
       <details class="wx-item-more"><summary>卡内原始字段</summary>${fieldsHtml(it)}</details>
       ${btns ? `<div class="wx-item-acts">${btns}</div>` : ''}

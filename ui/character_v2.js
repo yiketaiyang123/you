@@ -1,3 +1,4 @@
+import {itemGear} from './gear_detail.js';
 import {editLook,readLook,lookKey,watchLooks} from './battle_looks.js';
 import { runes, crest, inscription } from './battle_runes.js';
 /** 主角与关系角色共用档案，队友只读。 */
@@ -453,6 +454,7 @@ function sheetHtml(it, src) {
           ${tags ? `<div class="wv-tags">${tags}</div>` : ''}
           ${desc}
           ${protoBlock(it)}
+          ${itemGear(it,esc,true)}
         </div>
         ${act ? `<div class="wv-sheetft">${act}</div>` : ''}
       </div>`;
