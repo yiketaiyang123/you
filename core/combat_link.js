@@ -288,9 +288,56 @@ function normalizeAlly(spec) {
     return out;
 }
 
+/** 资源池归一：{cur,max} / {当前,上限} / 纯数字都收；缺上限或非正数返回 null（交给默认值）。 */
+function allyPoolOf(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number' || typeof v === 'string') {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? { cur: n, max: n } : null;
+    }
+    if (typeof v !== 'object') return null;
+    const maxRaw = v.max != null ? v.max : (v['上限'] != null ? v['上限'] : v['最大值']);
+    const max = Number(maxRaw);
+    if (!Number.isFinite(max) || max <= 0) return null;
+    const curRaw = v.cur != null ? v.cur : (v['当前'] != null ? v['当前'] : max);
+    const curNum = Number(curRaw);
+    const cur = Number.isFinite(curNum) ? curNum : max;
+    return { cur: Math.max(0, Math.min(cur, max)), max };
+}
+
+function allyFiniteStat(v) {
+    if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+}
+
+/** 合并 equipment（信号单位字段）与 equip（卡内/引擎字段）；同引用、同内容只收一次。 */
+function allyEquipOf(s) {
+    const out = [];
+    const seen = new Set();
+    const add = list => {
+        if (!Array.isArray(list)) return;
+        for (const it of list) {
+            if (!it || typeof it !== 'object') continue;
+            let key = null;
+            try { key = JSON.stringify(it); } catch (_) { key = null; }
+            if (key != null) {
+                if (seen.has(key)) continue;
+                seen.add(key);
+            } else if (out.includes(it)) continue;
+            out.push(it);
+        }
+    };
+    add(s.equip);
+    add(s.equipment);
+    return out;
+}
+
 /**
  * 临时友方（AI 现场生成的、卡里没有的角色）。
  * 与敌方同一套层级基准，但补足 attrs —— 信号里常常只给名字与等级。
+ * 信号单位带的是 equipment / {cur,max} 资源；这里统一成引擎的 equip / mp / sp 形状，
+ * 并把信号已给的面板数值（含 0）原样保留，只有缺失才回落层级基准。
  */
 export function suggestAlly(spec) {
     const s = spec || {};
@@ -302,7 +349,9 @@ export function suggestAlly(spec) {
         str: base, agi: Math.max(1, base - 2), con: Math.max(1, base - 1),
         int: Math.max(4, base - 6), spi: Math.max(4, base - 5),
     };
-    return {
+    const atk = allyFiniteStat(s.atk), def = allyFiniteStat(s.def);
+    const hit = allyFiniteStat(s.hit), eva = allyFiniteStat(s.eva);
+    const out = {
         id: s.id || ('friend:' + (s.name || '友方')),
         appearance: appearanceOf(s),
         name: s.name || '友方',
@@ -311,19 +360,25 @@ export function suggestAlly(spec) {
         level,
         tier,
         attrs,
-        atk: Number(s.atk) || band.atk,
-        def: Number(s.def) || band.def,
-        hit: Number(s.hit) || Math.round(tier * 3),
-        eva: Number(s.eva) || Math.round(tier * 2),
-        hp: (s.hp && Number(s.hp.max) > 0)
-            ? { cur: Number(s.hp.cur != null ? s.hp.cur : s.hp.max), max: Number(s.hp.max) }
-            : { cur: band.hp, max: band.hp },
+        // 有值就用信号给的值（包括 0），只有缺失才回落到层级基准。
+        atk: atk != null ? atk : band.atk,
+        def: def != null ? def : band.def,
+        hit: hit != null ? hit : Math.round(tier * 3),
+        eva: eva != null ? eva : Math.round(tier * 2),
+        hp: allyPoolOf(s.hp) || { cur: band.hp, max: band.hp },
         skills: Array.isArray(s.skills) ? s.skills.slice() : [],
         mods: Array.isArray(s.mods) ? s.mods.slice() : [],
-        lex: Array.isArray(s.lex) ? s.lex.slice() : [],
+        lex: Array.isArray(s.lex) ? s.lex.slice() : (Array.isArray(s.equipLex) ? s.equipLex.slice() : []),
         items: Array.isArray(s.items) ? s.items.slice() : [],
-        equip: Array.isArray(s.equip) ? s.equip.slice() : [],
+        // 临时友方的信号单位带 equipment（不是 equip）；两份都收且不重复。
+        equip: allyEquipOf(s),
     };
+    // MP / SP 之前整段丢掉，临时友方开局就变成 0 资源；有就原样保留 {cur,max}。
+    const mp = allyPoolOf(s.mp);
+    const sp = allyPoolOf(s.sp);
+    if (mp) out.mp = mp;
+    if (sp) out.sp = sp;
+    return out;
 }
 
 /**

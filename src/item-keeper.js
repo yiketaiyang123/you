@@ -278,24 +278,83 @@ const ItemKeeper = (function () {
     }
 
     /**
+     * 把全角数字/加号/减号/逗号归一成半角，供基础数值解析使用。
+     * 例：［ＨＰ：＋３，８００］ → ［HP：+3,800］（字母/方括号/冒号不用转换，正则两种都认）。
+     */
+    function normalizeBaseText(s) {
+        return String(s == null ? '' : s).replace(/[０-９]/g, function (ch) {
+            return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+        }).replace(/＋/g, '+').replace(/[－−﹣]/g, '-').replace(/[，]/g, ',');
+    }
+
+    /**
+     * 收集「效果」类字段里的文本行。
+     * 新协议装备把基础值写在 效果 行（如 ［攻击：320］［防御：300］［HP：+1750］），
+     * 兼容 效果 / 效果行 / effect / effects / effectText（字符串、数组、对象）。
+     */
+    function effectBaseLinesOf(item) {
+        if (!item || typeof item !== 'object') return [];
+        var texts = [];
+        function add(v, depth) {
+            if (v === undefined || v === null || depth > 4) return;
+            if (typeof v === 'string') { texts.push(v); return; }
+            if (Array.isArray(v)) {
+                for (var i = 0; i < v.length; i++) add(v[i], depth + 1);
+                return;
+            }
+            if (typeof v === 'object') {
+                var ks = Object.keys(v);
+                for (var j = 0; j < ks.length; j++) {
+                    var x = v[ks[j]];
+                    if (typeof x === 'string' || typeof x === 'number') texts.push(ks[j] + '：' + x);
+                    else add(x, depth + 1);
+                }
+            }
+        }
+        var keys = ['效果', '效果行', 'effect', 'effects', 'effectText'];
+        for (var k = 0; k < keys.length; k++) {
+            if (Object.prototype.hasOwnProperty.call(item, keys[k])) add(item[keys[k]], 0);
+        }
+        var lines = [];
+        for (var a = 0; a < texts.length; a++) {
+            var parts = String(texts[a]).replace(/\\n/g, '\n').split(/\r?\n|；|;/);
+            for (var b = 0; b < parts.length; b++) {
+                var s = parts[b].trim();
+                if (s) lines.push(s);
+            }
+        }
+        return lines;
+    }
+
+    /**
      * 卡面已经写死的数值。
      *
      * 老卡（以及还没注入新协议的卡）把数值写在「标签」里，例如
      *   { 类型: '武器', 标签: ['单手剑', '攻击: 160'] }
      * 以前 forge() 完全忽略它，按品质区间随机出 157，于是状态栏和战斗
-     * 都用错数。这里只认**明确的数值字段/标签**，不去描述里猜——
+     * 都用错数。新协议把基础值写在「效果」行（不再留旧词缀），例如
+     *   { 品质: '稀有', 类型: '单手剑', 标签: ['［力量］'], 效果: ['［攻击：160］'], 元素: 'Ⅲ火 …' }
+     * 这里只认**明确的数值字段/标签/效果行**，不去描述里猜——
      * 「夜间附带 180 点伤害」是效果，不是基础攻击。
      *
-     * @returns {{atk?:number, def?:number, power?:number, cost?:number, hp?:number, mp?:number, sp?:number}|null}
+     * @returns {{atk?:number, def?:number, power?:number, cost?:number, hp?:number, mp?:number, sp?:number, check?:number}|null}
      */
     function cardBaseOf(item, slot) {
         if (!item || typeof item !== 'object') return null;
-        var tags = fld(item, ['标签', 'tags', 'label', 'labels'], null);
-        if (!Array.isArray(tags)) tags = [];
+        var rawTags = fld(item, ['标签', 'tags', 'label', 'labels'], null);
+        var tags = [];
+        (Array.isArray(rawTags) ? rawTags : (rawTags == null ? [] : [rawTags])).forEach(function (t) {
+            if (t == null) return;
+            if (typeof t === 'object') Object.keys(t).forEach(function (k) { if (t[k]) tags.push(k); });
+            else tags.push(normalizeBaseText(t));
+        });
+        var effectLines = effectBaseLinesOf(item).map(normalizeBaseText);
 
         function num(v) {
-            if (v === undefined || v === null || String(v).trim() === '') return null;
-            var n = Number(String(v).replace(/[,\s]/g, ''));
+            if (v === undefined || v === null) return null;
+            var s = normalizeBaseText(v).replace(/[,\s]/g, '');
+            if (s === '') return null;
+            var n = Number(s);
             return isFinite(n) ? n : null;
         }
         function direct(keys) {
@@ -307,7 +366,7 @@ const ItemKeeper = (function () {
         }
         function fromTags(re) {
             for (var i = 0; i < tags.length; i++) {
-                var m = String(tags[i] || '').match(re);
+                var m = tags[i].match(re);
                 if (m) {
                     var n = num(m[1]);
                     if (n !== null) return n;
@@ -315,33 +374,77 @@ const ItemKeeper = (function () {
             }
             return null;
         }
+        // 效果行只认「［键：数值］」这种带冒号/括号边界的基础条目，
+        // 不把叙事句里的“攻击”“造成 180 点伤害”误当基础值。
+        var NUM = '([+-]?\\s*[0-9]+(?:\\.[0-9]+)?)';
+        var START = '(?:^|[［\\[【；;，,、\\s])';
+        var END = '(?=\\s*(?:[］\\]】]|$|[；;，,、]))';
+        function fxRe(body, flags) {
+            return new RegExp(START + body + '\\s*[:：]\\s*' + NUM + END, flags || '');
+        }
+        function fromEffects(re) {
+            for (var i = 0; i < effectLines.length; i++) {
+                var m = effectLines[i].match(re);
+                if (m) {
+                    var n = num(m[1]);
+                    if (n !== null) return n;
+                }
+            }
+            return null;
+        }
+        var TAG_NUM = '([+-]?\\s*[0-9]+(?:\\.[0-9]+)?)';
+        var RE_ATK_TAG = new RegExp('攻击(?:力)?\\s*[:：]?\\s*' + TAG_NUM);
+        var RE_DEF_TAG = new RegExp('防御(?:力)?\\s*[:：]?\\s*' + TAG_NUM);
+        var RE_HP_TAG = new RegExp('(?:HP|生命(?:值)?)\\s*[:：+]?\\s*' + TAG_NUM, 'i');
+        var RE_MP_TAG = new RegExp('(?:MP|法力(?:值)?)\\s*[:：+]?\\s*' + TAG_NUM, 'i');
+        var RE_SP_TAG = new RegExp('(?:SP|体力(?:值)?)\\s*[:：+]?\\s*' + TAG_NUM, 'i');
+        var RE_CHECK_TAG = new RegExp('(?:检定加值|检定|check)\\s*[:：+]?\\s*' + TAG_NUM, 'i');
+        var RE_ATK_FX = fxRe('攻击(?:力)?');
+        var RE_DEF_FX = fxRe('防御(?:力)?');
+        var RE_HP_FX = fxRe('(?:HP|生命(?:值)?)', 'i');
+        var RE_MP_FX = fxRe('(?:MP|法力(?:值)?)', 'i');
+        var RE_SP_FX = fxRe('(?:SP|体力(?:值)?)', 'i');
+        // 「X检定：+N」的 X 在「检定」前面，不要求边界（精神检定：+3 也认）。
+        var RE_CHECK_FX = new RegExp('(?:检定加值|检定|check)\\s*[:：]?\\s*' + NUM + END, 'i');
+        var RE_POWER_TAG = new RegExp('威力\\s*[:：]?\\s*' + TAG_NUM);
+        var RE_COST_TAG = new RegExp('消耗\\s*[:：]?\\s*' + TAG_NUM);
+        var RE_POWER_FX = fxRe('威力');
+        var RE_COST_FX = fxRe('消耗');
 
         if (slot === 'weapon') {
             var atk = direct(['攻击', '攻击力', '基础攻击', '基础攻击力', 'atk', 'ATK']);
-            if (atk === null) atk = fromTags(/攻击(?:力)?\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (atk === null) atk = fromTags(RE_ATK_TAG);
+            if (atk === null) atk = fromEffects(RE_ATK_FX);
             return atk === null ? null : { atk: atk };
         }
         if (slot === 'armor') {
             var def = direct(['防御', '防御力', '护甲', 'def', 'DEF']);
-            if (def === null) def = fromTags(/防御(?:力)?\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
-            if (def === null) return null;
-            var out = { def: def };
+            if (def === null) def = fromTags(RE_DEF_TAG);
+            if (def === null) def = fromEffects(RE_DEF_FX);
             var hp = direct(['HP', '生命', '生命值', 'hp']);
-            if (hp === null) hp = fromTags(/(?:HP|生命(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
-            if (hp !== null) out.hp = hp;
+            if (hp === null) hp = fromTags(RE_HP_TAG);
+            if (hp === null) hp = fromEffects(RE_HP_FX);
             var mp = direct(['MP', '法力', '法力值', 'mp']);
-            if (mp === null) mp = fromTags(/(?:MP|法力(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
-            if (mp !== null) out.mp = mp;
+            if (mp === null) mp = fromTags(RE_MP_TAG);
+            if (mp === null) mp = fromEffects(RE_MP_FX);
             var sp = direct(['SP', '体力', '体力值', 'sp']);
-            if (sp === null) sp = fromTags(/(?:SP|体力(?:值)?)\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (sp === null) sp = fromTags(RE_SP_TAG);
+            if (sp === null) sp = fromEffects(RE_SP_FX);
+            if (def === null && hp === null && mp === null && sp === null) return null;
+            var out = {};
+            if (def !== null) out.def = def;
+            if (hp !== null) out.hp = hp;
+            if (mp !== null) out.mp = mp;
             if (sp !== null) out.sp = sp;
             return out;
         }
         if (slot === 'skill') {
             var power = direct(['威力', '技能威力', 'power', 'POWER']);
-            if (power === null) power = fromTags(/威力\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (power === null) power = fromTags(RE_POWER_TAG);
+            if (power === null) power = fromEffects(RE_POWER_FX);
             var cost = direct(['消耗', '消耗值', 'cost', 'COST']);
-            if (cost === null) cost = fromTags(/消耗\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (cost === null) cost = fromTags(RE_COST_TAG);
+            if (cost === null) cost = fromEffects(RE_COST_FX);
             if (power === null && cost === null) return null;
             var out2 = {};
             if (power !== null) out2.power = power;
@@ -350,10 +453,24 @@ const ItemKeeper = (function () {
         }
         if (slot === 'trinket') {
             var check = direct(['检定', '检定加值', 'check', 'CHECK']);
-            if (check === null) check = fromTags(/检定\s*[:：+]?\s*([0-9]+(?:\.[0-9]+)?)/);
+            if (check === null) check = fromTags(RE_CHECK_TAG);
+            if (check === null) check = fromEffects(RE_CHECK_FX);
             return check === null ? null : { check: check };
         }
         return null;
+    }
+
+    /**
+     * 卡面写死的基础资源（防具 HP/MP/SP 三选一）→ 记录上的 bonus。
+     * 快照（item_link view）与 derive / recalcExtra 都只认这份 bonus。
+     */
+    function bonusFromBase(base) {
+        if (!base) return null;
+        var out = null;
+        if (base.hp != null) { out = out || {}; out.hp = base.hp; }
+        if (base.mp != null) { out = out || {}; out.mp = base.mp; }
+        if (base.sp != null) { out = out || {}; out.sp = base.sp; }
+        return out;
     }
 
     function baseFor(rng, slot, tierName, pack, ratio) {
@@ -616,6 +733,7 @@ const ItemKeeper = (function () {
         // 但卡面已经写死的数值仍然优先——唯一装备也常有「攻击: 999」。
         if (!tier) {
             var uniqueBase = cardBaseOf(item, slot);
+            var uniqueBonus = bonusFromBase(uniqueBase);
             if (hasProtocol) {
                 return {
                     name: name, slot: slot, quality: quality, unique: true,
@@ -625,7 +743,7 @@ const ItemKeeper = (function () {
                     effectText: effectTextOf(item),
                     fields: snapshotFields(item),
                     base: uniqueBase || null,
-                    bonus: null,
+                    bonus: uniqueBonus,
                     mods: parsedProtocol.mods,
                     effects: parsedProtocol.effects,
                     lex: parsedProtocol.lex,
@@ -659,7 +777,7 @@ const ItemKeeper = (function () {
                 desc: String(fld(item, DESC_KEYS, '') || ''),
                 effectText: effectTextOf(item),
                 fields: snapshotFields(item),
-                base: uniqueBase || null, mods: [], effects: [], lex: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
+                base: uniqueBase || null, bonus: uniqueBonus, mods: [], effects: [], lex: [], raw: String(fld(item, EFFECT_KEYS, null) ? JSON.stringify(fld(item, EFFECT_KEYS, null)) : ''),
                 parsed: !!uniqueBase,
                 prototype: !uniqueBase,
             };
@@ -683,10 +801,8 @@ const ItemKeeper = (function () {
 
         var rng = rngFrom(hash32([salt || '', name, quality, slot].join('|')));
         var base = cardBase || (prototypeOnly ? null : baseFor(rng, slot, tier.name, pack, opts.ratio));
-        var bonus = null;
-        if (cardBase && cardBase.hp != null) {
-            bonus = { hp: cardBase.hp };
-        } else {
+        var bonus = bonusFromBase(cardBase);
+        if (!bonus) {
             var BR = (pack && pack.bonusRatio) || BONUS_RATIO;
             if (base && slot === 'armor' && base.def && BR.armor.hpPerDef > 0) {
                 bonus = { hp: Math.round(base.def * BR.armor.hpPerDef) };
@@ -787,7 +903,7 @@ const ItemKeeper = (function () {
     var TYPE_KEYS = ['类型', '类别', '分类', '部位', 'type', 'category', 'kind'];
     var COUNT_KEYS = ['数量', '数目', '个数', 'count', 'qty', 'quantity'];
     var DESC_KEYS = ['描述', '介绍', '简介', '说明', 'desc', 'description', 'flavor'];
-    var EFFECT_KEYS = ['效果', 'effect', 'effects'];
+    var EFFECT_KEYS = ['效果', '效果行', 'effect', 'effects', 'effectText'];
     var TAG_KEYS = ['标签', 'tags', 'label', 'labels'];
 
     function pick(obj, labels) {

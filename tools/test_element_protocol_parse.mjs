@@ -12,6 +12,7 @@ import {
 } from '../src/element_protocol_parse.js';
 import { readSkills, readSkillsReport, skillFields } from '../core/party.js';
 import { readPartyUnits } from '../core/party.js';
+import { parseBattleSignal } from '../core/battle_signal.js';
 import {
     createBattle, createFighter, cardsOf, playCard, actionAffix, findFighter,
 } from '../src/combat-v7.js';
@@ -462,6 +463,72 @@ console.log('[8] 旧卡继续走原路径');
     ok(card, '旧卡仍进入卡池');
     eq(card.lex.some(x => x.id === 'FORTIFY'), true, '旧卡旧词缀仍被引擎读取');
     pass('旧卡：readSkills 与引擎旧词缀路径无回归');
+}
+
+/* ============================ [9] 新协议 JSON 敌人信号 → 引擎全链路 ============================ */
+console.log('[9] 新协议 BATTLE_SIGNAL（中文键）→ 技能/装备/消耗品 resolvedEffect');
+{
+    const foe = {
+        name: '霜骸守卫', level: 5, count: 1,
+        属性: { 力量: 5, 敏捷: 4, 体质: 5, 智力: 3, 精神: 3 },
+        资源: { HP: 1200, MP: 500, SP: 700 },
+        技能: [
+            {
+                名称: '断骨寒斩', 品质: '稀有', 类型: '主动', 消耗: '［攻击：200 SP］',
+                标签: ['敏捷', '单体敌方', '核心功能：伤害', '威力：360'],
+                效果: ['对［单体敌方］造成［100%锐风伤害］'], 元素: 'Ⅲ风 Ⅱ风 Ⅲ水', 描述: '骨刃贴地斜挑。',
+            },
+            {
+                名称: '枯骨战号', 品质: '优良', 类型: '主动', 消耗: '［动作：120 MP］',
+                标签: ['精神', '自身', '核心功能：增益'], 效果: ['基础词条：［Ⅱ预攻］'], 元素: 'Ⅱ冥 Ⅰ冥', 描述: '低吼。',
+            },
+            { 名称: '霜骨护体', 品质: '优良', 类型: '被动', 标签: ['体质', '自身'], 效果: [], 元素: 'Ⅱ土 Ⅱ土', 描述: '霜壳。' },
+            // 非法样本：元素数量（2）≠ 稀有 3 槽位 —— 适配层应剔除，不进战斗牌池
+            {
+                名称: '残缺霜技', 品质: '稀有', 类型: '主动', 消耗: '［攻击：200 SP］',
+                标签: ['敏捷', '单体敌方', '核心功能：伤害', '威力：300'],
+                效果: ['对［单体敌方］造成［100%锐风伤害］'], 元素: 'Ⅲ风 Ⅱ水', 描述: '非法样本。',
+            },
+        ],
+        装备: [
+            { 名称: '霜纹骨刀', 品质: '稀有', 类型: '单手剑', 标签: ['敏捷'], 效果: ['［攻击：160］'], 元素: 'Ⅲ风 Ⅲ水 Ⅱ风', 描述: '骨刀。' },
+            { 名称: '冻土披风', 品质: '优良', 类型: '披风', 标签: ['体质'], 效果: ['［防御：60］［HP：+320］'], 元素: 'Ⅱ土 Ⅰ土', 描述: '披风。' },
+        ],
+        道具: [
+            {
+                名称: '霜爆瓶', 品质: '优良', 类型: '消耗品', 数量: 2, 标签: ['智力', '2名敌方', '核心功能：伤害'],
+                效果: ['对［2名敌方］造成［220点冰冷伤害］'], 元素: 'Ⅱ水 Ⅱ水', 描述: '冰瓶。',
+            },
+        ],
+    };
+    const sig = parseBattleSignal('风雪中，骨甲摩擦作响。\n<!-- BATTLE_SIGNAL: ' + JSON.stringify({ foes: [foe] }) + ' -->');
+    ok(sig.ok && sig.enemies.length === 1, '新协议 JSON 信号解析成功', sig.errors);
+    eq(sig.enemies[0].atk, 160, '装备效果行攻击值进入单位面板');
+    eq(sig.enemies[0].def, 60, '装备效果行防御值进入单位面板');
+    eq(sig.enemies[0].skills.length, 3, '三条合法技能进入信号单位（非法槽位技能被剔除）');
+    eq(sig.enemies[0].equipment.length, 2, '两件装备进入信号单位');
+    eq(sig.enemies[0].items.length, 1, '消耗品进入信号单位道具列表');
+
+    const f = createFighter({ ...sig.enemies[0], side: 'enemy' });
+    const cards = cardsOf(f);
+    for (const name of ['断骨寒斩', '枯骨战号', '霜爆瓶']) {
+        const card = cards.find(c => c.name === name);
+        ok(card && card.resolvedEffect && card.resolvedEffect.valid === true, name + ' → resolvedEffect 有效', card && card.resolvedEffect);
+    }
+    ok(!cards.some(c => c.name === '残缺霜技'), '元素数量≠品质槽位的技能不进战斗牌池');
+    eq(f.passiveSkills.length, 1, '被动技能进入被动槽');
+    ok(f.passiveSkills[0].resolvedEffect && f.passiveSkills[0].resolvedEffect.valid === true, '被动技能 resolvedEffect 有效');
+    eq(f.equip.length, 2, '两件装备进入战斗者');
+    const cloak = f.equip.find(e => e.name === '冻土披风');
+    ok(cloak && cloak.resolvedEffect && cloak.resolvedEffect.valid === true, '披风装备元素解析有效');
+    eq(cloak.resolvedEffect.carrier, 'armor', '披风归为防具载体（不再是饰品）');
+    eq(cloak.resolvedEffect.attribute, '体质', '标签里的 体质 参与首元素校验');
+    ok(f.equip.every(e => e.resolvedEffect && e.resolvedEffect.valid === true), '全部装备元素组合有效');
+    const itemCard = cards.find(c => c.name === '霜爆瓶');
+    eq(itemCard.absoluteDamage, 220, '消耗品绝对伤害 220');
+    eq(itemCard.uses, 2, '消耗品数量 2');
+    eq(itemCard.resolvedEffect.carrier, 'consumable', '消耗品载体 consumable');
+    pass('BATTLE_SIGNAL 新协议敌人：技能/装备/消耗品 resolvedEffect 有效，非法槽位技能被剔除');
 }
 
 console.log(`\n新协议输入适配测试通过：${passed} 组断言全部成功`);

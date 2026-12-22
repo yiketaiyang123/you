@@ -1655,7 +1655,7 @@ test('版本：manifest / index.js / 设置页页脚 / 9 份提示词生成物',
     assert.ok(readText('index.js').includes("const VERSION = '" + mf.version + "';"));
     assert.ok(readText('ui/settings_view.js').includes('世界优化助手 v' + mf.version + ' · 提示词 v6.4'));
     // 引导页已移除，版本号只在 index.js 的 VERSION 与设置页页脚两处（上面两条已锁）。
-    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.2', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
+    const expected = { filter_init: 'v2.1', daily_maintenance: 'v6.0', slot_map_explore: 'v6.0', closed_map_gen: 'v6.1', worldbook_bridge: 'v6.4', bridge_combat: 'v1.3', daily_maintenance_fast: 'v6.1', slot_map_explore_fast: 'v6.1' };
     for (const name of Object.keys(expected)) {
         assert.ok(readText('prompts/' + name + '.js').includes('export const VERSION = "' + expected[name] + '"'), name + ' 版本不符');
     }
@@ -1757,7 +1757,7 @@ console.log('\n' + '='.repeat(60));
 await Promise.all(queue);
 
 if (failed) {
-    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
+    console.error(`逻辑自测：${passed} 项通过，${failed} 项失败 ✗  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.3)`);
     process.exit(1);
 }
-console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.2)`);
+console.log(`全部 ${passed} 项逻辑自测通过 ✓  (v2.23.1 / 提示词 v6.0 / v6.4 + 战斗协议 v1.3)`);

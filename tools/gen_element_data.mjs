@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const dir=path.join(root,'docs','技能元素组合表（技能数据与特效权威文档）');
+const dir=path.join(root,'docs','技能元素组合表（战斗规整，技能数据与特效权威文档）');
 const order=['火','风','土','水','冥'];
 const styles=['近战爆发','机动连击','重装反制','远程控制','诅咒续航'];
 const labels={灼烧:'burn',斩杀:'execute',追击:'followup',残影:'evasion',破甲:'armorPen',

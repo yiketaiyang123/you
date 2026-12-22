@@ -802,29 +802,50 @@ async function mountItemLink(host) {
  *
  * v2.17：只写主角一个人。队友与临时友方不在 stat_data 的主角落上，
  * 写进去会造出幽灵字段，卡脚本解析到未知键可能整楼报错。
+ *
+ * 写回约定（2026-12-21 真实酒馆 1.19.1 实测修复）：
+ *   Mvu.replaceCurrentMvuData(e) 在 MVU bundle 与 tavern-variables 适配器里都是把 e
+ *   原样交给 replaceVariables(e, {type:'message'})，要求 e 是**完整变量对象**
+ *   （{ stat_data, schema, ...其它顶层键 }）。以前传的是 sd（仅 stat_data 子树），
+ *   结果最新楼变量被整包替换成主角数据、stat_data 层丢失，HP 当前值也没写成 0。
+ *   入参必须一直是 getCurrentMvuData() 返回的那份 data。
+ *
+ * 导出是为了自动回归测试（tools/test_mvu_adapter.mjs）；运行时入口是 commitCombatPools。
  */
-function commitCombatPools(allies) {
+export function writeCombatPoolsToMvu(Mvu, allies) {
     const list = allies || [];
     // 认 id 而不是「第一个 ally」：有队友之后，顺序不再是隐式约定
     const hero = list.find(a => a && a.id === 'hero')
         || list.find(a => a && a.side === 'ally');
     if (!hero) return false;
-    const Mvu = getMvu();
     if (!Mvu || typeof Mvu.getCurrentMvuData !== 'function') return false;
     try {
+        // 读出来的是完整变量对象；下面只改 data.stat_data 里的主角当前值（同一引用）。
         const data = Mvu.getCurrentMvuData();
         const sd = data && data.stat_data;
-        if (!sd) return false;
+        if (!sd || typeof sd !== 'object') return false;
         // 角色层用结构发现：换一张把角色叫「角色数据 / 玩家信息」的卡也能写回去
         const hk = heroKeyOf(sd);
         const who = (hk && sd[hk]) || sd['主角'] || sd['角色'];
-        if (!who) return false;
+        if (!who || typeof who !== 'object') return false;
         if (who['生命值'] && hero.hp) who['生命值']['当前'] = hero.hp.cur;
         if (who['法力值'] && hero.mp) who['法力值']['当前'] = hero.mp.cur;
         if (who['体力值'] && hero.sp) who['体力值']['当前'] = hero.sp.cur;
-        if (typeof Mvu.replaceCurrentMvuData === 'function') Mvu.replaceCurrentMvuData(sd);
+        if (typeof Mvu.replaceCurrentMvuData === 'function') {
+            // 必须传完整 data（含 stat_data 与 schema 等顶层键）；传 sd 会丢 stat_data 层。
+            const ret = Mvu.replaceCurrentMvuData(data);
+            // 变量适配器的 replaceVariables 是异步的：吞掉拒绝，避免未处理的 Promise 拒绝。
+            if (ret && typeof ret.then === 'function' && typeof ret.catch === 'function') {
+                ret.catch(e => { try { console.warn('[WOA] 收战写回变量失败', e); } catch (_) { /* noop */ } });
+            }
+        }
         return true;
     } catch (e) { return false; }
+}
+
+/** 运行时入口：从宿主取当前 MVU 对象 / 变量适配器，把收战后的主角资源写回去。 */
+function commitCombatPools(allies) {
+    return writeCombatPoolsToMvu(getMvu(), allies);
 }
 
 /** 当前房间与在场敌人（战斗页建档用）。读缓存，读不到就返回空，不阻塞 UI。 */

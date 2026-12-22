@@ -203,19 +203,33 @@ function readTaggedNumber(it, names) {
     return 0;
 }
 
-/** 装备：基础攻防从标签/字段读，词条从协议效果读；不替 AI 造任何装备。 */
+/**
+ * 装备：基础攻防/检定/资源加成从字段/标签/新协议效果行读（cardBaseOf 统一解析），
+ * 词条从协议效果读；不替 AI 造任何装备。
+ */
 function readSignalEquipment(f) {
-    const list = readList(f && (f.equipment !== undefined ? f.equipment : (f.equip !== undefined ? f.equip : f.装备)));
+    const rawList = readList(f && (f.equipment !== undefined ? f.equipment : (f.equip !== undefined ? f.equip : f.装备)));
     let atk = 0, def = 0, hit = 0, eva = 0;
     const lex = [];
-    list.forEach(it => {
+    const list = rawList.map(it => {
         const slot = ItemKeeper.slotOf(it, 'equip', null);
         const base = ItemKeeper.cardBaseOf(it, slot) || {};
         atk += Number(base.atk) || 0;
         def += Number(base.def) || 0;
+        // 饰品基础检定（［精神检定：+3］）与主角路径的 equipCheck→hit 同口径。
+        hit += Number(base.check) || 0;
         hit += readTaggedNumber(it, ['命中', 'hit']);
         eva += readTaggedNumber(it, ['闪避', 'eva']);
         parseItemProtocol(it, null).lex.forEach(x => lex.push(x));
+        // 把解析出的基础值/资源加成随装备带给引擎（不改 AI 原对象，复制一份）。
+        const bonus = {};
+        if (base.hp != null) bonus.hp = base.hp;
+        if (base.mp != null) bonus.mp = base.mp;
+        if (base.sp != null) bonus.sp = base.sp;
+        const out = { ...it };
+        if (Object.keys(base).length) out.base = base;
+        if (Object.keys(bonus).length) out.bonus = bonus;
+        return out;
     });
     return { list, atk, def, hit, eva, lex };
 }

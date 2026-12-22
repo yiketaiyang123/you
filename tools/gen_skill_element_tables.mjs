@@ -1,6 +1,6 @@
 /**
  * tools/gen_skill_element_tables.mjs
- * 技能设计用《技能元素组合表》生成器（文档产物在 docs/技能元素组合表（技能数据与特效权威文档）/）。
+ * 技能设计用《技能元素组合表》生成器（文档产物在 docs/技能元素组合表（战斗规整，技能数据与特效权威文档）/）。
  *
  * 数据来源（不重复造口径）：
  *   - 组合名称 / 流派 / 文案：权威组合文档编译产物 src/element_combinations.js
@@ -23,7 +23,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputArg=process.argv.indexOf('--output');
-const OUT=outputArg>=0?path.resolve(process.argv[outputArg+1]):path.join(ROOT,'docs','技能元素组合表（技能数据与特效权威文档）');
+const OUT=outputArg>=0?path.resolve(process.argv[outputArg+1]):path.join(ROOT,'docs','技能元素组合表（战斗规整，技能数据与特效权威文档）');
 fs.mkdirSync(OUT, { recursive: true });
 
 /* ============================================================

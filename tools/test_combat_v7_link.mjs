@@ -4,9 +4,11 @@
 import {
     installCombatLink, resetCombatLink, startBattleV7, getBattleStateV7,
     cardsV7, playCardV7, stepAIV7, finishBattleV7, getV7Diag,
-    startPendingBattleV7, startTestBattleV7, getBoard, isTestBattleV7,
+    startPendingBattleV7, startTestBattleV7, getBoard, isTestBattleV7, suggestAlly,
 } from '../core/combat_link.js';
-import { setPendingEncounter, getPendingEncounter, clearPendingEncounter } from '../core/battle_signal.js';
+import { setPendingEncounter, getPendingEncounter, clearPendingEncounter, parseSignalBody } from '../core/battle_signal.js';
+import { readPartyUnits } from '../core/party.js';
+import { cardsOf, createFighter } from '../src/combat-v7.js';
 
 let pass = 0, fail = 0;
 const bad = [];
@@ -134,6 +136,112 @@ ok(snap.committed === committedBefore, '测试收战不写回 MVU', snap.committ
 ok(getBoard() === boardBefore, '测试收战后正文战牌原样不动');
 ok(saved === savedBefore, '测试收战不落盘');
 ok(getV7Diag().active === false, '测试收战后清空进行中状态');
+resetCombatLink();
+
+/* ---------- 临时友方（BATTLE_SIGNAL.friends）：装备/MP/SP/面板数值原样进入战斗 ---------- */
+{
+    const weapon = { 名称: '霜纹骨刀', 品质: '稀有', 类型: '单手剑', 标签: ['敏捷'], 效果: ['［攻击：160］'], 元素: 'Ⅲ风 Ⅲ水 Ⅱ风', 描述: '霜纹骨刀。' };
+    const armor = { 名称: '冻土骨甲', 品质: '优良', 类型: '重甲', 标签: ['体质'], 效果: ['［防御：60］［HP：+320］'], 元素: 'Ⅱ土 Ⅰ土', 描述: '冻土骨甲。' };
+    const trinket = { 名称: '寒纹指环', 品质: '史诗', 类型: '戒指', 标签: ['精神'], 效果: ['［精神检定：+3］'], 元素: 'Ⅳ冥 Ⅲ水 Ⅳ冥 Ⅲ风', 描述: '寒纹指环。' };
+
+    // 1) 纯函数：suggestAlly 合并 equipment/equip，保留资源与面板数值（含 0）
+    const friendUnit = {
+        name: '游侠凯', level: 5, attrs: { str: 20, agi: 25, con: 18, int: 10, spi: 12 },
+        hp: { cur: 777, max: 999 }, mp: { cur: 222, max: 333 }, sp: { cur: 444, max: 555 },
+        atk: 123, def: 77, hit: 9, eva: 6,
+        equipment: [weapon, armor, trinket], equip: [weapon, armor, trinket],
+        skills: [], items: [], lex: [],
+    };
+    const sa = suggestAlly(friendUnit);
+    ok(sa.equip.length === 3, 'suggestAlly：equipment/equip 合并去重 → 3 件', sa.equip.length);
+    ok(sa.mp && sa.mp.cur === 222 && sa.mp.max === 333, 'suggestAlly：MP 保留 {cur,max}', sa.mp);
+    ok(sa.sp && sa.sp.cur === 444 && sa.sp.max === 555, 'suggestAlly：SP 保留 {cur,max}', sa.sp);
+    ok(sa.hp.cur === 777 && sa.hp.max === 999, 'suggestAlly：HP 原值保留', sa.hp);
+    ok(sa.atk === 123 && sa.def === 77 && sa.hit === 9 && sa.eva === 6, 'suggestAlly：atk/def/hit/eva 不被默认值覆盖', sa);
+    const zero = suggestAlly({ ...friendUnit, atk: 0, def: 0, hit: 0, eva: 0 });
+    ok(zero.atk === 0 && zero.def === 0 && zero.hit === 0 && zero.eva === 0, 'suggestAlly：显式 0 不被默认值覆盖', { atk: zero.atk, def: zero.def, hit: zero.hit, eva: zero.eva });
+    const onlyEquipment = suggestAlly({ name: '只带equipment', level: 5, equipment: [weapon] });
+    ok(onlyEquipment.equip.length === 1 && onlyEquipment.equip[0] === weapon, 'suggestAlly：只带 equipment 也收', onlyEquipment.equip.length);
+    const bare = suggestAlly({ name: '路人', level: 5 });
+    ok(bare.atk > 0 && bare.def > 0 && bare.hp.max > 0 && bare.mp === undefined && bare.sp === undefined, 'suggestAlly：只有名字/等级时仍走层级默认值', bare);
+
+    // 2) 真实信号 → setPendingEncounter → startPendingBattleV7：临时友方完整进入战斗
+    installCombatLink({
+        load: () => null, save: () => {}, loadV7: () => null, saveV7: () => {},
+        snapshot: () => snap, commit: () => {}, getPack: () => null,
+    });
+    const foeSkill = { 名称: '断骨寒斩', 品质: '稀有', 类型: '主动', 消耗: '［攻击：200 SP］', 标签: ['敏捷', '单体敌方', '核心功能：伤害', '威力：360'], 效果: ['对［单体敌方］造成［100%锐风伤害］'], 元素: 'Ⅲ风 Ⅱ风 Ⅲ水', 描述: '骨刃贴地斜挑。' };
+    const friendSkill = { 名称: '回风护幕', 品质: '优良', 类型: '主动', 消耗: '［动作：120 MP］', 标签: ['敏捷', '全体友方', '核心功能：增益'], 效果: ['基础词条：［Ⅱ招架］'], 元素: 'Ⅱ风 Ⅱ风', 描述: '回风护住队友。' };
+    const r = parseSignalBody(JSON.stringify({
+        foes: [{
+            name: '霜骸守卫', level: 5, count: 1,
+            属性: { 力量: 5, 敏捷: 4, 体质: 5, 智力: 3, 精神: 3 }, 资源: { HP: 1200, MP: 500, SP: 700 },
+            技能: [foeSkill], 装备: [weapon, armor, trinket], 道具: [],
+        }],
+        friends: [{
+            name: '游侠凯', level: 5,
+            属性: { 力量: 20, 敏捷: 25, 体质: 18, 智力: 10, 精神: 12 }, 资源: { HP: 777, MP: 222, SP: 444 },
+            技能: [friendSkill], 装备: [weapon, armor, trinket], 道具: [],
+        }],
+    }));
+    ok(r.ok && r.allies.length === 1, '带 friends 的信号解析成功', r.errors);
+    setPendingEncounter(r, '风雪里有人搭手。', { floor: 8, sendDate: 'D8' });
+    const sigStart = startPendingBattleV7({ seed: 'friend-input' });
+    ok(sigStart.ok && getBattleStateV7(), '从带临时友方的信号开战', sigStart);
+    const sst = getBattleStateV7();
+    const heroNow = sst.allies.find(a => a.id === 'hero');
+    ok(heroNow && heroNow.hp.max === 1200, '主角路径不变：HP 来自快照 pools', heroNow && heroNow.hp);
+    ok(sst.allies.some(a => a.name === '塞西'), '常规队友（卡内）路径不被改坏', sst.allies.map(a => a.name));
+    const friend = sst.allies.find(a => a.name === '游侠凯');
+    ok(!!friend, '临时友方进入我方', sst.allies.map(a => a.name));
+    ok(friend.fromAI === true && friend.fromCard === false, '临时友方标记保留', { fromAI: friend.fromAI, fromCard: friend.fromCard });
+    ok(friend.hp.cur === 777 && friend.hp.max === 777, '临时友方 HP 保留', friend.hp);
+    ok(friend.mp && friend.mp.cur === 222 && friend.mp.max === 222, '临时友方 MP 保留', friend.mp);
+    ok(friend.sp && friend.sp.cur === 444 && friend.sp.max === 444, '临时友方 SP 保留', friend.sp);
+    ok(friend.atk === 160 && friend.def === 60 && friend.hit === 3 && friend.eva === 0, '临时友方 atk/def/hit/eva 保留（含 0）', { atk: friend.atk, def: friend.def, hit: friend.hit, eva: friend.eva });
+    ok(friend.equip.length === 3, '临时友方装备保留（信号字段 equipment）', friend.equip.length);
+    ok(friend.equip.every(e => e.resolvedEffect && e.resolvedEffect.valid === true), '临时友方装备元素解析有效', friend.equip.map(e => e.resolvedEffect && e.resolvedEffect.error));
+    ok(friend.equip.some(e => e.resolvedEffect.carrier === 'armor'), '临时友方防具载体为 armor', friend.equip.map(e => e.resolvedEffect.carrier));
+    ok(friend.equip.some(e => e.bonus && e.bonus.hp === 320), '临时友方防具的 HP+ 基础随装备进入战斗者（bonus.hp=320）', friend.equip.map(e => e.bonus));
+    const friendCards = cardsOf(friend);
+    ok(friendCards.some(c => c.name === '回风护幕' && c.resolvedEffect && c.resolvedEffect.valid === true), '临时友方新协议技能进卡池并解析', friendCards.map(c => c.name));
+    const foe = sst.enemies[0];
+    ok(foe && foe.atk === 160 && foe.def === 60 && foe.hit === 3, '敌人装备基础值仍进入面板', { atk: foe && foe.atk, def: foe && foe.def, hit: foe && foe.hit });
+    ok(foe.equip.length === 3 && foe.equip.every(e => e.resolvedEffect && e.resolvedEffect.valid === true), '敌人装备元素解析有效', foe.equip.map(e => e.resolvedEffect && e.resolvedEffect.error));
+    ok(cardsOf(foe).some(c => c.name === '断骨寒斩' && c.resolvedEffect && c.resolvedEffect.valid === true), '敌人新协议技能进卡池并解析');
+    const sigFin = finishBattleV7({ silent: true });
+    ok(sigFin.ok, '带临时友方的战斗可正常收战');
+    clearPendingEncounter();
+
+    // 3) 常规队友（MVU 队伍容器 → readPartyUnits）：新协议装备的基础值/标签/元素不丢
+    const partyUnits = readPartyUnits({
+        主角: {
+            姓名: '主角', 生命值: { 当前: 1000, 上限: 1000 },
+            属性: { 力量: 10, 敏捷: 10, 体质: 10, 智力: 10, 精神: 10 },
+            队伍: {
+                塞西: {
+                    姓名: '塞西', 等级: 5,
+                    生命值: { 当前: 800, 上限: 800 }, 法力值: { 当前: 300, 上限: 300 }, 体力值: { 当前: 200, 上限: 200 },
+                    属性: { 力量: 10, 敏捷: 15, 体质: 10, 智力: 20, 精神: 18 },
+                    装备: { 霜纹骨刀: weapon, 冻土骨甲: armor, 寒纹指环: trinket },
+                },
+            },
+        },
+    }, null, {});
+    const member = partyUnits.find(u => u.name === '塞西');
+    ok(!!member, 'readPartyUnits 读到卡内队友');
+    ok(member.atk === 160 && member.def === 60 && member.hit === 3, '卡内队友装备基础值从效果行读出（攻/防/检定）', { atk: member.atk, def: member.def, hit: member.hit });
+    const armorCard = member.equip.find(e => e.name === '冻土骨甲');
+    ok(armorCard && armorCard.tags && armorCard.tags.includes('体质'), '卡内队友装备保留标签（属性校验不被绕过）', armorCard && armorCard.tags);
+    ok(armorCard && armorCard.base && armorCard.base.def === 60 && armorCard.bonus && armorCard.bonus.hp === 320, '卡内队友装备卡带 base.def / bonus.hp', armorCard && { base: armorCard.base, bonus: armorCard.bonus });
+    const memberFighter = createFighter({
+        id: member.id, name: member.name, attrs: member.attrs, level: member.level,
+        hp: member.hp, mp: member.mp, sp: member.sp, skills: member.skills, equip: member.equip, items: member.items,
+    });
+    ok(memberFighter.equip.length === 3 && memberFighter.equip.every(e => e.resolvedEffect && e.resolvedEffect.valid === true), '卡内队友装备元素解析有效', memberFighter.equip.map(e => [e.name, e.resolvedEffect && e.resolvedEffect.valid]));
+    const mArmor = memberFighter.equip.find(e => e.name === '冻土骨甲');
+    ok(mArmor && mArmor.resolvedEffect.carrier === 'armor' && mArmor.resolvedEffect.attribute === '体质', '卡内队友防具载体/关联属性正确', mArmor && [mArmor.resolvedEffect.carrier, mArmor.resolvedEffect.attribute]);
+}
 resetCombatLink();
 
 const reloaded = JSON.parse(JSON.stringify(st));

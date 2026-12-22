@@ -160,16 +160,28 @@ function readEquipLex(member) {
     return out;
 }
 
-/** 队友装备的基础攻/防（卡里写多少读多少；没有就交给引擎按等级兜底）。 */
+/** 队友装备的基础攻/防/检定（卡里写多少读多少；新协议写在效果行，也要读出来）。 */
 function readEquipBase(member) {
-    if (!member || typeof member !== 'object') return { atk: 0, def: 0 };
+    if (!member || typeof member !== 'object') return { atk: 0, def: 0, check: 0 };
     var keys = ['装备', '装备栏', '穿戴', '武器', '防具', '护甲', '饰品', '首饰', 'equipment', 'equips', 'gear'];
-    var atk = 0, def = 0;
+    var atk = 0, def = 0, check = 0;
     function add(it) {
         if (!it || typeof it !== 'object') return;
         var b = it.base || {};
-        atk += Number(it['攻击'] || it.atk || b.atk || 0) || 0;
-        def += Number(it['防御'] || it.def || b.def || 0) || 0;
+        var a = it['攻击'] != null ? it['攻击'] : (it.atk != null ? it.atk : b.atk);
+        var d = it['防御'] != null ? it['防御'] : (it.def != null ? it.def : b.def);
+        var c = it['检定'] != null ? it['检定'] : (it.check != null ? it.check : (b.check != null ? b.check : undefined));
+        if (a == null || d == null || c == null) {
+            // 新协议装备把 ［攻击：N］/［防御：N］/［X检定：+N］写在效果行，不在直接字段里。
+            var cb = null;
+            try { cb = ItemKeeper.cardBaseOf(it, ItemKeeper.slotOf(it, 'equip', null)) || {}; } catch (_) { cb = {}; }
+            if (a == null) a = cb.atk;
+            if (d == null) d = cb.def;
+            if (c == null) c = cb.check;
+        }
+        atk += Number(a) || 0;
+        def += Number(d) || 0;
+        check += Number(c) || 0;
     }
     keys.forEach(function (k) {
         var v = member[k];
@@ -177,7 +189,7 @@ function readEquipBase(member) {
         if (Array.isArray(v)) v.forEach(add);
         else if (typeof v === 'object') Object.keys(v).forEach(function (n) { add(v[n]); });
     });
-    return { atk: atk, def: def };
+    return { atk: atk, def: def, check: check };
 }
 
 /**
@@ -195,14 +207,42 @@ function readPartyEquip(member) {
         seen[nm] = 1;
         var type = it['类型'] || it.type || it['装备类型'] || '';
         var slot = it.slot || it['部位'] || it['装备部位'] || '';
-        out.push({
+        var tags = it.tags != null ? it.tags : (it['标签'] != null ? it['标签'] : []);
+        var related = it.attribute || it.associatedAttribute || it['关联属性'] || '';
+        // 新协议的效果行是基础数值（［攻击：N］等）；旧卡是字符串/对象/数组，都归一成文本。
+        var fxRaw = it['效果'] !== undefined ? it['效果']
+            : (it['效果行'] !== undefined ? it['效果行']
+                : (it.effect !== undefined ? it.effect : it.effects));
+        var effectText = it.effectText || '';
+        if (!effectText && fxRaw != null) {
+            if (typeof fxRaw === 'string') effectText = fxRaw;
+            else if (Array.isArray(fxRaw)) effectText = fxRaw.map(function (x) { return x == null ? '' : (typeof x === 'string' ? x : JSON.stringify(x)); }).filter(Boolean).join('\n');
+            else if (typeof fxRaw === 'object') effectText = Object.keys(fxRaw).map(function (k) { return k + '：' + fxRaw[k]; }).join('；');
+        }
+        var card = {
             name: nm, quality: it['品质'] || it.quality || '',
             type: type, slot: slot || type,
             elements: it.elements != null ? it.elements : it['元素'],
-            effectText: it.effectText || (typeof it['效果'] === 'string' ? it['效果'] : ''),
+            effectText: effectText,
             desc: it['描述'] || it.desc || '',
+            // 标签/关联属性必须带上：引擎要拿它们做「首元素必须对应关联属性」校验，
+            // 丢了标签就只能按首元素反推属性，会让非法装备静默通过。
+            tags: tags,
             fields: it,
-        });
+        };
+        if (related) card.attribute = related;
+        // 卡面基础值（含新协议效果行）随装备卡带给引擎，口径与主角快照/信号单位一致。
+        var cb = null;
+        try { cb = ItemKeeper.cardBaseOf(it, ItemKeeper.slotOf(it, 'equip', null)) || {}; } catch (_) { cb = {}; }
+        if (Object.keys(cb).length) {
+            card.base = cb;
+            var bo = {};
+            if (cb.hp != null) bo.hp = cb.hp;
+            if (cb.mp != null) bo.mp = cb.mp;
+            if (cb.sp != null) bo.sp = cb.sp;
+            if (Object.keys(bo).length) card.bonus = bo;
+        }
+        out.push(card);
     }
     keys.forEach(function (k) {
         var v = member[k];
@@ -518,6 +558,10 @@ export function readPartyUnits(statData, pack, opt) {
         if (!Number.isFinite(level) || level <= 0) level = 1;
 
         var eq = readEquipBase(m);
+        var hitRaw = pick(m, ['命中', 'hit']);
+        var hasHit = Number.isFinite(Number(hitRaw));
+        // 饰品基础检定（eq.check）与主角路径的 equipCheck→hit 同口径；成员写了命中就叠加。
+        var hitTotal = (hasHit ? Number(hitRaw) : 0) + (eq.check || 0);
         out.push({
             appearance: appearanceOf(m),
             id: 'party:' + name,
@@ -537,7 +581,7 @@ export function readPartyUnits(statData, pack, opt) {
             // 硬编一个数反而会让「1 级随从」打出 3 级伤害。
             atk: Number.isFinite(Number(pick(m, ['攻击', '攻击力', 'atk']))) ? Number(pick(m, ['攻击', '攻击力', 'atk'])) : (eq.atk || undefined),
             def: Number.isFinite(Number(pick(m, ['防御', '防御力', 'def']))) ? Number(pick(m, ['防御', '防御力', 'def'])) : (eq.def || undefined),
-            hit: Number.isFinite(Number(pick(m, ['命中', 'hit']))) ? Number(pick(m, ['命中', 'hit'])) : undefined,
+            hit: (hasHit || eq.check) ? hitTotal : undefined,
             eva: Number.isFinite(Number(pick(m, ['闪避', 'eva']))) ? Number(pick(m, ['闪避', 'eva'])) : undefined,
         });
     });

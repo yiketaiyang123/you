@@ -11,7 +11,7 @@ import {buildStarCard} from '../ui/star_card_model.js';
 import {detailHtml} from '../ui/star_card_view.js';
 import {score} from '../ui/battle_choreography.js';
 
-const dir=new URL('../docs/技能元素组合表（技能数据与特效权威文档）/',import.meta.url);
+const dir=new URL('../docs/技能元素组合表（战斗规整，技能数据与特效权威文档）/',import.meta.url);
 execFileSync(process.execPath,[fileURLToPath(new URL('./gen_element_data.mjs',import.meta.url)),'--check']);
 const qualities=['','普通','优良','稀有','史诗','传说','神话'];
 const roman=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];

@@ -150,6 +150,7 @@ function tierCoef(level) { return CORE_TIER_COEF[tierIndex(level)] || CORE_TIER_
 // MVU 的原始技能只有标签，测试台技能则已经带有结构化 domain。
 function prepareSkill(skill) {
     if (!skill || typeof skill !== 'object') return skill;
+    skill = normalizeElementSpec(skill);
     const tags = (Array.isArray(skill.tags) ? skill.tags : [skill.tags]).join(' ');
     const kind = tags.match(/(?:特性\s*[:：]\s*|^|[［\[\s])(领域|法则|权柄)(?=$|[］\]\s])/u)?.[1];
     if (skill.domain || !kind || /被动/.test(skill.type || '')) return skill;
@@ -240,14 +241,149 @@ function coreFunctionOfSpec(c, kind) {
     return m2 ? m2[1] : '功能';
 }
 
+/* ============================ 原始中文字段标准化 ============================ */
+
+const SPEC_QUALITY_KEYS = ['quality', 'q', 'rarity', '品质', '稀有度', '品阶', '品级'];
+const SPEC_ATTR_CN = ['力量', '敏捷', '体质', '智力', '精神'];
+
+/** 品质：中文「品质」与英文 quality/q/rarity 等价。 */
+function specQuality(c) {
+    if (!c || typeof c !== 'object') return '';
+    for (const k of SPEC_QUALITY_KEYS) {
+        const v = c[k];
+        if (v == null) continue;
+        const s = String(v).trim();
+        if (s) return s;
+    }
+    return '';
+}
+
+/** 属性词 → 中文五维（力量/敏捷/体质/智力/精神）；不认识的返回 ''。 */
+function specAttrLabel(v) {
+    if (v == null || v === '' || typeof v === 'object') return '';
+    const s = String(v).trim();
+    if (!s) return '';
+    if (ATTR_CN[s]) return s;
+    const key = attrKey(s.toLowerCase());
+    return ATTR_CN[key] || '';
+}
+
+/**
+ * 从标签里提取关联属性。
+ * 只认「单独成项」的标签（［力量］ / 力量 / ［关联属性：力量］）；
+ * ［力量检定：+5］ 这类词条不是关联属性，不能拿来顶首元素校验。
+ */
+function specAttrFromTags(raw) {
+    if (raw == null) return '';
+    const items = [];
+    const collect = (v, depth) => {
+        if (v == null || depth > 3) return;
+        if (Array.isArray(v)) { v.forEach(x => collect(x, depth + 1)); return; }
+        if (typeof v === 'object') {
+            Object.keys(v).forEach(k => { if (v[k] !== false && v[k] != null) items.push(String(k)); });
+            return;
+        }
+        items.push(String(v));
+    };
+    collect(raw, 0);
+    for (const item of items) {
+        const brackets = item.match(/[［\[【]([^［］\[\]【】]+)[］\]】]/g);
+        const parts = brackets && brackets.length
+            ? brackets.map(b => b.replace(/^[［\[【]\s*|\s*[］\]】]$/g, ''))
+            : [item];
+        for (const part of parts) {
+            const s = String(part).trim();
+            if (SPEC_ATTR_CN.includes(s)) return s;
+            const m = s.match(/^(?:关联属性|属性|attribute)\s*[:：]\s*(力量|敏捷|体质|智力|精神)$/i);
+            if (m) return m[1];
+        }
+    }
+    return '';
+}
+
+/** 关联属性：attribute/associatedAttribute/关联属性 优先，其次 attr，最后标签里的 ［力量］。 */
+function specAttribute(c) {
+    if (!c || typeof c !== 'object') return '';
+    for (const k of ['attribute', 'associatedAttribute', '关联属性']) {
+        const v = c[k];
+        if (v == null || v === '' || typeof v === 'object') continue;
+        const s = String(v).trim();
+        if (s) return specAttrLabel(s) || s;   // 不认识的显式关联属性交给解析器报「未知关联属性」
+    }
+    const a = specAttrLabel(c.attr) || specAttrLabel(c['属性']);
+    if (a) return a;
+    return specAttrFromTags(c.tags != null ? c.tags : (c.tag != null ? c.tag : c['标签']));
+}
+
+function specEffectText(raw, depth = 0) {
+    if (raw == null || depth > 4) return '';
+    if (typeof raw === 'string') return raw.replace(/\\n/g, '\n');
+    if (Array.isArray(raw)) return raw.map(x => specEffectText(x, depth + 1)).filter(Boolean).join('\n');
+    if (typeof raw === 'object') {
+        return Object.keys(raw).map(k => {
+            const v = raw[k];
+            return (typeof v === 'string' || typeof v === 'number') ? (k + '：' + v) : specEffectText(v, depth + 1);
+        }).filter(Boolean).join('\n');
+    }
+    return String(raw);
+}
+
+/**
+ * 进入引擎的原始装备/技能（中文键）→ 统一标准化成引擎读的规范字段。
+ *   品质→quality、关联属性/标签里的［力量］→attribute、名称→name、元素→elements、
+ *   标签→tags、类型→type（原词原义，后续靠 equipCarrierOf 判武器/防具/饰品）、
+ *   效果/效果行/effect(s)→effectText、描述→desc。
+ * 只做字段别名与格式归一，不替调用方补规则或数值：缺品质、槽位不符、首元素不符
+ * 仍由 cardElementInfo / resolveElements 原样拒绝。
+ */
+function normalizeElementSpec(c) {
+    if (!c || typeof c !== 'object') return c;
+    const has = v => v !== undefined && v !== null && v !== '';
+    let out = null;
+    const set = (k, v) => {
+        if (!has(v)) return;
+        if (out === null) out = { ...c };
+        out[k] = v;
+    };
+    const name = has(c.name) ? c.name : (c.n || c['名称'] || c['名字'] || c['技能名'] || c['技能名称']);
+    if (!has(c.name) && has(name)) set('name', String(name));
+    const q = specQuality(c);
+    if (q && c.quality !== q) set('quality', q);
+    const attr = specAttribute(c);
+    if (attr && c.attribute !== attr) set('attribute', attr);
+    if (!has(c.tags)) {
+        if (has(c['标签'])) set('tags', c['标签']);
+        else if (has(c.tag)) set('tags', c.tag);
+    }
+    if (!has(c.type) && has(c['类型'])) set('type', c['类型']);
+    if (!has(c.elements)) {
+        if (has(c['元素'])) set('elements', c['元素']);
+        else if (has(c.element)) set('elements', c.element);
+    }
+    if (!has(c.effectText)) {
+        const rawFx = c['效果'] !== undefined ? c['效果']
+            : (c['效果行'] !== undefined ? c['效果行']
+                : (c.effect !== undefined ? c.effect : c.effects));
+        const fx = specEffectText(rawFx);
+        if (fx) set('effectText', fx);
+    }
+    if (!has(c.desc) && has(c['描述'])) set('desc', String(c['描述']));
+    if (!has(c.target) && !has(c.targetMode) && has(c['目标'])) set('target', c['目标']);
+    if (!has(c.coreFunction) && has(c['核心功能'])) set('coreFunction', c['核心功能']);
+    if (!has(c.power) && has(c['威力'])) set('power', c['威力']);
+    return out || c;
+}
+
 function equipCarrierOf(item) {
     if (!item || typeof item !== 'object') return 'accessory';
-    const parts = [item.slot, item.slotName, item.equipSlot, item.type, item.类型, item['部位']]
+    const parts = [item.slot, item.slotName, item.equipSlot, item.type, item.类型, item['类型'], item['部位']]
         .filter(v => v != null && v !== '').map(String);
     const t = parts.join(' ');
-    if (/武器|weapon|主手|副手|剑|刀|枪|斧|锤|弓|法杖|杖/i.test(t)) return 'weapon';
-    if (/防具|护甲|armor|甲|衣|盾|盔|靴|手套|头/i.test(t)) return 'armor';
-    if (/饰品|accessory|戒|项链|护符|徽章|首饰|玉佩/i.test(t)) return 'accessory';
+    if (/武器|weapon|主手|副手|剑|刀|枪|斧|锤|弓|弩|法杖|杖|匕|刃|拳套|法器|魔导书|水晶球|法书|鞭|锏|戟|矛|镰|棍/i.test(t)) return 'weapon';
+    // 防具：协议里的具体形态（重甲/轻甲/披风/盾/头盔/靴…）都要归到 armor，
+    // 否则披风、斗篷这类会被误当成饰品，防御类元素效果走错载体。
+    if (/防具|护具|护甲|装甲|armou?r|甲|衣|袍|服|披风|斗篷|盾|盔|帽|靴|鞋|手套|护腕|护手|护腿|面罩|腰带|belt|cloak|robe|boots?|shoes?|helmet|helm|shield|glove|gauntlet|greave/i.test(t)) return 'armor';
+    if (/饰品|首饰|配件|accessory|jewel(?:le)?ry|trinket|戒|项链|吊坠|护符|徽章|手镯|镯|玉佩|耳环|耳坠|印记/i.test(t)) return 'accessory';
     return 'accessory';
 }
 
@@ -262,13 +398,13 @@ function cardCarrierOf(c, kind) {
 /** 把一个卡牌/技能/装备规格解析成 ResolvedEffect；失败返回统一错误对象。 */
 export function resolveSpecToEffect(c, owner, elements, carrierOverride) {
     if (!c) return resolvedError('缺少卡牌数据');
+    c = normalizeElementSpec(c);
     const kind = inferCardKind(c);
     const carrier = carrierOverride || cardCarrierOf(c, kind);
     const coreFunction = coreFunctionOfSpec(c, kind);
     const targetMode = normalizeTarget(c);
-    const q = String(c.quality || c.q || c.rarity || '').trim();
-    const attribute = c.attribute || c.associatedAttribute
-        || (c.attr ? ATTR_CN[attrKey(c.attr)] : undefined);
+    const q = specQuality(c);
+    const attribute = specAttribute(c) || undefined;
     try {
         return resolveElements({
             elements,
@@ -288,20 +424,21 @@ export function resolveSpecToEffect(c, owner, elements, carrierOverride) {
 }
 
 function exceedsQuality(spec){
-    const limit=RARITY_SLOTS[String(spec.quality||spec.q||spec.rarity||'').trim()];
+    const limit=RARITY_SLOTS[specQuality(spec)];
     if(!limit)return false;
     return [spec.resolvedEffect?.elements,cardElementInfo(spec).elements].some(list=>Array.isArray(list)&&list.some(e=>e.level>limit));
 }
 function attachResolvedSpec(spec, owner, carrierOverride) {
     if (!spec || typeof spec !== 'object') return spec;
-    if(exceedsQuality(spec))return {...spec,resolvedEffect:resolvedError('元素等级超过品质上限')};
-    if (spec.resolvedEffect) return {...spec,resolvedEffect:refreshResolvedEffect(spec.resolvedEffect)};
-    const info = cardElementInfo(spec);
-    if (!info.has) return spec;
+    const s = normalizeElementSpec(spec);
+    if(exceedsQuality(s))return {...s,resolvedEffect:resolvedError('元素等级超过品质上限')};
+    if (s.resolvedEffect) return {...s,resolvedEffect:refreshResolvedEffect(s.resolvedEffect)};
+    const info = cardElementInfo(s);
+    if (!info.has) return s;
     const eff = info.elements
-        ? resolveSpecToEffect(spec, owner, info.elements, carrierOverride)
+        ? resolveSpecToEffect(s, owner, info.elements, carrierOverride)
         : resolvedError(info.error || '无法解析元素文本');
-    return { ...spec, resolvedEffect: eff, hasElementData: true };
+    return { ...s, resolvedEffect: eff, hasElementData: true };
 }
 
 /** 把卡牌上的元素解析结果挂到单位身上，刷新后直接复用，不重新解析正文。 */
@@ -547,14 +684,14 @@ function cardSlot(card) {
 }
 function normalizeCard(input, owner) {
     if (!input) return null;
-    const c = typeof input === 'string' ? { name: input } : Object.assign({}, input);
-    const name = String(c.name || c.n || '').trim();
+    const c = normalizeElementSpec(typeof input === 'string' ? { name: input } : Object.assign({}, input));
+    const name = String(c.name || c.n || c['名称'] || c['名字'] || '').trim();
     if (!name) return null;
     const kind = inferCardKind(c);
     const pat = damagePatternFrom(c);
     const targetMode = normalizeTarget(c);
     const rawRange = parseRange(c);
-    const q = String(c.quality || c.q || '').trim();
+    const q = specQuality(c);
     const range = q && RANGE_CAP[q] ? Math.min(rawRange, RANGE_CAP[q]) : rawRange;
     const costRaw = c.cost != null ? c.cost : (c.base && c.base.cost);
     const costMp = c.item && kind==='heal' ? 0 : Number(c.mp != null ? c.mp : (costRaw && typeof costRaw === 'object' ? costRaw.mp : costRaw)) || 0;
@@ -618,10 +755,11 @@ export function cardsOf(unit) {
 /** 将元素卡编译为可供 UI、战斗日志和战斗执行层复用的解析结果。 */
 export function resolveCardEffect(card, owner = null) {
     if (!card || typeof card !== 'object') return null;
-    const info = cardElementInfo(card);
-    if (!info.has) return refreshResolvedEffect(card.resolvedEffect) || null;
+    const c = normalizeElementSpec(card);
+    const info = cardElementInfo(c);
+    if (!info.has) return refreshResolvedEffect(c.resolvedEffect) || null;
     if (!info.elements) return resolvedError(info.error || '无法解析元素文本');
-    return resolveSpecToEffect(card, owner, info.elements);
+    return resolveSpecToEffect(c, owner, info.elements);
 }
 
 /* ============================ 战斗状态 ============================ */
