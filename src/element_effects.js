@@ -21,6 +21,7 @@ import {
     PAIR_VARIANTS, ELEMENT_FUNCTION_MECHANICS, ELEMENT_PASSIVE_MECHANICS,
     PASSIVE_CARRIERS, DOMAIN_RULES,
 } from './element_data.js';
+import {describeChainEntry} from './resolved_effect.js';
 
 function num(v, d = 0) {
     const n = Number(v);
@@ -117,6 +118,8 @@ export function extraElementKeys(elements) {
 /** 按核心功能/载体选原子机制清单。 */
 export function mechanicsFor({ elements, coreFunction, carrier }) {
     const passive = PASSIVE_CARRIERS.includes(carrier);
+    const documented=COMBINATIONS[canonicalKey(elements)]?.damageMechanics;
+    if(!passive&&normalizeCoreFunction(coreFunction)==='伤害'&&documented)return [...documented];
     const pairKey = pairKeyOf(elements);
     const pair = PAIR_VARIANTS[pairKey];
     if (!pair) throw new Error(`没有对应的双元素母题：${pairKey}`);
@@ -227,7 +230,7 @@ function activeOpsFor(mech, ctx) {
             return [{ op: 'execute', id: 'elem-execute', name: '斩杀', ...now, to: 'target',
                 amount: Math.max(1, Math.round(n.directDamage * 0.6)), thresholdPct: 30 }];
         case 'followup':
-            if (canDeal) return [{ op: 'damage', id: 'elem-followup', name: '追击', ...now, to: 'target',
+            if (canDeal) return [{ op: 'damage', id: 'elem-followup', name: '追击', element:'风', ...now, to: 'target',
                 amount: Math.max(1, Math.round(n.directDamage * 0.35)) }];
             return [{ op: 'buff', id: 'elem-followup-buff', name: '追击蓄势', ...now, to: toSupport,
                 mods: { hit: n.hitBonus }, turns: Math.min(2, n.dotTurns) }];
@@ -344,7 +347,7 @@ function passiveOpsFor(mech, ctx) {
         case 'onHitBurn':
             return [{ op: 'dot', id: 'elem-burn', name: '灼烧', element: '火', sign: 'neg', ...hit, dotFlat: n.dotPerTurn, turns: n.dotTurns }];
         case 'onHitFollowup':
-            return [{ op: 'damage', id: 'elem-followup', name: '追击', ...hit, amount: n.triggerDamage }];
+            return [{ op: 'damage', id: 'elem-followup', name: '追击', element:'风', ...hit, amount: n.triggerDamage }];
         case 'onHitChill':
             return [{ op: 'status', id: 'elem-chill', name: '寒意', element: '水', sign: 'neg', ...hit, chill: true, turns: n.dotTurns,
                 mods: { init: -Math.max(1, Math.floor(n.slowValue / 2)), eva: -Math.max(1, Math.floor(n.slowValue / 2)) } }];
@@ -413,7 +416,14 @@ export function buildOps({ mechanics, numbers, coreFunction, carrier, levelSum, 
     };
     for (const m of (mechanics || [])) {
         const produced = passive ? passiveOpsFor(m, ctx) : activeOpsFor(m, ctx);
-        produced.forEach(push);
+        produced.forEach(op=>{
+            if(op.chill)op.chillTrigger={threshold:2,effect:{
+                op:'control',id:'elem-slow',name:'迟缓',controlKind:'slow',to:'target',when:'now',
+                resistAttr:'agi',turns:numbers.controlTurns,mods:{init:-numbers.slowValue,eva:-numbers.slowValue},
+            }};
+            if(op.op==='bounce')op.decay=.8;
+            push(op);
+        });
     }
     return ops;
 }
@@ -423,7 +433,7 @@ export function buildOps({ mechanics, numbers, coreFunction, carrier, levelSum, 
 function timingOf(ops, { carrier, coreFunction, rank }) {
     const fn = normalizeCoreFunction(coreFunction);
     const passive = PASSIVE_CARRIERS.includes(carrier);
-    const hasControl = ops.some(o => o.op === 'control');
+    const hasControl=ops.some(o=>o.op==='control'||o.chillTrigger?.effect?.op==='control'||o.ops?.some(x=>x.op==='control'));
     const hasOnHit = ops.some(o => o.when === 'onHit');
     const hasOnAttacked = ops.some(o => o.when === 'onAttacked');
     const hasStatic = ops.some(o => o.when === 'static');
@@ -460,7 +470,7 @@ function timingOf(ops, { carrier, coreFunction, rank }) {
 function durationOf(ops, { carrier, rank }) {
     if (rank) return '施法者存活期间';
     const active = (ops || []).filter(o => o.when !== 'static');
-    const turns = active.map(o => num(o.turns, 0)).filter(v => v > 0);
+    const turns = active.flatMap(o=>[num(o.turns,0),num(o.chillTrigger?.effect?.turns,0)]).filter(v=>v>0);
     if (!turns.length) {
         if ((ops || []).some(o => o.when === 'static')) return '常驻';
         return 0;
@@ -478,7 +488,7 @@ export function buildChainEntry({ elements, tierIndex, combo, numbers, ops, core
     return {
         type: 'ResolvedEffect',
         effectId: `element.${canonical}.${tierIndex}`,
-        name: String(combo.name || canonical),
+        name: String(combo.name || canonical)+(combo.rankRule&&!rank?'（未成位格）':''),
         tier: PREFIXES[tierIndex],
         tierIndex,
         elements: (elements || []).map(e => ({ key: e.key, level: e.level })),
@@ -486,7 +496,9 @@ export function buildChainEntry({ elements, tierIndex, combo, numbers, ops, core
         levelSum,
         style,
         coreFunction: fn,
-        summary: String(combo.summary || '元素组合效果'),
+        summary: describeChainEntry({numbers,ops,rankRule:rank&&combo.rankRule?combo.rankRule:''}),
+        rankRule:rank?combo.rankRule||'':'',
+        visualDescription:(!rank&&combo.ordinaryVisualDescription)||combo.visualDescription||'',
         numbers,
         ops: ops || [],
         trigger,
@@ -609,6 +621,7 @@ export function buildDomainInfo({ elements, rank, numbers, choices = {}, carrier
         group: true,
         carrier,
         visualId: `domain.${el}`,
+        visualDescription: (rank==='领域'?domain:rank==='法则'?promo.law:promo.authority).visualDescription,
     };
 }
 

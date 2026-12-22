@@ -15,7 +15,7 @@ import {
     canonicalKey, normalizeCarrier, isNonCombatCarrier, normalizeCoreFunction,
     mechanicsFor, numbersFor, buildOps, buildChainEntry, buildDomainInfo, rankOf,
 } from './element_effects.js';
-import { createResolvedEffect, elementText, resolvedError } from './resolved_effect.js';
+import { createResolvedEffect, elementText, resolvedError, ELEMENT_RULE_VERSION } from './resolved_effect.js';
 
 const LEVELS = Object.freeze({
     'Ⅰ': 1, 'Ⅱ': 2, 'Ⅲ': 3, 'Ⅳ': 4, 'Ⅴ': 5, 'Ⅵ': 6,
@@ -353,6 +353,7 @@ export function resolveElements(options = {}) {
 
     const resolved = createResolvedEffect({
         valid: true,
+        rulesVersion:ELEMENT_RULE_VERSION,
         effectId: last ? last.effectId : `element.${elements[0].key}.1`,
         name: last ? last.name : '元素基础效果',
         tier: last ? last.tier : '1',
@@ -370,6 +371,7 @@ export function resolveElements(options = {}) {
         roll: last ? last.roll : '无（基础效果）',
         duration: last ? last.duration : 0,
         visualId: last ? last.visualId : `element.${elements[0].key}`,
+        visualDescription:domain?.eligible?domain.visualDescription:last?.visualDescription||'',
         effectChain: chain,
         carrier,
         attribute,
@@ -381,6 +383,19 @@ export function resolveElements(options = {}) {
         source: 'element',
     });
     return resolved;
+}
+
+/** Upgrade persisted compiled data without reusing stale prose or ops. */
+export function refreshResolvedEffect(effect){
+    if(!effect||effect.valid===false||effect.rulesVersion===ELEMENT_RULE_VERSION)return effect;
+    if(!Array.isArray(effect.elements)||!effect.elements.length)return effect;
+    const choice=effect.domain?.choice||{};
+    return resolveOrError({
+        elements:effect.elements,attribute:effect.attribute,coreFunction:effect.coreFunction,
+        carrier:effect.carrier,targetMode:effect.targetMode,
+        targetCount:effect.targetCount==='all'?Infinity:effect.targetCount,
+        promotion:effect.rank,domainOption:choice.domain?.name,lawOption:choice.law?.name,authorityOption:choice.authority?.name,
+    }).effect;
 }
 
 /** 不抛错的包装：解析失败返回统一的「元素组合未识别」对象。 */

@@ -99,6 +99,7 @@ export function installCombatLink(deps = {}) {
     pendingSave = typeof deps.pendingSave === 'function' ? deps.pendingSave : null;
     try { board = typeof deps.boardLoad === 'function' ? (deps.boardLoad() || null) : null; } catch (_) { board = null; }
     try { battleV7 = typeof deps.loadV7 === 'function' ? (deps.loadV7() || null) : null; } catch (e) { battleV7 = null; }
+    if(battleV7)CombatV7.refreshBattleElements(battleV7);
     // JSON storage breaks shared fighter references. Preserve turn order and cursor.
     if (Array.isArray(battleV7?.order)) {
         const units = new Map([...(battleV7.allies || []), ...(battleV7.enemies || [])].map(f => [f.id, f]));

@@ -1,4 +1,5 @@
-import {clusterInfo} from '../src/combat-v7.js';
+import {describeElementStatus} from '../src/resolved_effect.js';
+import {clusterInfo,resolveCardEffect} from '../src/combat-v7.js';
 import {editLook} from './battle_looks.js';
 import { mountWorld } from './battle_world.js';
 import { createCuePlayer } from './battle_cue_player.js';
@@ -473,7 +474,7 @@ function logEvent(ev, v) {
         case 'over':
             return logMini(`<span class="ftag down">战斗结束</span>`, esc(ev.outcome || ''), '—');
         default:
-            if(isElementEvent(ev))return logMini(esc(ev.skill||'元素效果'),esc(ev.name||ev.tier||'结算'),ev.pass===false?'抵抗':ev.value||'');
+            if(isElementEvent(ev))return logMini(esc(ev.skill||'元素效果'),esc([ev.name||ev.tier||'结算',ev.detail].filter(Boolean).join(' · ')),ev.pass===false?'抵抗':ev.value??'');
             return logMini(`<span class="fsk">${esc(ev.kind)}</span>`, null, '—');
     }
 }
@@ -489,7 +490,12 @@ function applyEventToView(v, ev) {
         f.hp.cur = clamp(num(f.hp.cur) + num(val), 0, num(f.hp.max));
         if (f.hp.cur <= 0) f.alive = false;
     };
-    if(['element-damage','element-heal','action-affix','realm-rule','element-shield'].includes(k)){
+    if(['element-status','element-buff','element-regen','element-charge'].includes(k)){
+        const target=findIn(v,ev.targetId);
+        if(target&&ev.status){target.status??=[];const i=target.status.findIndex(s=>s.id===ev.status.id);if(i<0)target.status.push({...ev.status});else target.status[i]={...ev.status};}
+    } else if(k==='element-cleanse'&&Array.isArray(ev.removedStatusIds)){
+        const target=findIn(v,ev.targetId);if(target)target.status=(target.status||[]).filter(s=>!ev.removedStatusIds.includes(s.id));
+    } else if(['element-damage','element-heal','action-affix','realm-rule','element-shield'].includes(k)){
         const t=findIn(v,ev.targetId);
         if(t){
             if(k==='element-shield')t.shield=num(t.shield)+num(ev.value);
@@ -627,9 +633,9 @@ function renderStatusBar(st) {
     (who?.side==='enemy'&&st.test&&st.lab?.manual?st.enemies:st.allies || []).filter(f => f && f.alive).forEach(f => {
         (f.status || []).forEach(s => {
             n += 1;
-            html += `<span class="stchip${s.aura ? '' : ' neg'}" data-st="${esc(f.id)}" data-sid="${esc(s.id)}" style="--bc:${statusColor(s)}">`
+            html += `<span class="stchip${s.sign==='neg' ? ' neg' : ''}" data-st="${esc(f.id)}" data-sid="${esc(s.id)}" style="--bc:${statusColor(s)}">`
                 + `<i>${esc(f.name.slice(0, 1))}</i>${esc(s.name || s.id)}${s.lv ? roman(s.lv) : ''}`
-                + `<em>${s.aura ? '·光环' : '·' + num(s.turns)}</em></span>`;
+                + `<em>${s.aura||s.permanent ? '·常驻' : '·' + num(s.turns)+(s.stacks?' · '+s.stacks+'层':'')}</em></span>`;
         });
     });
     if (!n) html += '<span class="sb-empty">当前阵营没有状态</span>';
@@ -713,7 +719,7 @@ function effectPanelHTML(card, rs) {
         const r = rs[i] || rs[0];
         const c = r?.color || primaryColor;
         const meta = [e.tier, e.trigger, e.duration ? `持续 ${e.duration} 回合` : ''].filter(Boolean).join(' · ');
-        return `<article data-effect-id="${esc(e.effectId || '')}" style="--elc:${c}"><b>${i + 1}. ${esc(e.name || '元素效果')}</b><small>${esc(meta || e.visualId || '追加效果')}</small><p>${esc(e.summary || '')}</p></article>`;
+        return `<article data-effect-id="${esc(e.effectId || '')}" style="--elc:${c}"><b>${i + 1}. ${esc(e.name || '元素效果')}</b><small>${esc(meta || e.visualId || '追加效果')}</small><p>${esc(e.summary || '')}</p>${e.visualDescription?`<details><summary>特效演出</summary><p>${esc(e.visualDescription)}</p></details>`:''}</article>`;
     }).join('');
     const title = effectTitleOf(card);
     return `<div class="combat-spell-head"><b>${esc(title)}</b><span>${esc(effect.style || '')}</span></div>`
@@ -1110,7 +1116,7 @@ function buffListHTML(f) {
         const e = s.lexId ? LEXICON_BY_ID.get(s.lexId) : null;
         return `<div class="buffrow" data-st="${esc(f.id)}" data-sid="${esc(s.id)}" style="--bc:${statusColor(s)}">`
             + `<i>${esc((s.name || s.id || '?').slice(0, 1))}</i>`
-            + `<div class="bi2"><b>${esc(s.name || s.id)}${s.lv ? ' ' + roman(s.lv) : ''}</b><span>${esc(e && e.desc ? e.desc : (s.aura ? '光环 · 载体失效才解除' : ''))}</span></div>`
+            + `<div class="bi2"><b>${esc(s.name || s.id)}${s.lv ? ' ' + roman(s.lv) : ''}</b><span>${esc(e && e.desc ? e.desc : (describeElementStatus(s)|| (s.aura ? '光环 · 载体失效才解除' : '')))}</span></div>`
             + `<em>${s.aura ? '常驻' : num(s.turns) + ' 回合'}</em></div>`;
     }).join('');
 }
@@ -1142,6 +1148,7 @@ function normalizeCardLite(s, owner) {
     c.kind = c.kind || (num(c.power) > 0 ? 'atk' : 'act');
     c.cost = { mp: num(c.mp != null ? c.mp : (c.cost && c.cost.mp)), sp: num(c.sp != null ? c.sp : (c.cost && c.cost.sp)) };
     c.ownerId = owner ? owner.id : '';
+    const effect=resolveCardEffect(c,owner);if(effect)c.resolvedEffect=effect;
     return c;
 }
 function charHTML(st) {
@@ -1696,8 +1703,8 @@ function effectEntryFor(card, ev) {
     const chain = effectChainOf(card);
     if (!chain.length) return ev || {};
     const found = chain.find(e => e.effectId && e.effectId === ev?.effectId)
-        || chain.find(e => e.name && e.name === ev?.name)
-        || chain[0];
+        || (!ev?.effectId?chain.find(e=>e.name===ev?.name):null);
+    if(!found)return ev||{};
     // 新版元素组合协议把视觉元数据放在 ResolvedEffect 链上，保留事件字段作为覆盖层。
     return { ...found, ...ev, elements: found.elements || card?.resolvedEffect?.elements || [] };
 }
@@ -1711,7 +1718,7 @@ async function perform(evs, pre, post, tk, opts) {
     opts = opts || {};
     const actor = findIn(pre, pre.activeId);
     const first = evs.find(e => e.skill && e.actorId === actor?.id && !['assist','counter','thorns'].includes(e.kind)) || evs.find(e => e.skill);
-    const opened = evs.find(e=>e.kind==='aura' && e.auraKind==='skill' && e.ownerId===actor?.id);
+    const opened = evs.find(e=>(e.kind==='element-domain'||(e.kind==='aura'&&e.auraKind==='skill'))&&e.ownerId===actor?.id);
     const source = opened && post?.auras?.find(a=>a.auraId===opened.auraId)?.source;
     const name = opts.card?.name || source || first?.skill || opened?.name || '';
     const tgtIds = [];
@@ -1796,7 +1803,7 @@ async function perform(evs, pre, post, tk, opts) {
     const playedEffects = new Set();
     const pendingZones = [];
     const playElementVisual = async (effectEvent, isDomain = false) => {
-        const key = `${effectEvent.effectId || effectEvent.name || 'element'}:${effectEvent.kind}:${world?'':effectEvent.targetId || ''}`;
+        const key = `${effectEvent.effectId || effectEvent.name || 'element'}:${effectEvent.kind}:${opened?'':effectEvent.targetId || ''}`;
         if(world && !isDomain && !effectEvent.hop && effectEvent.kind!=='prefix-start' && effectEvent.kind!=='element-zone' && (prefixes.size || opened))return true;
         if(prefixes.has(effectEvent.effectId)&&effectEvent.kind!=='prefix-start'&&!effectEvent.hop&&effectEvent.kind!=='element-zone')return true;
         if (!effectEvent.hop && playedEffects.has(key)) return true;
@@ -1810,7 +1817,8 @@ async function perform(evs, pre, post, tk, opts) {
             }
             return true;
         }
-        const entry = { ...effectEntryFor(raw, effectEvent), op: isDomain ? 'domain' : (effectEvent.kind === 'element-zone' ? 'zone' : '') };
+        const sourceCard=rawCardOf(findIn(pre,effectEvent.actorId),effectEvent.skill)||raw;
+        const entry = { ...effectEntryFor(sourceCard, effectEvent), op: isDomain ? 'domain' : (effectEvent.kind === 'element-zone' ? 'zone' : '') };
         const zoneTargetId = effectEvent.targetId || (effectEvent.zoneSide === 'enemy' ? tgtIds[0] : actor?.id);
         const dest = isDomain ? q('#field') : (zoneTargetId ? avatarEl(zoneTargetId) : from);
         const cueDuration = world ? opts.slim ? 135 : 245 : entry.op === 'zone' || entry.op === 'domain' ? 700 : 420;
@@ -1836,7 +1844,7 @@ async function perform(evs, pre, post, tk, opts) {
         const visible = U.screen === 'btl' && victim && victim.alive;
         const reaction = ['counter','assist','interrupt','thorns'].includes(ev.kind);
         const elementEvent = isElementEvent(ev) || ev.kind==='prefix-start';
-        const domainEvent = ev.kind === 'aura' && ev.auraKind === 'skill';
+        const domainEvent = ev.kind==='element-domain'||(ev.kind === 'aura' && ev.auraKind === 'skill');
         const type = school(reaction ? null : raw,rs,ev);
         if ((elementEvent || domainEvent) && U.screen === 'btl') {
             if (elementEvent && ev.kind === 'element-zone') {
@@ -1868,7 +1876,7 @@ async function perform(evs, pre, post, tk, opts) {
         applyEventToView(pre, ev);
         if(domainEvent){
             const aura=post.auras?.find(a=>a.auraId===ev.auraId),slot=pre.auras.find(a=>a.auraId===ev.auraId);
-            if(aura&&slot)Object.assign(slot,aura);
+            if(aura){if(slot)Object.assign(slot,aura);else pre.auras.push({...aura});renderChips(pre);renderDomain(pre);}
         }
         logEvent(ev, pre);
         if (ev.kind === 'hit') {
@@ -1912,7 +1920,9 @@ async function perform(evs, pre, post, tk, opts) {
             if (!await wait(post?.over ? 400 : 220, tk)) return false;
         }
         if(world && (elementEvent || ['realm-rule','action-affix'].includes(ev.kind))){
-            if(fallen||['element-heal','element-damage','element-shield','action-affix'].includes(ev.kind)||ev.hpChange)renderChips(pre);
+            if(fallen||['element-heal','element-damage','element-shield','action-affix'].includes(ev.kind)||ev.hpChange||ev.status){renderChips(pre);renderStatusBar(pre);}
+            else if(ev.kind==='element-cleanse')renderStatusBar(pre);
+            paintLog();
             continue;
         }
         if (!INSTANT_EVENTS[ev.kind]) {
@@ -2023,6 +2033,7 @@ function openCardDetail(card) {
         + (card.power > 0 ? `<div class="sd-kv"><span>威力</span><b>${card.power}</b></div>` : '')
         + (card.pct > 0 ? `<div class="sd-kv"><span>倍率</span><b>${Math.round(card.pct * 100)}%${card.hits > 1 ? ' × ' + card.hits + ' 段' : ''}</b></div>` : '')
         + `<div class="sd-sec"><i>描述</i><p>${esc(cardDesc(card))}</p></div>`
+        + (effectChainOf(card).length?`<div class="sd-sec"><i>元素词条</i>${effectChainOf(card).map(e=>`<p><b>${esc(e.tier+' '+e.name)}</b> ${esc(e.summary)}${e.visualDescription?`<details><summary>特效演出</summary><p>${esc(e.visualDescription)}</p></details>`:''}</p>`).join('')}</div>`:'')
         + (lex ? `<div class="sd-sec"><i>词条</i><div class="sd-eff">${lex}</div></div>` : '')
         + '</div>';
     modal(body, qcOf(card));
@@ -2044,8 +2055,8 @@ function openStatusDetail(unitId, statusId) {
         + `<div class="sd-kv"><span>归属</span><b>${esc(f.name)}</b></div>`
         + `<div class="sd-kv"><span>等级</span><b>${s.lv ? roman(s.lv) + '（' + s.lv + ' 级）' : '—'}</b></div>`
         + `<div class="sd-kv"><span>剩余</span><b>${s.aura ? '光环 · 不按回合计时，载体失效才解除' : num(s.turns) + ' 回合'}</b></div>`
-        + `<div class="sd-sec"><i>效果</i><p>${esc(e && e.desc ? e.desc : '—')}</p></div>`
-        + '<div class="sd-sec"><i>说明</i><p>同名状态不叠加，只取更高等级；普通驱散驱不掉光环。</p></div>'
+        + `<div class="sd-sec"><i>效果</i><p>${esc(e && e.desc ? e.desc : (describeElementStatus(s)||'—'))}</p></div>`
+        + `<div class="sd-sec"><i>说明</i><p>${s.chillTrigger?'寒意层数按触发规则累积。':'同名普通状态取更高等级，持续时间取较长者。'}</p></div>`
         + '</div>';
     modal(body, statusColor(s));
 }

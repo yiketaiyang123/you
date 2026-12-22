@@ -51,7 +51,7 @@ export function createCuePlayer() {
                     if (t>=1) { clear(); return; }
                     try {
                         c.clearRect(0,0,root.width,root.height);
-                        drawCue(c,design,a,b,contactTime(t),Math.min(1.35,root.width/440),miss,session.stamp);
+                        drawCue(c,design,a,b,contactTime(t,[.63],design.tier===3?.08:design.prefixTier>=6?.065:.037),Math.min(1.35,root.width/440),miss,session.stamp);
                         if (!impact && t>=.63 && !miss) { impact=true; sound.cue(design.main,'hit'); }
                     } catch { clear(); return; }
                 }

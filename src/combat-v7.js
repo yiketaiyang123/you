@@ -21,10 +21,10 @@ import { LEXICON, LEXICON_BY_ID, resolveLexRef, valueAt, usableAt } from './lexi
 import {
     TIER_COEF as CORE_TIER_COEF, poolsFor, attrReduceRate, armorReduceRate,
 } from './core_numbers.js';
-import { resolveElements, cardElementInfo } from './element_resolver.js';
+import { resolveElements, cardElementInfo, refreshResolvedEffect } from './element_resolver.js';
 import { ELEMENT_BY_KEY, ELEMENT_TO_ATTRIBUTE, RARITY_SLOTS } from './element_data.js';
 import { normalizeCoreFunction } from './element_effects.js';
-import { resolvedError } from './resolved_effect.js';
+import { resolvedError, ELEMENT_RULE_VERSION, describeElementStatus } from './resolved_effect.js';
 
 export const V7_VERSION = '1.0';
 export const BEATS_PER_ROUND = 1;       // v7：一个单位一回合只行动一次
@@ -295,7 +295,7 @@ function exceedsQuality(spec){
 function attachResolvedSpec(spec, owner, carrierOverride) {
     if (!spec || typeof spec !== 'object') return spec;
     if(exceedsQuality(spec))return {...spec,resolvedEffect:resolvedError('元素等级超过品质上限')};
-    if (spec.resolvedEffect) return spec;
+    if (spec.resolvedEffect) return {...spec,resolvedEffect:refreshResolvedEffect(spec.resolvedEffect)};
     const info = cardElementInfo(spec);
     if (!info.has) return spec;
     const eff = info.elements
@@ -560,7 +560,7 @@ function normalizeCard(input, owner) {
     const costMp = c.item && kind==='heal' ? 0 : Number(c.mp != null ? c.mp : (costRaw && typeof costRaw === 'object' ? costRaw.mp : costRaw)) || 0;
     const costSp = Number(c.sp != null ? c.sp : (costRaw && typeof costRaw === 'object' ? costRaw.sp : 0)) || 0;
     const elementInfo = cardElementInfo(c);
-    let resolvedEffect = c.resolvedEffect || null;
+    let resolvedEffect = refreshResolvedEffect(c.resolvedEffect) || null;
     if(exceedsQuality(c)) resolvedEffect=resolvedError('元素等级超过品质上限');
     if (!resolvedEffect && elementInfo.has) {
         resolvedEffect = elementInfo.elements
@@ -619,7 +619,7 @@ export function cardsOf(unit) {
 export function resolveCardEffect(card, owner = null) {
     if (!card || typeof card !== 'object') return null;
     const info = cardElementInfo(card);
-    if (!info.has) return card.resolvedEffect || null;
+    if (!info.has) return refreshResolvedEffect(card.resolvedEffect) || null;
     if (!info.elements) return resolvedError(info.error || '无法解析元素文本');
     return resolveSpecToEffect(card, owner, info.elements);
 }
@@ -630,6 +630,7 @@ export function createBattle(opts = {}) {
     const seed = String(opts.seed || Date.now());
     const st = {
         v: 7,
+        elementRulesVersion:ELEMENT_RULE_VERSION,
         seed,
         name: opts.name || '遭遇战',
         round: 0,
@@ -672,6 +673,32 @@ export function createBattle(opts = {}) {
         });
     });
     beginRound(st);
+    return st;
+}
+
+/** Recompile old saved skills and passive carriers without replaying historical actions. */
+export function refreshBattleElements(st){
+    if(!st||st.elementRulesVersion===ELEMENT_RULE_VERSION)return st;
+    for(const f of allFighters(st)){
+        f.skills=attachResolvedList(f.skills,f);
+        f.items=attachResolvedList(f.items,f,'consumable');
+        f.passiveSkills=attachResolvedList(f.passiveSkills,f,'passive');
+        f.equip=attachResolvedList(f.equip,f,null,true);
+        f.status=(f.status||[]).filter(s=>!String(s.id).startsWith('elem-static:'));
+        compileElementPassives(f);
+    }
+    for(const aura of st.auras||[]){
+        if(!aura.elementDomain)continue;
+        const owner=findFighter(st,aura.ownerId);
+        const card=owner?.skills.find(c=>c.name===aura.source),eff=card?.resolvedEffect;
+        if(!eff?.valid||!eff.domain?.eligible)continue;
+        aura.effectChain=eff.effectChain.map(e=>({...e,group:true}));
+        aura.ruleMods=eff.domain.ruleMods.map(m=>({...m}));
+        aura.options=eff.domain.options;
+        aura.choice=eff.domain.choice;
+        aura.visualDescription=eff.domain.visualDescription;
+    }
+    st.elementRulesVersion=ELEMENT_RULE_VERSION;
     return st;
 }
 
@@ -790,6 +817,10 @@ function statusFromEntry(entry, lv, turns) {
     }
     return s;
 }
+function statusStrength(s){
+    return ['dotFlat','armorPenPct','healReducePct','thornsPct','counterDmg','regen','charge','stunActions']
+        .reduce((sum,key)=>sum+Math.abs(num(s[key])),0)+Object.values(s.mods||{}).reduce((sum,v)=>sum+Math.abs(num(v)),0);
+}
 function addStatus(unit, s) {
     if (!unit || !s || !s.id) return null;
     // 光环状态不按回合计时（§7.10）：turns 恒为 Infinity，载体失效才移除。
@@ -798,8 +829,11 @@ function addStatus(unit, s) {
     const old = unit.status.find(x => x.id === s.id);
     if (old) {
         // 同名取更高等级；持续时间取较长者；不叠加
-        if (s.lv > old.lv) {
-            Object.assign(old, s, { turns: isAura ? Infinity : Math.max(turns, old.turns || 0) });
+        const newer=s.lv>old.lv||(s.lv===old.lv&&String(s.id).startsWith('elem-')&&
+            (num(s.levelSum)>num(old.levelSum)||(num(s.levelSum)===num(old.levelSum)&&statusStrength(s)>statusStrength(old))));
+        if (newer) {
+            const duration=isAura?Infinity:Math.max(turns,old.turns||0);
+            Object.assign(old,s,{turns:duration,t:duration});
         } else if (!old.aura) {
             old.turns = Math.max(old.turns || 0, turns);
             old.t = old.turns;
@@ -830,9 +864,14 @@ function tickStatus(st, unit) {
             dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
         }
         if (s.dotFlat > 0) {
-            const dmg = Math.max(1, Math.round(num(s.dotFlat)));
-            dotLoss-=applyHp(st, unit, -dmg);
-            dotLines.push(`${unit.name}受【${s.name}】${dmg}`);
+            const dmg=Math.max(1,Math.round(num(s.dotFlat)));
+            const real=-applyHp(st,unit,-dmg);
+            dotLoss+=real;
+            const actor=findFighter(st,s.sourceId);
+            statDamage(st,actor,unit,real);
+            dotLines.push(`${unit.name}受【${s.name}】${real}`);
+            pushEvent(st,{kind:'element-damage',source:'dot',actorId:actor?.id||'',targetId:unit.id,target:unit.name,
+                effectId:s.effectId||'',skill:s.skill||'',name:s.name,value:-real,element:s.element});
         }
         if (s.healPct > 0) {
             const heal = Math.max(1, Math.round(unit.hp.max * s.healPct / 100 * (1 - healReduceOf(st, unit))));
@@ -841,7 +880,11 @@ function tickStatus(st, unit) {
         if (s.shieldPct > 0) {
             applyShield(unit, unit.hp.max * s.shieldPct / 100);
         }
-        if (s.regen > 0) applyHp(st, unit, Math.max(1, Math.round(s.regen * (1 - healReduceOf(st, unit)))));
+        if(s.regen>0){
+            const real=applyHp(st,unit,Math.max(1,Math.round(s.regen*(1-healReduceOf(st,unit)))));
+            statHeal(st,unit,real);
+            pushEvent(st,{kind:'element-heal',source:'regen',targetId:unit.id,target:unit.name,name:s.name,value:real,effectId:s.effectId||''});
+        }
         // 格挡/偏斜是「按次」消耗，由受击时扣；不要被回合开始提前扣掉。
         // 光环状态两者都不扣：只认载体（§7.10 第 1 条）。
         if (!s.stunActions && !s.perHit && !s.aura && !s.permanent) s.turns = Math.max(0, num(s.turns) - 1);
@@ -1083,7 +1126,7 @@ function dealElementDamage(st, actor, target, amount, meta = {}) {
     pushEvent(st, {
         kind: 'element-damage', actorId: actor ? actor.id : '', actor: actor ? actor.name : '',
         targetId: target.id, target: target.name, skill: meta.skill || '', effectId: meta.effectId || '',
-        name: label, tier: meta.tier || '', tierIndex: meta.tierIndex || 0, style: meta.style || '',
+        name: label, tier: meta.tier || '', tierIndex: meta.tierIndex || 0, style: meta.style || '',element:meta.element||'',
         value: -dealt, absorbed, source: meta.source || '', fromId:meta.fromId,hop:meta.hop,
     });
     return dealt;
@@ -1113,8 +1156,9 @@ function applyElementStatusFromOp(st, actor, victim, op, meta = {}) {
         name: op.name || '元素状态',
         sign: op.sign || (op.op === 'mark' ? 'neg' : 'pos'),
         turns: Math.max(1, Math.round(num(op.turns, 2))),
-        lv: meta.tierIndex || 1,
+        lv: meta.tierIndex || 1,levelSum:meta.levelSum||0,
         element: op.element || '',
+        sourceId: actor?.id||'', effectId:meta.effectId||'', skill:meta.skill||'',
     };
     if (op.mods) base.mods = { ...op.mods };
     if (op.dotFlat != null) base.dotFlat = op.dotFlat;
@@ -1129,18 +1173,28 @@ function applyElementStatusFromOp(st, actor, victim, op, meta = {}) {
     }
     let status;
     if (op.chill) {
-        const old = victim.status.find(s => s && s.id === 'elem-chill');
-        if (old) {
-            old.stacks = Math.min(3, num(old.stacks, 1) + 1);
-            old.turns = Math.max(num(old.turns, 0), base.turns);
-            old.t = old.turns;
-            if (base.mods) old.mods = { ...(old.mods || {}), ...base.mods };
-            if (meta.domainAuraId) { old.auraId = meta.domainAuraId; old.elementDomain = true; }
-            pushLine(st, `${victim.name}的【寒意】叠加到 ${old.stacks} 层`);
-            pushEvent(st, { kind: 'element-status', actorId: actor ? actor.id : '', targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: '寒意', stacks: old.stacks, turns: old.turns });
+        const old=victim.status.find(s=>s?.id==='elem-chill');
+        if(old){
+            const before=num(old.stacks,1);
+            old.stacks=Math.min(3,before+1);
+            old.lv=Math.max(num(old.lv),base.lv);
+            old.turns=Math.max(num(old.turns),base.turns);old.t=old.turns;
+            for(const [key,value] of Object.entries(base.mods||{})){
+                old.mods??={};old.mods[key]=Math.min(num(old.mods[key]),value);
+            }
+            old.chillTrigger=op.chillTrigger||old.chillTrigger;
+            if(meta.domainAuraId){old.auraId=meta.domainAuraId;old.elementDomain=true;}
+            pushLine(st,victim.name+'的【寒意】叠加到 '+old.stacks+' 层');
+            pushEvent(st,{kind:'element-status',actorId:actor?.id||'',targetId:victim.id,target:victim.name,
+                effectId:meta.effectId||'',skill:meta.skill||'',name:'寒意',stacks:old.stacks,turns:old.turns,
+                status:{...old,mods:{...old.mods}},detail:describeElementStatus(old)});
+            const trigger=op.chillTrigger;
+            if(trigger&&before<trigger.threshold&&old.stacks>=trigger.threshold){
+                applyElementOp(st,actor,victim,trigger.effect,{...meta,opId:trigger.effect.id});
+            }
             return old;
         }
-        base.stacks = 1;
+        base.stacks=1;base.chillTrigger=op.chillTrigger;
     }
     const oldBurn=base.id==='elem-burn'&&victim.status.find(s=>s.id===base.id);
     const layers=oldBurn?.stacks??(oldBurn?1:0);
@@ -1154,7 +1208,8 @@ function applyElementStatusFromOp(st, actor, victim, op, meta = {}) {
     pushEvent(st, {
         kind: 'element-status', actorId: actor ? actor.id : '', actor: actor ? actor.name : '',
         targetId: victim.id, target: victim.name, skill: meta.skill || '', effectId: meta.effectId || '',
-        name: base.name, turns: base.turns, stacks: status ? status.stacks : undefined,
+        name: base.name, turns: status?.turns??base.turns, stacks: status?.stacks,
+        status:status?{...status,mods:status.mods?{...status.mods}:undefined}:undefined,detail:describeElementStatus(status),
     });
     return status;
 }
@@ -1202,9 +1257,11 @@ function applyElementOp(st, actor, target, op, meta = {}) {
             if (op.thornsPct != null) stt.thornsPct = op.thornsPct;
             if (op.counterDmg != null) stt.counterDmg = op.counterDmg;
             if (meta.domainAuraId) { stt.auraId = meta.domainAuraId; stt.elementDomain = true; }
-            addStatus(victim, stt);
-            pushLine(st, `${victim.name}获得【${stt.name}】${stt.turns}回合`);
-            pushEvent(st, { kind: 'element-buff', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: stt.name, turns: stt.turns });
+            stt.levelSum=meta.levelSum||0;
+            const applied=addStatus(victim,stt);
+            pushLine(st,`${victim.name}获得【${applied.name}】${applied.turns}回合`);
+            pushEvent(st,{kind:'element-buff',actorId:actor.id,targetId:victim.id,target:victim.name,effectId:meta.effectId||'',name:applied.name,
+                turns:applied.turns,status:{...applied,mods:applied.mods?{...applied.mods}:undefined},detail:describeElementStatus(applied)});
             return;
         }
         case 'control': {
@@ -1242,19 +1299,19 @@ function applyElementOp(st, actor, target, op, meta = {}) {
                 lv: meta.tierIndex || 1, ...(meta.domainAuraId ? { auraId: meta.domainAuraId, elementDomain: true } : {}),
             });
             pushLine(st, `${victim.name}获得【${s.name}】${s.turns}回合`);
-            pushEvent(st, { kind: 'element-regen', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: s.name, value: s.regen, turns: s.turns });
+            pushEvent(st, { kind: 'element-regen', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: s.name, value: s.regen, turns: s.turns,status:{...s},detail:describeElementStatus(s) });
             return;
         }
         case 'cleanse': {
             if (!victim) return;
             const n = Math.max(1, Math.round(num(op.count, 1)));
-            const negs = (victim.status || []).filter(s => s && s.sign === 'neg' && !s.aura && !s.permanent && !s.elementDomain && realms.cleanse(st,victim,s));
+            const negs = (victim.status || []).filter(s => s && s.sign === 'neg' && !s.aura && !s.permanent && !s.elementDomain && realms.cleanse(st,victim,s,actor,meta));
             const removed = negs.slice(0, n);
             const ids = new Set(removed);
             victim.status = victim.status.filter(s => !ids.has(s));
             if (removed.length) {
                 pushLine(st, `${victim.name}净化了${removed.map(s => `【${s.name}】`).join('')}`);
-                pushEvent(st, { kind: 'element-cleanse', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', value: removed.length });
+                pushEvent(st, { kind: 'element-cleanse', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', value: removed.length,removedStatusIds:removed.map(s=>s.id) });
             }
             return;
         }
@@ -1279,17 +1336,17 @@ function applyElementOp(st, actor, target, op, meta = {}) {
                 ...(meta.domainAuraId ? { auraId: meta.domainAuraId, elementDomain: true } : {}),
             });
             pushLine(st, `${victim.name}获得【${s.name}】${s.charge} 点`);
-            pushEvent(st, { kind: 'element-charge', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: s.name, value: s.charge });
+            pushEvent(st, { kind: 'element-charge', actorId: actor.id, targetId: victim.id, target: victim.name, effectId: meta.effectId || '', name: s.name, value: s.charge,status:{...s},detail:describeElementStatus(s) });
             return;
         }
         case 'damage': {
             if (!victim) return;
-            dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || meta.name, source: 'op' });
+            dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || meta.name, source: 'op',element:op.element });
             return;
         }
         case 'execute': {
             if (!victim || !victim.alive || !(victim.hp.max > 0)) return;
-            if ((victim.hp.cur / victim.hp.max) * 100 > num(op.thresholdPct, 30)) return;
+            if ((victim.hp.cur / victim.hp.max) * 100 >= num(op.thresholdPct, 30)) return;
             dealElementDamage(st, actor, victim, op.amount, { ...meta, name: op.name || '斩杀', source: 'execute' });
             return;
         }
@@ -1301,7 +1358,7 @@ function applyElementOp(st, actor, target, op, meta = {}) {
             for(let hop=1;at>=0&&hop<=Math.min(2,op.maxTargets??2);hop++){
                 const prev=order[at], next=order[at+=direction];
                 if(!next?.alive)break;
-                dealElementDamage(st,actor,next,Math.max(1,Math.round(op.amount*.8**(hop-1))),
+                dealElementDamage(st,actor,next,Math.max(1,Math.round(op.amount*(op.decay??.8)**(hop-1))),
                     {...meta,name:'弹射',source:'bounce',fromId:prev.id,hop});
             }
             return;
@@ -1324,7 +1381,8 @@ function runElementChain(st, actor, target, card, opts = {}) {
     for (const entry of eff.effectChain) {
         if (!entry) continue;
         pushEvent(st,{kind:'prefix-start',actorId:actor.id,targetId:target?.id,skill:card.name,effectId:entry.effectId,
-            tier:entry.tier,name:entry.name,tierIndex:entry.tierIndex,elements:entry.elements});
+            tier:entry.tier,name:entry.name,tierIndex:entry.tierIndex,elements:entry.elements,visualId:entry.visualId,
+            visualDescription:entry.visualDescription,detail:entry.summary});
         const meta = {
             card, entry, effectId: entry.effectId, name: entry.name, tier: entry.tier,
             tierIndex: entry.tierIndex, style: entry.style, levelSum: entry.levelSum,
@@ -1398,7 +1456,7 @@ function applyElementDomain(st, owner, card, spec, opts = {}) {
         ownerId: owner.id, ownerName: owner.name,
         name: spec.name || eff.name || '领域',
         source: card.name, side: owner.side, entries: [],
-        rank: spec.rank, element: spec.element,
+        rank: spec.rank, element: spec.element,visualDescription:spec.visualDescription,
         ruleMods: Array.isArray(spec.ruleMods) ? spec.ruleMods.map(r => ({ ...r })) : [],
         choice: spec.choice || null, options: spec.options || null,
         duration: spec.duration || '施法者存活期间',
@@ -1406,6 +1464,7 @@ function applyElementDomain(st, owner, card, spec, opts = {}) {
         effectChain: (eff.effectChain || []).map(e => ({
             effectId: e.effectId, name: e.name, tier: e.tier, tierIndex: e.tierIndex,
             levelSum: e.levelSum, style: e.style, group: true, summary: e.summary,
+            visualId:e.visualId,visualDescription:e.visualDescription,numbers:e.numbers,
             ops: (e.ops || []).map(o => ({ ...o })),
         })),
         rulePower: spec.ruleMods && spec.ruleMods[0] ? num(spec.ruleMods[0].power) : 0,
@@ -1424,7 +1483,7 @@ function applyElementDomain(st, owner, card, spec, opts = {}) {
     pushEvent(st, {
         kind: 'element-domain', auraId, name: aura.name, ownerId: owner.id, owner: owner.name,
         side: owner.side, element: spec.element, rank: spec.rank, groupSide, count: targets.length,
-        choice: spec.choice || null, ruleMods: aura.ruleMods,
+        choice: spec.choice || null, ruleMods: aura.ruleMods,visualDescription:aura.visualDescription,
     });
     return aura;
 }
@@ -2416,5 +2475,5 @@ export default {
     lexRefs, attrBonus, statMods,
     applyAura, removeAura, checkAuras,
     resolveCardEffect,
-    resolveSpecToEffect, elementDomainSpecOf, compileElementPassives, cleanupElementEffects,
+    resolveSpecToEffect, elementDomainSpecOf, compileElementPassives, refreshBattleElements, cleanupElementEffects,
 };

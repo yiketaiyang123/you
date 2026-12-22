@@ -12,6 +12,7 @@
  * 视图只消费 StarCard 模型，不写状态、不调引擎、不碰全局 DOM。
  */
 import { runes, crest, strip, inscription } from './battle_runes.js';
+import { describeElementOp } from '../src/resolved_effect.js';
 import {
     ROMAN,
     TARGET_LABEL,
@@ -24,13 +25,6 @@ const HTML_ESCAPES = {
     '>': '&gt;',
     '"': '&quot;',
     "'": '&#39;',
-};
-
-const ATTR_LABEL = {
-    str: '力量', agi: '敏捷', con: '体质', int: '智力', spi: '精神', per: '精神',
-};
-const MOD_LABEL = {
-    init: '先攻', eva: '闪避', hit: '命中', resist: '抵抗', atk: '攻击', def: '防御', armor: '护甲',
 };
 
 export function escapeHtml(value) {
@@ -267,6 +261,9 @@ export function briefHtml(card, options = {}) {
         ? `<p class="brief-line brief-rank"><span class="bk">位格：</span><span class="bv">${escapeHtml(card.rank)}${card.domainName ? `（${escapeHtml(card.domainName)}）` : ''}</span></p>`
         : '';
     const effectLine = briefEffectPlain(card);
+    const chain=card.resolved?.valid?card.resolved.effectChain||[]:[];
+    const total=chain.reduce((n,e)=>n+(Number(e.numbers?.directDamage)||0),0);
+    const mechanics=[...new Set(chain.flatMap(e=>e.ops||[]).map(o=>o.name).filter(Boolean))];
     return `<div class="brief-skill" data-star-id="${escapeAttr(card.id || '')}" data-star-slot="${escapeAttr(card.slot || 'unknown')}">`
         + `<h3 class="brief-name">${escapeHtml(name)}</h3>`
         + `<p class="brief-line"><span class="bk">品质：</span><span class="bv">${escapeHtml(quality)}</span></p>`
@@ -275,6 +272,8 @@ export function briefHtml(card, options = {}) {
         + `<p class="brief-line"><span class="bk">标签：</span><span class="bv">${tagsLineHtml(card)}</span></p>`
         + `<p class="brief-line brief-combo"><span class="bk">组合词条：</span><span class="bv">${escapeHtml(comboLineOf(card))}</span></p>`
         + rankLine
+        + (total>0?`<p class="brief-line"><span class="bk">直接追加：</span><span class="bv">${total} 点/目标</span></p>`:'')
+        + (mechanics.length?`<p class="brief-line"><span class="bk">触发效果：</span><span class="bv">${escapeHtml(mechanics.join('、'))}</span></p>`:'')
         + '<p class="brief-line"><span class="bk">效果：</span></p>'
         + `<p class="brief-effect">${escapeHtml(effectLine || '—')}</p>`
         + `<p class="brief-line"><span class="bk">元素：</span><span class="bv">${escapeHtml(elementLineOf(card))}</span></p>`
@@ -285,53 +284,11 @@ export function briefHtml(card, options = {}) {
 
 /* ------------------------------ 完整星纹数值链 ------------------------------ */
 
-function modsText(mods) {
-    if (!mods || typeof mods !== 'object') return '';
-    return Object.entries(mods)
-        .filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v !== 0)
-        .map(([k, v]) => `${MOD_LABEL[k] || k} ${v > 0 ? '+' : ''}${v}`)
-        .join(' · ');
-}
-
-/** 把一条原子效果按真实字段翻译成文字；只读 op 上实际存在的真实数值。 */
-function describeOp(op) {
-    if (!op || typeof op !== 'object') return '';
-    const b = [];
-    if (op.amount != null) {
-        if (op.op === 'heal') b.push(fmtInt(op.amount) + ' 点治疗');
-        else if (op.op === 'healOverTime') b.push(fmtInt(op.amount) + ' 点/回合');
-        else if (op.op === 'shield') b.push(fmtInt(op.amount) + ' 点护盾');
-        else if (['damage', 'bounce', 'execute'].includes(op.op)) b.push(fmtInt(op.amount) + ' 点伤害');
-        else b.push(fmtInt(op.amount));
-    }
-    if (op.dotFlat != null) b.push('每回合 ' + fmtInt(op.dotFlat) + ' 点伤害');
-    if (op.turns != null) b.push(fmtInt(op.turns) + ' 回合');
-    if (op.actions != null) b.push('影响 ' + fmtInt(op.actions) + ' 次行动');
-    if (op.healReducePct != null) b.push('受治疗 -' + fmtInt(op.healReducePct) + '%');
-    if (op.armorPenPct != null) b.push('护甲穿透 ' + fmtInt(op.armorPenPct) + '%');
-    if (op.maxTargets != null) b.push('最多 ' + fmtInt(op.maxTargets) + ' 个目标');
-    if (op.count != null) b.push(fmtInt(op.count) + ' 项');
-    if (op.capPct != null) b.push('单次上限 ' + fmtInt(op.capPct) + '%');
-    if (op.thresholdPct != null) b.push('触发阈值 ' + fmtInt(op.thresholdPct) + '%');
-    const mods = modsText(op.mods);
-    if (mods) b.push(mods);
-    if (op.resistAttr) b.push((ATTR_LABEL[op.resistAttr] || op.resistAttr) + '对抗');
-    if (op.zoneSide) b.push(op.zoneSide === 'enemy' ? '敌方区域' : '友方区域');
-    if (op.when && op.when !== 'now') b.push(op.when === 'onHit' ? '命中后' : '事件触发');
-    if (Array.isArray(op.ops) && op.ops.length) {
-        b.push('区域效果：' + op.ops.map((x) => {
-            if (!x || typeof x !== 'object') return '';
-            return `${x.name || x.id || '效果'}（${describeOp(x)}）`;
-        }).filter(Boolean).join('；'));
-    }
-    return b.join(' · ');
-}
-
 function opsHtml(ops, state) {
     if (!Array.isArray(ops) || !ops.length) return '';
     return '<ul class="op-list">' + ops.map((op) => {
         if (!op || typeof op !== 'object') return '';
-        const text = describeOp(op);
+        const text = describeElementOp(op);
         return `<li><b>${escapeHtml(op.name || op.id || '效果')}</b><span>${escapeHtml(text || state)}</span></li>`;
     }).join('') + '</ul>';
 }
@@ -351,13 +308,25 @@ function chainRow(entry) {
     return '<section class="chain-row">'
         + '<div class="chain-head"><span class="tier">' + escapeHtml(entry.tier || '') + '</span><b>'
         + escapeHtml(entry.name || '元素效果') + '</b><em>' + escapeHtml(chips.join(' · ')) + '</em></div>'
-        + (entry.summary ? `<p class="chain-sum">${escapeHtml(entry.summary)}</p>` : '')
+        + (nums.directDamage>0?`<p class="chain-sum"><b>直接追加伤害</b> ${escapeHtml(fmtInt(nums.directDamage))} 点 / 目标</p>`:'')
+        + (entry.rankRule?`<p class="chain-sum">${escapeHtml(entry.rankRule)}</p>`:'')
         + opsHtml(entry.ops || [], '按技能描述生效')
+        + (entry.visualDescription?`<details class="chain-visual"><summary>特效演出</summary><p>${escapeHtml(entry.visualDescription)}</p></details>`:'')
         + (meta.length ? `<div class="chain-meta">${meta.join('')}</div>` : '')
         + (entry.roll ? `<div class="chain-roll">${escapeHtml(entry.roll)}</div>` : '')
         + '</section>';
 }
 
+function realmRulesHtml(card){
+    const d=card.resolved?.domain;
+    if(!d?.eligible)return '';
+    const chosen=d.choice||{};
+    return '<section class="detail-section"><div class="detail-k">位格规则</div>'
+        +(d.ruleMods||[]).filter(r=>r.name&&r.effect&&(card.realmChosen||!String(r.source).endsWith('-option'))).map(r=>`<div class="realm-rule-row"><b>${escapeHtml(r.name)}</b><p class="chain-sum">${escapeHtml(r.effect)}</p></div>`).join('')
+        +Object.entries(d.options||{}).map(([level,options])=>`<details class="chain-visual"><summary>${escapeHtml({domain:'领域',law:'法则',authority:'权柄'}[level]||level)}三选一</summary>${options.map(o=>`<p><b>${escapeHtml(o.name)}${chosen[level]?.name===o.name?(card.realmChosen?'（已选）':'（默认候选）'):''}</b> ${escapeHtml(o.effect)}</p>`).join('')}</details>`).join('')
+        +(d.visualDescription?`<details class="chain-visual"><summary>位格演出</summary><p>${escapeHtml(d.visualDescription)}</p></details>`:'')
+        +'</section>';
+}
 function elementTokensHtml(card) {
     const list = Array.isArray(card.elements) ? card.elements : [];
     if (!list.length) {
@@ -473,6 +442,7 @@ export function detailHtml(card, options = {}) {
         + `<div class="sel-elements"><span class="sel-k">元素构成</span><div class="el-line">${elementTokensHtml(card)}</div></div>`
         + `<div class="sel-facts">${factsHtml(card, chain.length)}</div>`
         + `<div class="sel-chain">${chainHtml(card)}</div>`
+        + realmRulesHtml(card)
         + basicAffixSection(card)
         + effectLinesSection(card)
         + rawTagsSection(card)

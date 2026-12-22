@@ -19,7 +19,7 @@
  * 本文件不碰 DOM、不读写状态、不发请求、不改引擎。
  */
 import {
-    resolveOrError,
+    resolveOrError, refreshResolvedEffect,
     cardElementInfo,
     ELEMENT_BY_KEY,
 } from '../src/element_resolver.js';
@@ -356,6 +356,8 @@ function sanitizeResolved(effect) {
         style: str(effect.style),
         coreFunction: str(effect.coreFunction),
         summary: str(effect.summary),
+        rulesVersion:effect.rulesVersion,
+        visualDescription:str(effect.visualDescription),
         numbers: toPlain(effect.numbers) || {},
         trigger: str(effect.trigger),
         roll: str(effect.roll),
@@ -476,7 +478,8 @@ export function buildStarCard(skill, owner) {
 
     /* ---- 元素 / ResolvedEffect：优先用引擎已解析结果，缺失时才调用正式解析器 ---- */
     const existingResolved = input.resolvedEffect || input.resolved || input.effectResolved || null;
-    let resolved = sanitizeResolved(existingResolved);
+    let resolved=sanitizeResolved(existingResolved);
+    if(resolved?.valid)resolved=sanitizeResolved(refreshResolvedEffect(resolved));
     let elements = [];
     let elementSource = 'none';
     let elementError = resolved && resolved.valid === false ? resolved.error : null;
@@ -555,10 +558,7 @@ export function buildStarCard(skill, owner) {
         coreFromTags, elementValid ? resolved.coreFunction : '',
     );
 
-    const rank = (elementValid && resolved.rank)
-        || (['领域', '法则', '权柄'].includes(String(input.rank || '')) ? String(input.rank) : '')
-        || (['领域', '法则', '权柄'].includes(String(input.promotion || '')) ? String(input.promotion) : '')
-        || null;
+    const rank=elementValid?(resolved.rank||null):null;
     const domainName = elementValid && resolved.domain && resolved.domain.eligible
         ? firstStr(resolved.domain.name, resolved.domain.domainName) : '';
 
@@ -664,6 +664,7 @@ export function buildStarCard(skill, owner) {
         promotion: toPlain(input.promotion ?? input.rank ?? (elementValid ? resolved.rank : null)),
         domain: elementValid ? (resolved.domain || null) : null,
         domainName,
+        realmChosen:!!input.realmChosen,
         attribute,
         coreFunction,
         tags,

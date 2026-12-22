@@ -107,6 +107,9 @@ export const STAR_CARD_CSS = `
 .tier{font:10px Georgia;color:#d9c69f;border:1px solid #6d5b45;border-radius:4px;padding:0 5px;line-height:1.55}
 .chain-head b{font-size:13px;color:#ffe6b2;font-weight:600;letter-spacing:.5px;overflow-wrap:anywhere}
 .chain-head em{font-style:normal;margin-left:auto;font-size:10px;color:#a39786;white-space:nowrap}
+.chain-visual{margin-top:5px;font-size:11px;color:#a7b2bf;line-height:1.5;overflow-wrap:anywhere}
+.chain-visual summary{color:#d8bf89;cursor:pointer}
+.chain-visual p{margin:5px 0}
 .chain-sum{margin:4px 0;color:#c4b7a2;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
 .op-list{list-style:none;margin:4px 0 3px;padding:0;display:flex;flex-direction:column;gap:2px}
 .op-list li{display:flex;gap:7px;flex-wrap:wrap;font-size:11px;line-height:1.5}

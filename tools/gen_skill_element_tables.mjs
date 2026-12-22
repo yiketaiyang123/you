@@ -1,9 +1,9 @@
 /**
  * tools/gen_skill_element_tables.mjs
- * 技能设计用《技能元素组合表》生成器（文档产物在 docs/技能元素组合表/）。
+ * 技能设计用《技能元素组合表》生成器（文档产物在 docs/技能元素组合表（技能数据与特效权威文档）/）。
  *
  * 数据来源（不重复造口径）：
- *   - 组合名称 / 流派 / 文案：src/element_combinations.js（= 元素组合命名与效果库_*.md 编译产物）
+ *   - 组合名称 / 流派 / 文案：权威组合文档编译产物 src/element_combinations.js
  *   - 领域 / 法则 / 权柄：DOMAINS / PROMOTIONS
  *   - 数值：直接调用 src/element_effects.js 的 numbersFor() / mechanicsFor()
  *   - 视觉语言：docs/技能释放特效方案_v1.md（元素材质、九大类落点、位格层、量级层、拓扑层）
@@ -18,11 +18,12 @@ import {
     DIRECT_DAMAGE_COEFFICIENT, TARGET_COEFFICIENT, PAIR_VARIANTS,
 } from '../src/element_data.js';
 import {
-    numbersFor, mechanicsFor, styleForElements, styleContestModifier,
+    numbersFor, mechanicsFor, styleContestModifier,
 } from '../src/element_effects.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'docs', '技能元素组合表');
+const outputArg=process.argv.indexOf('--output');
+const OUT=outputArg>=0?path.resolve(process.argv[outputArg+1]):path.join(ROOT,'docs','技能元素组合表（技能数据与特效权威文档）');
 fs.mkdirSync(OUT, { recursive: true });
 
 /* ============================================================
@@ -153,33 +154,9 @@ const TIER_VIS = {
     5: '【五阶·场景】画面边缘短时压暗，沿途留下元素残迹，余韵延长半拍。',
     6: '【六阶·终结】全场静帧一瞬，元素卫星依次归位，冲击环扫过全场后画面回稳。',
 };
-const RANK_VIS = {
-    火: {
-        领域: '地面浮起暗红曜纹，火星粒粒向上倒卷；全场罩上一层熔金薄雾，敌方伤口里的余烬被风牵向邻近目标；领域退场时曜纹逐块熄灭。',
-        法则: '曜纹外再套两圈逆向旋转的火环，一条贯穿细光从施法者直刺目标；命中顿帧，所有燃烧目标身上的余烬同时向上升腾。',
-        权柄: '三层火环叠成日冕，全屏压暗后炽白一闪；爆燃沿战场横扫，顿帧加长并带轻震，最后只剩满地上浮的余烬。',
-    },
-    风: {
-        领域: '地面铺开青白风纹，风丝贴地绕圈游走；友方脚下多出半透明风环，每次闪避或命中便有一缕风丝被牵走。',
-        法则: '风纹之外两圈逆旋气环，一条细长风轨连接施法者与目标；命中顿帧，风丝在目标身后拉出长尾。',
-        权柄: '三圈风环化作雷纹，全屏压暗一瞬后青白电光横贯；全场残影同时被拽向施法者所指的敌人，轻震后风尘落定。',
-    },
-    土: {
-        领域: '地面浮起赭黄地脉纹，四周碎石缓缓离地；友方周身附着一层琥珀岩甲，受击时碎屑沿裂纹剥落。',
-        法则: '地脉纹外两圈厚重岩环相向转动，一条地裂细线连向目标；命中顿帧，悬空碎石停滞一瞬后重新落定。',
-        权柄: '三圈岩环合成一口压在地面的巨印，全屏压暗后金褐震波横扫；顿帧加长，屏幕震动，悬空碎石随震波齐齐落地。',
-    },
-    水: {
-        领域: '地面凝出冰蓝霜纹并向四周蔓延，空气里浮起细碎冰晶；敌方每次行动，脚边就多一圈霜环。',
-        法则: '霜纹外两圈逆向冰环缓缓咬合，一道贯穿细光自上而下降在目标身上；命中顿帧，寒意层以冰棱节数浮现。',
-        权柄: '三圈冰环冻成一只巨大霜瞳，全屏压暗后冰裂声四起；冻结沿相邻目标一路蔓延，顿帧加长并带轻震，冰屑簌簌落下。',
-    },
-    冥: {
-        领域: '地面渗出紫黑魂纹，几缕幽绿魂火缓缓上浮；敌方身上的负面状态被一圈圈回响环描边。',
-        法则: '魂纹外两圈回响环反向对转，一条幽紫规则线从施法者连到目标；命中顿帧，幽紫魂屑向上飘散。',
-        权柄: '三圈回响环叠成一只半闭的日蚀之眼，全屏压暗后紫白反闪；顿帧加长并轻震，魂火在全员脚下同时亮起又熄灭。',
-    },
-};
+const RANK_VIS=Object.fromEntries(ELEMENT_ORDER.map(el=>[el,{
+    领域:DOMAINS[el].visualDescription,法则:PROMOTIONS[el].law.visualDescription,权柄:PROMOTIONS[el].authority.visualDescription,
+}]));
 
 /* ============================================================
  * 3. 数值 / 效果渲染
@@ -241,21 +218,6 @@ function tiermetaL(tier) { return tier * tier; }
 function comboElements(key, lv) {
     return [...key].map(k => ({ key: k, level: lv }));
 }
-function pairKeyOfElements(els) {
-    const count = {};
-    els.forEach(e => { count[e.key] = (count[e.key] || 0) + 1; });
-    const distinct = Object.keys(count).sort((a, b) => (count[b] - count[a]) || (ELEMENT_ORDER.indexOf(a) - ELEMENT_ORDER.indexOf(b)));
-    const top = distinct.slice(0, 2);
-    if (top.length === 1) top.push(top[0]);
-    return top.sort((a, b) => ELEMENT_ORDER.indexOf(a) - ELEMENT_ORDER.indexOf(b)).join('');
-}
-function extraElementsOf(els) {
-    const pair = new Set(pairKeyOfElements(els));
-    const out = [];
-    els.forEach(e => { if (!pair.has(e.key) && !out.includes(e.key)) out.push(e.key); });
-    return out;
-}
-
 function comboEffect(key) {
     const c = COMBINATIONS[key];
     const tier = c.tier;
@@ -268,18 +230,7 @@ function comboEffect(key) {
 }
 
 function comboVisual(key) {
-    const c = COMBINATIONS[key];
-    const tier = c.tier;
-    const els = comboElements(key, tier);
-    const pair = pairKeyOfElements(els);
-    const extras = extraElementsOf(els);
-    const pv = PAIR_VIS[pair];
-    if (!pv) throw new Error(`缺少母题视觉：${pair}`);
-    let s = `施放：${pv.cast}；命中：${pv.hit}`;
-    if (extras.length) s += `；附：${extras.map(e => EXTRA_VIS[e]).join('；')}`;
-    s += `；余韵：${pv.residue}。`;
-    if (TIER_VIS[tier]) s += TIER_VIS[tier];
-    return s;
+    return COMBINATIONS[key].visualDescription;
 }
 
 function esc(s) { return String(s).replace(/\|/g, '｜').replace(/\r?\n/g, ' '); }
@@ -524,8 +475,8 @@ const workedExampleMd = () => {
         const key = prefix.map(([e]) => e).sort((a, b) => ELEMENT_ORDER.indexOf(a) - ELEMENT_ORDER.indexOf(b)).join('');
         const levelSum = prefix.reduce((s, [, lv]) => s + lv, 0);
         const els = prefix.map(([e, lv]) => ({ key: e, level: lv }));
-        const style = styleForElements(els);
         const c = COMBINATIONS[key];
+        const style = c.style;
         const n = numbersFor({ tier: k, levelSum, style, targetCount: 1, coreFunction: '伤害', carrier: 'attack' });
         const mechs = mechanicsFor({ elements: els, coreFunction: '伤害', carrier: 'attack' });
         const body = mechs.map((m, i) => `${CIRC[i]} ${renderMechanic(m, n, levelSum)}`).join('；');
@@ -551,8 +502,8 @@ const workedActionExampleMd = () => {
         const key = prefix.map(([e]) => e).sort((a, b) => ELEMENT_ORDER.indexOf(a) - ELEMENT_ORDER.indexOf(b)).join('');
         const levelSum = prefix.reduce((s, [, lv]) => s + lv, 0);
         const els = prefix.map(([e, lv]) => ({ key: e, level: lv }));
-        const style = styleForElements(els);
         const c = COMBINATIONS[key];
+        const style = c.style;
         const n = numbersFor({ tier: k, levelSum, style, targetCount: 3, coreFunction: '控制', carrier: 'action' });
         const mechs = mechanicsFor({ elements: els, coreFunction: '控制', carrier: 'action' });
         const body = mechs.map((m, i) => `${CIRC[i]} ${renderMechanic(m, n, levelSum)}`).join('；');
@@ -771,7 +722,7 @@ ${passiveMatrixMd()}
 
 ${workedExampleMd()}
 
-> 读法：同一个技能实际结算 4 条词条（2 / 3 / 4 / 5 元素档各一条）；L 逐段变大，追加伤害随之变高。表中「结算流派」由前缀内元素数量推导（并列时按元素序），与组合登记流派可能不同 —— 实机以 \`styleForElements()\` 为准，本表 01–06 的满级行用的是**登记流派**。
+> 读法：同一个技能实际结算 4 条词条（2 / 3 / 4 / 5 元素档各一条）；L 逐段变大，追加伤害随之变高。表中结算流派与实机一致，均使用组合登记的流派。
 
 ### 6.2 示例 B：四元素史诗动作技能（核心功能=控制，3 名敌方）
 

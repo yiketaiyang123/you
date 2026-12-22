@@ -1,3 +1,5 @@
+import {refreshResolvedEffect} from '../src/element_resolver.js';
+import {describeChainEntry} from '../src/resolved_effect.js';
 import { LEXICON_BY_ID, resolveLexRef } from '../src/lexicon_data.js';
 
 // Paths use a shared 48-unit seal. Only trusted dictionary data enters SVG.
@@ -65,7 +67,7 @@ const elementVisuals = {
 };
 
 function resolvedEffectOf(card) {
-    return card?.resolvedEffect || card?.resolved || card?.effectResolved || null;
+    return refreshResolvedEffect(card?.resolvedEffect || card?.resolved || card?.effectResolved || null);
 }
 
 function elementEntriesOf(card) {
@@ -151,7 +153,7 @@ export function effectSummaryOf(card) {
     const effect = resolvedEffectOf(card);
     if (effect?.valid === false) return effect.error || '元素组合未识别';
     const chain = effectChainOf(card);
-    return effect?.summary || chain.map(e => e.summary).filter(Boolean).join(' · ') || '';
+    return chain.length?chain.map(e=>e.tier+' '+e.name+'：'+describeChainEntry(e)).join('；'):(effect?.summary||'');
 }
 export function strip(rs) {
     return rs.map(r=>`<span style="color:${r.color}" title="${r.name} ${r.lv}级">${svg(icon(r,2.35))}${roman[r.lv]}</span>`).join('');

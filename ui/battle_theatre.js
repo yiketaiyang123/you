@@ -1,4 +1,5 @@
 import { LEXICON_BY_ID } from '../src/lexicon_data.js';
+import { score } from './battle_choreography.js';
 
 const modes=['标准','极致','精简'];
 const key='woa.battle.visuals.v1';
@@ -212,20 +213,9 @@ export function effectStep(layer, source, target, effect = {}, mode = 0, speed =
     if (!layer || reduced() || mode === 2) return false;
     const from = point(layer, source), to = point(layer, target || source);
     if (!from || !to) return false;
-    const visual = String(effect.visualId || effect.effectId || effect.name || '');
-    const text = `${visual} ${effect.name || ''} ${effect.summary || ''}`;
-    const elementKeys = Array.isArray(effect.elements) ? effect.elements.map(x=>x?.key || x?.element || x?.name).join('') : '';
-    const kind = /火|fire/i.test(elementKeys) ? 'fire'
-        : /风|wind/i.test(elementKeys) ? 'wind'
-        : /土|earth|stone/i.test(elementKeys) ? 'stone'
-        : /水|water|ice/i.test(elementKeys) ? 'frost'
-        : /冥|void/i.test(elementKeys) ? 'void'
-        : /火|灼|燃|熔/.test(text) ? 'fire'
-        : /土|岩|磐|壁|震/.test(text) ? 'stone'
-            : /冥|幽|魂|诅|蚀|无光/.test(text) ? 'void'
-                : /风|锐|机动/.test(text) && !/水|冰|霜|寒/.test(text) ? 'wind' : 'frost';
-    const isZone = /区域|回廊|领域|法则|权柄/.test(`${effect.name || ''} ${effect.summary || ''}`)
-        || /zone|domain|law|authority|领域|法则|权柄/i.test(String(effect.op || ''));
+    const design=score({resolvedEffect:effect},effect);
+    const kind=({火:'fire',风:'wind',土:'stone',水:'frost',冥:'void'})[design.main]||'steel';
+    const isZone=effect.op==='zone'||effect.op==='domain'||effect.ops?.some(op=>op.op==='zone');
     const duration = (isZone ? 920 : 620) / Math.max(.5, speed);
     const [x, y] = from, [tx, ty] = to;
     const dx = tx - x, dy = ty - y, len = Math.max(1, Math.hypot(dx, dy));

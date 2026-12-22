@@ -52,9 +52,16 @@ export function realmRules({find,side,near,damage,shield,hp,status,contest,line,
             }
         }
     }
-    function cleanse(st,u,s){
-        return !active(st,u,'冥',true).some(a=>has(a,'无光敕令')||
-            (s.id==='elem-curse'&&(has(a,'无名')||has(a,'无名律'))));
+    function cleanse(st,u,s,actor,meta={}){
+        for(const a of active(st,u,'冥',true)){
+            if(has(a,'无光敕令'))return false;
+            if(s.id!=='elem-curse')continue;
+            if(has(a,'无名律')){
+                const owner=find(st,a.ownerId);
+                if(!actor||!owner||!contest(st,actor,owner,{name:'无名律解除',resistAttr:'spi'},{...meta,effectId:a.auraId}).pass)return false;
+            }else if(has(a,'无名'))return false;
+        }
+        return true;
     }
     function expiry(st,u,expired,lost){
         for(const a of active(st,u,'冥',true)){
@@ -164,9 +171,9 @@ export function realmRules({find,side,near,damage,shield,hp,status,contest,line,
                     if(has(a,'赤潮律'))for(const f of side(st,a.side))shield(f,Math.round(dealt*.05));
                     if(has(a,'焚城律')&&mark(a,'zone'))a.zoneUntil=st.round+2;
                 }
-                if(fire&&has(a,'燎原')&&nearby[0]&&!burn(nearby[0]))give(a,nearby[0],{...fire,dotFlat:Math.ceil(fire.dotFlat/2)});
+                if(fire&&has(a,'燎原')&&nearby[0]&&!burn(nearby[0]))give(a,nearby[0],{...fire,dotFlat:Math.ceil(fire.dotFlat/2),stacks:1,burnUnit:Math.ceil(fire.dotFlat/2)});
                 if(fire&&law(a)&&fire.stacks>=3){
-                    fire.stacks=0;
+                    t.status=t.status.filter(s=>s!==fire);
                     const group=has(a,'燎原敕令')?foes(st,a):[t,...nearby];
                     for(const v of group)strike(st,a,v,power(a,.08),'爆燃');
                     if(high(a)&&!has(a,'燎原敕令')){
@@ -180,7 +187,7 @@ export function realmRules({find,side,near,damage,shield,hp,status,contest,line,
         for(const a of active(st,u,'火',true)){
             const s=burn(u);
             if(has(a,'焚誓')&&s&&events.some(e=>e.heal||e.shield||['element-heal','element-shield'].includes(e.kind))){
-                if((s.stacks||1)>1)s.stacks--;else u.status=u.status.filter(x=>x!==s);
+                if((s.stacks||1)>1){s.stacks--;s.dotFlat=(s.burnUnit||Math.round(s.dotFlat/(s.stacks+1)))*s.stacks;}else u.status=u.status.filter(x=>x!==s);
                 strike(st,a,u,power(a,.08),'焚誓');
             }
         }
@@ -238,7 +245,7 @@ export function realmRules({find,side,near,damage,shield,hp,status,contest,line,
                 }
             }
             if(targets.length>1&&has(a,'镜海敕令')){
-                const reflected=hits.reduce((s,h)=>s-h.value,0);
+                const reflected=[...hits,...events.filter(e=>e.kind==='element-damage'&&e.actorId===u.id)].reduce((s,h)=>s-h.value,0);
                 for(const t of foes(st,a))strike(st,a,t,Math.round(reflected*.15/targets.length),'镜海敕令');
             }
             for(const name of ['镜湖','镜湖律']){
