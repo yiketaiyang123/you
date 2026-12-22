@@ -272,7 +272,8 @@ export function createTerrain({bg,S,C,atelier,BAKED_FX,alive,fields,loc,radiance
   if(casting&&!ordered.some(a=>a.owner===casting.owner))ordered.push(casting);
   ordered.sort((a,b)=>lv(b.k)-lv(a.k));
   const active=!over&&ordered[0],lead=active||prev;
-  if(terrain.width!==W||terrain.height!==H){terrain.width=W;terrain.height=H}
+  const width=Math.max(1,Math.round(W)),height=Math.max(1,Math.round(H));
+  if(terrain.width!==width||terrain.height!==height){terrain.width=width;terrain.height=height}
   g.clearRect(0,0,W,H);
   if(active){prev=active;fade=1}else fade=Math.max(0,fade-dt*1.7);
   if(!lead||!fade||over){prev=null;landmarks(clock,1);return}

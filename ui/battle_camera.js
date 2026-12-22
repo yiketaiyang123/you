@@ -64,3 +64,21 @@ export function rigShot(stage,actor,targets=[],options={}){
     pan:(clamp(ox+clamp((cx-a.x)*f*.035,-w*.016,w*.016),minX,maxX)-w*.5)/w,
     lift:(clamp(oy,minY,maxY)-h*.5)/h};
 }
+
+// Analytic critically damped motion keeps velocity continuous after retargeting.
+export function followPose(pose,goal,velocity,seconds){
+  const omega=9,decay=Math.exp(-omega*seconds);
+  let moving=false;
+  const next={};
+  for(const key of Object.keys(goal)){
+    const error=pose[key]-goal[key],v=velocity[key]||0;
+    const slope=v+omega*error;
+    const offset=(error+slope*seconds)*decay;
+    const speed=(v-omega*slope*seconds)*decay;
+    const settled=Math.abs(offset)<.0005&&Math.abs(speed)<.003;
+    next[key]=settled?goal[key]:goal[key]+offset;
+    velocity[key]=settled?0:speed;
+    if(!settled)moving=true;
+  }
+  return {pose:next,moving};
+}

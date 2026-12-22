@@ -42,6 +42,7 @@ const LOG_MAX = 160;
 const INSTANT_EVENTS = { round: 1, aura: 1, 'aura-end': 1, over: 1, none: 1 };
 
 const V7_EXTRA_CSS = `
+.sky-more,.speed-cycle{display:none}
   :host{display:flex;flex-direction:column;height:100%;min-height:0;color:#e8dfcc;background:#0f0d0a;
     --bg:#0f0d0a;--panel:#1b1712;--panel2:#241e17;--line:#332a20;--line2:#42382a;
     --ink:#e8dfcc;--sub:#9a8e78;--dim:#6f6555;--gold:#c9a227;--gold2:#e6c65c;--golddim:#8a6a24;
@@ -762,21 +763,21 @@ function openSpellPreview(card) {
         if (target?.hasAttribute('data-spell-target') || target?.hasAttribute('data-spell-close') || event.target === box) box.remove();
     });
 }
-function cardHTML(card, i, blocked, kind, starId) {
+function cardHTML(card, i, blocked, kind, starId, owner) {
     const isAtk = cardSlotOf(card) === 'attack';
     const on = kind ? false : (starId ? !!(U.sel && U.sel.starId === starId) : !!(U.sel && U.sel.index === i));
     const attr = kind
         ? `data-bagcard data-i="${i}"`
         : `data-card data-i="${i}"${starId ? ` data-star-id="${esc(starId)}"` : ''}`;
     const mp = num(card.cost && card.cost.mp), sp = num(card.cost && card.cost.sp);
-    const cost = mp ? `<b>${mp}</b>MP` : (sp ? `<b>${sp}</b>SP` : (card.item ? '<b>×1</b>次' : '<b>—</b>'));
-    const cd = card.cd > 0 ? `CD ${card.cd}` : (card.uses > 0 ? `限 ${card.uses}` : '');
+    const cost = card.item ? `<b>×1</b>次` : mp ? `<b>${mp}</b>MP` : (sp ? `<b>${sp}</b>SP` : '<b>—</b>');
+    const cd = card.item && card.uses>0 ? `限 ${Math.max(0,card.uses-num(owner?.uses?.[card.name]))}/${card.uses}` : card.cd > 0 ? `CD ${card.cd}` : (card.uses > 0 ? `限 ${card.uses}` : '');
     const rs = runes(card);
     const sig = card.attr ? String(card.attr).slice(0, 1) : (isAtk ? '攻' : '动');
     const ft = card.power > 0 ? '威力 ' + card.power : (card.heal > 0 ? '回复 ' + card.heal : (card.targetMode === 'self' ? '自身' : '即时'));
     return `<button type="button" class="v7c${on ? ' on' : ''}${blocked ? ' off' : ''}" ${attr} style="--qc:${qcOf(card)};--rune:${rs[0]?.color || "gold"}" title="${esc([blocked, inscription(rs)].filter(Boolean).join(" · "))}">`
         + `<span class="v7c-cost">${cost}</span>`
-        + `<span class="v7c-type ${isAtk ? 'atk' : 'act'}">${isAtk ? '攻击' : '动作'}</span>`
+        + `<span class="v7c-type ${isAtk ? 'atk' : 'act'}">${card.item?'道具':isAtk ? '攻击' : '动作'}</span>`
         + (cd ? `<span class="v7c-cd">${esc(cd)}</span>` : '')
         + `<span class="v7c-sig${rs.length ? " vr-small" : ""}">${crest(rs) || esc(sig)}</span>`
         + `<b class="v7c-nm">${esc(card.name)}</b>`
@@ -785,7 +786,7 @@ function cardHTML(card, i, blocked, kind, starId) {
         + '</button>';
 }
 /** 牌坞按钮：真实主动元素卡走星纹牌面；旧卡/无效卡保留旧牌面并带稳定 ID（不伪装星纹链）。 */
-function dockButtonHTML(entry, blocked, selected) {
+function dockButtonHTML(entry, blocked, selected, owner) {
     if (entry.isStarCard) {
         return starDockButtonHTML(entry, {
             selected: !!selected,
@@ -794,7 +795,7 @@ function dockButtonHTML(entry, blocked, selected) {
             surface: 'battle',
         });
     }
-    return cardHTML(entry.raw, entry.rawIndex, blocked, '', entry.starId);
+    return cardHTML(entry.raw, entry.rawIndex, blocked, '', entry.starId, owner);
 }
 function renderDock(st) {
     const dock = q('#dock');
@@ -803,18 +804,26 @@ function renderDock(st) {
     const cur = activeOf(st);
     const mine = !!(hero && cur && cur.id === hero.id) && !st.over && !U.busy;
     if(mine && U.handActor!==hero.id){U.handActor=hero.id;U.tab='atk';U.sel=null}
-    if(mine && !U.sel && hero.slots?.action!==hero.slots?.attack)U.tab=hero.slots.action?'atk':'act';
+    if(mine && !U.sel && U.tab!=='item' && hero.slots?.action!==hero.slots?.attack)U.tab=hero.slots.action?'atk':'act';
     dock.classList.toggle('on', !!hero);
+    const cards = U.cards || [];
+    const items=cards.filter(c=>c.item);
     const tabs = qa('#dockTabs button');
     tabs.forEach(b => {
         const slot = b.getAttribute('data-slot');
+        if(slot==='item'){
+            const left=items.filter(c=>!c.uses||num(hero?.uses?.[c.name])<c.uses).length;
+            b.classList.toggle('on',U.tab==='item');
+            b.textContent='道具 · '+left;
+            b.disabled=false;
+            return;
+        }
         const used = !!(hero && hero.slots && (slot === 'atk' ? hero.slots.attack : hero.slots.action));
         b.classList.toggle('on', U.tab === slot);
         b.disabled = used;
         b.textContent = (slot === 'atk' ? '攻击技能' : '动作技能') + (used ? ' · 已用' : slot==='atk'&&hero?.clusterSize>1?' · 余'+Math.max(0,clusterInfo(hero).attacks-(hero.clusterUsed||0)):'');
     });
-    const cards = U.cards || [];
-    const list = cards.filter(c => (U.tab === 'atk' ? cardSlotOf(c) === 'attack' : cardSlotOf(c) !== 'attack'));
+    const list=U.tab==='item'?items:cards.filter(c=>!c.item&&(U.tab==='atk'?cardSlotOf(c)==='attack':cardSlotOf(c)!=='attack'));
     // 真实卡对象 → 星纹模型；选中只认稳定 starId，rawIndex 仅用于当前数组定位
     const models = buildBattleStarModels(list, hero || { id: 'owner' });
     U.starModels = models;
@@ -833,14 +842,14 @@ function renderDock(st) {
     const pool = q('#dockPool');
     if (!pool) { renderStarBrief(st); return; }
     if (!models.length) {
-        pool.innerHTML = '<span class="dock-empty">这一槽没有可用的牌</span>';
+        pool.innerHTML = '<span class="dock-empty">'+(U.tab==='item'?'该角色没有战斗道具':'这一槽没有可用的牌')+'</span>';
     } else {
         const busyWhy = U.busy ? '结算中' : (mine ? '' : '未轮到你');
         const avail = [];
         const html = models.map(m => {
             const blocked = cardBlocked(st, hero, m.raw) || busyWhy;
             avail.push({ id: m.starId, disabled: !!blocked, reason: blocked || '' });
-            return dockButtonHTML(m, blocked, !!selectedId && m.starId === selectedId);
+            return dockButtonHTML(m, blocked, !!selectedId && m.starId === selectedId, hero);
         }).join('');
         pool.innerHTML = html;
         // 用 B 的状态接口按稳定 ID 收敛选中/可用态（仅作用于牌坞容器）
@@ -859,9 +868,7 @@ function renderDock(st) {
 }
 /** 右框空态文案（沿用已定原型的简洁空态）：未选牌时占位，不铺数值链。 */
 function starBriefEmptyHTML() {
-    return '<div class="detail-empty"><small>已选牌面</small>'
-        + '<p>点下方技能牌选中，这里显示技能的<b>品质、类型、消耗、标签、效果、元素、组合词条与描述</b>。</p>'
-        + '<p class="hint2">选中后：点敌方（或我方）目标施放；再点同一张牌面进入星纹展示。</p></div>';
+    return '<div class="detail-empty"><small>技能详情</small><p>选择牌面查看效果，再点目标施放。再次点牌面查看完整详情。</p></div>';
 }
 /**
  * 底部操作面板右框（.dock-wrap 内、手牌右侧 #starBattleDetail）：
@@ -889,6 +896,7 @@ function updateDockNav() {
 function renderCtrl() {
     setMode(q('#v7-root'), U.detail, U.speed);
     qa('#spdGrp button').forEach(b => b.classList.toggle('on', Number(b.getAttribute('data-sp')) === U.speed));
+    const speed=q('.speed-cycle');if(speed){speed.textContent=U.speed+'×';speed.setAttribute('aria-label','当前 '+U.speed+' 倍速，点击切换');}
     const pz = q('#btnPause'); if (pz) pz.textContent = U.paused ? '继续' : '暂停';
     const ba = q('#btnAuto'); if (ba) ba.textContent = U.auto ? '手动操作' : '自动战斗';
 }
@@ -1022,13 +1030,13 @@ function btlHTML(st) {
         + `<div class="line line-ally"><div class="line-hd"><b>我方</b></div><div class="chips" id="allyChips">${chips('ally')}</div></div>`
         + '<div class="statusbar" id="statusBar"></div>'
         + '<div class="dock on" id="dock"><div class="dock-hd"><div class="dock-tabs" id="dockTabs">'
-        + '<button class="on" data-tab="atk" data-slot="atk">攻击技能</button><button data-tab="act" data-slot="act">动作技能</button>'
+        + '<button class="on" data-tab="atk" data-slot="atk">攻击技能</button><button data-tab="act" data-slot="act">动作技能</button><button data-tab="item" data-slot="item">道具</button>'
         + '</div><span class="dock-tip" id="dockTip">点牌 → 点目标</span></div>'
         + '<div class="dock-wrap"><div class="dock-pool" id="dockPool"></div>'
         + `<aside class="dock-brief star-detail" id="starBattleDetail" aria-live="polite" aria-label="技能重要信息">${starBriefEmptyHTML()}</aside>`
         + '<button class="dock-nav l" id="dockL" data-nav="-1">‹</button><button class="dock-nav r" id="dockR" data-nav="1">›</button></div></div>'
         + '<div class="ctrl"><div class="ctrl-grp" id="spdGrp">'
-        + '<button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button></div>'
+        + '<button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button class="speed-cycle" data-v7="speed-cycle" title="切换 1×、2×、4×">1×</button></div>'
         + '<button class="ctrl-btn" data-v7="step" style="display:none">AI 一步</button>'
         + '<button class="ctrl-btn" data-v7="skip">跳过本回合</button>'
         + '<button class="ctrl-btn" data-v7="auto" id="btnAuto">自动战斗</button>'
@@ -1206,7 +1214,7 @@ function toolsHTML(st) {
         + `<button class="${U.screen === 'char' ? 'on' : ''}" data-v7="char">角色</button>`
         + '</div><div class="spacer"></div>'
         + '<button type="button" data-v7="visuals" class="vt-mode" title="切换特效档位：标准、极致、精简">特效</button>'
-        + '<details class="sky-more"><summary>更多</summary><div><button data-v7="fast">跳过结算</button><button data-v7="finish">结束/收战</button></div></details>'
+        + '<details class="sky-more"><summary>更多</summary><div><button data-v7="step" style="display:none">AI 一步</button><button data-v7="fast">跳过结算</button><button data-v7="finish">结束/收战</button></div></details>'
         + `<span class="tool-btn">${st ? '第 ' + num(st.round, 1) + ' 回合' : '待战'}</span></header>`;
 }
 function fullHTML(st, sig) {
@@ -1256,8 +1264,7 @@ function paint() {
     // 增量：切屏只切 class，动态内容逐块刷新
     qa('.scr').forEach(s => s.classList.toggle('on', s.getAttribute('data-s') === U.screen));
     qa('#pageSeg button').forEach(b => b.classList.toggle('on', b.getAttribute('data-v7') === U.screen));
-    const step=q('[data-v7="step"]');
-    if(step?.style)step.style.display=st?.test?'':'none';
+    qa('[data-v7="step"]').forEach(step=>{if(step.style)step.style.display=st?.test?'':'none'});
     const tb = q('.tools .tool-btn');
     if (tb) tb.textContent = st ? '第 ' + num(st.round, 1) + ' 回合' : '待战';
 
@@ -1725,7 +1732,7 @@ async function perform(evs, pre, post, tk, opts) {
     if(world && actor){
         const help=tgtIds.filter(id=>id!==actor.id&&findIn(pre,id)?.side===actor.side);
         world.aim(actor.id,help);
-        for(let i=0;i<25&&world?.moving();i++)if(!await wait(22,tk))return false;
+        for(let i=0;i<65&&world?.moving();i++)if(!await wait(30,tk))return false;
     }
     // ① 出手者滚到正中，对面归位；滚到位再开演
     const ownVp = actor && actor.side === 'ally' ? q('#allyChips') : q('#foeChips');
@@ -2296,6 +2303,11 @@ function reorder(u, dir) {
 /* ============================ 点击 ============================ */
 
 function onClick(ev) {
+    const more=ev.target?.closest?.('.sky-more summary');
+    if(more?.parentElement?.style && more.getBoundingClientRect){
+        more.parentElement.style.setProperty('--sky-menu-top',Math.round(more.getBoundingClientRect().bottom+4)+'px');
+        return;
+    }
     // 展示层打开时只由展示层自己处理返回/关闭：不选牌、不选目标、不重复提交
     if (starDisplayOpen()) return;
     const t = ev && ev.target && ev.target.closest
@@ -2371,7 +2383,7 @@ function onClick(ev) {
         }
         return;
     }
-    if (t.hasAttribute('data-tab')) { U.tab = t.getAttribute('data-tab') === 'act' ? 'act' : 'atk'; U.sel = null; paint(); return; }
+    if (t.hasAttribute('data-tab')) { U.tab = ['act','item'].includes(t.getAttribute('data-tab')) ? t.getAttribute('data-tab') : 'atk'; U.sel = null; paint(); return; }
     if (t.hasAttribute('data-nav')) {
         const pool = q('#dockPool');
         if (pool && pool.scrollBy) pool.scrollBy({ left: Number(t.getAttribute('data-nav')) * 180, behavior: 'smooth' });
@@ -2390,6 +2402,7 @@ function onClick(ev) {
             }
             return;
         }
+        if(k==='speed-cycle'){U.speed=U.speed===1?2:U.speed===2?4:1;renderCtrl();return;}
         if (k === 'visuals') {
             U.detail = modeIndex((U.detail+1)%3);
             renderCtrl();

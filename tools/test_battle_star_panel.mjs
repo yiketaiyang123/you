@@ -282,7 +282,7 @@ ok(panelCode.includes('createStarDisplay') && panelCode.includes('buildStarCard'
 ok(pageSrc.includes('class="dock-wrap"') && pageSrc.includes('id="starBattleDetail"'),
     '正式页在 .dock-wrap 内提供简要信息右框 #starBattleDetail');
 const emptyFn = pageCode.match(/function starBriefEmptyHTML\(\)[\s\S]*?\n\}/);
-ok(!!emptyFn && emptyFn[0].includes('detail-empty') && emptyFn[0].includes('已选牌面'),
+ok(!!emptyFn && emptyFn[0].includes('detail-empty') && emptyFn[0].includes('技能详情'),
     '未选牌走已定原型的简洁空态（detail-empty）');
 const briefFn = pageCode.match(/function renderStarBrief\([\s\S]*?\n\}/);
 ok(!!briefFn, '正式页存在独立的简要右框渲染函数 renderStarBrief');

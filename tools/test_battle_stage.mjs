@@ -5,7 +5,7 @@
  * 2) 用源码断言锁死入口：只有正文交战牌与设置页「战斗测试」能打开对战层，
  *    插件面板里没有对战 tab。
  */
-import {formation,formationTall,STAGE_WIDE,STAGE_TALL,stageFor,fitStage,rigShot,lens,spriteSize} from '../ui/battle_camera.js';
+import {formation,formationTall,STAGE_WIDE,STAGE_TALL,stageFor,fitStage,rigShot,lens,spriteSize,followPose} from '../ui/battle_camera.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -38,6 +38,21 @@ for(const [W,H] of [[351,411],[390,640],[412,715],[900,450],[1372,352],[892,360]
 }
 ok(cropped>0,'竖屏允许自然裁切远处队员');
 ok(coordinates===JSON.stringify(formation),'切镜及尺寸变化保持世界坐标');
+const cameraStage=stageFor(390,550);
+const aPose=rigShot(cameraStage,formation[9],formation.slice(0,3),{enemy:false});
+const bPose=rigShot(cameraStage,formation[8],formation.slice(9,12),{enemy:true});
+let smoothPose={...aPose},velocity={},maxStep=0,moving=true;
+for(let n=0;n<120;n++){
+  const before=smoothPose;
+  ({pose:smoothPose,moving}=followPose(smoothPose,bPose,velocity,1/60));
+  maxStep=Math.max(maxStep,Math.abs(smoothPose.pan-before.pan));
+}
+ok(!moving&&smoothPose.pan===bPose.pan,'长距离转场最终稳定到达目标');
+ok(maxStep<.035,'手机长距离切镜单帧平移小于视宽 3.5%',maxStep);
+const oldVelocity={pan:.42};
+const reversed=followPose({...aPose,pan:0},{...aPose,pan:-.2},oldVelocity,1/60);
+ok(reversed.pose.pan>0,'反向目标刚到时保留镜头原移动速度');
+
 const worldSrc=readFileSync(new URL('../ui/battle_world.js',import.meta.url),'utf8');
 ok(worldSrc.includes('rigShot(stage,focus.actor,focus.targets,'),'出手视线由行动者和实际目标计算');
 ok(worldSrc.includes("'--hit'")&&worldSrc.includes('.sky-unit.hit:after'),'透明点击区域补足触屏尺寸');

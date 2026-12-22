@@ -1,6 +1,6 @@
 import {clusterInfo} from '../src/combat-v7.js';
 import {readLook,spriteFor,watchLooks,lookKey} from './battle_looks.js';
-import {stageFor,fitStage,rigShot,lens,spriteSize,arc} from './battle_camera.js';
+import {stageFor,fitStage,rigShot,lens,spriteSize,followPose} from './battle_camera.js';
 import {figure} from './battle_figures.js';
 import {createTerrain} from './battle_terrain.js';
 import {radiance,ramps} from './battle_choreography.js';
@@ -47,23 +47,39 @@ const styleText=`
 #v7-root .sky-unit .pack-count:empty{display:none}
 /* Compact battle console, leaving the main viewport to the projected world. */
 #v7-root .sky-mode .mid{min-height:160px}
-#v7-root .sky-mode .dock{gap:3px;padding:4px 6px}
-#v7-root .sky-mode .dock-wrap{flex-wrap:nowrap;align-items:stretch;gap:5px;min-height:0}
-#v7-root .sky-mode .dock-pool{min-width:0;flex:1 1 auto;align-items:center;height:auto}
-#v7-root .sky-mode .dock-pool .star-card-btn{width:clamp(76px,12vw,98px);flex-shrink:0}
-#v7-root .sky-mode .dock-wrap .star-detail{flex:0 0 clamp(76px,12vw,98px);min-width:0;max-width:none;max-height:138px;padding:5px;font-size:10px;overflow:auto;overflow-wrap:anywhere}
-#v7-root .sky-mode .star-detail :is(.detail-empty,small,.hint2){font-size:9px;line-height:1.35}
+#v7-root .sky-mode .dock{gap:3px;padding:4px 6px;--card-w:clamp(78px,13vw,100px);--card-h:calc(var(--card-w)*1.54)}
+#v7-root .sky-mode .dock-wrap{flex-wrap:nowrap;align-items:stretch;gap:5px;min-height:0;height:calc(var(--card-h) + 5px)}
+#v7-root .sky-mode .dock-pool{min-width:0;flex:1 1 auto;align-items:center;height:100%;overflow-x:auto}
+#v7-root .sky-mode .dock-pool :is(.star-card-btn,.v7c){width:var(--card-w);height:var(--card-h);min-height:0;flex:0 0 var(--card-w)}
+#v7-root .sky-mode .dock-pool .star-card{height:100%;padding:7px 5px;justify-content:space-evenly;gap:2px}
+#v7-root .sky-mode .dock-pool .sc-kicker{font-size:7px;letter-spacing:.2px}
+#v7-root .sky-mode .dock-pool .sc-crest{width:72%;max-width:54px}
+#v7-root .sky-mode .dock-pool .star-card:has(.sc-name.long){padding:5px}
+#v7-root .sky-mode .dock-pool .star-card:has(.sc-name.long) .sc-crest{max-width:32px}
+#v7-root .sky-mode .dock-pool :is(.sc-name,.v7c-nm){font:700 13px/1.25 SimSun,"Songti SC",serif;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;word-break:break-all;text-overflow:clip;max-width:100%;width:100%;height:auto;min-height:2.5em;max-height:3.75em;overflow:auto;display:block;text-align:center;flex-shrink:0;scrollbar-width:none}
+#v7-root .sky-mode .dock-pool .vr-strip{min-height:12px;flex:0 0 auto}
+#v7-root .sky-mode .dock-pool .sc-insc{display:none}
+#v7-root .sky-mode .dock-pool .v7c{padding:20px 5px 5px}
+#v7-root .sky-mode .dock-pool .v7c-desc{font-size:10px;line-height:1.3}
+#v7-root .sky-mode .dock-wrap .star-detail{flex:0 0 clamp(104px,16vw,130px);min-width:0;max-width:none;max-height:none;padding:6px;font-size:10px;overflow:auto;overflow-wrap:anywhere}
+#v7-root .sky-mode .star-detail :is(.detail-empty,small,.hint2){font-size:10px;line-height:1.4}
+#v7-root .sky-mode .star-detail .brief-name{font-size:13px}
 #v7-root .sky-mode .statusbar{min-height:26px;padding:2px 6px}
 #v7-root .sky-mode .ctrl{height:34px;min-height:34px;display:flex;flex-wrap:nowrap;gap:4px;padding:2px 5px;overflow-x:auto;scrollbar-width:none}
 #v7-root .sky-mode .ctrl-btn{flex:0 0 auto;white-space:nowrap;min-width:0;padding:0 7px}
 #v7-root .sky-mode .ctrl-grp{flex:0 0 auto;display:flex}
+#v7-root .speed-cycle{display:none}
 #v7-root .sky-mode .ctrl-prog{min-width:0;flex:1}
 @media(max-width:600px){
- #v7-root .sky-mode .ctrl-prog,#v7-root .sky-mode .ctrl [data-v7=fast],#v7-root .sky-mode .ctrl [data-v7=finish]{display:none!important}
- #v7-root .sky-mode .ctrl-btn{font-size:10px;padding:0 5px;flex:1 0 auto}
- #v7-root .sky-mode .ctrl-grp button{width:22px}
+ #v7-root .sky-mode .ctrl-prog,#v7-root .sky-mode .ctrl [data-v7=fast],#v7-root .sky-mode .ctrl [data-v7=finish],#v7-root .sky-mode .ctrl [data-v7=step]{display:none!important}
+ #v7-root .sky-mode .ctrl-btn{font-size:10px;padding:0 5px;flex:1 1 0;min-width:max-content}
+ #v7-root .sky-mode .ctrl-grp button[data-sp]{display:none}
+ #v7-root .sky-mode .ctrl-grp .speed-cycle{display:block;width:40px;height:25px}
+ #v7-root .sky-mode .dock-tabs{flex:none}
+ #v7-root .sky-mode .dock-tabs button{font-size:10px;padding:0 5px}
+ #v7-root .sky-mode .dock-hd{min-width:0;gap:4px}
  #v7-root .sky-mode .dock-tip{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- #v7-root .sky-mode .dock-wrap .star-detail{max-height:120px}
+ #v7-root .sky-mode .dock-wrap .star-detail{flex-basis:clamp(100px,29%,120px)}
  #v7-root .sky-mode .axis{position:absolute;top:4px;left:5px;right:5px;width:auto;height:36px;z-index:5;background:#121827d9;border-radius:5px;flex-direction:row}
  #v7-root .sky-mode .axis-hd{display:none}
  #v7-root .sky-mode .axis-vp{overflow-x:auto;overflow-y:hidden;padding:2px 5px}
@@ -75,9 +91,19 @@ const styleText=`
  #v7-root:has(.sky-mode) .tools .tool-btn{display:none}
  #v7-root:has(.sky-mode) .tools .sky-more{display:block}
 }
+@media(max-height:500px) and (min-width:560px){
+ #v7-root .btl.sky-mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,29%);grid-template-rows:minmax(0,1fr) 26px 34px;overflow:hidden}
+ #v7-root .sky-mode .mid{grid-column:1;grid-row:1;min-height:0}
+ #v7-root .sky-mode .dock{grid-column:2;grid-row:1;min-height:0;overflow:hidden;--card-w:76px}
+ #v7-root .sky-mode .dock-wrap{height:auto;min-height:0;flex:1;flex-direction:column;overflow:hidden}
+ #v7-root .sky-mode .dock-pool{flex:0 1 calc(var(--card-h) + 3px);min-height:0;flex-wrap:nowrap;align-items:start;overflow:auto}
+ #v7-root .sky-mode .dock-wrap .star-detail{flex:1 1 0;width:100%;min-height:30px;max-height:none}
+ #v7-root .sky-mode .statusbar{grid-column:1/3;grid-row:2;align-self:stretch}
+ #v7-root .sky-mode .ctrl{grid-column:1/3;grid-row:3}
+}
 #v7-root .sky-more{display:none;position:relative;flex:none;font-size:11px;color:#e9d9b4}
 #v7-root .sky-more summary{cursor:pointer;padding:5px;border:1px solid #776247;border-radius:5px;list-style:none}
-#v7-root .sky-more div{position:fixed;top:calc(42px + env(safe-area-inset-top,0px));right:8px;z-index:99;background:#211b16;border:1px solid #776247;border-radius:6px;padding:6px;display:grid;gap:6px}
+#v7-root .sky-more div{position:fixed;top:var(--sky-menu-top,80px);right:8px;z-index:99;background:#211b16;border:1px solid #776247;border-radius:6px;padding:6px;display:grid;gap:6px}
 #v7-root .sky-more button{padding:6px;color:#e9d9b4;background:#30271d;border:1px solid #776247;border-radius:4px}
 @keyframes skyBreath{50%{translate:0 -1px}}
 @media(prefers-reduced-motion:reduce){#v7-root .sky-unit canvas{animation:none}}
@@ -95,12 +121,12 @@ export function mountWorld(field,session){
  sheet.textContent=styleText;bg.className='sky-ground';canvas.className='sky-fx';caption.className='sky-caption';
  bg.append(ground,caption);field.append(bg,canvas);board.append(sheet);board.classList.add('sky-mode');
  let w=0,h=0,s=1,offX=0,offY=0,raf=0,last=0,frame=null,disposed=false,pose=null,goal=null,project=null,rawProject=null,cast=null;
- let stage=null, resized=true;
+ let stage=null;
  function lockStage(){
    const r=field.getBoundingClientRect(),W=r.width,H=r.height;
    if(!W||!H)return false;
    if(!stage||Math.abs(stage.W-W)>.5||Math.abs(stage.H-H)>.5){
-     stage=stageFor(W,H);key='';resized=true;
+     stage=stageFor(W,H);key='';
    }
    return true;
  }
@@ -147,15 +173,15 @@ export function mountWorld(field,session){
     水:{url:new URL('../assets/battle/ice-lance.png',import.meta.url).href,frames:24,columns:3,frameSize:[176,64],pivot:[146,32]}
  },alive,fields,loc,radiance,
   viewport:()=>({W:view.W,H:view.H,over:frame?.over,light:session.reduced(),stage:view.stage,s:view.s,offX:view.offX,offY:view.offY})});
- let key='',shot='',moving=0,origin=null,focus=null,lock=false,moveMs=620;
+ let key='',shot='',moving=false,velocity={},focus=null,lock=false;
  function compose(){
    if(!focus||!lockStage())return;
    const next=rigShot(stage,focus.actor,focus.targets,{enemy:focus.enemy,all:focus.all});
    const signature=Object.values(next).map(v=>v.toFixed(3)).join(',');
    if(key===signature)return;
    key=signature;
-   if(!pose||resized||session.reduced()){pose=next;moving=0;goal=next;resized=false;return;}
-   origin=pose;moving=1;goal=next;
+   if(!pose){pose=next;moving=false;goal=next;velocity={};return;}
+   goal=next;moving=true;
  }
  function frameActor(id,friendly=[]){
    const actor=records.get(String(id));if(!actor)return;
@@ -168,16 +194,10 @@ export function mountWorld(field,session){
    if(shot===signature)return;
    shot=signature;focus={actor:actor.target,targets,enemy,all:all.map(r=>r.target)};key='';compose();
  }
- function advance(dt,fast){
+ function advance(dt){
    if(moving){
-     moving=fast?0:Math.max(0,moving-dt*session.speed()/moveMs);
-     const k=1-moving*moving*(3-2*moving);
-     pose={};
-     for(const field in goal){
-       const d=goal[field]-origin[field];
-       pose[field]=origin[field]+k*d;
-     }
-     if(!moving)pose={...goal};
+     const result=followPose(pose,goal,velocity,dt/1000*Math.min(1.55,Math.sqrt(session.speed())));
+     pose=result.pose;moving=result.moving;
    }
    rawProject=lens(stage.W,stage.H,pose);
    project=p=>{const q=rawProject(p);return {x:q.x*s+offX,y:q.y*s+offY,depth:q.depth,scale:q.scale*s}};
@@ -226,11 +246,13 @@ export function mountWorld(field,session){
   g.setTransform(dpr,0,0,dpr,0,0);c.setTransform(dpr,0,0,dpr,0,0);
   compose();
   if(!pose)pose=stage.pose;
-  const fast=session.reduced(),f=fast?1:1-Math.exp(-dt*session.speed()*.012);
-  advance(dt,fast);
+  const fast=session.reduced(),f=1-Math.exp(-dt*Math.min(2,session.speed())*.012);
+  advance(dt);
   view.W=w;view.H=h;view.stage=stage;view.s=s;view.offX=offX;view.offY=offY;
   floor(fast?0:now);c.clearRect(0,0,w,h);
-  const opposite=[project([0,0,-10]).x,project([0,0,10]).x];
+  const centers={ally:[],enemy:[]};
+  for(const r of records.values())if(r.rank<3)centers[r.u.side].push(project(r.point).x);
+  const centerX=side=>centers[side].reduce((a,b)=>a+b,0)/centers[side].length;
   for(const {el,point,target,draw,u} of records.values()){
     for(let j=0;j<3;j++)point[j]+=(target[j]-point[j])*f;
     const raw=rawProject(point),p=project(point);
@@ -250,8 +272,9 @@ export function mountWorld(field,session){
     draw?.(fast?0:now);
     el.dataset.depth=raw.depth>stage.pose.distance?'far':'near';
     const friendly=u.side==='ally';
-    const dx=(opposite[friendly?0:1]-x)/s;
-    if(Math.abs(dx)>stage.W*.06)el.querySelector('.av').style.scale=(friendly?dx<0:dx>0)?'-1 1':'1';
+    const dx=centerX(friendly?'enemy':'ally')-x;
+    const av=el.querySelector('.av'),base=av.firstElementChild?.dataset.facing||'right';
+    if(Math.abs(dx)>stage.W*.06)av.style.scale=(dx>0)===(base==='right')?'1':'-1 1';
     el.style.setProperty('--body',r*.83+'px');
     el.style.setProperty('--label',Math.max(26,r*1.1)+'px');
     c.fillStyle='#0807199c';c.beginPath();c.ellipse(x,y,r*.39,r*.105,0,0,tau);c.fill();
@@ -344,7 +367,7 @@ export function mountWorld(field,session){
  return {sync,dispose,resetCast,
    aim(id,friends){frameActor(id,friends);lock=true},
    release(){lock=false},
-   moving:()=>moving>0,
+   moving:()=>moving,
    stage:()=>stage&&stage.id,
    stamp:terrain.stamp,open(a,ms){
    const el=records.get(String(a.ownerId))?.el;

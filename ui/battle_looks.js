@@ -38,9 +38,11 @@ async function upload(file){
  await decode(data);return data;
 }
 export async function spriteFor(u,look={}){
- if(!look.sprite)return {canvas:figure(u,look.parts)};
- const img=await decode(look.sprite),canvas=document.createElement('canvas');
- const {cols=1,rows=1,fps=8}=look;
+ const front=u.side==='enemy',src=front?look.enemySprite:look.sprite;
+ if(!src)return {canvas:figure(u,look.parts)};
+ const img=await decode(src),canvas=document.createElement('canvas');
+ const cols=(front?look.enemyCols:look.cols)||1,rows=(front?look.enemyRows:look.rows)||1,fps=(front?look.enemyFps:look.fps)||8;
+ canvas.dataset.facing=front?'left':'right';canvas.dataset.view=front?'front':'rear';
  if(img.width%cols||img.height%rows)throw new Error('图片尺寸必须能按行列等分');
  const w=canvas.width=img.width/cols,h=canvas.height=img.height/rows;
  const c=canvas.getContext('2d');let last=-1;
@@ -64,11 +66,12 @@ export async function editLook(u){
  input[type=file]{width:55%;flex:1}input[type=number]{width:55px}button{cursor:pointer}button:hover{border-color:#ffda87}
  small{color:#bec4d7}output{color:#ffb486}b{overflow-wrap:anywhere}
  </style><form><header><b></b><button type="button" id="cancel">关闭</button></header>
- <small>同一浏览器内跨聊天同名共享。手动设置优先，未设置的部位沿用角色档案。完整小人优先于部件。</small>
+ <small>同一浏览器内跨聊天同名共享。手动设置优先，未设置的部位沿用角色档案。完整小人按敌我朝向分别上传，未上传该朝向时使用模块化小人。</small>
  <section></section><header id="parts"></header>
- ${[['portrait','立绘'],['avatar','头像'],['sprite','小人']].map(([k,t])=>`<label>${t}<input type="file" name="${k}" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="${k}">移除</button></label>`).join('')}
- <small>单张小人用 1 列 1 行。等距帧表从左到右、从上到下循环，脚底居中。每张限 4 MB。</small>
- <header>${[['cols','列',1],['rows','行',1],['fps','帧/秒',8]].map(([k,t,n])=>`<label>${t}<input name="${k}" type="number" value="${n}" min="1" max="32" required></label>`).join('')}</header>
+ ${[['portrait','立绘'],['avatar','头像'],['sprite','己方侧背小人'],['enemySprite','敌方侧前小人']].map(([k,t])=>`<label>${t}<input type="file" name="${k}" accept="image/png,image/jpeg,image/webp"><button type="button" data-clear="${k}">移除</button></label>`).join('')}
+ <small>己方素材默认朝右、敌方默认朝左。旧上传素材沿用己方栏。单张小人用 1 列 1 行。等距帧表从左到右、从上到下循环，脚底居中。每张限 4 MB。</small>
+ <header>己方帧表 ${[['cols','列',1],['rows','行',1],['fps','帧/秒',8]].map(([k,t,n])=>`<label>${t}<input name="${k}" type="number" value="${n}" min="1" max="32" required></label>`).join('')}</header>
+ <header>敌方帧表 ${[['enemyCols','列',1],['enemyRows','行',1],['enemyFps','帧/秒',8]].map(([k,t,n])=>`<label>${t}<input name="${k}" type="number" value="${n}" min="1" max="32" required></label>`).join('')}</header>
  <output></output><footer><button type="button" id="reset">清空设置</button><button type="submit">保存外观</button></footer></form>`;
  // A dialog needs a light DOM wrapper on browsers that restrict shadow hosts.
  document.body.append(d);d.showModal();
@@ -97,18 +100,23 @@ export async function editLook(u){
   }
   q('#parts').append(label);
  }
- for(const k of ['cols','rows','fps'])if(data[k])fields[k].value=data[k];
+ for(const k of ['cols','rows','fps','enemyCols','enemyRows','enemyFps'])if(data[k])fields[k].value=data[k];
  async function refresh(){
   clearInterval(timer);const n=++seq;
   data.parts={};
   for(const k of ['type','style','weapon'])if(fields[k].value)data.parts[k]=fields[k].value;
   for(const k of ['hair','coat'])if(fields[k+'On'].checked)data.parts[k]=fields[k].value.slice(1);
-  for(const k of ['cols','rows','fps'])data[k]=Math.max(1,Math.min(32,Math.floor(+fields[k].value)));
-  const s=await spriteFor(u,data);
+  for(const k of ['cols','rows','fps','enemyCols','enemyRows','enemyFps'])data[k]=Math.max(1,Math.min(32,Math.floor(+fields[k].value)));
+  const [ally,enemy]=await Promise.all([spriteFor({...u,side:'ally'},data),spriteFor({...u,side:'enemy'},data)]);
   if(n!==seq||!d.open)return;
-  q('section').replaceChildren(s.canvas);
+  q('section').replaceChildren();
+  for(const [label,s] of [['己方',ally],['敌方',enemy]]){
+   const box=document.createElement('div');box.style.cssText='display:grid;justify-items:center;min-width:0;flex:1';
+   const title=document.createElement('small');title.textContent=label;
+   box.append(s.canvas,title);s.canvas.style.maxWidth='100%';s.canvas.style.maxHeight='98px';q('section').append(box);
+  }
   for(const k of ['portrait','avatar'])if(data[k]){const img=new Image();img.src=data[k];img.alt=k;q('section').append(img)}
-  if(s.draw)timer=setInterval(()=>s.draw(performance.now()),1000/data.fps);
+  if(ally.draw||enemy.draw)timer=setInterval(()=>{const now=performance.now();ally.draw?.(now);enemy.draw?.(now)},1000/Math.max(data.fps,data.enemyFps));
   q('output').textContent='';
  }
  form.onchange=async({target:t})=>{
